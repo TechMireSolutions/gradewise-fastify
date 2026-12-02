@@ -7,8 +7,10 @@ vi.mock("axios", () => ({
   },
 }));
 
-const mockGetText = vi.fn();
-const mockDestroy = vi.fn();
+const { mockGetText, mockDestroy } = vi.hoisted(() => ({
+  mockGetText: vi.fn(),
+  mockDestroy: vi.fn(),
+}));
 
 vi.mock("pdf-parse", () => ({
   PDFParse: vi.fn().mockImplementation(function MockPDFParse() {

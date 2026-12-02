@@ -80,8 +80,17 @@ export default function useUserManagement(options = {}) {
       const list = usersRes?.users || [];
       setUsers(list);
       setTotalUsers(typeof usersRes?.total === "number" ? usersRes.total : list.length);
-    } catch {
-      showModal("error", "Error", "Failed to fetch users. Please try again.");
+    } catch (error) {
+      if (error?.response?.status === 403 || error?.status === 403) {
+        useAuthStore.getState().fetchMe().catch(() => {});
+      }
+      showModal(
+        "error",
+        "Error",
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to fetch users. Please try again."
+      );
     } finally {
       setLoading(false);
     }

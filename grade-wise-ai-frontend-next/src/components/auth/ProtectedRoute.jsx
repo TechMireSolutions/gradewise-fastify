@@ -30,7 +30,7 @@ function ProtectedRoute({ requiredRole, children }) {
 
     const verifySession = async () => {
       try {
-        const currentUser = user ?? (await fetchMe());
+        const currentUser = await fetchMe();
         if (cancelled) return;
 
         if (!currentUser?.role) {
@@ -48,16 +48,12 @@ function ProtectedRoute({ requiredRole, children }) {
       }
     };
 
-    if (!hasImmediateValidSession) {
-      verifySession();
-    } else {
-      setChecking(false);
-    }
+    verifySession();
 
     return () => {
       cancelled = true;
     };
-  }, [hydrated, user, router, fetchMe, hasImmediateValidSession, isRoleAuthorized]);
+  }, [hydrated, router, fetchMe, isRoleAuthorized]);
 
   if ((!hydrated || checking) && !hasImmediateValidSession) {
     return null;
