@@ -104,12 +104,12 @@ export default function AssessmentResourcePicker({
               <label
                 htmlFor="resource-files"
                 className={cn(
-                  "flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-indigo-500/40 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-sm font-semibold cursor-pointer transition-colors",
+                  "flex items-center gap-2 px-4 py-2.5 min-h-11 rounded-xl border border-dashed border-indigo-500/40 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-sm font-semibold cursor-pointer transition-colors",
                   disabled && "opacity-50 cursor-not-allowed"
                 )}
               >
                 <FiUploadCloud className="text-base" />
-                <span>Choose Files (PDF, DOCX, TXT)</span>
+                <span>Choose Files (DOCX, TXT)</span>
                 <input
                   id="resource-files"
                   type="file"
@@ -117,16 +117,19 @@ export default function AssessmentResourcePicker({
                   onChange={onFileChange}
                   disabled={disabled}
                   className="sr-only"
-                  accept=".pdf,.docx,.txt"
+                  accept=".docx,.txt"
                 />
               </label>
 
               {newFiles.length > 0 && (
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                   <FiFile /> {newFiles.length} new file(s) staged for upload
                 </span>
               )}
             </div>
+            <p className="mt-2 text-xs text-muted-foreground text-pretty">
+              Direct PDF uploads are not accepted. Upload PDFs to your Google Drive (set sharing to &quot;Anyone with the link&quot;) and paste the link in External Links below or add it in Manage Resources.
+            </p>
           </div>
         )}
       </div>

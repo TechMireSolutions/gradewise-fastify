@@ -7,6 +7,7 @@ import {
 } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import axios from "axios";
+import { fetchGoogleDrivePdf, isGoogleDriveUrl } from "../resources/google-drive.js";
 
 export interface QuestionBlockLike {
   id?: number | null;
@@ -23,6 +24,11 @@ export interface QuestionBlockLike {
 // Scraper function to fetch and clean raw text from external URLs
 async function scrapeExternalLink(url: string): Promise<string> {
   try {
+    if (isGoogleDriveUrl(url)) {
+      const { text } = await fetchGoogleDrivePdf(url);
+      return text.substring(0, 8000);
+    }
+
     const response = await axios.get(url, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

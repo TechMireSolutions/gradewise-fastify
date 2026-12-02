@@ -1,13 +1,18 @@
 import { useState, useEffect } from "react";
 import useResourceStore from "@/features/resources/store.js";
 import useModal from "@/hooks/useModal.js";
-import { validateFiles } from "@/schemas/resourceSchemas.js";
+import {
+  googleDriveLinkSchema,
+  isPdfFile,
+  validateFiles,
+} from "@/schemas/resourceSchemas.js";
 
 export default function useResourceManagement() {
   const {
     resources,
     fetchResources,
     uploadResources,
+    uploadResourceLink,
     deleteResource,
   } = useResourceStore();
 
@@ -15,7 +20,12 @@ export default function useResourceManagement() {
   const [dragActive, setDragActive] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
+  const [isSubmittingLink, setIsSubmittingLink] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const [driveUrl, setDriveUrl] = useState("");
+  const [driveTitle, setDriveTitle] = useState("");
+  const [driveError, setDriveError] = useState("");
 
   const [deleteConfirm, setDeleteConfirm] = useState({
     isOpen: false,
@@ -69,14 +79,21 @@ export default function useResourceManagement() {
 
   const handleFileInput = (e) => {
     if (e.target?.files && e.target.files[0]) {
-      handleFiles(Array.from(e.target.files));
+      const selectedFiles = Array.from(e.target.files);
+      e.target.value = "";
+      handleFiles(selectedFiles);
     }
   };
 
   const handleFiles = async (files) => {
     const validation = validateFiles(files);
-    if (!validation.isValid) {
-      showModal("error", "Invalid Files", validation.errors.join("\n"));
+    if (!validation.success) {
+      const hasPdf = files.some(isPdfFile);
+      showModal(
+        "error",
+        hasPdf ? "PDF Uploads via Google Drive Only" : "Invalid Files",
+        validation.error
+      );
       return;
     }
 
@@ -97,6 +114,48 @@ export default function useResourceManagement() {
       );
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleDriveLinkSubmit = async (e) => {
+    e.preventDefault();
+    setDriveError("");
+
+    const parsed = googleDriveLinkSchema.safeParse({
+      url: driveUrl,
+      name: driveTitle,
+    });
+
+    if (!parsed.success) {
+      setDriveError(
+        parsed.error.issues?.[0]?.message || "Please enter a valid Google Drive link."
+      );
+      return;
+    }
+
+    try {
+      setIsSubmittingLink(true);
+      await uploadResourceLink({
+        url: parsed.data.url,
+        name: parsed.data.name || undefined,
+      });
+      await fetchResources();
+      setDriveUrl("");
+      setDriveTitle("");
+      showModal(
+        "success",
+        "Google Drive PDF Added",
+        "Your Google Drive PDF has been downloaded, parsed, and indexed for assessment generation."
+      );
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to import PDF from Google Drive.";
+      setDriveError(message);
+      showModal("error", "Google Drive Import Failed", message);
+    } finally {
+      setIsSubmittingLink(false);
     }
   };
 
@@ -140,11 +199,19 @@ export default function useResourceManagement() {
     resources,
     isInitialLoading,
     isUploading,
+    isSubmittingLink,
     isDeleting,
     dragActive,
+    driveUrl,
+    setDriveUrl,
+    driveTitle,
+    setDriveTitle,
+    driveError,
+    setDriveError,
     handleDrag,
     handleDrop,
     handleFileInput,
+    handleDriveLinkSubmit,
     deleteConfirm,
     openDeleteConfirm,
     closeDeleteConfirm,

@@ -194,20 +194,31 @@ test("assessmentFormSchema", async (t) => {
 });
 
 test("fileValidationSchema", async (t) => {
-  await t.test("accepts valid PDF within size limit", () => {
+  await t.test("accepts valid DOCX within size limit", () => {
     const validFile = {
-      name: "handout.pdf",
+      name: "handout.docx",
       size: 1024 * 500, // 500 KB
-      type: "application/pdf",
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     };
     assert.strictEqual(fileValidationSchema.safeParse(validFile).success, true);
   });
 
+  await t.test("rejects direct PDF upload with Google Drive message", () => {
+    const pdfFile = {
+      name: "handout.pdf",
+      size: 1024 * 500,
+      type: "application/pdf",
+    };
+    const res = fileValidationSchema.safeParse(pdfFile);
+    assert.strictEqual(res.success, false);
+    assert.match(res.error.issues[0].message, /Google Drive/);
+  });
+
   await t.test("rejects file exceeding 10MB", () => {
     const bigFile = {
-      name: "huge.pdf",
+      name: "huge.docx",
       size: 11 * 1024 * 1024,
-      type: "application/pdf",
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     };
     assert.strictEqual(fileValidationSchema.safeParse(bigFile).success, false);
   });
@@ -271,14 +282,19 @@ test("validation helper functions", async (t) => {
     assert.ok(res.fieldErrors.title);
   });
 
-  await t.test("validateFiles handles valid file list and null input safely", () => {
+  await t.test("validateFiles handles valid file list, rejects PDFs, and handles null input safely", () => {
     assert.strictEqual(validateFiles(null).success, true);
     assert.strictEqual(
       validateFiles([
-        { name: "test.pdf", size: 1000, type: "application/pdf" },
+        { name: "test.txt", size: 1000, type: "text/plain" },
       ]).success,
       true
     );
+    const pdfRes = validateFiles([
+      { name: "test.pdf", size: 1000, type: "application/pdf" },
+    ]);
+    assert.strictEqual(pdfRes.success, false);
+    assert.match(pdfRes.error, /Google Drive/);
     assert.strictEqual(
       validateFiles([
         { name: "bad.exe", size: 1000, type: "application/x-msdownload" },

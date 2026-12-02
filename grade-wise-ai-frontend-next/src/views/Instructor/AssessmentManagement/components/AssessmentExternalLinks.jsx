@@ -20,9 +20,9 @@ export default function AssessmentExternalLinks({
             <FiLink className="text-white text-base" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-foreground">External Links & References</h2>
+            <h2 className="text-xl font-bold text-foreground">External Links &amp; References</h2>
             <p className="text-xs text-muted-foreground">
-              Provide web pages, articles, or documentation URLs for additional AI context
+              Provide Google Drive PDF links (shared as &quot;Anyone with the link&quot;), web pages, or articles for AI context
             </p>
           </div>
         </div>
@@ -75,8 +75,8 @@ export default function AssessmentExternalLinks({
             )}
           </div>
         ))}
-        <p className="text-xs text-muted-foreground">
-          URLs must start with https:// and point to publicly accessible educational resources.
+        <p className="text-xs text-muted-foreground text-pretty">
+          URLs must start with https:// and point to publicly accessible resources (including Google Drive PDFs set to &quot;Anyone with the link&quot;).
         </p>
       </div>
     </div>

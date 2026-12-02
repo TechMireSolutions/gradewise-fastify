@@ -1,5 +1,17 @@
-import { describe, it, expect } from "vitest";
-import { extractTextFromFile } from "./resources.service.js";
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("../../db/index.js", () => ({
+  db: {},
+  resources: {},
+}));
+
+import {
+  extractTextFromFile,
+  isPdfFile,
+  uploadResourceService,
+  PDF_UPLOAD_REJECTED_MESSAGE,
+} from "./resources.service.js";
+import { AppError } from "../../utils/errors.js";
 
 describe("Resources Service Helpers", () => {
   describe("extractTextFromFile", () => {
@@ -63,6 +75,47 @@ describe("Resources Service Helpers", () => {
       };
       const text = await extractTextFromFile(file);
       expect(text).toBe("");
+    });
+
+    it("returns empty string for PDF files (direct PDF extraction disabled)", async () => {
+      const file = {
+        filename: "lecture.pdf",
+        mimetype: "application/pdf",
+        buffer: Buffer.from("%PDF-1.4 sample"),
+      };
+      const text = await extractTextFromFile(file);
+      expect(text).toBe("");
+    });
+  });
+
+  describe("isPdfFile", () => {
+    it("detects PDF files by MIME type or extension", () => {
+      expect(isPdfFile({ filename: "notes.pdf", mimetype: "application/octet-stream" })).toBe(true);
+      expect(isPdfFile({ filename: "notes", mimetype: "application/pdf" })).toBe(true);
+      expect(isPdfFile({ filename: "notes.PDF", mimetype: "" })).toBe(true);
+      expect(isPdfFile({ filename: "notes.docx", mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })).toBe(false);
+    });
+  });
+
+  describe("uploadResourceService", () => {
+    it("rejects direct PDF uploads with 400 AppError instructing Google Drive link", async () => {
+      const pdfFile = {
+        filename: "syllabus.pdf",
+        mimetype: "application/pdf",
+        buffer: Buffer.from("%PDF-1.4"),
+      };
+
+      let caught: unknown;
+      try {
+        await uploadResourceService([pdfFile], 1);
+      } catch (err) {
+        caught = err;
+      }
+
+      expect(caught).toBeInstanceOf(AppError);
+      expect((caught as AppError).statusCode).toBe(400);
+      expect((caught as AppError).message).toBe(PDF_UPLOAD_REJECTED_MESSAGE);
+      expect((caught as AppError).message).toContain("Google Drive");
     });
   });
 });

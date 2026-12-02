@@ -19,11 +19,19 @@ function ResourceManagement() {
     resources,
     isInitialLoading,
     isUploading,
+    isSubmittingLink,
     isDeleting,
     dragActive,
+    driveUrl,
+    setDriveUrl,
+    driveTitle,
+    setDriveTitle,
+    driveError,
+    setDriveError,
     handleDrag,
     handleDrop,
     handleFileInput,
+    handleDriveLinkSubmit,
     deleteConfirm,
     openDeleteConfirm,
     closeDeleteConfirm,
@@ -63,7 +71,17 @@ function ResourceManagement() {
 
         <ResourceUploadArea
           isUploading={isUploading}
+          isSubmittingLink={isSubmittingLink}
           dragActive={dragActive}
+          driveUrl={driveUrl}
+          onDriveUrlChange={(value) => {
+            setDriveUrl(value);
+            if (driveError) setDriveError("");
+          }}
+          driveTitle={driveTitle}
+          onDriveTitleChange={setDriveTitle}
+          driveError={driveError}
+          onDriveLinkSubmit={handleDriveLinkSubmit}
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
           onDragOver={handleDrag}

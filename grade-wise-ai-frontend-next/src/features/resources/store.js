@@ -3,6 +3,7 @@ import {
   fetchResourcesAPI,
   fetchAllResourcesAPI,
   uploadResourcesAPI,
+  uploadGoogleDriveLinkAPI,
   deleteResourceAPI,
 } from "./api.js";
 
@@ -43,6 +44,18 @@ const useResourceStore = create((set) => ({
     try {
       set({ loading: true, error: null });
       const res = await uploadResourcesAPI(files);
+      set({ loading: false });
+      return res.data?.resources || res.data?.data || [];
+    } catch (err) {
+      set({ loading: false });
+      throw err;
+    }
+  },
+
+  uploadResourceLink: async (payload) => {
+    try {
+      set({ loading: true, error: null });
+      const res = await uploadGoogleDriveLinkAPI(payload);
       set({ loading: false });
       return res.data?.resources || res.data?.data || [];
     } catch (err) {

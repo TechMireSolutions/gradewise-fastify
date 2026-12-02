@@ -1,12 +1,25 @@
 import { z } from "zod";
 import {
   FILE_CONSTANTS,
+  PDF_GOOGLE_DRIVE_MESSAGE,
+  isPdfFile,
+  isValidGoogleDriveUrl,
+  googleDriveLinkSchema,
   fileSchema,
   filesArraySchema,
   validateFiles,
 } from "./fileSchemas.js";
 
-export { FILE_CONSTANTS as RESOURCE_CONSTANTS, fileSchema, filesArraySchema, validateFiles };
+export {
+  FILE_CONSTANTS as RESOURCE_CONSTANTS,
+  PDF_GOOGLE_DRIVE_MESSAGE,
+  isPdfFile,
+  isValidGoogleDriveUrl,
+  googleDriveLinkSchema,
+  fileSchema,
+  filesArraySchema,
+  validateFiles,
+};
 
 export const resourceSchema = z.object({
   title: z.string().min(1, "Title is required").max(200, "Title must be less than 200 characters"),

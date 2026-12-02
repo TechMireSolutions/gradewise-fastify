@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FILE_CONSTANTS } from "./fileSchemas.js";
+import { FILE_CONSTANTS, isPdfFile, PDF_GOOGLE_DRIVE_MESSAGE } from "./fileSchemas.js";
 import { parseZodFieldErrors } from "../utils/parseZodFieldErrors.js";
 
 // Constants
@@ -118,17 +118,36 @@ export const assessmentFormSchema = z.object({
 );
 
 // File validation schema
-export const fileValidationSchema = z.object({
-  name: z.string().min(1, "File name is required"),
-  size: z.number()
-    .positive("File size must be positive")
-    .max(ASSESSMENT_CONSTANTS.MAX_FILE_SIZE, `File size must not exceed ${ASSESSMENT_CONSTANTS.MAX_FILE_SIZE / (1024 * 1024)}MB`),
-  type: z.string()
-    .refine(
-      (type) => ASSESSMENT_CONSTANTS.ALLOWED_FILE_TYPES.includes(type),
-      "Invalid file type. Allowed: PDF, DOC, DOCX, TXT, PPT, PPTX, JPG, PNG, WEBP"
-    )
-});
+export const fileValidationSchema = z
+  .object({
+    name: z.string().min(1, "File name is required"),
+    size: z
+      .number()
+      .positive("File size must be positive")
+      .max(
+        ASSESSMENT_CONSTANTS.MAX_FILE_SIZE,
+        `File size must not exceed ${ASSESSMENT_CONSTANTS.MAX_FILE_SIZE / (1024 * 1024)}MB`
+      ),
+    type: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (isPdfFile(data)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["type"],
+        message: PDF_GOOGLE_DRIVE_MESSAGE,
+      });
+      return;
+    }
+    if (!ASSESSMENT_CONSTANTS.ALLOWED_FILE_TYPES.includes(data.type)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["type"],
+        message:
+          "Invalid file type. Allowed: DOC, DOCX, TXT, PPT, PPTX, JPG, PNG, WEBP. For PDFs, upload to Google Drive and paste the link in External Links.",
+      });
+    }
+  });
 
 // Validation helper functions
 export const validateAssessmentForm = (formData) => {
@@ -171,7 +190,11 @@ export const validateFiles = (files) => {
       size: file?.size || 0,
       type: file?.type || ""
     }));
-    
+
+    if (fileObjects.some(isPdfFile)) {
+      return { success: false, error: PDF_GOOGLE_DRIVE_MESSAGE };
+    }
+
     fileObjects.forEach(file => fileValidationSchema.parse(file));
     return { success: true, data: files };
   } catch (error) {

@@ -18,5 +18,12 @@ export const uploadResourcesAPI = (files) => {
   });
 };
 
+export const uploadGoogleDriveLinkAPI = ({ url, name, visibility = "private" }) =>
+  apiClient.post("/resources", {
+    url,
+    ...(name ? { name } : {}),
+    visibility,
+  });
+
 export const deleteResourceAPI = (resourceId) =>
   apiClient.delete(`/resources/${resourceId}`);

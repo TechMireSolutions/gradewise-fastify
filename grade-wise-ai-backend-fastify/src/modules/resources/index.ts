@@ -9,13 +9,13 @@ import {
 } from "./resources.service.js";
 import { INSTRUCTOR_ROLES } from "../../constants/roles.js";
 import { ResourceIdParamSchema } from "../../schemas/common.js";
-import { type ResourceVisibility } from "./resources.schema.js";
-import { toHttpError } from "../../utils/errors.js";
+import { ResourceUploadMetaSchema, type ResourceVisibility } from "./resources.schema.js";
+import { toHttpError, ValidationError } from "../../utils/errors.js";
 
 export default async function resourcesRoutes(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
 
-  // POST /api/resources  (multipart)
+  // POST /api/resources  (multipart or JSON)
   f.post("/", {
     preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
   }, async (request, reply) => {
@@ -26,16 +26,35 @@ export default async function resourcesRoutes(app: FastifyInstance) {
       let url: string | undefined;
       let visibility: ResourceVisibility = "private";
 
-      const parts = request.parts();
-      for await (const part of parts) {
-        if (part.type === "file") {
-          const buffer = await part.toBuffer();
-          files.push({ buffer, filename: part.filename, mimetype: part.mimetype });
-        } else {
-          if (part.fieldname === "name") name = part.value as string;
-          if (part.fieldname === "url") url = part.value as string;
-          if (part.fieldname === "visibility") visibility = part.value as "private" | "public";
+      if (request.isMultipart()) {
+        const parts = request.parts();
+        for await (const part of parts) {
+          if (part.type === "file") {
+            const buffer = await part.toBuffer();
+            files.push({ buffer, filename: part.filename, mimetype: part.mimetype });
+          } else {
+            if (part.fieldname === "name") name = part.value as string;
+            if (part.fieldname === "url") url = part.value as string;
+            if (part.fieldname === "visibility") visibility = part.value as "private" | "public";
+          }
         }
+      } else {
+        const parsed = ResourceUploadMetaSchema.safeParse(request.body ?? {});
+        if (!parsed.success) {
+          throw new ValidationError(
+            parsed.error.issues[0]?.message ?? "Invalid resource metadata."
+          );
+        }
+        name = parsed.data.name;
+        url = parsed.data.url;
+        visibility = parsed.data.visibility;
+      }
+
+      if (files.length === 0 && !url?.trim()) {
+        return reply.code(400).send({
+          success: false,
+          message: "Please provide at least one file or a Google Drive link.",
+        });
       }
 
       const { uploaded, skipped } = await uploadResourceService(files, user.id, name, url, visibility);

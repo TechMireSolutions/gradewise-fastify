@@ -1,9 +1,22 @@
 import { db, resources } from "../../db/index.js";
 import { eq, or, sql } from "drizzle-orm";
 import type { Resource } from "../../db/schema.js";
-import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
-import { ForbiddenError, NotFoundError } from "../../utils/errors.js";
+import { AppError, ForbiddenError, NotFoundError, ValidationError } from "../../utils/errors.js";
+import {
+  fetchGoogleDrivePdf,
+  isGoogleDriveHost,
+  isGoogleDriveUrl,
+} from "./google-drive.js";
+
+export const PDF_UPLOAD_REJECTED_MESSAGE =
+  "Direct PDF uploads are not accepted. Please upload your PDF to Google Drive (set sharing to 'Anyone with the link') and submit the Google Drive link instead.";
+
+export function isPdfFile(file: { filename?: string; mimetype?: string }): boolean {
+  const mimetype = (file.mimetype ?? "").toLowerCase();
+  const ext = (file.filename ?? "").split(".").pop()?.toLowerCase() ?? "";
+  return mimetype === "application/pdf" || ext === "pdf";
+}
 
 export async function getResourcesService(userId: number): Promise<Resource[]> {
   return db
@@ -22,16 +35,6 @@ export async function extractTextFromFile(file: {
   const ext = (file.filename ?? "").split(".").pop()?.toLowerCase() ?? "";
 
   try {
-    if (mimetype === "application/pdf" || ext === "pdf") {
-      const parser = new PDFParse({ data: file.buffer });
-      try {
-        const result = await parser.getText();
-        return result.text.trim().slice(0, 20_000);
-      } finally {
-        await parser.destroy().catch(() => {});
-      }
-    }
-
     if (
       mimetype.includes("text/") ||
       ["txt", "md", "csv", "json"].includes(ext)
@@ -60,13 +63,50 @@ export async function uploadResourceService(
   url?: string,
   visibility: "private" | "public" = "private"
 ): Promise<{ uploaded: Resource[]; skipped: string[] }> {
+  if (files.some((file) => isPdfFile(file))) {
+    throw new AppError("PDF_UPLOAD_NOT_ALLOWED", PDF_UPLOAD_REJECTED_MESSAGE, 400);
+  }
+
   const uploaded: Resource[] = [];
   const skipped: string[] = [];
 
-  if (url && files.length === 0) {
+  const trimmedUrl = url?.trim();
+  if (trimmedUrl && files.length === 0) {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(trimmedUrl);
+    } catch {
+      throw new ValidationError("Please provide a valid URL.");
+    }
+    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+      throw new ValidationError("Please provide a valid URL.");
+    }
+
+    if (isGoogleDriveHost(trimmedUrl) || isGoogleDriveUrl(trimmedUrl)) {
+      const fetched = await fetchGoogleDrivePdf(trimmedUrl);
+      const [inserted] = await db.insert(resources).values({
+        name: name?.trim() || fetched.filename,
+        url: trimmedUrl,
+        contentType: "url",
+        fileType: "application/pdf",
+        fileSize: fetched.buffer.length,
+        visibility: visibility || "private",
+        uploadedBy: userId,
+      }).returning();
+
+      if (inserted) {
+        uploaded.push(inserted);
+        await db.execute(sql`
+          INSERT INTO resource_chunks (resource_id, chunk_text, chunk_index)
+          VALUES (${inserted.id}, ${fetched.text}, 0)
+        `);
+      }
+      return { uploaded, skipped };
+    }
+
     const [inserted] = await db.insert(resources).values({
-      name: name || url,
-      url,
+      name: name?.trim() || trimmedUrl,
+      url: trimmedUrl,
       contentType: "url",
       visibility: visibility || "private",
       uploadedBy: userId,
@@ -76,7 +116,7 @@ export async function uploadResourceService(
       uploaded.push(inserted);
       await db.execute(sql`
         INSERT INTO resource_chunks (resource_id, chunk_text, chunk_index)
-        VALUES (${inserted.id}, ${url}, 0)
+        VALUES (${inserted.id}, ${trimmedUrl}, 0)
       `);
     }
     return { uploaded, skipped };

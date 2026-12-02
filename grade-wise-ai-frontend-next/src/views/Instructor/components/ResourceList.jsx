@@ -22,6 +22,7 @@ import {
   FaFolder,
   FaTrash,
   FaCalendarAlt,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 import { formatDate } from "@/utils/formatDate.js";
 
@@ -99,7 +100,23 @@ export default function ResourceList({
                         <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20 shrink-0">
                           {getFileIcon(resource.name || resource.title, resource.fileType || resource.contentType)}
                         </div>
-                        <span className="truncate max-w-sm">{resource.name || resource.title || "Untitled Document"}</span>
+                        <div className="min-w-0">
+                          <span className="truncate max-w-sm block">{resource.name || resource.title || "Untitled Document"}</span>
+                          {resource.url && (
+                            <a
+                              href={resource.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={cn(
+                                "inline-flex items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:underline mt-0.5 rounded",
+                                focusRing
+                              )}
+                            >
+                              <span>Open Google Drive Link</span>
+                              <FaExternalLinkAlt className="w-2.5 h-2.5" aria-hidden="true" />
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-sm whitespace-nowrap">
@@ -151,6 +168,20 @@ export default function ResourceList({
                         <FaCalendarAlt className="w-3 h-3 shrink-0" aria-hidden="true" />
                         <span>{formatDate(resource.createdAt || resource.created_at)}</span>
                       </div>
+                      {resource.url && (
+                        <a
+                          href={resource.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={cn(
+                            "inline-flex items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:underline mt-1 rounded",
+                            focusRing
+                          )}
+                        >
+                          <span>Open Google Drive Link</span>
+                          <FaExternalLinkAlt className="w-2.5 h-2.5" aria-hidden="true" />
+                        </a>
+                      )}
                     </div>
                   </div>
                   <StatusBadge variant="neutral" className="shrink-0">
