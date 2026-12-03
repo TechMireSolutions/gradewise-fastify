@@ -58,6 +58,10 @@ export function generatePhysicalPaperPdf(
     margins: { top: 50, bottom: 50, left: 60, right: 60 },
   });
 
+  doc.on("error", (err) => {
+    outputStream.destroy(err);
+  });
+
   doc.pipe(outputStream);
 
   const langKey = language.toLowerCase();
@@ -330,7 +334,7 @@ export function generatePhysicalPaperPdf(
   };
 
   const textAlignment = isRTL ? "right" : "left";
-  const optionFontSizeFinal = optionFontSize ?? bodyFontSize - 1;
+  const optionFontSizeFinal = Math.max(7, optionFontSize ?? bodyFontSize - 1);
 
   // 1. Header (Centered Layout)
   applyFont(true);
@@ -413,32 +417,60 @@ export function generatePhysicalPaperPdf(
       .replace(/\s*\(\s*\d+\s*(?:marks?|mark|علامات?|علامة|نمبر|نمره)?\s*\)\s*$/i, "")
       .trim();
 
+    const formatQuestionOptions = (rawOptions?: string[]): string[] | undefined => {
+      if (!rawOptions || rawOptions.length === 0) return rawOptions;
+      if (rawOptions.length === 1 && typeof rawOptions[0] === "string" && rawOptions[0].trim().startsWith("{")) {
+        try {
+          const parsed = JSON.parse(rawOptions[0]) as { leftItems?: unknown[]; rightItems?: unknown[] };
+          if (Array.isArray(parsed.leftItems) || Array.isArray(parsed.rightItems)) {
+            const left = Array.isArray(parsed.leftItems) ? parsed.leftItems.map(String) : [];
+            const right = Array.isArray(parsed.rightItems) ? parsed.rightItems.map(String) : [];
+            const maxLen = Math.max(left.length, right.length);
+            const lines: string[] = [];
+            for (let idx = 0; idx < maxLen; idx++) {
+              const l = left[idx] ?? "";
+              const r = right[idx] ?? "";
+              lines.push(l && r ? `${l}   <--->   ${r}` : l || r);
+            }
+            return lines;
+          }
+        } catch {
+          // keep original option string if not valid JSON
+        }
+      }
+      return rawOptions;
+    };
+
+    const renderedOptions = formatQuestionOptions(q.options);
+
     if (isRTL && fontLoaded) {
       const localizedNum = toNativeDigits(q.questionNumber, langKey);
       const questionFullText = `${lbl.question} :${localizedNum} ${cleanQuestionText}`;
       printRTLText(questionFullText, { align: "right" });
 
-      if (q.options && q.options.length > 0) {
+      if (renderedOptions && renderedOptions.length > 0) {
         doc.moveDown(0.1);
         applyFont(false);
         const optionLabels = lbl.options;
-        for (let i = 0; i < q.options.length; i++) {
+        for (let i = 0; i < renderedOptions.length; i++) {
           doc.fontSize(optionFontSizeFinal);
-          const optionMainText = q.options[i] || "";
-          printRTLText(`${optionLabels[i]}.  ${optionMainText}`, { align: "right" });
+          const optionMainText = renderedOptions[i] || "";
+          const label = optionLabels[i] ?? toNativeDigits(i + 1, langKey);
+          printRTLText(`${label}.  ${optionMainText}`, { align: "right" });
         }
       }
     } else {
       useEnglish(true);
       doc.text(`Q${q.questionNumber}. ${cleanQuestionText}  (${q.marks} marks)`, contentLeft, doc.y, { align: "left" });
 
-      if (q.options && q.options.length > 0) {
+      if (renderedOptions && renderedOptions.length > 0) {
         doc.moveDown(0.1);
         useEnglish(false);
         const labels = ["A", "B", "C", "D", "E", "F"];
-        for (let i = 0; i < q.options.length; i++) {
-          const optionVal = q.options[i] || "";
-          doc.fontSize(optionFontSizeFinal).text(`   ${labels[i]}. ${optionVal}`, contentLeft, doc.y, { align: "left" });
+        for (let i = 0; i < renderedOptions.length; i++) {
+          const optionVal = renderedOptions[i] || "";
+          const label = labels[i] ?? (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
+          doc.fontSize(optionFontSizeFinal).text(`   ${label}. ${optionVal}`, contentLeft, doc.y, { align: "left" });
         }
       }
     }

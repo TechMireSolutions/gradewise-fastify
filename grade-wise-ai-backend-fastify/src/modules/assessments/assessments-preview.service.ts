@@ -1,7 +1,7 @@
 import { db } from "../../db/index.js";
 import { questionBlocks, type Assessment } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
-import { AppError } from "../../utils/errors.js";
+import { AppError, ServiceUnavailableError } from "../../utils/errors.js";
 import { generateContent, mapLanguageCode } from "../../ai/generate.js";
 import {
   gatherAssessmentContext,
@@ -42,8 +42,12 @@ export async function generatePreviewQuestions(
     const raw = await generateContent(unifiedPrompt, { maxOutputTokens: 8192, temperature: 0.7 });
     return parseUnifiedAssignmentQuestionsFromAI(raw, blocks);
   } catch (err) {
+    if (err instanceof ServiceUnavailableError) {
+      throw err;
+    }
     console.warn("[PreviewQuestions] Unified generation encountered error, falling back to block prompt:", err);
     const allQuestions: object[] = [];
+    let lastBlockErr: unknown = null;
     for (const block of blocks) {
       try {
         const blockPrompt = buildBlockPrompt(block, prompt, context, language, langLabel);
@@ -51,8 +55,12 @@ export async function generatePreviewQuestions(
         const parsed = parseQuestionsFromAI(raw, block.questionType);
         allQuestions.push(...parsed);
       } catch (blockErr) {
+        lastBlockErr = blockErr;
         console.error(`[PreviewQuestions] Block ${block.id} generation failed:`, blockErr);
       }
+    }
+    if (allQuestions.length === 0) {
+      throw lastBlockErr ?? err;
     }
     return allQuestions;
   }

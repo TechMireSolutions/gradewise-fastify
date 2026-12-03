@@ -45,7 +45,7 @@ if command -v apache2ctl >/dev/null 2>&1 || [ -d /etc/apache2 ]; then
     RewriteCond %{HTTP:Connection} upgrade [NC]
     RewriteRule /(.*) ws://127.0.0.1:3000/$1 [P,L]
 
-    ProxyPass /api http://127.0.0.1:8000/api
+    ProxyPass /api http://127.0.0.1:8000/api timeout=180
     ProxyPassReverse /api http://127.0.0.1:8000/api
 
     ProxyPass / http://127.0.0.1:3000/
@@ -84,6 +84,8 @@ server {
     location /api/ {
         proxy_pass http://127.0.0.1:8000/api/;
         proxy_http_version 1.1;
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
         proxy_set_header Host $host;
@@ -155,7 +157,7 @@ if [ -n "$SSL_CERT" ] && [ -n "$SSL_KEY" ] && [ -d /etc/apache2/sites-available 
     RewriteCond %{HTTP:Connection} upgrade [NC]
     RewriteRule /(.*) ws://127.0.0.1:3000/\$1 [P,L]
 
-    ProxyPass /api http://127.0.0.1:8000/api
+    ProxyPass /api http://127.0.0.1:8000/api timeout=180
     ProxyPassReverse /api http://127.0.0.1:8000/api
 
     ProxyPass / http://127.0.0.1:3000/

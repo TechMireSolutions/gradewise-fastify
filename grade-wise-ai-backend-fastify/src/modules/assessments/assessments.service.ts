@@ -483,7 +483,11 @@ export async function generatePhysicalPaperService(
     stream.on("data", (chunk: Buffer) => chunks.push(chunk));
     stream.on("end", () => resolve(Buffer.concat(chunks)));
     stream.on("error", reject);
-    generatePhysicalPaperPdf(paperOptions, stream);
+    try {
+      generatePhysicalPaperPdf(paperOptions, stream);
+    } catch (err) {
+      reject(err);
+    }
   });
 
   // Automated PDF check and validation pipeline

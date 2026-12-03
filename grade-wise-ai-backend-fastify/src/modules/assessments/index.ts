@@ -227,6 +227,7 @@ export default async function assessmentsModule(app: FastifyInstance) {
       reply.header("Content-Disposition", `attachment; filename="assessment-${request.params.id}.pdf"`);
       return reply.send(pdfBuffer);
     } catch (err) {
+      request.log.error(err, "[PhysicalPaper] Failed to generate physical paper");
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });
     }

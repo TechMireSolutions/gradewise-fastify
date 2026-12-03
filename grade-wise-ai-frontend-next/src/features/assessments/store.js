@@ -156,18 +156,35 @@ const useAssessmentStore = create((set) => ({
       return new Blob([response.data], { type: "application/pdf" });
 
     } catch (error) {
-      // When responseType is "blob" and the server returns a JSON error,
-      // axios gives us a Blob instead of a plain object — we must read it as text first.
+      // When responseType is "blob" and the server returns a JSON error (or HTML proxy error),
+      // axios gives us a Blob instead of a plain object — read it as text first.
+      const status = error.response?.status || error.status;
       let message = "Failed to generate physical paper";
 
       if (error.response?.data instanceof Blob) {
+        let text = "";
         try {
-          const text = await error.response.data.text();
+          text = await error.response.data.text();
           const parsed = JSON.parse(text);
-          message = parsed?.message || message;
+          message = parsed?.message || parsed?.error || message;
         } catch {
-          // blob wasn't JSON — keep default message
+          if (status === 504) {
+            message =
+              "Paper generation timed out on the server (504). Click 'Edit Questions First' to customize questions before downloading.";
+          } else if (status === 502 || status === 503) {
+            message = `Paper generation service is temporarily unavailable (${status}). Please try again.`;
+          } else if (status === 403) {
+            message = "Access denied (403). Please verify your permissions or sign in again.";
+          } else if (status === 401) {
+            message = "Your session has expired (401). Please sign in again.";
+          } else if (status) {
+            message = `Failed to generate physical paper (HTTP ${status}).`;
+          }
         }
+        console.error("[generatePhysicalPaper] HTTP error", {
+          status,
+          snippet: text.slice(0, 200),
+        });
       } else {
         message = error.response?.data?.message || error.message || message;
       }

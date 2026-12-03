@@ -359,6 +359,28 @@ const PhysicalPaperModal = ({
     });
 
     const activeQuestions = overrideQuestions || customQuestions;
+    const sanitizedQuestions = Array.isArray(activeQuestions)
+      ? activeQuestions
+          .map((q, i) => {
+            const text = String(q?.questionText || q?.question_text || "").trim();
+            if (!text) return null;
+            const opts = Array.isArray(q?.options)
+              ? q.options.map((o) => (typeof o === "string" ? o : o?.text || String(o))).filter((o) => o !== "")
+              : undefined;
+            return {
+              questionNumber: Number(q?.questionNumber) || i + 1,
+              questionText: text,
+              ...(q?.questionType || q?.question_type ? { questionType: String(q.questionType || q.question_type) } : {}),
+              ...(opts && opts.length > 0 ? { options: opts } : {}),
+              marks: Math.max(0.5, Number(q?.marks) || 1),
+            };
+          })
+          .filter(Boolean)
+      : [];
+
+    const safeHeaderFontSize = Math.min(40, Math.max(8, Math.round(Number(form.headerFontSize) || 18)));
+    const safeBodyFontSize = Math.min(24, Math.max(8, Math.round(Number(form.questionFontSize) || 10)));
+    const safeOptionFontSize = Math.min(24, Math.max(8, Math.round(Number(form.optionFontSize) || 9)));
 
     setLoading(true);
     try {
@@ -373,11 +395,11 @@ const PhysicalPaperModal = ({
         totalMarks: finalMarks,
         notes: form.notes,
         pageSize: form.pageSize.toUpperCase(),
-        headerFontSize: Number(form.headerFontSize),
-        bodyFontSize: Number(form.questionFontSize),
-        optionFontSize: Number(form.optionFontSize),
+        headerFontSize: safeHeaderFontSize,
+        bodyFontSize: safeBodyFontSize,
+        optionFontSize: safeOptionFontSize,
         outputFormat: "pdf",
-        ...(activeQuestions && activeQuestions.length > 0 ? { questions: activeQuestions } : {}),
+        ...(sanitizedQuestions.length > 0 ? { questions: sanitizedQuestions } : {}),
       };
 
       const blob = await generatePhysicalPaper(assessmentId, payload);
@@ -455,27 +477,12 @@ const PhysicalPaperModal = ({
         type="warning"
         title={issueAlert.title}
         zIndex="z-[120]"
-      >
-        <div className="space-y-4 text-start">
-          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
-            <FaExclamationTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-foreground">
-                {issueAlert.message}
-              </p>
-              {issueAlert.details && (
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {issueAlert.details}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
+        actions={
+          <div className="flex flex-col sm:flex-row items-center justify-end gap-3">
             <button
               type="button"
               onClick={() => setIssueAlert(INITIAL_ISSUE)}
-              className={cn(btn.secondary, "w-full sm:w-auto text-xs py-2.5 px-4 font-semibold")}
+              className={cn(btn.secondary, "w-full sm:w-auto text-xs py-2.5 px-4 font-semibold min-h-11")}
             >
               Cancel / Stay on Settings
             </button>
@@ -487,12 +494,28 @@ const PhysicalPaperModal = ({
               }}
               className={cn(
                 btn.primary,
-                "w-full sm:w-auto text-xs py-2.5 px-4 font-bold flex items-center justify-center gap-2 shadow-md shadow-indigo-500/20"
+                "w-full sm:w-auto text-xs py-2.5 px-4 font-bold flex items-center justify-center gap-2 shadow-md shadow-indigo-500/20 min-h-11"
               )}
             >
               <FaEdit className="w-3.5 h-3.5" />
               <span>Fix in Edit Mode</span>
             </button>
+          </div>
+        }
+      >
+        <div className="space-y-4 text-start">
+          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
+            <FaExclamationTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                {issueAlert.message}
+              </p>
+              {issueAlert.details && (
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {issueAlert.details}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </Modal>
