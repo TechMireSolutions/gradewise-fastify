@@ -96,10 +96,15 @@ export async function uploadResourceService(
 
       if (inserted) {
         uploaded.push(inserted);
-        await db.execute(sql`
-          INSERT INTO resource_chunks (resource_id, chunk_text, chunk_index)
-          VALUES (${inserted.id}, ${fetched.text}, 0)
-        `);
+        const pages = fetched.pages.length > 0 ? fetched.pages : [fetched.text];
+        for (let i = 0; i < pages.length; i++) {
+          const pageText = pages[i];
+          if (!pageText) continue;
+          await db.execute(sql`
+            INSERT INTO resource_chunks (resource_id, chunk_text, chunk_index)
+            VALUES (${inserted.id}, ${pageText}, ${i})
+          `);
+        }
       }
       return { uploaded, skipped };
     }

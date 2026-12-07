@@ -133,16 +133,28 @@ export function isPdfBuffer(buffer: Buffer, contentType?: string): boolean {
 }
 
 /**
- * Extracts readable text from a PDF buffer using pdf-parse.
+ * Extracts readable text per page from a PDF buffer using pdf-parse.
  */
-export async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> {
+export async function extractPagesFromPdfBuffer(buffer: Buffer): Promise<string[]> {
   const parser = new PDFParse({ data: buffer });
   try {
     const result = await parser.getText();
-    return result.text.trim().slice(0, 20_000);
+    const rawPages = Array.isArray((result as { pages?: Array<{ text?: string }> }).pages)
+      ? (result as { pages: Array<{ text?: string }> }).pages.map((p) => (p.text ?? "").trim())
+      : result.text.split("\f").map((p) => p.trim());
+
+    return rawPages.filter((page) => page.length > 0);
   } finally {
     await parser.destroy().catch(() => {});
   }
+}
+
+/**
+ * Extracts readable text from a PDF buffer using pdf-parse.
+ */
+export async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> {
+  const pages = await extractPagesFromPdfBuffer(buffer);
+  return pages.join("\n\n").trim().slice(0, 20_000);
 }
 
 function extractConfirmationInput(html: string, name: string): string | null {
@@ -171,7 +183,7 @@ function extractDriveConfirmParams(
  */
 export async function fetchGoogleDrivePdf(
   rawUrl: string
-): Promise<{ buffer: Buffer; filename: string; text: string }> {
+): Promise<{ buffer: Buffer; filename: string; text: string; pages: string[] }> {
   const fileId = extractGoogleDriveFileId(rawUrl);
   if (!fileId) {
     throw new ValidationError(
@@ -242,15 +254,16 @@ export async function fetchGoogleDrivePdf(
     );
   }
 
-  let text = "";
+  let pages: string[] = [];
   try {
-    text = await extractTextFromPdfBuffer(buffer);
+    pages = await extractPagesFromPdfBuffer(buffer);
   } catch {
     throw new ValidationError(
       "Could not extract readable text from this Google Drive PDF. Please ensure the PDF contains selectable text."
     );
   }
 
+  const text = pages.join("\n\n").trim();
   if (!text) {
     throw new ValidationError(
       "Could not extract readable text from this Google Drive PDF. Please ensure the PDF contains selectable text."
@@ -261,5 +274,5 @@ export async function fetchGoogleDrivePdf(
     parseFilenameFromContentDisposition(contentDisposition) ??
     `Google Drive PDF (${fileId.slice(0, 8)}).pdf`;
 
-  return { buffer, filename, text };
+  return { buffer, filename, text, pages };
 }

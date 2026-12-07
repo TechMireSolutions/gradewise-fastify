@@ -5,6 +5,7 @@ import { AppError, ServiceUnavailableError } from "../../utils/errors.js";
 import { generateContent, mapLanguageCode } from "../../ai/generate.js";
 import {
   gatherAssessmentContext,
+  countTotalQuestions,
   buildBlockPrompt,
   parseQuestionsFromAI,
   buildUnifiedAssignmentPrompt,
@@ -25,7 +26,10 @@ export async function generatePreviewQuestions(
     throw new AppError("NO_BLOCKS", "No question blocks configured for this assessment", 400);
   }
 
-  const context = await gatherAssessmentContext(assessment.id);
+  const context = await gatherAssessmentContext(
+    assessment.id,
+    countTotalQuestions(blocks)
+  );
   const langLabel = mapLanguageCode(language);
   const prompt = assessment.prompt ?? "";
 
@@ -99,7 +103,10 @@ export async function getAssessmentAIPromptService(
   }
 
   const effectiveLang = (targetLanguage || "all").toLowerCase();
-  const context = await gatherAssessmentContext(assessment.id);
+  const context = await gatherAssessmentContext(
+    assessment.id,
+    countTotalQuestions(blocks)
+  );
   const langLabel = mapLanguageCode(effectiveLang);
   const instructorPrompt = assessment.prompt ?? "";
 

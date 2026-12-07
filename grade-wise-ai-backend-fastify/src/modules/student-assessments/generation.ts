@@ -11,6 +11,7 @@ import { NotFoundError } from "../../utils/errors.js";
 import { generateContent, mapLanguageCode } from "../../ai/generate.js";
 import {
   gatherAssessmentContext,
+  countTotalQuestions,
   buildBlockPrompt,
   parseQuestionsFromAI,
   buildUnifiedAssignmentPrompt,
@@ -77,7 +78,10 @@ export async function generateQuestionsForAttempt(input: {
     .limit(1);
   if (!assessment[0]) throw new NotFoundError("Assessment");
 
-  const context = await gatherAssessmentContext(assessmentId);
+  const context = await gatherAssessmentContext(
+    assessmentId,
+    countTotalQuestions(blocks)
+  );
   const langLabel = mapLanguageCode(language);
   const instructorPrompt = assessment[0].prompt ?? "";
 

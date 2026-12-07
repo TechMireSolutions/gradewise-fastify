@@ -5,7 +5,7 @@ import {
   resources,
   assessments,
 } from "../../db/schema.js";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import axios from "axios";
 import { fetchGoogleDrivePdf, isGoogleDriveUrl } from "../resources/google-drive.js";
 
@@ -21,12 +21,68 @@ export interface QuestionBlockLike {
   negativeMarks?: string | number | null;
 }
 
+export function countTotalQuestions(
+  blocks: Array<{ questionCount?: number | null }>
+): number {
+  const sum = blocks.reduce((acc, b) => acc + Math.max(0, b.questionCount ?? 0), 0);
+  return sum > 0 ? sum : 10;
+}
+
+export function calculatePdfPageBudget(totalQuestions: number): {
+  targetPages: number;
+  maxChars: number;
+} {
+  const safeCount = Math.max(1, Math.floor(totalQuestions || 1));
+  return {
+    targetPages: Math.min(20, Math.max(2, safeCount)),
+    maxChars: Math.min(45_000, Math.max(4_000, safeCount * 2_500)),
+  };
+}
+
+export function selectPagesForQuestions(
+  chunks: string[],
+  totalQuestions: number
+): string[] {
+  const nonEmpty = chunks.map((c) => c.trim()).filter((c) => c.length > 0);
+  if (nonEmpty.length === 0) return [];
+
+  const { targetPages, maxChars } = calculatePdfPageBudget(totalQuestions);
+
+  let sampled: string[];
+  if (nonEmpty.length <= targetPages) {
+    sampled = nonEmpty;
+  } else {
+    sampled = [];
+    for (let i = 0; i < targetPages; i++) {
+      const idx = Math.round((i * (nonEmpty.length - 1)) / (targetPages - 1));
+      const page = nonEmpty[idx];
+      if (page !== undefined) sampled.push(page);
+    }
+  }
+
+  const result: string[] = [];
+  let usedChars = 0;
+  for (const page of sampled) {
+    if (usedChars >= maxChars) break;
+    const remaining = maxChars - usedChars;
+    const slice = page.length > remaining ? page.slice(0, remaining) : page;
+    result.push(slice);
+    usedChars += slice.length;
+  }
+
+  return result;
+}
+
 // Scraper function to fetch and clean raw text from external URLs
-async function scrapeExternalLink(url: string): Promise<string> {
+async function scrapeExternalLink(url: string, totalQuestions = 10): Promise<string> {
   try {
     if (isGoogleDriveUrl(url)) {
-      const { text } = await fetchGoogleDrivePdf(url);
-      return text.substring(0, 8000);
+      const { pages, text } = await fetchGoogleDrivePdf(url);
+      const selected = selectPagesForQuestions(
+        pages.length > 0 ? pages : [text],
+        totalQuestions
+      );
+      return selected.join("\n\n");
     }
 
     const response = await axios.get(url, {
@@ -65,17 +121,23 @@ async function scrapeExternalLink(url: string): Promise<string> {
   }
 }
 
-export async function gatherAssessmentContext(assessmentId: number): Promise<string> {
-  // 1. Fetch chunks from linked uploaded resources (PDFs)
+export async function gatherAssessmentContext(
+  assessmentId: number,
+  totalQuestions = 10
+): Promise<string> {
+  // 1. Fetch chunks from linked uploaded resources (PDFs / docs)
   const linkedResources = await db
     .select({ chunkText: resourceChunks.chunkText })
     .from(assessmentResources)
     .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
     .innerJoin(resourceChunks, eq(resourceChunks.resourceId, resources.id))
     .where(eq(assessmentResources.assessmentId, assessmentId))
-    .limit(15);
+    .orderBy(asc(resourceChunks.resourceId), asc(resourceChunks.chunkIndex));
 
-  let contextParts = linkedResources.map((r) => r.chunkText);
+  const contextParts = selectPagesForQuestions(
+    linkedResources.map((r) => r.chunkText),
+    totalQuestions
+  );
 
   // 2. Fetch and scrape stored external links
   const [assessmentData] = await db
@@ -88,7 +150,7 @@ export async function gatherAssessmentContext(assessmentId: number): Promise<str
     console.log(`[Scraper] Found ${assessmentData.externalLinks.length} external links to process.`);
     for (const url of assessmentData.externalLinks) {
       if (typeof url === "string" && url.startsWith("http")) {
-        const pageText = await scrapeExternalLink(url);
+        const pageText = await scrapeExternalLink(url, totalQuestions);
         if (pageText) {
           contextParts.push(`\n--- Source Link: ${url} ---\n${pageText}`);
         }
