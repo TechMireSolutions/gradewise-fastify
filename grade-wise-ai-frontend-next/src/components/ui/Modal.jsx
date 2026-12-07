@@ -1,4 +1,5 @@
 "use client";
+import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/cn.js";
 import { focusRing, iconBadge } from "@/lib/ui.js";
 import { useEffect, useState, useCallback } from "react";
@@ -115,6 +116,72 @@ function Modal({
 
   const styles = getTypeStyles();
   const ariaRole = isConfirmModal ? "dialog" : (type === "error" || type === "warning") ? "alert" : "status";
+
+  if (isConfirmModal) {
+    return (
+      <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className={cn("fixed inset-0 bg-black/50 backdrop-blur-sm", zIndex)} />
+          <Dialog.Content
+            className={cn(
+              "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg",
+              "bg-card backdrop-blur-md border border-border border-l-4 rounded-2xl shadow-2xl p-5 sm:p-6 overscroll-contain",
+              styles.borderAccent,
+              zIndex,
+              focusRing
+            )}
+          >
+            <Dialog.Close asChild>
+              <button
+                onClick={handleClose}
+                className={cn("absolute top-2 right-2 w-11 h-11 flex items-center justify-center rounded-xl bg-surface-elevated hover:opacity-80 text-muted-foreground hover:text-foreground transition-all duration-150 hover:scale-110 active:scale-95 z-10 cursor-pointer", focusRing)}
+                aria-label="Close dialog"
+              >
+                <FaTimes className="w-3.5 h-3.5" />
+              </button>
+            </Dialog.Close>
+
+            <div className="flex items-start gap-4 mb-3">
+              <div className={cn("flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-foreground text-xl sm:text-2xl font-bold", styles.iconBg)}>
+                {styles.icon}
+              </div>
+              <div className="flex-1 pr-6">
+                <Dialog.Title className={cn("font-bold text-base sm:text-lg leading-tight mb-1", styles.titleText)}>
+                  {title}
+                </Dialog.Title>
+                <div className="text-secondary-foreground text-xs sm:text-sm leading-relaxed">
+                  {content}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 mt-5 pt-4 border-t border-border">
+              {actions ?? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    disabled={loading}
+                    className={cn("min-h-11 px-4 py-2 rounded-xl bg-btn-secondary text-secondary-foreground hover:opacity-90 font-semibold text-sm transition-all cursor-pointer", focusRing)}
+                  >
+                    {cancelText}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirm}
+                    disabled={loading}
+                    className={cn("min-h-11 px-5 py-2 rounded-xl text-white font-semibold text-sm transition-all cursor-pointer", styles.confirmBtn, focusRing)}
+                  >
+                    {loading ? "Processing..." : confirmText}
+                  </button>
+                </>
+              )}
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    );
+  }
 
   return (
     <div className={`fixed inset-0 ${zIndex} pointer-events-none`}>

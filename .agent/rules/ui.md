@@ -16,7 +16,7 @@ trigger: always_on
 2. **`globals.css` is tokens + animations only** — `:root` / `.dark` CSS variables, `@theme inline`, keyframes, `@utility safe-area-*`, `prefers-reduced-motion`.
 3. **Style in JSX** via Tailwind utilities, `cn()` from `src/lib/cn.js`, and tokens from `src/lib/ui.js`.
 4. **Prefer UI primitives** in `src/components/ui/` before pasting long class strings in views.
-5. **No shadcn/ui** — Gradewise uses a custom primitive layer, not Radix/shadcn copy-paste.
+5. **shadcn/ui + Gradewise Primitives** — `shadcn/ui` (`components.json`, `cva`, Radix UI) is enabled and must use Gradewise semantic tokens (`ui.js` and `globals.css` variables) without raw `slate-*`/`gray-*` neutrals.
 
 ### Decision order
 
