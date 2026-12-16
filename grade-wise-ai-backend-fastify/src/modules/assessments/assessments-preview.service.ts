@@ -11,7 +11,13 @@ import {
   buildUnifiedAssignmentPrompt,
   type PageCoverage,
   parseUnifiedAssignmentQuestionsFromAI,
+  normalizeQuestionsForBlocks,
 } from "./question-generation.js";
+import {
+  buildPageQuestionPrompts,
+  describePageQuestionPrompts,
+  generateQuestionsPerPage,
+} from "./page-question-generation.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
 
 export interface PreviewQuestionsResult {
@@ -46,6 +52,14 @@ export async function generatePreviewQuestionsWithCoverage(
   );
   const langLabel = mapLanguageCode(language);
   const prompt = assessment.prompt ?? "";
+  const pageCoverage = context.coverage;
+
+  // PDF sources: one AI call per question, each sent only its own page.
+  if (context.assignments.length > 0) {
+    const pagePrompts = buildPageQuestionPrompts(blocks, context.assignments, prompt, language, langLabel);
+    const rawQuestions = await generateQuestionsPerPage(pagePrompts);
+    return { questions: normalizeQuestionsForBlocks(rawQuestions, blocks), pageCoverage };
+  }
 
   const unifiedPrompt = buildUnifiedAssignmentPrompt(
     blocks,
@@ -55,7 +69,6 @@ export async function generatePreviewQuestionsWithCoverage(
     langLabel,
     assessment.title
   );
-  const pageCoverage = context.coverage;
 
   try {
     const raw = await generateContent(unifiedPrompt, { maxOutputTokens: 8192, temperature: 0.7 });
@@ -128,6 +141,29 @@ export async function getAssessmentAIPromptService(
   );
   const langLabel = mapLanguageCode(effectiveLang);
   const instructorPrompt = assessment.prompt ?? "";
+
+  // PDF sources: show the per-question prompts, each carrying only its own page.
+  if (context.assignments.length > 0) {
+    const pagePrompts = buildPageQuestionPrompts(
+      blocks,
+      context.assignments,
+      instructorPrompt,
+      effectiveLang,
+      langLabel
+    );
+    return {
+      language: effectiveLang,
+      languageLabel: langLabel,
+      unifiedPrompt: describePageQuestionPrompts(pagePrompts),
+      pageCoverage: context.coverage,
+      blocks: blocks.map((block) => ({
+        id: block.id,
+        questionType: block.questionType,
+        questionCount: block.questionCount,
+        prompt: describePageQuestionPrompts(pagePrompts.filter((p) => p.block === block)),
+      })),
+    };
+  }
 
   const unifiedPrompt = buildUnifiedAssignmentPrompt(
     blocks,

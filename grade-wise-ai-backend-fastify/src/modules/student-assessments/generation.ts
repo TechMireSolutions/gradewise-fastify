@@ -17,6 +17,10 @@ import {
   buildUnifiedAssignmentPrompt,
   parseUnifiedAssignmentQuestionsFromAI,
 } from "../assessments/question-generation.js";
+import {
+  buildPageQuestionPrompts,
+  generateQuestionsPerPage,
+} from "../assessments/page-question-generation.js";
 
 export function createFallbackQuestion(questionType: string, index: number) {
   return {
@@ -88,32 +92,48 @@ export async function generateQuestionsForAttempt(input: {
   let orderIndex = 0;
   const rows: Array<typeof generatedQuestions.$inferInsert> = [];
 
-  const unifiedPrompt = buildUnifiedAssignmentPrompt(
-    blocks,
-    instructorPrompt,
-    context.text,
-    language,
-    langLabel,
-    assessment[0].title
-  );
+  let parsedQuestions: Array<Record<string, unknown> | null> = [];
 
-  let parsedQuestions: Array<Record<string, unknown>> = [];
-  try {
-    const raw = await generateContent(unifiedPrompt, { maxOutputTokens: 8192, temperature: 0.7 });
-    parsedQuestions = parseUnifiedAssignmentQuestionsFromAI(raw, blocks) as Array<Record<string, unknown>>;
-  } catch (error) {
-    console.warn("[AssignmentGeneration] Unified prompt execution encountered issue, trying fallback:", error);
-    let questionOffset = 0;
-    for (const block of blocks) {
-      const blockContext = context.forQuestions(questionOffset, block.questionCount);
-      questionOffset += block.questionCount;
-      try {
-        const prompt = buildBlockPrompt(block, instructorPrompt, blockContext, langLabel);
-        const raw = await generateContent(prompt, { maxOutputTokens: 4096, temperature: 0.7 });
-        const blockParsed = parseQuestionsFromAI(raw, block.questionType) as Array<Record<string, unknown>>;
-        parsedQuestions.push(...blockParsed);
-      } catch {
-        // Fallbacks will be created below if insufficient
+  if (context.assignments.length > 0) {
+    // PDF sources: one AI call per question, each sent only its own page.
+    try {
+      const pagePrompts = buildPageQuestionPrompts(
+        blocks,
+        context.assignments,
+        instructorPrompt,
+        language,
+        langLabel
+      );
+      parsedQuestions = await generateQuestionsPerPage(pagePrompts);
+    } catch (error) {
+      console.warn("[AssignmentGeneration] Every per-page AI call failed; using fallback questions:", error);
+    }
+  } else {
+    try {
+      const unifiedPrompt = buildUnifiedAssignmentPrompt(
+        blocks,
+        instructorPrompt,
+        context.text,
+        language,
+        langLabel,
+        assessment[0].title
+      );
+      const raw = await generateContent(unifiedPrompt, { maxOutputTokens: 8192, temperature: 0.7 });
+      parsedQuestions = parseUnifiedAssignmentQuestionsFromAI(raw, blocks) as Array<Record<string, unknown>>;
+    } catch (error) {
+      console.warn("[AssignmentGeneration] Unified prompt execution encountered issue, trying fallback:", error);
+      let questionOffset = 0;
+      for (const block of blocks) {
+        const blockContext = context.forQuestions(questionOffset, block.questionCount);
+        questionOffset += block.questionCount;
+        try {
+          const prompt = buildBlockPrompt(block, instructorPrompt, blockContext, langLabel);
+          const raw = await generateContent(prompt, { maxOutputTokens: 4096, temperature: 0.7 });
+          const blockParsed = parseQuestionsFromAI(raw, block.questionType) as Array<Record<string, unknown>>;
+          parsedQuestions.push(...blockParsed);
+        } catch {
+          // Fallbacks will be created below if insufficient
+        }
       }
     }
   }
