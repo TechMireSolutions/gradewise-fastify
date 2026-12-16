@@ -303,6 +303,8 @@ const PhysicalPaperModal = ({
       if (typeof fetchPreviewQuestions === "function" && assessmentId) {
         try {
           loaded = await fetchPreviewQuestions(assessmentId, selectedLanguage);
+          const coverageWarning = useAssessmentStore.getState().pageCoverageWarning;
+          if (coverageWarning) showNotify("warning", "Not enough PDF pages", coverageWarning);
         } catch (fetchErr) {
           console.warn("[PhysicalPaperModal] Fetch preview questions failed, using fallback templates:", fetchErr);
         }
@@ -464,6 +466,12 @@ const PhysicalPaperModal = ({
       link.click();
       link.parentNode.removeChild(link);
       window.URL.revokeObjectURL(url);
+      const coverageWarning = useAssessmentStore.getState().pageCoverageWarning;
+      if (coverageWarning) {
+        // Keep the modal open so the instructor can read why pages were reused.
+        showNotify("warning", t("paperGenerated"), coverageWarning);
+        return;
+      }
       showNotify("success", "Success", t("paperGenerated"));
       setTimeout(() => {
         resetModal();

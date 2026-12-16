@@ -8,6 +8,12 @@ import {
 import { asc, eq } from "drizzle-orm";
 import axios from "axios";
 import { fetchGoogleDrivePdf, isGoogleDriveUrl } from "../resources/google-drive.js";
+import {
+  assignPagesToQuestions,
+  buildPagedContext,
+  type PageCoverage,
+  type SourcePage,
+} from "./source-pages.js";
 
 export interface QuestionBlockLike {
   id?: number | null;
@@ -21,70 +27,22 @@ export interface QuestionBlockLike {
   negativeMarks?: string | number | null;
 }
 
-export function countTotalQuestions(
-  blocks: Array<{ questionCount?: number | null }>
-): number {
-  const sum = blocks.reduce((acc, b) => acc + Math.max(0, b.questionCount ?? 0), 0);
-  return sum > 0 ? sum : 10;
-}
+export { countTotalQuestions } from "./source-pages.js";
+export type { PageCoverage } from "./source-pages.js";
 
-export function calculatePdfPageBudget(totalQuestions: number): {
-  targetPages: number;
-  maxChars: number;
-} {
-  const safeCount = Math.max(1, Math.floor(totalQuestions || 1));
-  return {
-    targetPages: Math.min(20, Math.max(2, safeCount)),
-    maxChars: Math.min(45_000, Math.max(4_000, safeCount * 2_500)),
-  };
-}
+/** Non-PDF reference text (DOCX/TXT uploads, plain links) is capped per item. */
+const MAX_EXTRA_CHARS_PER_ITEM = 4_000;
+const MAX_EXTRA_CHARS_TOTAL = 12_000;
+/**
+ * Context is already budgeted by gatherAssessmentContext (page text + extra
+ * sources + page plan), so prompts must not cut it further: truncating would
+ * drop the pages assigned to the last questions.
+ */
+export const MAX_CONTEXT_CHARS = 64_000;
 
-export function selectPagesForQuestions(
-  chunks: string[],
-  totalQuestions: number
-): string[] {
-  const nonEmpty = chunks.map((c) => c.trim()).filter((c) => c.length > 0);
-  if (nonEmpty.length === 0) return [];
-
-  const { targetPages, maxChars } = calculatePdfPageBudget(totalQuestions);
-
-  let sampled: string[];
-  if (nonEmpty.length <= targetPages) {
-    sampled = nonEmpty;
-  } else {
-    sampled = [];
-    for (let i = 0; i < targetPages; i++) {
-      const idx = Math.round((i * (nonEmpty.length - 1)) / (targetPages - 1));
-      const page = nonEmpty[idx];
-      if (page !== undefined) sampled.push(page);
-    }
-  }
-
-  const result: string[] = [];
-  let usedChars = 0;
-  for (const page of sampled) {
-    if (usedChars >= maxChars) break;
-    const remaining = maxChars - usedChars;
-    const slice = page.length > remaining ? page.slice(0, remaining) : page;
-    result.push(slice);
-    usedChars += slice.length;
-  }
-
-  return result;
-}
-
-// Scraper function to fetch and clean raw text from external URLs
-async function scrapeExternalLink(url: string, totalQuestions = 10): Promise<string> {
+// Scraper function to fetch and clean raw text from external (non-PDF) URLs
+async function scrapeExternalLink(url: string): Promise<string> {
   try {
-    if (isGoogleDriveUrl(url)) {
-      const { pages, text } = await fetchGoogleDrivePdf(url);
-      const selected = selectPagesForQuestions(
-        pages.length > 0 ? pages : [text],
-        totalQuestions
-      );
-      return selected.join("\n\n");
-    }
-
     const response = await axios.get(url, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -121,25 +79,57 @@ async function scrapeExternalLink(url: string, totalQuestions = 10): Promise<str
   }
 }
 
+export interface AssessmentContext {
+  /** Full reference material for the unified prompt (page plan + page text + other sources). */
+  text: string;
+  /** How well the one-question-per-page rule could be met. */
+  coverage: PageCoverage;
+  /** Reference material for questions [start, start + count) only (block fallback prompts). */
+  forQuestions(start: number, count: number): string;
+}
+
+/**
+ * Collects reference material for an assessment. Every PDF page (uploaded via
+ * Google Drive resources or stored as an external Drive link) joins one page
+ * pool, and `totalQuestions` distinct pages are drawn from it at random so that
+ * each question is written from its own page.
+ */
 export async function gatherAssessmentContext(
   assessmentId: number,
   totalQuestions = 10
-): Promise<string> {
-  // 1. Fetch chunks from linked uploaded resources (PDFs / docs)
-  const linkedResources = await db
-    .select({ chunkText: resourceChunks.chunkText })
+): Promise<AssessmentContext> {
+  const pagePool: SourcePage[] = [];
+  const extraParts: string[] = [];
+
+  // 1. Linked resources: PDF pages go to the page pool, other text is extra context
+  const linkedChunks = await db
+    .select({
+      chunkText: resourceChunks.chunkText,
+      chunkIndex: resourceChunks.chunkIndex,
+      resourceName: resources.name,
+      fileType: resources.fileType,
+    })
     .from(assessmentResources)
     .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
     .innerJoin(resourceChunks, eq(resourceChunks.resourceId, resources.id))
     .where(eq(assessmentResources.assessmentId, assessmentId))
     .orderBy(asc(resourceChunks.resourceId), asc(resourceChunks.chunkIndex));
 
-  const contextParts = selectPagesForQuestions(
-    linkedResources.map((r) => r.chunkText),
-    totalQuestions
-  );
+  for (const chunk of linkedChunks) {
+    const text = chunk.chunkText?.trim() ?? "";
+    if (!text) continue;
+    if (chunk.fileType === "application/pdf") {
+      pagePool.push({
+        pageNumber: chunk.chunkIndex + 1,
+        sourceName: chunk.resourceName,
+        text,
+      });
+    } else {
+      extraParts.push(text.slice(0, MAX_EXTRA_CHARS_PER_ITEM));
+    }
+  }
 
-  // 2. Fetch and scrape stored external links
+  // 2. External links stored on the assessment: Drive PDFs join the page pool
   const [assessmentData] = await db
     .select({ externalLinks: assessments.externalLinks })
     .from(assessments)
@@ -147,18 +137,46 @@ export async function gatherAssessmentContext(
     .limit(1);
 
   if (assessmentData?.externalLinks && Array.isArray(assessmentData.externalLinks)) {
-    console.log(`[Scraper] Found ${assessmentData.externalLinks.length} external links to process.`);
     for (const url of assessmentData.externalLinks) {
-      if (typeof url === "string" && url.startsWith("http")) {
-        const pageText = await scrapeExternalLink(url, totalQuestions);
-        if (pageText) {
-          contextParts.push(`\n--- Source Link: ${url} ---\n${pageText}`);
+      if (typeof url !== "string" || !url.startsWith("http")) continue;
+      if (isGoogleDriveUrl(url)) {
+        try {
+          const { pages, filename } = await fetchGoogleDrivePdf(url);
+          pages.forEach((pageText, i) => {
+            const text = pageText.trim();
+            if (text) pagePool.push({ pageNumber: i + 1, sourceName: filename, text });
+          });
+        } catch (error) {
+          console.error(`Failed to read Google Drive PDF: ${url}`, error instanceof Error ? error.message : error);
         }
+        continue;
       }
+      const pageText = await scrapeExternalLink(url);
+      if (pageText) extraParts.push(`--- Source Link: ${url} ---\n${pageText}`);
     }
   }
 
-  return contextParts.join("\n\n");
+  const { assignments, coverage } = assignPagesToQuestions(pagePool, totalQuestions);
+  if (coverage.warning) {
+    console.warn(`[PageSelection] Assessment ${assessmentId}: ${coverage.warning}`);
+  }
+
+  let extraText = "";
+  for (const part of extraParts) {
+    if (extraText.length >= MAX_EXTRA_CHARS_TOTAL) break;
+    extraText += (extraText ? "\n\n" : "") + part;
+  }
+  extraText = extraText.slice(0, MAX_EXTRA_CHARS_TOTAL);
+
+  const compose = (pagedText: string): string =>
+    [pagedText, extraText].filter((part) => part.length > 0).join("\n\n");
+
+  return {
+    text: compose(buildPagedContext(assignments)),
+    coverage,
+    forQuestions: (start, count) =>
+      compose(buildPagedContext(assignments.slice(start, start + count), start + 1)),
+  };
 }
 
 function getQuestionTypeDetail(
@@ -198,7 +216,7 @@ export function buildBlockPrompt(
   context: string,
   languageCodeOrLabel: string,
   targetLangLabel?: string,
-  maxContextChars = 4000
+  maxContextChars = MAX_CONTEXT_CHARS
 ): string {
   const normLang = normalizeLang(languageCodeOrLabel);
   const langPack = PROMPT_LANG_PACKS[normLang] || PROMPT_LANG_PACKS.en;
@@ -570,7 +588,7 @@ export function buildUnifiedAssignmentPrompt(
   languageCode: string,
   languageLabel: string,
   title = "Assignment",
-  maxContextChars = 12000
+  maxContextChars = MAX_CONTEXT_CHARS
 ): string {
   const normLang = normalizeLang(languageCode);
   const langPack = PROMPT_LANG_PACKS[normLang] || PROMPT_LANG_PACKS.en;

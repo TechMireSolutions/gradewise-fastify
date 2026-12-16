@@ -14,6 +14,17 @@ import {
   generatePhysicalPaperApi,
 } from "./api.js";
 
+/** Reads the backend's "fewer PDF pages than questions" note from a paper response. */
+function readPageCoverageWarning(headers) {
+  const raw = headers?.["x-page-coverage-warning"];
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 const useAssessmentStore = create((set) => ({
   assessments: [],
   currentAssessment: null,
@@ -21,6 +32,7 @@ const useAssessmentStore = create((set) => ({
   loading: false,
   hasLoaded: false,
   error: null,
+  pageCoverageWarning: null,
 
   /* =========================
      Instructor
@@ -152,7 +164,10 @@ const useAssessmentStore = create((set) => ({
         // Passing headers: {} would wipe the Authorization header in production.
       });
 
-      set({ loading: false });
+      set({
+        loading: false,
+        pageCoverageWarning: readPageCoverageWarning(response.headers),
+      });
       return new Blob([response.data], { type: "application/pdf" });
 
     } catch (error) {
@@ -250,7 +265,10 @@ const useAssessmentStore = create((set) => ({
     set({ loading: true, error: null });
     try {
       const response = await fetchPreviewQuestionsApi(assessmentId, language);
-      set({ loading: false });
+      set({
+        loading: false,
+        pageCoverageWarning: response.data.pageCoverage?.warning || null,
+      });
       return response.data.questions;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to generate preview questions";

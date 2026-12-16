@@ -1,6 +1,7 @@
 import fp from "fastify-plugin";
 import cors from "@fastify/cors";
 import type { FastifyInstance } from "fastify";
+import { PAGE_COVERAGE_WARNING_HEADER } from "../constants/headers.js";
 
 export default fp(async function corsPlugin(app: FastifyInstance) {
   const origins = (process.env["FRONTEND_URL"] ?? "")
@@ -14,6 +15,7 @@ export default fp(async function corsPlugin(app: FastifyInstance) {
     origin: origins.length > 0 ? origins : isProd ? false : ["http://localhost:3000"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    exposedHeaders: [PAGE_COVERAGE_WARNING_HEADER],
     credentials: true,
     maxAge: 86400,
   });
