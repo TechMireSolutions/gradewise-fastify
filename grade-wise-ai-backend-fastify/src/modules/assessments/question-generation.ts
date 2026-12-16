@@ -84,6 +84,11 @@ export interface AssessmentContext {
   text: string;
   /** How well the one-question-per-page rule could be met. */
   coverage: PageCoverage;
+  /**
+   * Page assigned to each question, in question order. Empty when the
+   * assessment has no PDF pages; then `text` is used in one combined prompt.
+   */
+  assignments: SourcePage[];
   /** Reference material for questions [start, start + count) only (block fallback prompts). */
   forQuestions(start: number, count: number): string;
 }
@@ -174,6 +179,7 @@ export async function gatherAssessmentContext(
   return {
     text: compose(buildPagedContext(assignments)),
     coverage,
+    assignments,
     forQuestions: (start, count) =>
       compose(buildPagedContext(assignments.slice(start, start + count), start + 1)),
   };
@@ -727,6 +733,18 @@ export function parseUnifiedAssignmentQuestionsFromAI(raw: string, blocks: Quest
     console.error("[UnifiedPromptParser] Error parsing AI response JSON:", err);
   }
 
+  return normalizeQuestionsForBlocks(extractedQuestions, blocks);
+}
+
+/**
+ * Maps raw AI question objects (in question order) onto the configured blocks,
+ * guaranteeing correct types, marks and durations. Missing entries become
+ * placeholder questions.
+ */
+export function normalizeQuestionsForBlocks(
+  extractedQuestions: Array<Record<string, unknown> | null | undefined>,
+  blocks: QuestionBlockLike[]
+): object[] {
   // Map extracted questions to blocks guaranteeing correct types, marks, and durations
   const finalQuestions: Array<Record<string, unknown>> = [];
   let questionPointer = 0;

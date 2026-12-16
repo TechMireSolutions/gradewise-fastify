@@ -176,3 +176,28 @@ export function buildPagedContext(
 
   return `${rule}\nQuestion-to-page plan:\n${plan}\n\n${pageTexts}`;
 }
+
+/** A single page sent on its own may be longer than in a multi-page prompt. */
+export const MAX_SINGLE_PAGE_CHARS = 6_000;
+
+/**
+ * Reference material for ONE question: the text of its assigned page and
+ * nothing else from the document.
+ *
+ * @param share when a page is reused (PDF shorter than the paper), which use
+ *        this is (`part`, 1-based) out of how many (`of`), so each call aims at
+ *        a different part of the page.
+ */
+export function buildSinglePageContext(
+  page: SourcePage,
+  share: { part: number; of: number } = { part: 1, of: 1 }
+): string {
+  const text = page.text.trim();
+  const body = text.length > MAX_SINGLE_PAGE_CHARS ? text.slice(0, MAX_SINGLE_PAGE_CHARS) : text;
+  const label = formatPageLabel(page, Boolean(page.sourceName));
+  const rule =
+    share.of > 1
+      ? `STRICT PAGE RULE: Write exactly ONE question based only on the page below. This page is shared by ${share.of} questions; this is question ${share.part} of ${share.of}, so base it on part ${share.part} of ${share.of} of the page.`
+      : "STRICT PAGE RULE: Write exactly ONE question based only on the page below.";
+  return `${rule}\n\n=== ${label} ===\n${body}`;
+}

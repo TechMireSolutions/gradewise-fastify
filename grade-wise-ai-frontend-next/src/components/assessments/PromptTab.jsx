@@ -109,9 +109,19 @@ export default function PromptTab({
       ) : aiPrompt?.unifiedPrompt ? (
         <div className="space-y-4">
           <p className={cn("text-xs text-muted-foreground")}>
-            The unified execution prompt sent to the AI for generating the complete assignment in{" "}
-            <span className="font-semibold text-foreground">{aiPrompt.languageLabel || selectedLanguage}</span>{" "}
-            (instructions, question items, marks distribution, and answer key):
+            {aiPrompt.pageCoverage?.pagesAvailable > 0 ? (
+              <>
+                One AI call per question in{" "}
+                <span className="font-semibold text-foreground">{aiPrompt.languageLabel || selectedLanguage}</span>.
+                Each call receives only the text of its own PDF page:
+              </>
+            ) : (
+              <>
+                The unified execution prompt sent to the AI for generating the complete assignment in{" "}
+                <span className="font-semibold text-foreground">{aiPrompt.languageLabel || selectedLanguage}</span>{" "}
+                (instructions, question items, marks distribution, and answer key):
+              </>
+            )}
           </p>
           <PageCoverageNotice coverage={aiPrompt.pageCoverage} />
           <div className="rounded-xl border border-border overflow-hidden">
