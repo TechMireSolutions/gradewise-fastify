@@ -437,28 +437,94 @@ export async function generatePhysicalPaperService(
     );
   }
 
+  const blockMarksByType = new Map<string, number>();
+  for (const b of blocks) {
+    if (!blockMarksByType.has(b.questionType)) {
+      blockMarksByType.set(b.questionType, Number(b.positiveMarks ?? 1));
+    }
+  }
+
   const paperQuestions: import("../../utils/pdf.js").PaperQuestion[] = questionsToUse.map((q, i) => {
+    const qType = String(q["question_type"] ?? q["questionType"] ?? "multiple_choice");
     const rawOpts = q["options"];
-    let parsedOpts: string[] | undefined;
+    let parsedOptions: string[] | undefined;
     if (Array.isArray(rawOpts)) {
-      parsedOpts = rawOpts.map((o) => (typeof o === "string" ? o : (o as any)?.text ?? String(o)));
+      parsedOptions = rawOpts.map((o) =>
+        typeof o === "string" ? o : String((o as Record<string, unknown>)?.["text"] ?? o)
+      );
     } else if (typeof rawOpts === "string") {
       try {
         const parsed = JSON.parse(rawOpts);
-        if (Array.isArray(parsed)) parsedOpts = parsed;
+        if (Array.isArray(parsed)) parsedOptions = parsed.map(String);
       } catch {
-        parsedOpts = undefined;
+        parsedOptions = undefined;
+      }
+    }
+
+    let leftItems = Array.isArray(q["left_items"])
+      ? (q["left_items"] as unknown[]).map(String)
+      : Array.isArray(q["leftItems"])
+        ? (q["leftItems"] as unknown[]).map(String)
+        : undefined;
+    let rightItems = Array.isArray(q["right_items"])
+      ? (q["right_items"] as unknown[]).map(String)
+      : Array.isArray(q["rightItems"])
+        ? (q["rightItems"] as unknown[]).map(String)
+        : undefined;
+
+    if (qType === "matching" && (!leftItems || !rightItems) && parsedOptions?.length === 1) {
+      try {
+        const parsed = JSON.parse(parsedOptions[0] ?? "") as { leftItems?: unknown[]; rightItems?: unknown[] };
+        if (Array.isArray(parsed.leftItems)) leftItems = parsed.leftItems.map(String);
+        if (Array.isArray(parsed.rightItems)) rightItems = parsed.rightItems.map(String);
+        parsedOptions = undefined;
+      } catch {
+        // Keep options as-is if not JSON
+      }
+    }
+
+    const rawMarks =
+      q["marks"] ??
+      q["positive_marks"] ??
+      q["positiveMarks"] ??
+      blockMarksByType.get(qType) ??
+      blocks[0]?.positiveMarks ??
+      1;
+
+    const rawAnswer = q["correct_answer"] ?? q["correctAnswer"];
+    const correctAnswer =
+      rawAnswer === undefined || rawAnswer === null
+        ? undefined
+        : typeof rawAnswer === "string"
+          ? rawAnswer
+          : JSON.stringify(rawAnswer);
+
+    if (options.shuffleOptions && qType === "multiple_choice" && parsedOptions && parsedOptions.length > 1) {
+      parsedOptions = [...parsedOptions];
+      for (let j = parsedOptions.length - 1; j > 0; j--) {
+        const k = Math.floor(Math.random() * (j + 1));
+        [parsedOptions[j], parsedOptions[k]] = [parsedOptions[k]!, parsedOptions[j]!];
       }
     }
 
     return {
       questionNumber: Number(q["questionNumber"] ?? i + 1),
       questionText: String(q["question_text"] ?? q["questionText"] ?? `Question ${i + 1}`),
-      questionType: String(q["question_type"] ?? q["questionType"] ?? "multiple_choice"),
-      options: parsedOpts,
-      marks: Number(q["marks"] ?? blocks[0]?.positiveMarks ?? 1),
+      questionType: qType,
+      options: parsedOptions,
+      leftItems,
+      rightItems,
+      correctAnswer,
+      marks: Number(rawMarks),
     };
   });
+
+  if (options.shuffleQuestions && paperQuestions.length > 1) {
+    for (let j = paperQuestions.length - 1; j > 0; j--) {
+      const k = Math.floor(Math.random() * (j + 1));
+      [paperQuestions[j], paperQuestions[k]] = [paperQuestions[k]!, paperQuestions[j]!];
+    }
+  }
 
   const paperOptions: import("../../utils/pdf.js").PhysicalPaperOptions = {
     instituteName: options.instituteName,
@@ -474,6 +540,12 @@ export async function generatePhysicalPaperService(
     bodyFontSize: options.bodyFontSize,
     optionFontSize: options.optionFontSize,
     language: options.language,
+    includeAnswerKey: options.includeAnswerKey,
+    includeStudentInfo: options.includeStudentInfo,
+    groupBySection: options.groupBySection,
+    showMarksPerQuestion: options.showMarksPerQuestion,
+    shortAnswerLines: options.shortAnswerLines,
+    showPageNumbers: options.showPageNumbers,
     questions: paperQuestions,
   };
 

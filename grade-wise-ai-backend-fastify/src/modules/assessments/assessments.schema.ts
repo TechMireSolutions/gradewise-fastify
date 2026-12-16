@@ -80,6 +80,14 @@ export const PhysicalPaperSchema = z.object({
   outputFormat: z.enum(["pdf", "docx"]).default("pdf"),
   language: z.string().default("en"),
   questions: z.array(PhysicalPaperQuestionSchema).optional(),
+  includeAnswerKey: z.boolean().default(true),
+  includeStudentInfo: z.boolean().default(true),
+  groupBySection: z.boolean().default(true),
+  showMarksPerQuestion: z.boolean().default(true),
+  shortAnswerLines: z.number().int().min(0).max(8).default(2),
+  shuffleQuestions: z.boolean().default(false),
+  shuffleOptions: z.boolean().default(false),
+  showPageNumbers: z.boolean().default(true),
 });
 
 export type CreateAssessmentInput = z.infer<typeof CreateAssessmentSchema>;

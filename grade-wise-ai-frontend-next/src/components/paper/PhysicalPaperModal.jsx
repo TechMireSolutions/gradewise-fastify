@@ -1,9 +1,10 @@
 "use client";
 import { cn } from "@/lib/cn.js";
-import { btn } from "@/lib/ui.js";
+import { btn, focusRing } from "@/lib/ui.js";
 import { useState, useEffect, useRef } from "react";
 import Modal from "@/components/ui/Modal.jsx";
 import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
+import { Button, StatusBadge } from "@/components/ui";
 import {
   FaFilePdf,
   FaTimes,
@@ -14,6 +15,7 @@ import {
   FaDownload,
   FaEdit,
   FaExclamationTriangle,
+  FaListUl,
 } from "react-icons/fa";
 import { sanitizeFileName } from "@/utils/paperUtils.js";
 import PaperFormFields from "./PaperFormFields.jsx";
@@ -59,7 +61,34 @@ const INITIAL_FORM = {
   headerFontSize: 18,
   questionFontSize: 10,
   optionFontSize: 9,
+  includeAnswerKey: true,
+  includeStudentInfo: true,
+  groupBySection: true,
+  showMarksPerQuestion: true,
+  showPageNumbers: true,
+  shuffleQuestions: false,
+  shuffleOptions: false,
+  shortAnswerLines: 2,
 };
+
+const PERSISTED_KEYS = new Set([
+  "instituteName",
+  "teacherName",
+  "paperTime",
+  "paperDuration",
+  "pageSize",
+  "headerFontSize",
+  "questionFontSize",
+  "optionFontSize",
+  "includeAnswerKey",
+  "includeStudentInfo",
+  "groupBySection",
+  "showMarksPerQuestion",
+  "showPageNumbers",
+  "shuffleQuestions",
+  "shuffleOptions",
+  "shortAnswerLines",
+]);
 
 const INITIAL_NOTIFY = { isOpen: false, type: "info", title: "", message: "" };
 
@@ -179,6 +208,11 @@ const PhysicalPaperModal = ({
     const initialTime = sanitizeTimeValue(saved.paperTime);
     const initialDuration = saved.paperDuration || calculatedDurationStr || "1 Hour 30 Mins";
 
+    const assessmentLang = (assessment?.language || "").toLowerCase();
+    if (LANGUAGE_OPTIONS.some((opt) => opt.value === assessmentLang)) {
+      setSelectedLanguage(assessmentLang);
+    }
+
     setForm({
       instituteName: saved.instituteName || "",
       teacherName: saved.teacherName || "",
@@ -192,6 +226,14 @@ const PhysicalPaperModal = ({
       headerFontSize: saved.headerFontSize ? Number(saved.headerFontSize) : 18,
       questionFontSize: saved.questionFontSize ? Number(saved.questionFontSize) : 10,
       optionFontSize: saved.optionFontSize ? Number(saved.optionFontSize) : 9,
+      includeAnswerKey: saved.includeAnswerKey ?? true,
+      includeStudentInfo: saved.includeStudentInfo ?? true,
+      groupBySection: saved.groupBySection ?? true,
+      showMarksPerQuestion: saved.showMarksPerQuestion ?? true,
+      showPageNumbers: saved.showPageNumbers ?? true,
+      shuffleQuestions: saved.shuffleQuestions ?? false,
+      shuffleOptions: saved.shuffleOptions ?? false,
+      shortAnswerLines: saved.shortAnswerLines !== undefined ? Number(saved.shortAnswerLines) : 2,
     });
   }, [isOpen, assessmentTitle, assessment, derivedMarks, calculatedDurationStr]);
 
@@ -227,21 +269,22 @@ const PhysicalPaperModal = ({
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
+    const nextValue = type === "checkbox" ? checked : value;
     if (name === "totalMarks") {
       userModifiedMarksRef.current = true;
     }
-    if (["instituteName", "teacherName", "paperTime", "paperDuration", "pageSize", "headerFontSize", "questionFontSize", "optionFontSize"].includes(name)) {
-      updateSavedSettings({ [name]: value });
+    if (PERSISTED_KEYS.has(name)) {
+      updateSavedSettings({ [name]: nextValue });
     }
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => ({ ...prev, [name]: nextValue }));
   };
 
   const handleSetField = (name, value) => {
     if (name === "totalMarks") {
       userModifiedMarksRef.current = true;
     }
-    if (["instituteName", "teacherName", "paperTime", "paperDuration", "pageSize", "headerFontSize", "questionFontSize", "optionFontSize"].includes(name)) {
+    if (PERSISTED_KEYS.has(name)) {
       updateSavedSettings({ [name]: value });
     }
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -334,9 +377,9 @@ const PhysicalPaperModal = ({
       return;
     }
 
-    if (!form.instituteName.trim()) { showNotify("warning", "Required", "Please enter the institute name."); return; }
-    if (!form.teacherName.trim())   { showNotify("warning", "Required", "Please enter the teacher name."); return; }
-    if (!form.subjectName.trim())   { showNotify("warning", "Required", "Please enter the subject name."); return; }
+    if (!form.instituteName.trim()) { showNotify("warning", "Required", t("requiredInstitute")); return; }
+    if (!form.teacherName.trim())   { showNotify("warning", "Required", t("requiredTeacher")); return; }
+    if (!form.subjectName.trim())   { showNotify("warning", "Required", t("requiredSubject")); return; }
 
     const finalDate = form.paperDate || new Date().toISOString().split("T")[0];
     const finalTime = sanitizeTimeValue(form.paperTime);
@@ -399,6 +442,14 @@ const PhysicalPaperModal = ({
         bodyFontSize: safeBodyFontSize,
         optionFontSize: safeOptionFontSize,
         outputFormat: "pdf",
+        includeAnswerKey: Boolean(form.includeAnswerKey),
+        includeStudentInfo: Boolean(form.includeStudentInfo),
+        groupBySection: Boolean(form.groupBySection),
+        showMarksPerQuestion: Boolean(form.showMarksPerQuestion),
+        showPageNumbers: Boolean(form.showPageNumbers),
+        shuffleQuestions: Boolean(form.shuffleQuestions),
+        shuffleOptions: Boolean(form.shuffleOptions),
+        shortAnswerLines: Math.max(0, Math.min(8, Number(form.shortAnswerLines ?? 2))),
         ...(sanitizedQuestions.length > 0 ? { questions: sanitizedQuestions } : {}),
       };
 
@@ -732,60 +783,80 @@ const PhysicalPaperModal = ({
                 /* Step 2: Settings Form */
                 <>
                   {/* Selected Language Banner */}
-                  <div className="bg-card/80 p-4 rounded-2xl border border-border flex items-center justify-between gap-4 flex-wrap shadow-sm">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-11 h-11 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shadow-xs shrink-0">
-                        <LanguageFlag language={selectedLanguage} size="md" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          {t("selectLanguage")}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <p className="text-base sm:text-lg font-bold text-foreground">
-                            {LANGUAGE_OPTIONS.find((l) => l.value === selectedLanguage)?.name ||
-                              selectedLanguage}
+                  <div className="bg-card/80 p-4 rounded-2xl border border-border space-y-3 shadow-sm">
+                    <div className="flex items-center justify-between gap-4 flex-wrap">
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-11 h-11 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shadow-xs shrink-0">
+                          <LanguageFlag language={selectedLanguage} size="md" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            {t("selectLanguage")}
                           </p>
-                          {selectedLanguage !== "all" && (
-                            <span className="text-sm font-semibold text-secondary-foreground">
-                              ({LANGUAGE_OPTIONS.find((l) => l.value === selectedLanguage)?.nativeName})
+                          <div className="flex items-center gap-2">
+                            <p className="text-base sm:text-lg font-bold text-foreground">
+                              {LANGUAGE_OPTIONS.find((l) => l.value === selectedLanguage)?.name ||
+                                selectedLanguage}
+                            </p>
+                            {selectedLanguage !== "all" && (
+                              <span className="text-sm font-semibold text-secondary-foreground">
+                                ({LANGUAGE_OPTIONS.find((l) => l.value === selectedLanguage)?.nativeName})
+                              </span>
+                            )}
+                            <span className="text-xs text-teal-700 dark:text-teal-300 font-semibold bg-teal-500/15 border border-teal-500/25 px-2 py-0.5 rounded-full">
+                              Selected
                             </span>
-                          )}
-                          <span className="text-xs text-teal-700 dark:text-teal-300 font-semibold bg-teal-500/15 border border-teal-500/25 px-2 py-0.5 rounded-full">
-                            Selected
-                          </span>
+                          </div>
                         </div>
                       </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleOpenEditMode}
+                          disabled={loadingQuestions || loading}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 transition-all cursor-pointer shadow-xs active:scale-95"
+                        >
+                          {loadingQuestions ? (
+                            <LoadingSpinner size="xs" color="blue" />
+                          ) : (
+                            <FaEdit className="text-xs" />
+                          )}
+                          <span>
+                            {customQuestions?.length
+                              ? `Custom Questions (${customQuestions.length})`
+                              : "Customize Questions"}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setStep("language")}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-btn-secondary hover:bg-surface-elevated hover:border-accent/40 text-secondary-foreground hover:text-foreground transition-all cursor-pointer shadow-xs active:scale-95"
+                        >
+                          <FaArrowLeft className="text-xs" />
+                          <span>{t("back")}</span>
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleOpenEditMode}
-                        disabled={loadingQuestions || loading}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 transition-all cursor-pointer shadow-xs active:scale-95"
-                      >
-                        {loadingQuestions ? (
-                          <LoadingSpinner size="xs" color="blue" />
-                        ) : (
-                          <FaEdit className="text-xs" />
-                        )}
-                        <span>
-                          {customQuestions?.length
-                            ? `Custom Questions (${customQuestions.length})`
-                            : "Customize Questions"}
+                    {targetAssessment?.question_blocks?.length > 0 && (
+                      <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border/60">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                          <FaListUl className="text-indigo-600 dark:text-indigo-400" />
+                          {t("paperStructure")}:
                         </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setStep("language")}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-btn-secondary hover:bg-surface-elevated hover:border-accent/40 text-secondary-foreground hover:text-foreground transition-all cursor-pointer shadow-xs active:scale-95"
-                      >
-                        <FaArrowLeft className="text-xs" />
-                        <span>{t("back")}</span>
-                      </button>
-                    </div>
+                        {targetAssessment.question_blocks.map((block, idx) => {
+                          const qType = (block.question_type || block.questionType || "").replace(/_/g, " ");
+                          const qCount = block.question_count || block.questionCount || 0;
+                          return (
+                            <StatusBadge key={block.id ?? idx} variant="info">
+                              {qType}: {qCount}
+                            </StatusBadge>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <PaperFormFields
@@ -797,26 +868,33 @@ const PhysicalPaperModal = ({
                     language={selectedLanguage}
                   />
 
-                  <FormattingOptions form={form} onChange={handleChange} language={selectedLanguage} />
+                  <FormattingOptions
+                    form={form}
+                    onChange={handleChange}
+                    onSetField={handleSetField}
+                    language={selectedLanguage}
+                  />
 
                   <div className="border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 pt-4 mt-6">
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
                       onClick={handleClose}
                       disabled={loading}
-                      className={cn(btn.secondary, "font-bold w-full sm:w-auto")}
+                      className={cn("font-bold w-full sm:w-auto min-h-[44px]", focusRing)}
                     >
                       {t("cancel")}
-                    </button>
+                    </Button>
 
                     <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
                         onClick={handleOpenEditMode}
                         disabled={loadingQuestions || loading}
                         className={cn(
-                          btn.secondary,
-                          "font-bold w-full sm:w-auto text-sm py-3 flex items-center justify-center gap-2 border-indigo-500/30 text-indigo-700 dark:text-indigo-300"
+                          "font-bold w-full sm:w-auto text-sm min-h-[44px] flex items-center justify-center gap-2 border-indigo-500/30 text-indigo-700 dark:text-indigo-300",
+                          focusRing
                         )}
                       >
                         {loadingQuestions ? (
@@ -829,13 +907,14 @@ const PhysicalPaperModal = ({
                             ? `Review / Edit (${customQuestions.length})`
                             : "Edit Questions First"}
                         </span>
-                      </button>
+                      </Button>
 
-                      <button
+                      <Button
                         type="button"
+                        variant="success"
                         onClick={() => handleSubmit()}
                         disabled={loading}
-                        className={cn(btn.success, "font-bold w-full sm:w-auto text-sm sm:text-base py-3 sm:py-3.5 shadow-lg shadow-emerald-500/20")}
+                        className={cn("font-bold w-full sm:w-auto text-sm sm:text-base min-h-[44px] shadow-lg shadow-emerald-500/20", focusRing)}
                       >
                         {loading ? (
                           <>
@@ -848,7 +927,7 @@ const PhysicalPaperModal = ({
                             <span>{t("generateDownload")}</span>
                           </>
                         )}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </>

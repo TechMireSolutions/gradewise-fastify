@@ -22,6 +22,12 @@ export interface PhysicalPaperOptions {
   optionFontSize?: number;
   questions: PaperQuestion[];
   language?: string;
+  includeAnswerKey?: boolean;
+  includeStudentInfo?: boolean;
+  groupBySection?: boolean;
+  showMarksPerQuestion?: boolean;
+  shortAnswerLines?: number;
+  showPageNumbers?: boolean;
 }
 
 export interface PaperQuestion {
@@ -29,7 +35,43 @@ export interface PaperQuestion {
   questionText: string;
   questionType: string;
   options?: string[];
+  leftItems?: string[];
+  rightItems?: string[];
+  correctAnswer?: string;
   marks: number;
+}
+
+/**
+ * Guards fontkit's GPOSProcessor.applyAnchor against null baseAnchor/markAnchor
+ * entries present in OpenType tables of fonts like NotoNastaliqUrdu-Regular.ttf.
+ */
+function patchFontkitNullAnchorGuard(doc: PDFKit.PDFDocument): void {
+  const internalDoc = doc as unknown as {
+    _font?: {
+      font?: {
+        _layoutEngine?: {
+          engine?: {
+            GPOSProcessor?: Record<string, unknown>;
+          };
+        };
+      };
+    };
+  };
+  const gposProcessor = internalDoc._font?.font?._layoutEngine?.engine?.GPOSProcessor;
+  if (!gposProcessor) return;
+
+  const proto = Object.getPrototypeOf(gposProcessor) as {
+    _anchorPatched?: boolean;
+    applyAnchor?: (markRecord: { markAnchor?: unknown } | null, baseAnchor: unknown, baseGlyphIndex: number) => unknown;
+  };
+  if (proto._anchorPatched || typeof proto.applyAnchor !== "function") return;
+
+  const origApplyAnchor = proto.applyAnchor;
+  proto.applyAnchor = function (markRecord, baseAnchor, baseGlyphIndex) {
+    if (!baseAnchor || !markRecord || !markRecord.markAnchor) return;
+    return origApplyAnchor.call(this, markRecord, baseAnchor, baseGlyphIndex);
+  };
+  proto._anchorPatched = true;
 }
 
 export function generatePhysicalPaperPdf(
@@ -51,11 +93,18 @@ export function generatePhysicalPaperPdf(
     optionFontSize,
     questions,
     language = "en",
+    includeAnswerKey = true,
+    includeStudentInfo = true,
+    groupBySection = true,
+    showMarksPerQuestion = true,
+    shortAnswerLines = 2,
+    showPageNumbers = true,
   } = options;
 
   const doc = new PDFDocument({
     size: pageSize,
-    margins: { top: 50, bottom: 50, left: 60, right: 60 },
+    margins: { top: 50, bottom: 55, left: 60, right: 60 },
+    bufferPages: showPageNumbers,
   });
 
   doc.on("error", (err) => {
@@ -68,7 +117,31 @@ export function generatePhysicalPaperPdf(
   const isUrdu = langKey === "ur";
   const isRTL = ["ur", "ar", "fa", "sd", "ps"].includes(langKey);
 
-  const LABELS: Record<string, { subject: string; teacher: string; total: string; duration: string; instructions: string; question: string; marks: string; date: string; time: string; options: string[] }> = {
+  interface LangLabels {
+    subject: string;
+    teacher: string;
+    total: string;
+    duration: string;
+    instructions: string;
+    question: string;
+    marks: string;
+    date: string;
+    time: string;
+    options: string[];
+    sectionPrefix: string;
+    sectionLetters: string[];
+    sectionTitles: Record<string, string>;
+    columnA: string;
+    columnB: string;
+    trueFalseOptions: [string, string];
+    studentName: string;
+    rollNo: string;
+    answerKeyTitle: string;
+    pageLabel: string;
+    ofLabel: string;
+  }
+
+  const LABELS: Record<string, LangLabels> = {
     ar: {
       subject: "المادة:",
       teacher: "المعلم:",
@@ -80,6 +153,23 @@ export function generatePhysicalPaperPdf(
       date: "التاريخ:",
       time: "الوقت:",
       options: ["أ", "ب", "ج", "د", "هـ", "و"],
+      sectionPrefix: "القسم",
+      sectionLetters: ["أ", "ب", "ج", "د", "هـ", "و"],
+      sectionTitles: {
+        multiple_choice: "أسئلة الاختيار من متعدد",
+        true_false: "صح أم خطأ",
+        fill_in_the_blank: "املأ الفراغات",
+        short_answer: "أسئلة الإجابات القصيرة",
+        matching: "أسئلة المطابقة",
+      },
+      columnA: "العمود أ",
+      columnB: "العمود ب",
+      trueFalseOptions: ["صواب", "خطأ"],
+      studentName: "اسم الطالب:",
+      rollNo: "رقم الجلوس:",
+      answerKeyTitle: "مفتاح الإجابات",
+      pageLabel: "صفحة",
+      ofLabel: "من",
     },
     fa: {
       subject: "موضوع:",
@@ -92,6 +182,23 @@ export function generatePhysicalPaperPdf(
       date: "تاریخ:",
       time: "زمان:",
       options: ["ا", "ب", "ج", "د", "هـ", "و"],
+      sectionPrefix: "بخش",
+      sectionLetters: ["الف", "ب", "ج", "د", "هـ", "و"],
+      sectionTitles: {
+        multiple_choice: "سوالات چهارگزینه‌ای",
+        true_false: "صحیح یا غلط",
+        fill_in_the_blank: "جای خالی را پر کنید",
+        short_answer: "سوالات پاسخ کوتاه",
+        matching: "سوالات تطبیقی",
+      },
+      columnA: "ستون الف",
+      columnB: "ستون ب",
+      trueFalseOptions: ["صحیح", "غلط"],
+      studentName: "نام دانش‌آموز:",
+      rollNo: "شماره دانشجویی:",
+      answerKeyTitle: "کلید پاسخ",
+      pageLabel: "صفحه",
+      ofLabel: "از",
     },
     ur: {
       subject: "مضمون:",
@@ -104,6 +211,23 @@ export function generatePhysicalPaperPdf(
       date: "تاریخ:",
       time: "وقت:",
       options: ["ا", "ب", "ج", "د", "ہ", "و"],
+      sectionPrefix: "حصہ",
+      sectionLetters: ["الف", "ب", "ج", "د", "ہ", "و"],
+      sectionTitles: {
+        multiple_choice: "کثیر الانتخابی سوالات",
+        true_false: "درست یا غلط",
+        fill_in_the_blank: "خالی جگہ پُر کریں",
+        short_answer: "مختصر جوابات کے سوالات",
+        matching: "کالم ملائیں",
+      },
+      columnA: "کالم الف",
+      columnB: "کالم ب",
+      trueFalseOptions: ["درست", "غلط"],
+      studentName: "طالب علم کا نام:",
+      rollNo: "رول نمبر:",
+      answerKeyTitle: "جوابات کی کنجی",
+      pageLabel: "صفحہ",
+      ofLabel: "از",
     },
     en: {
       subject: "Subject:",
@@ -116,10 +240,28 @@ export function generatePhysicalPaperPdf(
       date: "Date:",
       time: "Time:",
       options: ["A", "B", "C", "D", "E", "F"],
+      sectionPrefix: "Section",
+      sectionLetters: ["A", "B", "C", "D", "E", "F"],
+      sectionTitles: {
+        multiple_choice: "Multiple Choice Questions",
+        true_false: "True / False",
+        fill_in_the_blank: "Fill in the Blanks",
+        short_answer: "Short Answer Questions",
+        matching: "Matching Questions",
+      },
+      columnA: "Column A",
+      columnB: "Column B",
+      trueFalseOptions: ["True", "False"],
+      studentName: "Student Name:",
+      rollNo: "Roll No:",
+      answerKeyTitle: "Answer Key",
+      pageLabel: "Page",
+      ofLabel: "of",
     },
   };
-  const lbl: (typeof LABELS)["ur"] = LABELS[langKey] ?? LABELS.en!;
-  
+  const lbl: LangLabels = LABELS[langKey] ?? LABELS.en!;
+
+  const notoNastaliqUrduFontPath = path.join(__dirname, "..", "assets", "fonts", "NotoNastaliqUrdu-Regular.ttf");
   const notoArabicFontPath = path.join(__dirname, "..", "assets", "fonts", "NotoSansArabic-Regular.ttf");
   const arabicFontPath = path.join(__dirname, "..", "assets", "fonts", "Amiri-Regular.ttf");
   const quranicFontPath = process.env["ARABIC_FONT_PATH"] ?? path.join(__dirname, "..", "assets", "fonts", "AmiriQuran-Regular.ttf");
@@ -127,12 +269,15 @@ export function generatePhysicalPaperPdf(
 
   let fontLoaded = false;
   let activeFontKey = "";
+  let fallbackRtlFontLoaded = false;
 
   if (isUrdu) {
-    // NotoSansArabic has full Urdu alphabet support (ٹ, ڈ, ڑ, ے, ں, چ, پ, گ, ژ, ہ, ھ),
-    // Latin characters, numbers, and does not crash fontkit with anchor errors.
     if (customUrduFontPath && fs.existsSync(customUrduFontPath)) {
       doc.registerFont("UrduFont", customUrduFontPath);
+      activeFontKey = "UrduFont";
+      fontLoaded = true;
+    } else if (fs.existsSync(notoNastaliqUrduFontPath)) {
+      doc.registerFont("UrduFont", notoNastaliqUrduFontPath);
       activeFontKey = "UrduFont";
       fontLoaded = true;
     } else if (fs.existsSync(notoArabicFontPath)) {
@@ -145,7 +290,11 @@ export function generatePhysicalPaperPdf(
       fontLoaded = true;
     }
   } else if (isRTL) {
-    if (fs.existsSync(arabicFontPath)) {
+    if (langKey === "fa" && fs.existsSync(notoArabicFontPath)) {
+      doc.registerFont("ArabicFont", notoArabicFontPath);
+      activeFontKey = "ArabicFont";
+      fontLoaded = true;
+    } else if (fs.existsSync(arabicFontPath)) {
       doc.registerFont("ArabicFont", arabicFontPath);
       activeFontKey = "ArabicFont";
       fontLoaded = true;
@@ -157,6 +306,15 @@ export function generatePhysicalPaperPdf(
       doc.registerFont("ArabicFont", quranicFontPath);
       activeFontKey = "ArabicFont";
       fontLoaded = true;
+    }
+  } else {
+    // Register a fallback RTL font for mixed-script or "all" language papers
+    if (fs.existsSync(notoArabicFontPath)) {
+      doc.registerFont("FallbackRtlFont", notoArabicFontPath);
+      fallbackRtlFontLoaded = true;
+    } else if (fs.existsSync(arabicFontPath)) {
+      doc.registerFont("FallbackRtlFont", arabicFontPath);
+      fallbackRtlFontLoaded = true;
     }
   }
 
@@ -176,9 +334,24 @@ export function generatePhysicalPaperPdf(
     return str;
   };
 
+  // Mirrors leading/trailing brackets on an RTL word for visual LTR PDFKit rendering
+  const mirrorRtlWordBrackets = (word: string): string => {
+    const leadingMatch = word.match(/^([(\[]+)(.*)$/);
+    const leading = leadingMatch?.[1] ?? "";
+    const core = leadingMatch?.[2] ?? word;
+    const trailingMatch = core.match(/^(.*?)([)\]]+)$/);
+    const inner = trailingMatch?.[1] ?? core;
+    const trailing = trailingMatch?.[2] ?? "";
+
+    const flip = (ch: string) => (ch === "(" ? ")" : ch === ")" ? "(" : ch === "[" ? "]" : ch === "]" ? "[" : ch);
+    const visualLeft = trailing.split("").reverse().map(flip).join("");
+    const visualRight = leading.split("").reverse().map(flip).join("");
+    return `${visualLeft}${inner}${visualRight}`;
+  };
+
   // Tokenizes line into logical chunks:
   // Pure LTR runs (Latin letters, numbers, code symbols, inner spaces) stay together as single atomic tokens
-  // RTL words are separated
+  // RTL words are separated with BiDi bracket mirroring
   const tokenizeBiDiLine = (line: string): string[] => {
     const tokens: string[] = [];
     let currentLtr = "";
@@ -190,13 +363,19 @@ export function generatePhysicalPaperPdf(
       const isQuestionNumber = /^[:.]?[\d\u0660-\u0669\u06F0-\u06F9]+[:.]?$/.test(word) && /[:.]/.test(word);
       const isParenthesizedNumber = /^\([\d\u0660-\u0669\u06F0-\u06F9]+\)$|^\[[\d\u0660-\u0669\u06F0-\u06F9]+\]$/.test(word);
 
-      if (isRtlText(word)) {
+      if (isParenthesizedNumber) {
         if (currentLtr.trim()) {
           tokens.push(currentLtr.trim());
           currentLtr = "";
         }
         tokens.push(word);
-      } else if (isQuestionNumber || isParenthesizedNumber) {
+      } else if (isRtlText(word)) {
+        if (currentLtr.trim()) {
+          tokens.push(currentLtr.trim());
+          currentLtr = "";
+        }
+        tokens.push(mirrorRtlWordBrackets(word));
+      } else if (isQuestionNumber) {
         if (currentLtr.trim()) {
           tokens.push(currentLtr.trim());
           currentLtr = "";
@@ -267,6 +446,7 @@ export function generatePhysicalPaperPdf(
   const applyFont = (isBold = false) => {
     if (fontLoaded && activeFontKey) {
       doc.font(activeFontKey);
+      patchFontkitNullAnchorGuard(doc);
     } else {
       doc.font(isBold ? "Helvetica-Bold" : "Helvetica");
     }
@@ -297,10 +477,13 @@ export function generatePhysicalPaperPdf(
       ...printOptions,
       width: targetWidth,
       align: printOptions.align || (isRTL ? "right" : "left"),
-      lineGap: printOptions.lineGap ?? bodyFontSize * 0.22,
+      lineGap: printOptions.lineGap ?? (isUrdu ? bodyFontSize * 0.45 : bodyFontSize * 0.22),
     };
 
-    if (isRTL && fontLoaded) {
+    if ((isRTL && fontLoaded) || (!isRTL && fallbackRtlFontLoaded && isRtlText(text))) {
+      if (!isRTL && fallbackRtlFontLoaded) {
+        doc.font("FallbackRtlFont");
+      }
       const formattedLines = formatRtlParagraph(text, targetWidth);
       if (finalY !== undefined) {
         doc.y = finalY;
@@ -320,6 +503,9 @@ export function generatePhysicalPaperPdf(
           }
         }
       }
+      if (!isRTL && fallbackRtlFontLoaded) {
+        useEnglish(false);
+      }
     } else {
       try {
         if (finalY !== undefined) {
@@ -333,7 +519,6 @@ export function generatePhysicalPaperPdf(
     }
   };
 
-  const textAlignment = isRTL ? "right" : "left";
   const optionFontSizeFinal = Math.max(7, optionFontSize ?? bodyFontSize - 1);
 
   // 1. Header (Centered Layout)
@@ -343,7 +528,7 @@ export function generatePhysicalPaperPdf(
 
   doc.moveDown(0.35);
   doc.fontSize(headerFontSize + 1);
-  printRTLText(isRTL ? `${lbl.subject} ${subjectName}` : "Subject: " + subjectName, { align: "center" });
+  printRTLText(`${lbl.subject} ${subjectName}`, { align: "center" });
 
   doc.moveDown(0.8);
 
@@ -356,30 +541,67 @@ export function generatePhysicalPaperPdf(
     applyFont(false);
     // Right col: Teacher
     printRTLText(`${lbl.teacher} ${teacherName}`, contentLeft + 2 * metadataCol, startY, { width: metadataCol, align: "right" });
+    const row1Col1Y = doc.y;
     // Center col: Date
-    printRTLText(`${lbl.date} ${paperDate}`, contentLeft + metadataCol, startY, { width: metadataCol, align: "center" });
+    printRTLText(`${lbl.date} ${toNativeDigits(paperDate, langKey)}`, contentLeft + metadataCol, startY, { width: metadataCol, align: "center" });
+    const row1Col2Y = doc.y;
     // Left col: Time
-    printRTLText(`${lbl.time} ${paperTime}`, contentLeft, startY, { width: metadataCol, align: "left" });
+    printRTLText(`${lbl.time} ${toNativeDigits(paperTime, langKey)}`, contentLeft, startY, { width: metadataCol, align: "left" });
 
-    const nextY = Math.max(doc.y, startY + doc.currentLineHeight() + 6);
+    const nextY = Math.max(row1Col1Y, row1Col2Y, doc.y, startY + doc.currentLineHeight() + 6);
     applyFont(false);
     // Right col: Total Marks
     const displayTotalMarks = toNativeDigits(totalMarks, langKey);
     printRTLText(`${lbl.total} ${displayTotalMarks}`, contentLeft + contentWidth / 2, nextY, { width: contentWidth / 2, align: "right" });
+    const row2Col1Y = doc.y;
     // Left col: Duration
-    printRTLText(`${lbl.duration} ${paperDuration}`, contentLeft, nextY, { width: contentWidth / 2, align: "left" });
-    doc.y = nextY + doc.currentLineHeight() + 6;
+    printRTLText(`${lbl.duration} ${toNativeDigits(paperDuration, langKey)}`, contentLeft, nextY, { width: contentWidth / 2, align: "left" });
+    doc.y = Math.max(row2Col1Y, doc.y, nextY + doc.currentLineHeight()) + 6;
   } else {
     useEnglish();
     const metadataCol = contentWidth / 3;
-    doc.text(`Teacher: ${teacherName}`, contentLeft, startY, { width: metadataCol, align: "left" });
-    doc.text(`Date: ${paperDate}`, contentLeft + metadataCol, startY, { width: metadataCol, align: "center" });
-    doc.text(`Time: ${paperTime}`, contentLeft + 2 * metadataCol, startY, { width: metadataCol, align: "right" });
+    doc.text(`${lbl.teacher} ${teacherName}`, contentLeft, startY, { width: metadataCol, align: "left" });
+    const row1Col1Y = doc.y;
+    doc.text(`${lbl.date} ${paperDate}`, contentLeft + metadataCol, startY, { width: metadataCol, align: "center" });
+    const row1Col2Y = doc.y;
+    doc.text(`${lbl.time} ${paperTime}`, contentLeft + 2 * metadataCol, startY, { width: metadataCol, align: "right" });
 
-    const nextY = Math.max(doc.y, startY + doc.currentLineHeight() + 6);
-    doc.text(`Total Marks: ${totalMarks}`, contentLeft, nextY, { width: contentWidth / 2, align: "left" });
-    doc.text(`Duration: ${paperDuration}`, contentLeft + contentWidth / 2, nextY, { width: contentWidth / 2, align: "right" });
-    doc.y = nextY + doc.currentLineHeight() + 6;
+    const nextY = Math.max(row1Col1Y, row1Col2Y, doc.y, startY + doc.currentLineHeight() + 6);
+    doc.text(`${lbl.total} ${totalMarks}`, contentLeft, nextY, { width: contentWidth / 2, align: "left" });
+    const row2Col1Y = doc.y;
+    doc.text(`${lbl.duration} ${paperDuration}`, contentLeft + contentWidth / 2, nextY, { width: contentWidth / 2, align: "right" });
+    doc.y = Math.max(row2Col1Y, doc.y, nextY + doc.currentLineHeight()) + 6;
+  }
+
+  if (includeStudentInfo) {
+    doc.moveDown(0.5);
+    const studentY = doc.y;
+    doc.fontSize(bodyFontSize - 0.5);
+    if (isRTL && fontLoaded) {
+      applyFont(false);
+      printRTLText(`${lbl.studentName} ______________________`, contentLeft + contentWidth / 2, studentY, {
+        width: contentWidth / 2,
+        align: "right",
+      });
+      const studentCol1Y = doc.y;
+      printRTLText(`${lbl.rollNo} ______________`, contentLeft, studentY, {
+        width: contentWidth / 2,
+        align: "left",
+      });
+      doc.y = Math.max(studentCol1Y, doc.y, studentY + doc.currentLineHeight()) + 4;
+    } else {
+      useEnglish(false);
+      doc.text(`${lbl.studentName} ______________________`, contentLeft, studentY, {
+        width: contentWidth * 0.6,
+        align: "left",
+      });
+      const studentCol1Y = doc.y;
+      doc.text(`${lbl.rollNo} ______________`, contentLeft + contentWidth * 0.6, studentY, {
+        width: contentWidth * 0.4,
+        align: "right",
+      });
+      doc.y = Math.max(studentCol1Y, doc.y, studentY + doc.currentLineHeight()) + 4;
+    }
   }
 
   if (notes) {
@@ -390,7 +612,7 @@ export function generatePhysicalPaperPdf(
       printRTLText(`${lbl.instructions} ${notes}`, { align: "right" });
     } else {
       doc.font("Helvetica-Oblique");
-      doc.text("Instructions: " + notes, contentLeft, doc.y, { align: "left" });
+      printRTLText(`${lbl.instructions} ${notes}`, { align: "left" });
     }
   }
 
@@ -399,82 +621,366 @@ export function generatePhysicalPaperPdf(
   doc.moveTo(contentLeft, doc.y).lineTo(contentLeft + contentWidth, doc.y).stroke();
   doc.moveDown(1.4);
 
-  // 4. Questions Rendering with Auto-Pagebreak & Clipping Protection
-  for (const q of questions) {
-    const optionCount = q.options?.length || 0;
-    const estQuestionHeight = 28 + (optionCount * (optionFontSizeFinal + 8)) + 30;
+  // 4. Group Questions by Type into Separate Sections
+  const SECTION_TYPE_ORDER = [
+    "multiple_choice",
+    "true_false",
+    "fill_in_the_blank",
+    "short_answer",
+    "matching",
+  ] as const;
 
-    // Check printable area boundary to prevent visual clipping
-    if (doc.y + estQuestionHeight > doc.page.height - doc.page.margins.bottom) {
-      doc.addPage();
+  interface SectionGroup {
+    typeKey: string;
+    questions: PaperQuestion[];
+    showHeader: boolean;
+  }
+
+  const sections: SectionGroup[] = [];
+  if (groupBySection) {
+    const groupedByType = new Map<string, PaperQuestion[]>();
+    for (const q of questions) {
+      const typeKey = (q.questionType || "multiple_choice").toLowerCase();
+      const list = groupedByType.get(typeKey) ?? [];
+      list.push(q);
+      groupedByType.set(typeKey, list);
     }
 
-    applyFont(true);
-    doc.fontSize(bodyFontSize);
+    const orderedTypes: string[] = [
+      ...SECTION_TYPE_ORDER.filter((t) => groupedByType.has(t)),
+      ...Array.from(groupedByType.keys()).filter(
+        (t) => !(SECTION_TYPE_ORDER as readonly string[]).includes(t)
+      ),
+    ];
 
-    const cleanQuestionText = (q.questionText || "")
-      .replace(/^(?:Q\d+[:.]?|Question\s*\d+[:.]?|سوال\s*[\d\u0660-\u0669\u06F0-\u06F9]+[:.]?|السؤال\s*[\d\u0660-\u0669\u06F0-\u06F9]+[:.]?|[\d\u0660-\u0669\u06F0-\u06F9]+[:.-])\s*/i, "")
-      .replace(/\s*\(\s*\d+\s*(?:marks?|mark|علامات?|علامة|نمبر|نمره)?\s*\)\s*$/i, "")
-      .trim();
+    for (const typeKey of orderedTypes) {
+      const list = groupedByType.get(typeKey) ?? [];
+      if (list.length > 0) {
+        sections.push({ typeKey, questions: list, showHeader: true });
+      }
+    }
+  } else if (questions.length > 0) {
+    sections.push({ typeKey: "all", questions, showHeader: false });
+  }
 
-    const formatQuestionOptions = (rawOptions?: string[]): string[] | undefined => {
-      if (!rawOptions || rawOptions.length === 0) return rawOptions;
-      if (rawOptions.length === 1 && typeof rawOptions[0] === "string" && rawOptions[0].trim().startsWith("{")) {
-        try {
-          const parsed = JSON.parse(rawOptions[0]) as { leftItems?: unknown[]; rightItems?: unknown[] };
-          if (Array.isArray(parsed.leftItems) || Array.isArray(parsed.rightItems)) {
-            const left = Array.isArray(parsed.leftItems) ? parsed.leftItems.map(String) : [];
-            const right = Array.isArray(parsed.rightItems) ? parsed.rightItems.map(String) : [];
-            const maxLen = Math.max(left.length, right.length);
-            const lines: string[] = [];
-            for (let idx = 0; idx < maxLen; idx++) {
-              const l = left[idx] ?? "";
-              const r = right[idx] ?? "";
-              lines.push(l && r ? `${l}   <--->   ${r}` : l || r);
-            }
-            return lines;
+  const resolveMatchingColumns = (q: PaperQuestion): { leftItems: string[]; rightItems: string[] } => {
+    if (q.leftItems && q.rightItems && (q.leftItems.length > 0 || q.rightItems.length > 0)) {
+      return { leftItems: q.leftItems, rightItems: q.rightItems };
+    }
+    if (q.options && q.options.length === 1) {
+      try {
+        const parsed = JSON.parse(q.options[0] ?? "") as { leftItems?: unknown[]; rightItems?: unknown[] };
+        if (Array.isArray(parsed.leftItems) || Array.isArray(parsed.rightItems)) {
+          return {
+            leftItems: Array.isArray(parsed.leftItems) ? parsed.leftItems.map(String) : [],
+            rightItems: Array.isArray(parsed.rightItems) ? parsed.rightItems.map(String) : [],
+          };
+        }
+      } catch {
+        // Ignore non-JSON option strings
+      }
+    }
+    return { leftItems: [], rightItems: [] };
+  };
+
+  const formatUnknownTypeTitle = (typeKey: string): string =>
+    typeKey
+      .split("_")
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ");
+
+  let sequentialNumber = 1;
+  const answerKeyEntries: Array<{ num: number; answer: string }> = [];
+
+  for (let sIdx = 0; sIdx < sections.length; sIdx++) {
+    const section = sections[sIdx]!;
+    const sectionQuestions = section.questions;
+    if (sectionQuestions.length === 0) continue;
+
+    if (section.showHeader) {
+      // Ensure section header is not orphaned at the bottom of a page
+      if (doc.y + 100 > doc.page.height - doc.page.margins.bottom) {
+        doc.addPage();
+      }
+
+      const sectionLetter = lbl.sectionLetters[sIdx] ?? String(sIdx + 1);
+      const sectionTitle = lbl.sectionTitles[section.typeKey] ?? formatUnknownTypeTitle(section.typeKey);
+      const sectionMarks = sectionQuestions.reduce((sum, item) => sum + Number(item.marks || 0), 0);
+
+      // Section Header
+      applyFont(true);
+      doc.fontSize(bodyFontSize + 2);
+      if (isRTL && fontLoaded) {
+        const marksText = `(${toNativeDigits(sectionMarks, langKey)} ${lbl.marks})`;
+        printRTLText(`${lbl.sectionPrefix} ${sectionLetter}: ${sectionTitle} ${marksText}`, { align: "right" });
+      } else {
+        useEnglish(true);
+        doc.text(
+          `Section ${sectionLetter}: ${sectionTitle}  (${sectionMarks} marks)`,
+          contentLeft,
+          doc.y,
+          { align: "left", width: contentWidth }
+        );
+      }
+
+      doc.moveDown(0.25);
+      doc
+        .save()
+        .lineWidth(0.75)
+        .moveTo(contentLeft, doc.y)
+        .lineTo(contentLeft + contentWidth, doc.y)
+        .stroke()
+        .restore();
+      doc.moveDown(0.7);
+    }
+
+    // Render questions within this section
+    for (const q of sectionQuestions) {
+      const qNum = sequentialNumber++;
+      const typeKey = (q.questionType || "multiple_choice").toLowerCase();
+      if (q.correctAnswer && q.correctAnswer.trim()) {
+        answerKeyEntries.push({ num: qNum, answer: q.correctAnswer.trim() });
+      }
+      const matchingCols = typeKey === "matching" ? resolveMatchingColumns(q) : null;
+      const optionList =
+        typeKey === "true_false" && (!q.options || q.options.length === 0)
+          ? lbl.trueFalseOptions
+          : typeKey === "matching"
+            ? undefined
+            : q.options;
+
+      const clampedShortLines = Math.max(0, Math.min(8, Math.round(shortAnswerLines)));
+      const extraRows = matchingCols
+        ? Math.max(matchingCols.leftItems.length, matchingCols.rightItems.length) + 1
+        : typeKey === "short_answer"
+          ? clampedShortLines
+          : optionList?.length || 0;
+
+      const rowHeight = optionFontSizeFinal + (isUrdu ? 14 : 8);
+      const estQuestionHeight = 32 + extraRows * rowHeight + 24;
+
+      if (doc.y + estQuestionHeight > doc.page.height - doc.page.margins.bottom) {
+        doc.addPage();
+      }
+
+      applyFont(true);
+      doc.fontSize(bodyFontSize);
+
+      const cleanQuestionText = (q.questionText || "")
+        .replace(/^(?:Q\d+[:.]?|Question\s*\d+[:.]?|سوال\s*[\d\u0660-\u0669\u06F0-\u06F9]+[:.]?|السؤال\s*[\d\u0660-\u0669\u06F0-\u06F9]+[:.]?|[\d\u0660-\u0669\u06F0-\u06F9]+[:.-])\s*/i, "")
+        .replace(/\s*\(\s*\d+\s*(?:marks?|mark|علامات?|علامة|نمبر|نمره)?\s*\)\s*$/i, "")
+        .trim();
+
+      if (isRTL && fontLoaded) {
+        const localizedNum = toNativeDigits(qNum, langKey);
+        const marksSuffix = showMarksPerQuestion ? ` (${toNativeDigits(q.marks, langKey)} ${lbl.marks})` : "";
+        const questionFullText = `${lbl.question} ${localizedNum}: ${cleanQuestionText}${marksSuffix}`;
+        printRTLText(questionFullText, { align: "right" });
+      } else {
+        useEnglish(true);
+        const marksSuffix = showMarksPerQuestion ? `  (${q.marks} marks)` : "";
+        doc.text(
+          `Q${qNum}. ${cleanQuestionText}${marksSuffix}`,
+          contentLeft,
+          doc.y,
+          { align: "left", width: contentWidth }
+        );
+      }
+
+      // Type-specific body rendering
+      if (typeKey === "matching" && matchingCols && (matchingCols.leftItems.length > 0 || matchingCols.rightItems.length > 0)) {
+        doc.moveDown(0.3);
+        const colWidth = contentWidth / 2 - 10;
+        const leftColX = isRTL ? contentLeft + contentWidth / 2 + 10 : contentLeft;
+        const rightColX = isRTL ? contentLeft : contentLeft + contentWidth / 2 + 10;
+
+        applyFont(true);
+        doc.fontSize(optionFontSizeFinal);
+        const headerY = doc.y;
+        if (isRTL && fontLoaded) {
+          printRTLText(lbl.columnA, leftColX, headerY, { width: colWidth, align: "right" });
+          printRTLText(lbl.columnB, rightColX, headerY, { width: colWidth, align: "right" });
+          doc.y = Math.max(doc.y, headerY + doc.currentLineHeight() + 4);
+        } else {
+          useEnglish(true);
+          doc.text(lbl.columnA, leftColX, headerY, { width: colWidth, align: "left" });
+          doc.text(lbl.columnB, rightColX, headerY, { width: colWidth, align: "left" });
+          doc.y = Math.max(doc.y, headerY + doc.currentLineHeight() + 4);
+        }
+
+        const pairCount = Math.max(matchingCols.leftItems.length, matchingCols.rightItems.length);
+        applyFont(false);
+        doc.fontSize(optionFontSizeFinal);
+
+        for (let i = 0; i < pairCount; i++) {
+          if (doc.y + doc.currentLineHeight() + 6 > doc.page.height - doc.page.margins.bottom) {
+            doc.addPage();
           }
-        } catch {
-          // keep original option string if not valid JSON
+          const rowY = doc.y;
+          const leftVal = matchingCols.leftItems[i];
+          const rightVal = matchingCols.rightItems[i];
+          const optLetter = lbl.options[i] ?? String.fromCharCode(65 + i);
+
+          if (isRTL && fontLoaded) {
+            if (leftVal) {
+              printRTLText(`${toNativeDigits(i + 1, langKey)}. ${leftVal}`, leftColX, rowY, { width: colWidth, align: "right" });
+            }
+            const afterLeftY = doc.y;
+            if (rightVal) {
+              printRTLText(`${optLetter}. ${rightVal}`, rightColX, rowY, { width: colWidth, align: "right" });
+            }
+            doc.y = Math.max(afterLeftY, doc.y, rowY + doc.currentLineHeight() + 4);
+          } else {
+            useEnglish(false);
+            if (leftVal) {
+              doc.text(`${i + 1}. ${leftVal}`, leftColX, rowY, { width: colWidth, align: "left" });
+            }
+            const afterLeftY = doc.y;
+            if (rightVal) {
+              doc.text(`${optLetter}. ${rightVal}`, rightColX, rowY, { width: colWidth, align: "left" });
+            }
+            doc.y = Math.max(afterLeftY, doc.y, rowY + doc.currentLineHeight() + 4);
+          }
+        }
+      } else if (optionList && optionList.length > 0) {
+        doc.moveDown(0.15);
+        applyFont(false);
+        doc.fontSize(optionFontSizeFinal);
+        for (let i = 0; i < optionList.length; i++) {
+          const optLabel = lbl.options[i] ?? String.fromCharCode(65 + i);
+          const optionVal = optionList[i] || "";
+          if (isRTL && fontLoaded) {
+            printRTLText(`${optLabel}.  ${optionVal}`, { align: "right" });
+          } else {
+            useEnglish(false);
+            doc.text(`   ${optLabel}. ${optionVal}`, contentLeft, doc.y, { align: "left", width: contentWidth });
+          }
+        }
+      } else if (typeKey === "short_answer") {
+        // Leave clean writing lines for short-answer questions on physical paper
+        const lineCount = Math.max(0, Math.min(8, Math.round(shortAnswerLines)));
+        if (lineCount > 0) {
+          doc.moveDown(0.5);
+          const lineSpacing = Math.max(18, bodyFontSize * 1.6);
+          for (let l = 0; l < lineCount; l++) {
+            if (doc.y + lineSpacing > doc.page.height - doc.page.margins.bottom) {
+              doc.addPage();
+            }
+            doc.y += lineSpacing * 0.6;
+            doc
+              .save()
+              .lineWidth(0.4)
+              .dash(2, { space: 2 })
+              .moveTo(contentLeft, doc.y)
+              .lineTo(contentLeft + contentWidth, doc.y)
+              .stroke()
+              .undash()
+              .restore();
+            doc.y += lineSpacing * 0.4;
+          }
         }
       }
-      return rawOptions;
+
+      doc.moveDown(0.9);
+    }
+
+    doc.moveDown(0.6);
+  }
+
+  // 5. Optional Appended Answer Key Page
+  if (includeAnswerKey && answerKeyEntries.length > 0) {
+    doc.addPage();
+    applyFont(true);
+    doc.fontSize(headerFontSize + 2);
+    printRTLText(`${subjectName} — ${lbl.answerKeyTitle}`, { align: "center" });
+    doc.moveDown(0.4);
+    doc
+      .save()
+      .lineWidth(0.75)
+      .moveTo(contentLeft, doc.y)
+      .lineTo(contentLeft + contentWidth, doc.y)
+      .stroke()
+      .restore();
+    doc.moveDown(0.8);
+
+    const formatAnswerDisplay = (raw: string): string => {
+      try {
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          return Object.entries(parsed as Record<string, unknown>)
+            .map(([k, v]) => `${k} -> ${String(v)}`)
+            .join(" | ");
+        }
+        if (Array.isArray(parsed)) {
+          return parsed
+            .map((item) => {
+              if (Array.isArray(item) && item.length >= 2) return `${String(item[0])} -> ${String(item[1])}`;
+              if (item && typeof item === "object") {
+                return Object.entries(item as Record<string, unknown>)
+                  .map(([k, v]) => `${k} -> ${String(v)}`)
+                  .join(", ");
+              }
+              return String(item);
+            })
+            .join(" | ");
+        }
+      } catch {
+        // Plain text answer
+      }
+      return raw;
     };
 
-    const renderedOptions = formatQuestionOptions(q.options);
-
-    if (isRTL && fontLoaded) {
-      const localizedNum = toNativeDigits(q.questionNumber, langKey);
-      const questionFullText = `${lbl.question} :${localizedNum} ${cleanQuestionText}`;
-      printRTLText(questionFullText, { align: "right" });
-
-      if (renderedOptions && renderedOptions.length > 0) {
-        doc.moveDown(0.1);
+    doc.fontSize(bodyFontSize);
+    for (const entry of answerKeyEntries) {
+      if (doc.y + doc.currentLineHeight() + 10 > doc.page.height - doc.page.margins.bottom) {
+        doc.addPage();
+      }
+      const displayAnswer = formatAnswerDisplay(entry.answer);
+      if (isRTL && fontLoaded) {
         applyFont(false);
-        const optionLabels = lbl.options;
-        for (let i = 0; i < renderedOptions.length; i++) {
-          doc.fontSize(optionFontSizeFinal);
-          const optionMainText = renderedOptions[i] || "";
-          const label = optionLabels[i] ?? toNativeDigits(i + 1, langKey);
-          printRTLText(`${label}.  ${optionMainText}`, { align: "right" });
-        }
-      }
-    } else {
-      useEnglish(true);
-      doc.text(`Q${q.questionNumber}. ${cleanQuestionText}  (${q.marks} marks)`, contentLeft, doc.y, { align: "left" });
-
-      if (renderedOptions && renderedOptions.length > 0) {
-        doc.moveDown(0.1);
+        const localizedNum = toNativeDigits(entry.num, langKey);
+        printRTLText(`${lbl.question} ${localizedNum}: ${displayAnswer}`, { align: "right" });
+      } else if (fallbackRtlFontLoaded && isRtlText(displayAnswer)) {
+        printRTLText(`Q${entry.num}. ${displayAnswer}`, { align: "left" });
+      } else {
+        useEnglish(true);
+        doc.text(`Q${entry.num}. `, contentLeft, doc.y, { continued: true, align: "left" });
         useEnglish(false);
-        const labels = ["A", "B", "C", "D", "E", "F"];
-        for (let i = 0; i < renderedOptions.length; i++) {
-          const optionVal = renderedOptions[i] || "";
-          const label = labels[i] ?? (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
-          doc.fontSize(optionFontSizeFinal).text(`   ${label}. ${optionVal}`, contentLeft, doc.y, { align: "left" });
-        }
+        doc.text(displayAnswer, { align: "left", width: contentWidth });
       }
+      doc.moveDown(0.35);
     }
-    doc.moveDown(1.1);
+  }
+
+  // 6. Page Numbers Footer (Buffered Pages)
+  if (showPageNumbers) {
+    const range = doc.bufferedPageRange();
+    const totalPages = range.count;
+    for (let p = 0; p < totalPages; p++) {
+      doc.switchToPage(range.start + p);
+      const footerY = doc.page.height - doc.page.margins.bottom + 14;
+      const savedY = doc.y;
+      doc.fontSize(9);
+      if (isRTL && fontLoaded) {
+        applyFont(false);
+        const pageStr = `${lbl.pageLabel} ${toNativeDigits(p + 1, langKey)} ${lbl.ofLabel} ${toNativeDigits(totalPages, langKey)}`;
+        const formattedFooter = formatRtlParagraph(pageStr, contentWidth).join(" ");
+        doc.text(formattedFooter, contentLeft, footerY, {
+          width: contentWidth,
+          align: "center",
+          lineBreak: false,
+        });
+      } else {
+        useEnglish(false);
+        doc.text(`${lbl.pageLabel} ${p + 1} ${lbl.ofLabel} ${totalPages}`, contentLeft, footerY, {
+          width: contentWidth,
+          align: "center",
+          lineBreak: false,
+        });
+      }
+      doc.y = savedY;
+    }
   }
 
   doc.end();

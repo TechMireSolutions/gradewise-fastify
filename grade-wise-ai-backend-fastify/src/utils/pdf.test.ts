@@ -113,5 +113,266 @@ describe("PDF Utility & Validation", () => {
       expect(validation.isValid).toBe(true);
       expect(validation.issues).toHaveLength(0);
     });
+
+    it("renders all five question types in separate sections", async () => {
+      const options: PhysicalPaperOptions = {
+        instituteName: "GradeWise Academy",
+        teacherName: "Prof. Ada Lovelace",
+        subjectName: "General Science",
+        paperDate: "2026-10-16",
+        paperTime: "10:00 AM",
+        paperDuration: "90 mins",
+        totalMarks: 25,
+        pageSize: "A4",
+        headerFontSize: 16,
+        bodyFontSize: 11,
+        language: "en",
+        questions: [
+          {
+            questionNumber: 1,
+            questionText: "Which planet is closest to the Sun?",
+            questionType: "multiple_choice",
+            options: ["Venus", "Mercury", "Mars", "Earth"],
+            marks: 2,
+          },
+          {
+            questionNumber: 2,
+            questionText: "Water boils at 100 degrees Celsius at sea level.",
+            questionType: "true_false",
+            marks: 1,
+          },
+          {
+            questionNumber: 3,
+            questionText: "The chemical symbol for gold is _______.",
+            questionType: "fill_in_the_blank",
+            marks: 2,
+          },
+          {
+            questionNumber: 4,
+            questionText: "Explain photosynthesis in two sentences.",
+            questionType: "short_answer",
+            marks: 5,
+          },
+          {
+            questionNumber: 5,
+            questionText: "Match each element with its symbol.",
+            questionType: "matching",
+            leftItems: ["Hydrogen", "Oxygen", "Carbon"],
+            rightItems: ["O", "C", "H"],
+            marks: 15,
+          },
+        ],
+      };
+
+      const stream = new PassThrough();
+      const chunks: Buffer[] = [];
+      const streamPromise = new Promise<Buffer>((resolve, reject) => {
+        stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+        stream.on("end", () => resolve(Buffer.concat(chunks)));
+        stream.on("error", reject);
+      });
+
+      generatePhysicalPaperPdf(options, stream);
+      const pdfBuffer = await streamPromise;
+
+      const validation = validateAndProcessPdf(pdfBuffer, options);
+      expect(validation.isValid).toBe(true);
+      expect(pdfBuffer.length).toBeGreaterThan(2000);
+    });
+
+    it("generates Urdu exam PDF with NotoNastaliqUrdu font and all question types", async () => {
+      const options: PhysicalPaperOptions = {
+        instituteName: "گراڈوائز اکیڈمی",
+        teacherName: "ڈاکٹر طارق محمود",
+        subjectName: "اردو ادب",
+        paperDate: "2026-10-16",
+        paperTime: "09:00 AM",
+        paperDuration: "2 گھنٹے",
+        totalMarks: 20,
+        pageSize: "A4",
+        headerFontSize: 16,
+        bodyFontSize: 11,
+        language: "ur",
+        notes: "تمام سوالات کے جوابات خوشخط تحریر کریں۔",
+        questions: [
+          {
+            questionNumber: 1,
+            questionText: "پاکستان کا دارالحکومت کون سا شہر ہے؟",
+            questionType: "multiple_choice",
+            options: ["لاہور", "کراچی", "اسلام آباد", "پشاور"],
+            marks: 2,
+          },
+          {
+            questionNumber: 2,
+            questionText: "علامہ اقبال ہمارے قومی شاعر ہیں۔",
+            questionType: "true_false",
+            marks: 1,
+          },
+          {
+            questionNumber: 3,
+            questionText: "اردو پاکستان کی _______ زبان ہے۔",
+            questionType: "fill_in_the_blank",
+            marks: 2,
+          },
+          {
+            questionNumber: 4,
+            questionText: "مرزا غالب کی شاعری کی دو خصوصیات بیان کریں۔",
+            questionType: "short_answer",
+            marks: 5,
+          },
+          {
+            questionNumber: 5,
+            questionText: "شعراء کو ان کی تصانیف سے ملائیں۔",
+            questionType: "matching",
+            options: [
+              JSON.stringify({
+                leftItems: ["علامہ اقبال", "مرزا غالب"],
+                rightItems: ["دیوانِ غالب", "بانگِ درا"],
+              }),
+            ],
+            marks: 10,
+          },
+        ],
+      };
+
+      const stream = new PassThrough();
+      const chunks: Buffer[] = [];
+      const streamPromise = new Promise<Buffer>((resolve, reject) => {
+        stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+        stream.on("end", () => resolve(Buffer.concat(chunks)));
+        stream.on("error", reject);
+      });
+
+      generatePhysicalPaperPdf(options, stream);
+      const pdfBuffer = await streamPromise;
+
+      const validation = validateAndProcessPdf(pdfBuffer, options);
+      expect(validation.isValid).toBe(true);
+      expect(pdfBuffer.toString("latin1")).toContain("NotoNastaliqUrdu");
+    });
+
+    it("appends Answer Key page, student info strip, and page numbers when enabled", async () => {
+      const options: PhysicalPaperOptions = {
+        instituteName: "GradeWise Academy",
+        teacherName: "Dr. Hopper",
+        subjectName: "Algorithms",
+        paperDate: "2026-10-16",
+        paperTime: "11:00 AM",
+        paperDuration: "1 Hour",
+        totalMarks: 10,
+        pageSize: "A4",
+        headerFontSize: 16,
+        bodyFontSize: 11,
+        language: "en",
+        includeAnswerKey: true,
+        includeStudentInfo: true,
+        groupBySection: false,
+        showMarksPerQuestion: false,
+        shortAnswerLines: 4,
+        showPageNumbers: true,
+        questions: [
+          {
+            questionNumber: 1,
+            questionText: "What is 2 + 2?",
+            questionType: "multiple_choice",
+            options: ["3", "4", "5", "6"],
+            correctAnswer: "4",
+            marks: 2,
+          },
+          {
+            questionNumber: 2,
+            questionText: "Match the complexity.",
+            questionType: "matching",
+            leftItems: ["Binary Search", "Linear Search"],
+            rightItems: ["O(n)", "O(log n)"],
+            correctAnswer: JSON.stringify({ "Binary Search": "O(log n)", "Linear Search": "O(n)" }),
+            marks: 8,
+          },
+        ],
+      };
+
+      const stream = new PassThrough();
+      const chunks: Buffer[] = [];
+      const streamPromise = new Promise<Buffer>((resolve, reject) => {
+        stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+        stream.on("end", () => resolve(Buffer.concat(chunks)));
+        stream.on("error", reject);
+      });
+
+      generatePhysicalPaperPdf(options, stream);
+      const pdfBuffer = await streamPromise;
+
+      const validation = validateAndProcessPdf(pdfBuffer, options);
+      expect(validation.isValid).toBe(true);
+      // Multiple pages (exam + answer key)
+      const pageCountMatches = pdfBuffer.toString("latin1").match(/\/Type\s*\/Page\b/g);
+      expect(pageCountMatches?.length ?? 0).toBeGreaterThanOrEqual(2);
+    });
+
+    it("generates valid PDFs across Arabic (ar), Persian (fa), and mixed-script (all) languages", async () => {
+      const cases: Array<{ language: string; subject: string; qText: string; answer: string }> = [
+        {
+          language: "ar",
+          subject: "العلوم العامة",
+          qText: "ما هي عاصمة المملكة العربية السعودية؟ (اختيار من متعدد)",
+          answer: "الرياض",
+        },
+        {
+          language: "fa",
+          subject: "ادبیات فارسی",
+          qText: "پایتخت ایران کدام شهر است؟",
+          answer: "تهران",
+        },
+        {
+          language: "all",
+          subject: "Multilingual Exam",
+          qText: "[EN] Capital of Pakistan | [UR] پاکستان کا دارالحکومت",
+          answer: "Islamabad / اسلام آباد",
+        },
+      ];
+
+      for (const c of cases) {
+        const options: PhysicalPaperOptions = {
+          instituteName: "GradeWise International",
+          teacherName: "Dr. Tariq",
+          subjectName: c.subject,
+          paperDate: "2026-10-16",
+          paperTime: "09:00 AM",
+          paperDuration: "1 Hour",
+          totalMarks: 10,
+          pageSize: "A4",
+          headerFontSize: 16,
+          bodyFontSize: 11,
+          language: c.language,
+          includeAnswerKey: true,
+          includeStudentInfo: true,
+          showPageNumbers: true,
+          questions: [
+            {
+              questionNumber: 1,
+              questionText: c.qText,
+              questionType: "short_answer",
+              correctAnswer: c.answer,
+              marks: 10,
+            },
+          ],
+        };
+
+        const stream = new PassThrough();
+        const chunks: Buffer[] = [];
+        const streamPromise = new Promise<Buffer>((resolve, reject) => {
+          stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+          stream.on("end", () => resolve(Buffer.concat(chunks)));
+          stream.on("error", reject);
+        });
+
+        generatePhysicalPaperPdf(options, stream);
+        const pdfBuffer = await streamPromise;
+
+        const validation = validateAndProcessPdf(pdfBuffer, options);
+        expect(validation.isValid).toBe(true);
+        expect(pdfBuffer.length).toBeGreaterThan(2000);
+      }
+    });
   });
 });

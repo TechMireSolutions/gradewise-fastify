@@ -132,6 +132,44 @@ describe("Assessments Module Schemas", () => {
 
       const result = PhysicalPaperSchema.safeParse(payload);
       expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.includeAnswerKey).toBe(true);
+        expect(result.data.includeStudentInfo).toBe(true);
+        expect(result.data.groupBySection).toBe(true);
+        expect(result.data.showMarksPerQuestion).toBe(true);
+        expect(result.data.showPageNumbers).toBe(true);
+        expect(result.data.shortAnswerLines).toBe(2);
+        expect(result.data.shuffleQuestions).toBe(false);
+        expect(result.data.shuffleOptions).toBe(false);
+      }
+    });
+
+    it("accepts custom dynamic layout and shuffling options", () => {
+      const payload = {
+        instituteName: "Springfield Academy",
+        teacherName: "Prof. John Smith",
+        subjectName: "Physics 201",
+        paperDate: "2026-10-20",
+        paperTime: "10:00 AM",
+        paperDuration: "2 Hours",
+        totalMarks: 100,
+        includeAnswerKey: false,
+        includeStudentInfo: false,
+        groupBySection: false,
+        showMarksPerQuestion: false,
+        shortAnswerLines: 5,
+        shuffleQuestions: true,
+        shuffleOptions: true,
+        showPageNumbers: false,
+      };
+
+      const result = PhysicalPaperSchema.safeParse(payload);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.includeAnswerKey).toBe(false);
+        expect(result.data.shortAnswerLines).toBe(5);
+        expect(result.data.shuffleQuestions).toBe(true);
+      }
     });
 
     it("rejects total marks <= 0", () => {

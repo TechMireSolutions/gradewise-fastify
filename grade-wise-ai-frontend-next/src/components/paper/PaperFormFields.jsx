@@ -198,7 +198,7 @@ const PaperFormFields = ({
                 title="Populate duration from question blocks"
               >
                 <FaHourglass className="text-[10px]" />
-                Auto: {calculatedDuration}
+                {t("autoLabel")}: {calculatedDuration}
               </button>
             ) : (
               <span className="text-xs text-muted-foreground">{t("quickSelect") || "Quick select"}</span>
@@ -212,7 +212,7 @@ const PaperFormFields = ({
               type="text"
               id="paperDuration"
               name="paperDuration"
-              placeholder="e.g. 1 Hour 30 Mins"
+              placeholder={t("durationPlaceholder")}
               value={form.paperDuration || ""}
               onChange={onChange}
               className="w-full bg-transparent outline-none text-sm sm:text-base placeholder:text-subtle-foreground font-medium text-foreground"
