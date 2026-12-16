@@ -36,7 +36,7 @@ Roles (highest → lowest authority): `super_admin` → `admin` → `instructor`
 
 ### Instructor (`instructor`)
 - Registers student accounts; enrolls students into specific assessments.
-- Uploads course resources (PDF, DOCX, TXT, video URLs, webpage URLs) — system vectorizes automatically for AI analysis.
+- Uploads course resources (PDF, DOCX, TXT, video URLs, webpage URLs) — system extracts and stores their text for AI analysis.
 - Creates assessments by combining resources + Question Blocks with AI generation rules.
 - Manages enrolled students for each assessment.
 - Cannot change their own role.
@@ -71,7 +71,7 @@ Each assessment is composed of one or more typed blocks. Every block is fully co
 - Negative marks (default: −0.25)
 
 ### Assessment Creation Flow (Instructor)
-1. Select resources (already uploaded, vectorized).
+1. Select resources (already uploaded, text extracted).
 2. Name the assessment + select assessment language (English, Urdu, Arabic, Persian) + write high-level AI directives (e.g. "Focus on conceptual understanding").
 3. Add Question Blocks — one or more, each with its own type and parameters.
 4. Submit → backend constructs the AI prompt and stores it.
@@ -174,7 +174,7 @@ Supported upload types:
 - **Links**: YouTube/video URLs, web page URLs
 
 Processing:
-- Backend automatically vectorizes all resources for AI similarity search and retrieval during generation.
+- Backend extracts the text of each resource (per page for Google Drive PDFs) and stores it in `resource_chunks`; generation reads that text directly (no vector search).
 - Resources can have visibility settings (private to instructor / shared).
 
 ---

@@ -2,7 +2,12 @@ import { db, systemConfigs } from "../../db/index.js";
 import { eq } from "drizzle-orm";
 import { invalidateConfigCache } from "../../ai/providers.js";
 import { buildLanguageModel } from "../../ai/build-model.js";
-import { encryptSecret, decryptSecret } from "../../utils/crypto.js";
+import {
+  encryptSecret,
+  decryptSecret,
+  isEncryptedSecret,
+  isEncryptionConfigured,
+} from "../../utils/crypto.js";
 import {
   AI_DEFAULT_MODELS,
   buildConfigKey,
@@ -12,6 +17,45 @@ import {
 } from "../../ai/constants.js";
 
 export type { ProviderType, PurposeType };
+
+function isKeyListConfig(configKey: string): boolean {
+  return configKey.endsWith("_KEYS");
+}
+
+/** Encrypts every key in a comma-separated list, leaving already-encrypted ones as they are. */
+export function encryptKeyList(raw: string): string {
+  return raw
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean)
+    .map((k) => (isEncryptedSecret(k) ? k : encryptSecret(k)))
+    .join(",");
+}
+
+/**
+ * Encrypts any AI keys still stored in plain text (saved before ENCRYPTION_KEY
+ * was set). Safe to run on every boot; returns the number of rows changed.
+ */
+export async function encryptStoredPlaintextKeys(): Promise<number> {
+  if (!isEncryptionConfigured()) return 0;
+
+  const rows = await db.select().from(systemConfigs);
+  let changed = 0;
+  for (const row of rows) {
+    if (!isKeyListConfig(row.configKey) || !row.configValue) continue;
+    const parts = row.configValue.split(",").map((k) => k.trim()).filter(Boolean);
+    if (parts.every(isEncryptedSecret)) continue;
+
+    await db
+      .update(systemConfigs)
+      .set({ configValue: encryptKeyList(row.configValue), updatedAt: new Date() })
+      .where(eq(systemConfigs.id, row.id));
+    changed++;
+  }
+
+  if (changed > 0) invalidateConfigCache();
+  return changed;
+}
 
 export function maskKey(key: string): string {
   if (key.length <= 8) return "••••••••";
@@ -25,7 +69,7 @@ export async function getAllConfigs(): Promise<Array<{ key: string; value: strin
     value: r.configValue?.includes("Keys") || r.configKey.endsWith("_KEYS")
       ? r.configValue
         ?.split(",")
-        .map((k) => maskKey(k.trim()))
+        .map((k) => maskKey(decryptSecret(k.trim())))
         .join(", ") ?? null
       : r.configValue,
   }));
@@ -175,7 +219,8 @@ export async function testAiKey(
 export async function bulkUpdateConfigs(
   configs: Array<{ key: string; value: string }>
 ): Promise<void> {
-  for (const { key, value } of configs) {
+  for (const { key, value: rawValue } of configs) {
+    const value = isKeyListConfig(key) ? encryptKeyList(rawValue) : rawValue;
     const existing = await db
       .select()
       .from(systemConfigs)

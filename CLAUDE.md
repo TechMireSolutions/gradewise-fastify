@@ -122,7 +122,10 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 - **Cookie auth** — `setAuthCookie` / `clearAuthCookie`; JWT stored in httpOnly cookie (`gradewise_token`), never in JSON bodies
 - **Google OAuth** — client gets Firebase `idToken` → backend verifies via `verifyGoogleIdToken()` in `src/utils/crypto.ts` using native Node `crypto` verification against Google x509 public certificates (`google-auth-library` installed as peer/dependency)
 - **Async AI** — BullMQ + `npm run dev:worker` when `USE_ASYNC_JOBS=true`; sync fallback when Redis unavailable
-- **AI key encryption** — AES-256-GCM via `encryptSecret`/`decryptSecret`; keys stored as `enc:iv:tag:data` in `system_configs` table
+- **AI key encryption** — AES-256-GCM via `encryptSecret`/`decryptSecret`; keys stored as `enc:iv:tag:data` in `system_configs` table. `ENCRYPTION_KEY` is mandatory (boot fails in production without it; plaintext keys are never written)
+- **One-time tokens** — verification and reset tokens are stored as SHA-256 hashes only
+- **Super admin** — a regular `users` row; roles come from the DB, never from a hard-coded email. First one is seeded from `SUPER_ADMIN_EMAIL`/`SUPER_ADMIN_PASSWORD`
+- **Remembered accounts** — localStorage holds display info only; 1-click sign-in requires the httpOnly `gradewise_remember_<userId>` cookie
 - **Provider rotation** — `callWithRotation()` tries up to 4 providers with cooldown (60s rate limit, 15s other errors)
 - **Services throw `AppError`** — routes stay thin, business logic in services
 - **Config cache** — `system_configs` cached 60s in memory; call `invalidateConfigCache()` after writes
@@ -205,7 +208,8 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 | `NODE_ENV` | Yes | `development` or `production` |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
 | `JWT_SECRET` | Yes | Secret for JWT signing (64-char hex) |
-| `ENCRYPTION_KEY` | Yes | AES-256-GCM key for AI key encryption |
+| `ENCRYPTION_KEY` | Yes | AES-256-GCM key for AI key encryption (deploy generates one if missing; never change it once set) |
+| `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` | First setup only | Used by `npm run db:seed` to create the first super admin when none exists |
 | `FIREBASE_PROJECT_ID` | Yes | Must match frontend Firebase project |
 | `SKIP_CAPTCHA` | Recommended | Set `true` when reCAPTCHA not configured |
 | `FRONTEND_URL` | Yes | Comma-separated allowed origins |

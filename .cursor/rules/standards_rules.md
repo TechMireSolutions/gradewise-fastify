@@ -20,7 +20,7 @@ Five mandatory policies for every change. Agents must apply all five before subm
 
 | Area | Location | Current stack |
 |------|----------|---------------|
-| Backend | `grade-wise-ai-backend-fastify/` | Node ≥24 · Fastify 5 · TS 6 · Drizzle · PostgreSQL (pgvector) · Redis · BullMQ · Vercel AI SDK 7 (`ai ^7.0`) · Nodemailer ^10.1.7 · Zod 4 · Vitest |
+| Backend | `grade-wise-ai-backend-fastify/` | Node ≥24 · Fastify 5 · TS 6 · Drizzle · PostgreSQL · Redis · BullMQ · Vercel AI SDK 7 (`ai ^7.0`) · Nodemailer ^10.1.7 · Zod 4 · Vitest |
 | Frontend | `grade-wise-ai-frontend-next/` | Next.js 16.4.2 · React 19 · Tailwind 4 · Zustand 5 · TanStack Query 5 · ESLint 10 · Zod 4 · Playwright |
 
 ### Upgrade cadence
@@ -98,7 +98,6 @@ plugins/                  # cookie, cors, helmet, jwt, rate-limit, multipart
 hooks/                    # authenticate.ts, authorize.ts
 lib/                      # redis.ts
 queue/                    # BullMQ queue + worker setup
-services/                 # storage.ts (S3/MinIO)
 constants/                # roles.ts
 schemas/                  # common.ts — reusable Zod param schemas
 utils/                    # errors.ts, auth-cookie.ts, crypto.ts, captcha.ts, pdf.ts
@@ -110,7 +109,7 @@ modules/<domain>/
   <domain>-common.ts      # Shared access control & predicates
   <domain>.schema.ts      # Zod schemas
   generation.ts           # (student-assessments) async question generation
-drizzle/                  # Migrations + init-pgvector.sql
+drizzle/                  # Drizzle migrations + meta journal
 ```
 
 **Module domains:** `auth`, `admin`, `assessments`, `resources`, `config`, `student-assessments`, `instructor-analytics`, `student-analytics` (+ `analytics` shared query module)
@@ -368,9 +367,8 @@ npx pm2 restart all                 # restart all services after Next.js build
 
 | Service | Env | Purpose |
 |---------|-----|---------|
-| Postgres + pgvector | `DATABASE_URL` | Primary DB |
+| Postgres | `DATABASE_URL` | Primary DB |
 | Redis | `REDIS_URL` | Rate limit, BullMQ |
-| MinIO/S3 | `S3_*` | Object storage (scaffold) |
 | Async jobs | `USE_ASYNC_JOBS=true` | Background question generation |
 
 ### Testing & CI
@@ -398,7 +396,7 @@ npx pm2 restart all                 # restart all services after Next.js build
 - Production: `npm run db:generate` + commit `drizzle/*.sql` and `drizzle/meta/_journal.json` + `npm run db:migrate`.
 - Never create unjournaled or manual migration files outside `drizzle-kit`.
 - `db:push` acceptable for local dev experimentation only.
-- pgvector extension: run `CREATE EXTENSION IF NOT EXISTS vector;` on the target DB once.
+- No pgvector or embeddings: resource text is stored as plain text in `resource_chunks` (one row per page for Google Drive PDFs).
 
 ---
 

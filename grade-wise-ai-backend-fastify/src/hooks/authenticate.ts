@@ -31,10 +31,7 @@ export async function authenticate(
     });
   }
 
-  const effectiveRole =
-    dbUser.email.toLowerCase().trim() === "superadmin@gmail.com"
-      ? "super_admin"
-      : dbUser.role;
+  const effectiveRole = dbUser.role;
 
   request.user = {
     id: dbUser.id,

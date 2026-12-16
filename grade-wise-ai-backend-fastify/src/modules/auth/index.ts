@@ -7,6 +7,11 @@ import { UserIdParamSchema, VerifyTokenParamSchema } from "../../schemas/common.
 import { verifyCaptcha } from "../../utils/captcha.js";
 import { toHttpError } from "../../utils/errors.js";
 import { setAuthCookie, clearAuthCookie } from "../../utils/auth-cookie.js";
+import {
+  clearRememberCookie,
+  getRememberCookie,
+  setRememberCookie,
+} from "../../utils/remember-token.js";
 import { findUserById } from "./auth.service.js";
 import {
   SignupSchema,
@@ -66,6 +71,7 @@ export default async function authModule(app: FastifyInstance) {
       const user = await loginService(request.body);
       const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
       setAuthCookie(reply, token);
+      setRememberCookie(reply, user);
       return reply.send({
         success: true,
         message: "Login successful",
@@ -93,6 +99,7 @@ export default async function authModule(app: FastifyInstance) {
       const user = await googleAuthService(request.body);
       const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
       setAuthCookie(reply, token);
+      setRememberCookie(reply, user);
       return reply.send({
         success: true,
         message: "Google authentication successful",
@@ -105,10 +112,12 @@ export default async function authModule(app: FastifyInstance) {
   });
 
   f.post("/remembered-login", {
+    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
     schema: { body: RememberedLoginSchema },
   }, async (request, reply) => {
+    const { userId } = request.body;
     try {
-      const user = await rememberedLoginService(request.body.email);
+      const user = await rememberedLoginService(userId, getRememberCookie(request, userId));
       const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
       setAuthCookie(reply, token);
 
@@ -127,9 +136,18 @@ export default async function authModule(app: FastifyInstance) {
         },
       });
     } catch (err) {
+      clearRememberCookie(reply, userId);
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });
     }
+  });
+
+  f.post("/forget-account", {
+    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
+    schema: { body: RememberedLoginSchema },
+  }, async (request, reply) => {
+    clearRememberCookie(reply, request.body.userId);
+    return reply.send({ success: true, message: "Account removed from this browser." });
   });
 
   f.post("/logout", async (_request, reply) => {
@@ -152,7 +170,7 @@ export default async function authModule(app: FastifyInstance) {
           id: user.id,
           name: user.name,
           email: user.email,
-          role: user.email.toLowerCase().trim() === "superadmin@gmail.com" ? "super_admin" : user.role,
+          role: user.role,
           verified: user.verified,
           provider: user.provider,
         },

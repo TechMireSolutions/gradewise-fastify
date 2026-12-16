@@ -35,7 +35,7 @@ describe("Health Check Service", () => {
     it("returns ok status when database is healthy", async () => {
       vi.spyOn(db, "execute").mockResolvedValueOnce({} as never);
       delete process.env["REDIS_URL"];
-      delete process.env["S3_ENDPOINT"];
+      delete process.env["ENCRYPTION_KEY"];
       process.env["USE_ASYNC_JOBS"] = "false";
 
       const health = await getHealthStatus();
@@ -44,7 +44,7 @@ describe("Health Check Service", () => {
       expect(health.version).toBe("2.1.0");
       expect(health.checks.database).toBe(true);
       expect(health.checks.redis).toBe("disabled");
-      expect(health.checks.storage).toBe("disabled");
+      expect(health.checks.encryption).toBe("missing");
       expect(health.checks.asyncJobs).toBe("disabled");
       expect(health.timestamp).toBeDefined();
     });
@@ -63,14 +63,14 @@ describe("Health Check Service", () => {
       vi.spyOn(redisModule, "pingRedis").mockResolvedValueOnce(true);
 
       process.env["REDIS_URL"] = "redis://localhost:6379";
-      process.env["S3_ENDPOINT"] = "https://s3.example.com";
+      process.env["ENCRYPTION_KEY"] = "test-key";
       process.env["USE_ASYNC_JOBS"] = "true";
 
       const health = await getHealthStatus();
 
       expect(health.status).toBe("ok");
       expect(health.checks.redis).toBe(true);
-      expect(health.checks.storage).toBe("configured");
+      expect(health.checks.encryption).toBe("enabled");
       expect(health.checks.asyncJobs).toBe("enabled");
     });
   });

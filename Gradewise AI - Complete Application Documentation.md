@@ -47,7 +47,7 @@ As the architect of the educational experience, the Instructor is responsible fo
 * **Student and Course Management:**  
   * Manage the student lifecycle by registering new accounts and enrolling students into specific assessments .  
 * **Content and Assessment Design:**  
-  * Upload a diverse range of course resources (text ,files (PDF, .txt, .docx and popular formats ), links(video or webpage) which the system automatically vectorizes for AI analysis.  
+  * Upload a diverse range of course resources (text ,files (PDF, .txt, .docx and popular formats ), links(video or webpage) whose text the system extracts for AI analysis.  
   * Design dynamic assessment by defining rules for the AI, including question types, count, points, time limits, and generation guidelines.
 
 Question Blocks:
@@ -273,7 +273,7 @@ Assessment properties for Instructor:
   * Enroll students into specific assessments.  
 * **Content Creation and Prep:**  
   * **Upload Diverse Resources:** Files (PDF, DOCX, TXT) and links (web/video).  
-  * System automatically vectorizes resources for AI analysis.  
+  * System automatically extracts resource text for AI analysis.  
 * **Dynamic Assessment Design:**  
   * Define AI generation rules, time limits, and point values.  
   * Structure assessments using **Question Blocks** for supported types:  

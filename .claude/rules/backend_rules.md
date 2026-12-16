@@ -10,7 +10,7 @@ trigger: always_on
 
 > **Mandatory:** `standards_rules.md` Policies 1–5.
 
-**Stack:** Node ≥24 · Fastify 5 · TypeScript 6 (strict) · Drizzle ORM · PostgreSQL (pgvector) · Redis · BullMQ · Zod 4 · Vercel AI SDK 7 (`ai ^7.0`) · Vitest
+**Stack:** Node ≥24 · Fastify 5 · TypeScript 6 (strict) · Drizzle ORM · PostgreSQL · Redis · BullMQ · Zod 4 · Vercel AI SDK 7 (`ai ^7.0`) · Vitest
 
 ## Module System & Imports
 
@@ -32,12 +32,11 @@ src/
   hooks/              # authenticate, authorize
   lib/redis.ts        # Redis client singleton
   queue/              # BullMQ queue + worker
-  services/storage.ts # S3/MinIO upload scaffold
   modules/<name>/     # index.ts, *.service.ts, *.schema.ts
   constants/roles.ts
   schemas/common.ts
   utils/              # errors, auth-cookie, crypto, captcha, pdf
-drizzle/              # Migrations + init-pgvector.sql
+drizzle/              # Drizzle migrations + meta journal
 ```
 
 ## Plugin Registration Order
@@ -77,6 +76,9 @@ reply.send({ success: true, message?: "...", data: { ... } });
 - `@fastify/jwt` reads cookie + Authorization header.
 - **`/api/auth/me`** — return current user; **`/api/auth/logout`** — clear session.
 - **Do not** return `token` in JSON responses.
+- **One-time tokens** (email verification, password reset) are emailed in plain form but stored only as `sha256:<hex>` hashes (`generateOneTimeToken` / `hashOneTimeToken` in `utils/crypto.ts`).
+- **Remembered accounts (1-click sign-in)** need the httpOnly `gradewise_remember_<userId>` cookie (path `/api/auth`, 30 days) set at login/google-auth (`utils/remember-token.ts`). It is bound to the user's current password hash, so a password change revokes it. Knowing an email or id is never enough to get a session.
+- **Super admin** is a normal `users` row with `role = 'super_admin'`. Roles always come from the database; never special-case an email address. The first super admin is created by `npm run db:seed` from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` only when none exists.
 
 ### Google OAuth
 ```typescript
@@ -93,7 +95,8 @@ preHandler: [authenticate, authorize("admin", "super_admin")]
 
 ## Database (Drizzle ORM)
 
-- PostgreSQL only · pgvector extension for future embeddings.
+- PostgreSQL only.
+- No pgvector or embeddings: resource text is stored as plain text in `resource_chunks` (one row per page for Google Drive PDFs).
 - Schema definitions:
   - `question_type` enum: `multiple_choice`, `short_answer`, `fill_in_the_blank`, `true_false`, `matching`
   - `assessments` table includes `language` column (text, default `'en'`)
@@ -142,7 +145,7 @@ const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature:
 ```
 - Use **`maxOutputTokens`** (not `maxTokens`).
 - Never instantiate providers in services — use `generateContent` + rotation.
-- AI keys encrypted in `system_configs` when `ENCRYPTION_KEY` set.
+- AI keys are always encrypted in `system_configs`: `encryptSecret` throws if `ENCRYPTION_KEY` is missing, production boot fails without it, and any legacy plaintext keys are encrypted on boot (`encryptStoredPlaintextKeys`).
 - After key changes: `invalidateConfigCache()`.
 
 ## Redis & Rate Limiting
@@ -150,10 +153,9 @@ const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature:
 - `REDIS_URL` enables Redis-backed `@fastify/rate-limit` and BullMQ.
 - Without Redis: in-memory rate limit only (single instance).
 
-## Object Storage
+## File Storage
 
-- `services/storage.ts` — S3-compatible (MinIO or any S3 endpoint).
-- Set `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`.
+- No object storage: S3/MinIO is not used. Uploaded DOCX/TXT files and Google Drive PDFs are read in memory and only their extracted text is saved (`resource_chunks`). Physical paper PDFs are streamed to the browser and never saved on the server.
 
 ## Health Check
 
@@ -188,4 +190,4 @@ const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature:
 
 - Latest stable (`npm outdated` before major work).
 - Removed: `sharp`, `@fastify/static` (unused).
-- Added: `@fastify/cookie`, `bullmq`, `ioredis`, `google-auth-library`, `@aws-sdk/client-s3`, `vitest`.
+- Added: `@fastify/cookie`, `bullmq`, `ioredis`, `google-auth-library`, `vitest`.

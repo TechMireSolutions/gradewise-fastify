@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { UnauthorizedError } from "./errors.js";
+import { AppError, UnauthorizedError } from "./errors.js";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;
@@ -10,9 +10,27 @@ function getEncryptionKey(): Buffer | null {
   return crypto.createHash("sha256").update(raw).digest();
 }
 
+export function isEncryptionConfigured(): boolean {
+  return getEncryptionKey() !== null;
+}
+
+export function isEncryptedSecret(value: string): boolean {
+  return value.startsWith("enc:");
+}
+
+/**
+ * Encrypts a secret with AES-256-GCM. Throws when ENCRYPTION_KEY is missing so
+ * that API keys are never written to the database in plain text.
+ */
 export function encryptSecret(plaintext: string): string {
   const key = getEncryptionKey();
-  if (!key) return plaintext;
+  if (!key) {
+    throw new AppError(
+      "ENCRYPTION_KEY_MISSING",
+      "ENCRYPTION_KEY is not set on the server, so API keys cannot be stored securely.",
+      500
+    );
+  }
 
   const iv = crypto.randomBytes(IV_LENGTH);
   const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
@@ -22,7 +40,7 @@ export function encryptSecret(plaintext: string): string {
 }
 
 export function decryptSecret(value: string): string {
-  if (!value.startsWith("enc:")) return value;
+  if (!isEncryptedSecret(value)) return value;
 
   const key = getEncryptionKey();
   if (!key) return value;
@@ -52,6 +70,20 @@ export function decryptCommaSeparatedKeys(raw: string): string {
     .split(",")
     .map((part) => decryptSecret(part.trim()))
     .join(",");
+}
+
+// ─── One-time tokens (email verification, password reset) ────────────────────
+
+const TOKEN_HASH_PREFIX = "sha256:";
+
+/** Random URL-safe token sent to the user by email. Only its hash is stored. */
+export function generateOneTimeToken(): string {
+  return crypto.randomBytes(32).toString("hex");
+}
+
+/** Hash stored in the database for a one-time token. */
+export function hashOneTimeToken(token: string): string {
+  return TOKEN_HASH_PREFIX + crypto.createHash("sha256").update(token, "utf8").digest("hex");
 }
 
 const FIREBASE_CERTS_URL =

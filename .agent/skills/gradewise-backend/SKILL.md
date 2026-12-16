@@ -12,13 +12,13 @@ description: "Develop and debug the Gradewise Fastify backend (TypeScript, Drizz
 - Cookie auth, Google idToken verification, role authorization
 - BullMQ workers, async assessment generation
 - AI question generation, provider rotation, encrypted config keys
-- Redis rate limiting, health checks, S3 storage
+- Redis rate limiting, health checks
 - Instructor/student analytics services
 - Backend DRY refactors
 
 ## Stack
 
-Node ≥24 · Fastify 5 · TypeScript 6 · Drizzle ORM · PostgreSQL (pgvector) · Redis · BullMQ · Zod 4 · Vercel AI SDK 7 (`ai ^7.0`) · Vitest
+Node ≥24 · Fastify 5 · TypeScript 6 · Drizzle ORM · PostgreSQL · Redis · BullMQ · Zod 4 · Vercel AI SDK 7 (`ai ^7.0`) · Vitest
 
 ## Before You Code
 
@@ -43,7 +43,6 @@ grade-wise-ai-backend-fastify/src/
     generation.ts       # (student-assessments) async AI generation
   queue/index.ts        # BullMQ queue + worker
   lib/redis.ts          # Redis client
-  services/storage.ts   # S3/MinIO
   ai/                   # generateContent, providers
   plugins/              # cookie, cors, jwt, rate-limit, …
   utils/
@@ -52,7 +51,7 @@ grade-wise-ai-backend-fastify/src/
     errors.ts           # AppError hierarchy
   schemas/common.ts     # IdParamSchema, AssessmentIdParamSchema, …
   constants/roles.ts
-  drizzle/              # Migrations + init-pgvector.sql
+  drizzle/              # Drizzle migrations + meta journal
 ```
 
 ## Patterns (must follow)
@@ -118,7 +117,6 @@ cp .env.example .env
 | `FIREBASE_PROJECT_ID` | For Google auth | idToken verification |
 | `REDIS_URL` | Optional | BullMQ + rate limit |
 | `USE_ASYNC_JOBS` | Optional | Background generation |
-| `S3_*` | Optional | Object storage |
 
 ```bash
 npm run dev          # API on :5005

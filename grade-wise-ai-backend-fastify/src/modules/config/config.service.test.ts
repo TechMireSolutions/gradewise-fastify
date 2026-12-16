@@ -24,3 +24,25 @@ describe("Config Service Helpers", () => {
     });
   });
 });
+
+describe("encryptKeyList", () => {
+  it("encrypts plaintext keys and keeps already-encrypted ones", async () => {
+    const { encryptKeyList } = await import("./config.service.js");
+    const { decryptSecret, encryptSecret } = await import("../../utils/crypto.js");
+    process.env["ENCRYPTION_KEY"] = "test-key-for-vitest-only";
+    const existing = encryptSecret("sk-old");
+    const result = encryptKeyList(` sk-new , ${existing},,`);
+    const parts = result.split(",");
+    expect(parts).toHaveLength(2);
+    expect(parts.every((p) => p.startsWith("enc:"))).toBe(true);
+    expect(parts[1]).toBe(existing);
+    expect(decryptSecret(parts[0]!)).toBe("sk-new");
+    delete process.env["ENCRYPTION_KEY"];
+  });
+
+  it("refuses to save plaintext keys without ENCRYPTION_KEY", async () => {
+    const { encryptKeyList } = await import("./config.service.js");
+    delete process.env["ENCRYPTION_KEY"];
+    expect(() => encryptKeyList("sk-new")).toThrow(/ENCRYPTION_KEY/);
+  });
+});
