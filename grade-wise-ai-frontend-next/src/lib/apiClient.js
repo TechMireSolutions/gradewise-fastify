@@ -45,9 +45,14 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-function isRetryableError(error) {
+/**
+ * Requests that start paid AI work set `skipRetry: true`: re-sending them after a
+ * timeout would pay for the same work again while the first run keeps going.
+ */
+export function isRetryableError(error) {
   const { config, response } = error;
   if (!config) return false;
+  if (config.skipRetry) return false;
   if (config.method?.toLowerCase() !== "get") return false;
 
   const maxRetries = 3;

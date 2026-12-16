@@ -252,12 +252,11 @@ ${instructorPrompt ? `${langPack.metadataLabels.instructions} "${instructorPromp
 ${langPack.schemaHeader}
 [
   {
-    "question_text": "${langPack.schemaQuestion}",
-    "question_type": "${block.questionType}",
-${block.questionType === "multiple_choice" ? `    "options": ${langPack.schemaOptions},\n    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "true_false" ? `    "options": ${normLang === "ur" ? '["درست", "غلط"]' : normLang === "ar" ? '["صواب", "خطأ"]' : normLang === "fa" ? '["صحیح", "غلط"]' : '["True", "False"]'},\n    "correct_answer": ${normLang === "ur" ? '"درست"' : normLang === "ar" ? '"صواب"' : normLang === "fa" ? '"صحیح"' : '"True"'},` : ""}${block.questionType === "short_answer" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "fill_in_the_blank" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "matching" ? `    "left_items": ${langPack.schemaOptions},\n    "right_items": ${langPack.schemaOptions},\n    "correct_answer": ${normLang === "ur" ? '"جملہ جوڑوں کا درست مطابقت والا JSON"' : normLang === "ar" ? '"مطابقة الأزواج بصيغة JSON"' : normLang === "fa" ? '"تطابق جفت‌ها در قالب JSON"' : '"JSON match pairs"'},` : ""}
-    "positive_marks": ${Math.abs(Number(block.positiveMarks ?? 1))},
-    "negative_marks": ${Math.abs(Number(block.negativeMarks ?? 0.25))},
-    "duration_per_question": ${block.durationPerQuestion ?? 60}
+${[
+  `    "question_text": "${langPack.schemaQuestion}",`,
+  `    "question_type": "${block.questionType}",`,
+  `${block.questionType === "multiple_choice" ? `    "options": ${langPack.schemaOptions},\n    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "true_false" ? `    "options": ${normLang === "ur" ? '["درست", "غلط"]' : normLang === "ar" ? '["صواب", "خطأ"]' : normLang === "fa" ? '["صحیح", "غلط"]' : '["True", "False"]'},\n    "correct_answer": ${normLang === "ur" ? '"درست"' : normLang === "ar" ? '"صواب"' : normLang === "fa" ? '"صحیح"' : '"True"'},` : ""}${block.questionType === "short_answer" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "fill_in_the_blank" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "matching" ? `    "left_items": ${langPack.schemaOptions},\n    "right_items": ${langPack.schemaOptions},\n    "correct_answer": ${normLang === "ur" ? '"جملہ جوڑوں کا درست مطابقت والا JSON"' : normLang === "ar" ? '"مطابقة الأزواج بصيغة JSON"' : normLang === "fa" ? '"تطابق جفت‌ها در قالب JSON"' : '"JSON match pairs"'},` : ""}`,
+].join("\n").replace(/,\s*$/, "")}
   }
 ]
 
@@ -644,12 +643,6 @@ ${normLang === "all" ? "Target Languages: All 4 Languages (English, Urdu / ار�
 
 ${langPack.directive}
 
-Multilingual Reference Instruction:
-[English] Generate a complete assignment including instructions, question items, marks distribution, and answer key.
-[Urdu / اردو] ایک مکمل اسائنمنٹ تیار کریں جس میں ہدایات، سوالات، نمبروں کی تقسیم اور جوابات کی کلید شامل ہو۔
-[Arabic / العربية] إنشاء واجب كامل يتضمن التعليمات والأسئلة وتوزيع الدرجات ونموذج الإجابة.
-[Persian / فارسی] یک تکلیف کامل شامل دستورالعمل‌ها، سوالات، بارم‌بندی و کلید پاسخ‌ها ایجاد کنید.
-
 ${langPack.metadataLabels.title} "${title}"
 ${instructorPrompt ? `${langPack.metadataLabels.instructions} "${instructorPrompt}"\n` : ""}${context ? `${langPack.metadataLabels.context}\n${context.substring(0, maxContextChars)}\n` : ""}
 ${langPack.reqHeader}
@@ -658,20 +651,14 @@ ${blockDescriptions}
 
 ${langPack.schemaHeader}
 {
-  "instructions": ${normLang === "all" ? `{
-    "en": "Read all questions carefully and select the best answer for each choice.",
-    "ur": "تمام سوالات کو غور سے پڑھیں اور ہر سوال کے لیے بہترین جواب منتخب کریں۔",
-    "ar": "اقرأ جميع الأسئلة بعناية واختر أفضل إجابة لكل سؤال.",
-    "fa": "همه سوالات را به دقت بخوانید و بهترین گزینه را برای هر سوال انتخاب نمایید."
-  }` : `"${langPack.schemaInstructions}"`},
   "questions": [
     {
       "question_order": 1,
       "question_type": "multiple_choice",
       "question_text": "${langPack.schemaQuestion}",
       "options": ${langPack.schemaOptions},
-      "correct_answer": ${langPack.schemaCorrectAnswer},
-${normLang === "all" ? `      "translations": {
+      "correct_answer": ${langPack.schemaCorrectAnswer}${normLang === "all" ? `,
+      "translations": {
         "en": {
           "question_text": "Question text in English",
           "options": ["Option A", "Option B", "Option C", "Option D"],
@@ -692,16 +679,7 @@ ${normLang === "all" ? `      "translations": {
           "options": ["گزینه اول", "گزینه دوم", "گزینه سوم", "گزینه چهارم"],
           "correct_answer": "گزینه اول"
         }
-      },
-` : ""}      "positive_marks": 1,
-      "negative_marks": 0.25,
-      "duration_per_question": 60
-    }
-  ],
-  "answer_key": [
-    {
-      "question_order": 1,
-      "correct_answer": ${langPack.schemaCorrectAnswer}
+      }` : ""}
     }
   ]
 }

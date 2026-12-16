@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mapLanguageCode } from "./generate.js";
+import { formatUsageLog, mapLanguageCode } from "./generate.js";
 
 describe("AI Generation Language Mapping", () => {
   describe("mapLanguageCode", () => {
@@ -28,5 +28,23 @@ describe("AI Generation Language Mapping", () => {
       expect(mapLanguageCode("unknown")).toBe("English");
       expect(mapLanguageCode("")).toBe("English");
     });
+  });
+});
+
+describe("formatUsageLog", () => {
+  it("reports input, output, reasoning and cached tokens", () => {
+    const line = formatUsageLog("text", { type: "gemini", modelName: "gemini-2.5-flash" }, {
+      inputTokens: 1800,
+      inputTokenDetails: { noCacheTokens: 1800, cacheReadTokens: 0, cacheWriteTokens: undefined },
+      outputTokens: 220,
+      outputTokenDetails: { textTokens: 220, reasoningTokens: 0 },
+      totalTokens: 2020,
+    });
+    expect(line).toBe("[AI] text via gemini/gemini-2.5-flash tokens in=1800 out=220 reasoning=0 cached=0");
+  });
+
+  it("prints ? when the provider does not report usage", () => {
+    const line = formatUsageLog("pdf", { type: "groq", modelName: "openai/gpt-oss-120b" }, undefined);
+    expect(line).toBe("[AI] pdf via groq/openai/gpt-oss-120b tokens in=? out=? reasoning=? cached=?");
   });
 });
