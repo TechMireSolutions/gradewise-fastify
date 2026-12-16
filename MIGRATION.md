@@ -33,7 +33,6 @@ This document summarizes infrastructure and architecture upgrades applied across
 - **Async assessment start** when `USE_ASYNC_JOBS=true` + `REDIS_URL` (polls `/status`)
 - **Batch answer inserts** on submit
 - **Redis-backed rate limiting** when `REDIS_URL` is set
-- **pgvector** init SQL (run on DB once: `CREATE EXTENSION IF NOT EXISTS vector;`)
 
 ## Phase 4 — Observability
 
@@ -91,7 +90,7 @@ pm2 start ecosystem.config.cjs
 
 **Frontend:** `@tanstack/react-query`, `@playwright/test`, `react-hook-form` (all other deps already latest).
 
-**Backend:** `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `bullmq`, `google-auth-library`, `ioredis`, `vitest`; `@types/node` pinned to **`^24.13.2`** (matches Node 24 runtime).
+**Backend:** `bullmq`, `google-auth-library`, `ioredis`, `vitest`; `@types/node` pinned to **`^24.13.2`** (matches Node 24 runtime).
 
 ## Phase 6 — Stability fixes (2026-08)
 
@@ -405,3 +404,11 @@ Removed files with zero references:
 
 
 
+
+## Storage & Security Hardening
+
+- **Reset / verification tokens** stored as SHA-256 hashes (`db:patch` `0005_hash-one-time-tokens` converts existing rows)
+- **`ENCRYPTION_KEY` mandatory**: AI keys are never saved in plain text; legacy plaintext keys are encrypted on boot; deploy generates the key if the server `.env` lacks one
+- **Super admin** no longer hard-coded: roles come from the database; first super admin seeded from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`
+- **Remembered accounts**: `/auth/remembered-login` now requires an httpOnly remember cookie (previously an email alone opened a session); localStorage keeps display info only
+- **Removed** unused `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner` and `drizzle/init-pgvector.sql` (no object storage or vector search in use)

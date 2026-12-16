@@ -11,7 +11,7 @@ import LoginFormFields, { LoginSubmitButton, AuthCardHeader } from "@/components
 import { FaSignInAlt, FaUserCircle } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { executeGoogleAuthBootstrap, clearPartialSession, bootstrapAppData } from "@/features/auth/bootstrap.js";
-import { googleAuthApi, rememberedLoginApi } from "@/features/auth/api.js";
+import { forgetAccountApi, googleAuthApi, rememberedLoginApi } from "@/features/auth/api.js";
 import { auth, googleProvider } from "@/config/firebase.js";
 import { getRedirectResult } from "firebase/auth";
 import { getDestinationRoute } from "@/utils/redirectByRole.js";
@@ -127,51 +127,26 @@ function Login() {
     setAccountSigningIn(true);
 
     try {
-      // 1. Immediately request fresh session cookie from backend for this remembered account
-      let activeUser = null;
-      try {
-        const res = await rememberedLoginApi(account.email);
-        if (res.data?.user) {
-          activeUser = res.data.user;
-        }
-      } catch {
-        // Fallback to locally cached user snapshot if network/API temporarily unavailable
-        activeUser = account.userSnapshot || account;
-      }
+      // The backend only opens a session if this browser holds the httpOnly
+      // remember cookie issued when the account last signed in.
+      const res = await rememberedLoginApi(account.id);
+      const user = res.data?.user;
+      if (!user) throw new Error("Failed to open your session. Please sign in again.");
 
-      const verifiedUser = activeUser || account.userSnapshot || account;
+      useAuthStore.setState({ user, isBootstrapped: true });
+      saveRememberedAccount({ ...user, avatar: account.avatar });
 
-      // 2. Set user immediately in global auth store & localStorage
-      useAuthStore.setState({ user: verifiedUser, isBootstrapped: true });
-
-      if (typeof window !== "undefined") {
-        try {
-          localStorage.setItem(
-            "auth-storage",
-            JSON.stringify({
-              state: { user: verifiedUser },
-              version: 0,
-            })
-          );
-        } catch {
-          // Ignore storage error
-        }
-      }
-
-      // 3. Save latest user details in remembered accounts
-      saveRememberedAccount(verifiedUser);
-
-      // 4. Open dashboard DIRECTLY without any verifying or popup!
-      const destination = getDestinationRoute(verifiedUser.role);
+      const destination = getDestinationRoute(user.role);
       if (router?.prefetch) {
         router.prefetch(destination);
       }
       router.replace(destination);
     } catch (error) {
-      console.error("Quick sign-in error:", error);
+      setRememberedAccounts(removeRememberedAccount(account.email));
       const errorMessage =
-        error.response?.data?.message || error.message || "Failed to open dashboard. Please try again.";
-      showModal("error", "Sign-In Failed", errorMessage);
+        error.response?.status === 401
+          ? "This saved sign-in has expired. Please sign in again."
+          : error.response?.data?.message || error.message || "Failed to sign in. Please try again.";
       toast.error(errorMessage);
     } finally {
       setAccountSigningIn(false);
@@ -179,8 +154,13 @@ function Login() {
   };
 
   const handleRemoveAccount = (email) => {
-    const updated = removeRememberedAccount(email);
-    setRememberedAccounts(updated);
+    const account = rememberedAccounts.find(
+      (item) => item.email.toLowerCase() === email.toLowerCase()
+    );
+    if (account?.id) {
+      forgetAccountApi(account.id).catch(() => {});
+    }
+    setRememberedAccounts(removeRememberedAccount(email));
   };
 
   return (

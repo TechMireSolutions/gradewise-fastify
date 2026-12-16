@@ -42,7 +42,7 @@ export const ChangePasswordSchema = z.object({
 });
 
 export const RememberedLoginSchema = z.object({
-  email,
+  userId: z.number().int().positive(),
 });
 
 export const UserResponseSchema = z.object({

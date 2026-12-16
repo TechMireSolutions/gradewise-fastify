@@ -23,25 +23,20 @@ const sql = postgres(url, { max: 1 });
 
 const patches = [
   {
-    name: "0004_ensure-super-admin-user",
+    // Store only SHA-256 hashes of email-verification and password-reset
+    // tokens. Idempotent: rows already prefixed with "sha256:" are skipped.
+    name: "0005_hash-one-time-tokens",
     run: async () => {
       await sql`
         UPDATE users
-        SET role = 'super_admin'::role, verified = true
-        WHERE LOWER(TRIM(email)) = 'superadmin@gmail.com'
+        SET verification_token = 'sha256:' || encode(sha256(convert_to(verification_token, 'UTF8')), 'hex')
+        WHERE verification_token IS NOT NULL AND verification_token NOT LIKE 'sha256:%'
       `;
-      const existing = await sql`
-        SELECT id FROM users WHERE LOWER(TRIM(email)) = 'superadmin@gmail.com' LIMIT 1
+      await sql`
+        UPDATE users
+        SET reset_token = 'sha256:' || encode(sha256(convert_to(reset_token, 'UTF8')), 'hex')
+        WHERE reset_token IS NOT NULL AND reset_token NOT LIKE 'sha256:%'
       `;
-      if (existing.length === 0) {
-        const bcrypt = (await import("bcryptjs")).default;
-        const hashed = await bcrypt.hash("superadmin123", 12);
-        await sql`
-          INSERT INTO users (name, email, password, role, verified, provider, created_at, updated_at)
-          VALUES ('Super Admin', 'superadmin@gmail.com', ${hashed}, 'super_admin'::role, true, 'manual'::auth_provider, NOW(), NOW())
-          ON CONFLICT (email) DO UPDATE SET role = 'super_admin'::role, verified = true
-        `;
-      }
     },
   },
   {

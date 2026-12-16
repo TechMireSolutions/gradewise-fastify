@@ -7,7 +7,7 @@ import {
   FaServer,
   FaDatabase,
   FaMemory,
-  FaCloudDownloadAlt,
+  FaLock,
   FaCheckCircle,
   FaExclamationTriangle,
   FaSyncAlt,
@@ -43,7 +43,7 @@ export default function SuperAdminSystem() {
         checks: {
           database: false,
           redis: "disabled",
-          storage: "disabled",
+          encryption: "missing",
           asyncJobs: "disabled",
         },
         error: err.message || "Failed to reach health endpoint",
@@ -83,7 +83,7 @@ export default function SuperAdminSystem() {
     {
       id: "database",
       name: "PostgreSQL Database",
-      subtitle: "Relational persistence & pgvector store",
+      subtitle: "Users, assessments, attempts & resource text",
       icon: FaDatabase,
       status: checks.database === true ? "healthy" : "unhealthy",
       statusLabel: checks.database === true ? "Connected & Healthy" : "Connection Failed",
@@ -123,16 +123,16 @@ export default function SuperAdminSystem() {
           : "USE_ASYNC_JOBS disabled. Assessment questions generate synchronously per attempt.",
     },
     {
-      id: "storage",
-      name: "Object Storage Engine",
-      subtitle: "Document artifacts & resource storage",
-      icon: FaCloudDownloadAlt,
-      status: checks.storage === "configured" ? "healthy" : "neutral",
-      statusLabel: checks.storage === "configured" ? "S3 / MinIO Active" : "Local Scaffold",
+      id: "encryption",
+      name: "AI Key Encryption",
+      subtitle: "AES-256-GCM for stored provider keys",
+      icon: FaLock,
+      status: checks.encryption === "enabled" ? "healthy" : "unhealthy",
+      statusLabel: checks.encryption === "enabled" ? "Keys Encrypted at Rest" : "ENCRYPTION_KEY Missing",
       details:
-        checks.storage === "configured"
-          ? "S3-compatible bucket attached for resource files and generated exports."
-          : "S3_ENDPOINT unset. System operating with local document processing scaffold.",
+        checks.encryption === "enabled"
+          ? "AI provider keys are encrypted before they are saved to the database."
+          : "Set ENCRYPTION_KEY in the backend .env. New AI keys cannot be saved until it is set.",
     },
   ];
 

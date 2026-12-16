@@ -1,96 +1,67 @@
 /**
- * Manages verified remembered accounts in localStorage for quick 1-click sign-in.
+ * Remembered accounts for quick sign-in on the login page.
+ *
+ * Only display details are kept in localStorage (id, name, email, avatar,
+ * provider). The ability to sign back in lives in an httpOnly cookie set by
+ * the backend, so nothing here can be used to open a session on its own.
  */
 
 const STORAGE_KEY = "gradewise_remembered_accounts";
+const MAX_ACCOUNTS = 4;
+
+/** Keeps only the fields the account picker needs. */
+export function toRememberedAccount(user) {
+  const id = Number(user?.id ?? user?._id);
+  if (!user?.email || !Number.isInteger(id) || id <= 0) return null;
+
+  return {
+    id,
+    name: user.name || user.displayName || user.email.split("@")[0],
+    email: user.email,
+    avatar: user.avatar || user.photoURL || null,
+    provider: user.provider || "manual",
+    lastLogin: Number(user.lastLogin) || Date.now(),
+  };
+}
+
+function writeAccounts(accounts) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+}
 
 export function getRememberedAccounts() {
   if (typeof window === "undefined") return [];
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map((item) => {
-          if (item.email?.toLowerCase() === "superadmin@gmail.com" && item.role !== "super_admin") {
-            item.role = "super_admin";
-            if (item.userSnapshot) item.userSnapshot.role = "super_admin";
-          }
-          return item;
-        });
-      }
-    }
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
 
-    // Fallback: check if previous user exists in auth-storage
-    const authStorage = localStorage.getItem("auth-storage");
-    if (authStorage) {
-      const parsedAuth = JSON.parse(authStorage);
-      const user = parsedAuth?.state?.user;
-      if (user?.email) {
-        const isSuperAdmin = user.email.toLowerCase() === "superadmin@gmail.com";
-        const initialAccount = {
-          id: user.id || user._id,
-          name: user.name || user.displayName || user.email.split("@")[0],
-          email: user.email,
-          avatar: user.avatar || user.photoURL || null,
-          role: isSuperAdmin ? "super_admin" : (user.role || "student"),
-          provider: "google",
-          lastLogin: Date.now(),
-          userSnapshot: {
-            ...user,
-            role: isSuperAdmin ? "super_admin" : (user.role || "student"),
-          },
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([initialAccount]));
-        return [initialAccount];
-      }
-    }
+    const accounts = parsed.map(toRememberedAccount).filter(Boolean);
+    // Rewrite older entries that stored a full user snapshot.
+    if (JSON.stringify(accounts) !== raw) writeAccounts(accounts);
+    return accounts;
   } catch (error) {
     console.warn("Failed to retrieve remembered accounts:", error);
+    return [];
   }
-
-  return [];
 }
 
 export function saveRememberedAccount(user) {
-  if (typeof window === "undefined" || !user?.email) return;
+  if (typeof window === "undefined") return;
 
   try {
-    const current = getRememberedAccounts();
-    const displayName =
-      user.name ||
-      user.displayName ||
-      (user.email ? user.email.split("@")[0] : "User");
+    const account = toRememberedAccount({ ...user, lastLogin: Date.now() });
+    if (!account) return;
 
-    const isSuperAdmin = user.email.toLowerCase() === "superadmin@gmail.com";
-    const effectiveRole = isSuperAdmin ? "super_admin" : (user.role || "student");
-
-    const newAccount = {
-      id: user.id || user._id,
-      name: displayName,
-      email: user.email,
-      avatar: user.avatar || user.photoURL || null,
-      role: effectiveRole,
-      provider: user.provider || "google",
-      lastLogin: Date.now(),
-      userSnapshot: {
-        id: user.id || user._id,
-        name: displayName,
-        email: user.email,
-        avatar: user.avatar || user.photoURL || null,
-        role: effectiveRole,
-        ...user,
-      },
-    };
-
-    // Filter out existing entry with same email and place newest at front (max 4 accounts)
     const updated = [
-      newAccount,
-      ...current.filter((item) => item.email.toLowerCase() !== user.email.toLowerCase()),
-    ].slice(0, 4);
+      account,
+      ...getRememberedAccounts().filter(
+        (item) => item.email.toLowerCase() !== account.email.toLowerCase()
+      ),
+    ].slice(0, MAX_ACCOUNTS);
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    writeAccounts(updated);
   } catch (error) {
     console.warn("Failed to save remembered account:", error);
   }
@@ -100,11 +71,10 @@ export function removeRememberedAccount(email) {
   if (typeof window === "undefined" || !email) return [];
 
   try {
-    const current = getRememberedAccounts();
-    const updated = current.filter(
+    const updated = getRememberedAccounts().filter(
       (item) => item.email.toLowerCase() !== email.toLowerCase()
     );
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    writeAccounts(updated);
     return updated;
   } catch (error) {
     console.warn("Failed to remove remembered account:", error);

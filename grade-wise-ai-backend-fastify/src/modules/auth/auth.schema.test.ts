@@ -120,8 +120,9 @@ describe("Auth Module Schemas", () => {
     });
 
     it("validates RememberedLoginSchema", () => {
-      expect(RememberedLoginSchema.safeParse({ email: "cached@example.com" }).success).toBe(true);
-      expect(RememberedLoginSchema.safeParse({ email: "" }).success).toBe(false);
+      expect(RememberedLoginSchema.safeParse({ userId: 12 }).success).toBe(true);
+      expect(RememberedLoginSchema.safeParse({ userId: 0 }).success).toBe(false);
+      expect(RememberedLoginSchema.safeParse({ email: "cached@example.com" }).success).toBe(false);
     });
   });
 });

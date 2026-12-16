@@ -1,5 +1,4 @@
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import { db, users, questionBlocks } from "../../db/index.js";
 import { eq, or } from "drizzle-orm";
 import type { NewUser, User } from "../../db/schema.js";
@@ -9,8 +8,13 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from "../../utils/errors.js";
+import { verifyRememberToken } from "../../utils/remember-token.js";
 import { sendVerificationEmail, sendPasswordResetEmail } from "../../utils/email.js";
-import { verifyGoogleIdToken } from "../../utils/crypto.js";
+import {
+  generateOneTimeToken,
+  hashOneTimeToken,
+  verifyGoogleIdToken,
+} from "../../utils/crypto.js";
 
 const isDev = process.env["NODE_ENV"] === "development";
 
@@ -59,7 +63,7 @@ export async function signupService(input: {
   if (existing) throw new ConflictError("USER_EXISTS");
 
   const hashedPassword = await bcrypt.hash(input.password, 12);
-  const verificationToken = crypto.randomBytes(32).toString("hex");
+  const verificationToken = generateOneTimeToken();
 
   const [newUser] = await db
     .insert(users)
@@ -69,7 +73,7 @@ export async function signupService(input: {
       password: hashedPassword,
       role: "student",
       verified: isDev,
-      verificationToken: isDev ? null : verificationToken,
+      verificationToken: isDev ? null : hashOneTimeToken(verificationToken),
       provider: "manual",
     } satisfies Omit<NewUser, "id" | "createdAt" | "updatedAt">)
     .returning();
@@ -96,7 +100,6 @@ export async function googleAuthService(input: {
 }): Promise<User> {
   const verified = await verifyGoogleIdToken(input.idToken);
   const normalizedEmail = verified.email.toLowerCase().trim();
-  const isSuperAdminEmail = normalizedEmail === "superadmin@gmail.com";
 
   let user = await findUserByEmail(normalizedEmail);
   if (!user) {
@@ -112,7 +115,7 @@ export async function googleAuthService(input: {
       .values({
         name: verified.name,
         email: normalizedEmail,
-        role: isSuperAdminEmail ? "super_admin" : "student",
+        role: "student",
         verified: true,
         provider: "google",
         uid: verified.uid,
@@ -121,13 +124,6 @@ export async function googleAuthService(input: {
 
     if (!created) throw new AppError("CREATE_FAILED", "Failed to create user", 500);
     user = created;
-  } else if (isSuperAdminEmail && (user.role !== "super_admin" || !user.verified)) {
-    const [updated] = await db
-      .update(users)
-      .set({ role: "super_admin", verified: true, updatedAt: new Date() })
-      .where(eq(users.id, user.id))
-      .returning();
-    if (updated) user = updated;
   }
   return user;
 }
@@ -138,10 +134,7 @@ export async function loginService(input: {
   email: string;
   password: string;
 }): Promise<User> {
-  const normalizedEmail = input.email.toLowerCase().trim();
-  const isSuperAdminEmail = normalizedEmail === "superadmin@gmail.com";
-
-  let user = await findUserByEmail(normalizedEmail);
+  const user = await findUserByEmail(input.email);
   if (!user) throw new UnauthorizedError("INVALID_CREDENTIALS");
   if (user.provider === "google") throw new UnauthorizedError("USE_GOOGLE_SIGNIN");
   if (!user.verified && user.role !== "super_admin" && !isDev) {
@@ -152,53 +145,22 @@ export async function loginService(input: {
   const isMatch = await bcrypt.compare(input.password.trim(), user.password);
   if (!isMatch) throw new UnauthorizedError("INVALID_CREDENTIALS");
 
-  if (isSuperAdminEmail && (user.role !== "super_admin" || !user.verified)) {
-    const [updated] = await db
-      .update(users)
-      .set({ role: "super_admin", verified: true, updatedAt: new Date() })
-      .where(eq(users.id, user.id))
-      .returning();
-    if (updated) user = updated;
-  }
-
   return user;
 }
 
 // ─── Remembered / 1-Click Login ────────────────────────────────────────────────
 
-export async function rememberedLoginService(email: string): Promise<User> {
-  const normalizedEmail = email.toLowerCase().trim();
-  const isSuperAdminEmail = normalizedEmail === "superadmin@gmail.com";
+/**
+ * 1-click sign-in for an account remembered on this browser. The caller must
+ * present the httpOnly remember token issued at a real sign-in; knowing the
+ * email or user id alone is not enough.
+ */
+export async function rememberedLoginService(userId: number, rememberToken: string | undefined): Promise<User> {
+  if (!rememberToken) throw new UnauthorizedError("REMEMBERED_SESSION_EXPIRED");
 
-  let user = await findUserByEmail(normalizedEmail);
-
-  if (isSuperAdminEmail) {
-    if (!user) {
-      const hashedPassword = await bcrypt.hash("superadmin123", 12);
-      const [created] = await db
-        .insert(users)
-        .values({
-          name: "Super Admin",
-          email: "superadmin@gmail.com",
-          password: hashedPassword,
-          role: "super_admin",
-          verified: true,
-          provider: "manual",
-        })
-        .returning();
-      user = created;
-    } else if (user.role !== "super_admin" || !user.verified) {
-      const [updated] = await db
-        .update(users)
-        .set({ role: "super_admin", verified: true, updatedAt: new Date() })
-        .where(eq(users.id, user.id))
-        .returning();
-      if (updated) user = updated;
-    }
-  }
-
-  if (!user) {
-    throw new UnauthorizedError("USER_NOT_FOUND");
+  const user = await findUserById(userId);
+  if (!user || !verifyRememberToken(rememberToken, user)) {
+    throw new UnauthorizedError("REMEMBERED_SESSION_EXPIRED");
   }
 
   if (!user.verified && user.role !== "super_admin" && !isDev) {
@@ -217,7 +179,7 @@ export async function verifyEmailService(token: string): Promise<{
   const result = await db
     .select()
     .from(users)
-    .where(eq(users.verificationToken, token))
+    .where(eq(users.verificationToken, hashOneTimeToken(token)))
     .limit(1);
 
   const user = result[0];
@@ -238,12 +200,12 @@ export async function forgotPasswordService(email: string): Promise<{ sent: bool
   const user = await findUserByEmail(email);
   if (!user || user.provider === "google") return { sent: false };
 
-  const resetToken = crypto.randomBytes(32).toString("hex");
+  const resetToken = generateOneTimeToken();
   const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
   await db
     .update(users)
-    .set({ resetToken, resetTokenExpires: expires, updatedAt: new Date() })
+    .set({ resetToken: hashOneTimeToken(resetToken), resetTokenExpires: expires, updatedAt: new Date() })
     .where(eq(users.id, user.id));
 
   try {
@@ -261,7 +223,7 @@ export async function changePasswordService(
   const result = await db
     .select()
     .from(users)
-    .where(eq(users.resetToken, resetId))
+    .where(eq(users.resetToken, hashOneTimeToken(resetId)))
     .limit(1);
 
   const user = result[0];

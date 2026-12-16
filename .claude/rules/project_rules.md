@@ -98,7 +98,6 @@ pm2 stop all
 | `FIREBASE_PROJECT_ID` | Verify Google idToken |
 | `REDIS_URL` | Rate limit + BullMQ (optional locally) |
 | `USE_ASYNC_JOBS` | Background question generation |
-| `S3_*` | MinIO/S3 object storage (optional) |
 
 ## Key Routes
 

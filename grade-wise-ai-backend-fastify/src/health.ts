@@ -25,7 +25,7 @@ export async function getHealthStatus() {
     checks: {
       database,
       redis: process.env["REDIS_URL"] ? redis : "disabled",
-      storage: process.env["S3_ENDPOINT"] ? "configured" : "disabled",
+      encryption: process.env["ENCRYPTION_KEY"] ? "enabled" : "missing",
       asyncJobs: process.env["USE_ASYNC_JOBS"] === "true" ? "enabled" : "disabled",
     },
   };

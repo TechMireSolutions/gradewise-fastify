@@ -156,12 +156,12 @@ describe("authenticate hook", () => {
     expect(mockSetAuthCookie).toHaveBeenCalledWith(mockReply, "refreshed-jwt-token");
   });
 
-  it("enforces super_admin role for superadmin@gmail.com even if JWT/DB had an older role", async () => {
+  it("uses the role stored in the database, never one inferred from the email", async () => {
     mockLimit.mockResolvedValueOnce([
       { id: 1, email: "superadmin@gmail.com", role: "student" },
     ]);
 
-    const mockSign = vi.fn().mockReturnValue("superadmin-jwt-token");
+    const mockSign = vi.fn();
     const mockRequest = {
       jwtVerify: vi.fn().mockResolvedValue(undefined),
       user: { id: 1, email: "superadmin@gmail.com", role: "student" },
@@ -175,7 +175,7 @@ describe("authenticate hook", () => {
 
     await authenticate(mockRequest, mockReply);
 
-    expect(mockRequest.user.role).toBe("super_admin");
-    expect(mockSetAuthCookie).toHaveBeenCalledWith(mockReply, "superadmin-jwt-token");
+    expect(mockRequest.user.role).toBe("student");
+    expect(mockSign).not.toHaveBeenCalled();
   });
 });

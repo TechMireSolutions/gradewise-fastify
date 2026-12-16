@@ -123,6 +123,7 @@ apiClient.interceptors.response.use(
       "/auth/signup",
       "/auth/google-auth",
       "/auth/remembered-login",
+      "/auth/forget-account",
       "/auth/verify",
       "/auth/forgot-password",
       "/auth/change-password",
