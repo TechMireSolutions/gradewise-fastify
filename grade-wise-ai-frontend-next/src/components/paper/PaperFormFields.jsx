@@ -57,7 +57,7 @@ const PaperFormFields = ({
         <Label htmlFor="instituteName">
           {t("instituteName")}
         </Label>
-        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/25 transition-all duration-200 h-[54px] sm:h-[60px]">
+        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/25 transition duration-200 h-[54px] sm:h-[60px]">
           <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.brand)}>
             <FaUniversity className="text-base" />
           </div>
@@ -78,7 +78,7 @@ const PaperFormFields = ({
         <Label htmlFor="teacherName">
           {t("teacherName")}
         </Label>
-        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/25 transition-all duration-200 h-[54px] sm:h-[60px]">
+        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/25 transition duration-200 h-[54px] sm:h-[60px]">
           <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.emerald)}>
             <FaChalkboardTeacher className="text-base" />
           </div>
@@ -99,7 +99,7 @@ const PaperFormFields = ({
         <Label htmlFor="subjectName">
           {t("subjectName")}
         </Label>
-        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/25 transition-all duration-200 h-[54px] sm:h-[60px]">
+        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/25 transition duration-200 h-[54px] sm:h-[60px]">
           <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.primary)}>
             <FaBook className="text-base" />
           </div>
@@ -121,7 +121,7 @@ const PaperFormFields = ({
           <Label htmlFor="paperDate">
             {t("paperDate")}
           </Label>
-          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/25 transition-all duration-200 h-[54px] sm:h-[60px]" dir="ltr">
+          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/25 transition duration-200 h-[54px] sm:h-[60px]" dir="ltr">
             <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.amber)}>
               <FaCalendarAlt className="text-base" />
             </div>
@@ -143,7 +143,7 @@ const PaperFormFields = ({
             </Label>
             <span className="text-xs text-muted-foreground">{t("quickSlots") || "Slots below"}</span>
           </div>
-          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-500/25 transition-all duration-200 h-[54px] sm:h-[60px]" dir="ltr">
+          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-500/25 transition duration-200 h-[54px] sm:h-[60px]" dir="ltr">
             <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.danger)}>
               <FaClock className="text-base" />
             </div>
@@ -168,7 +168,7 @@ const PaperFormFields = ({
                   type="button"
                   onClick={() => updateField("paperTime", val)}
                   className={cn(
-                    "text-xs px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer text-center font-medium min-h-8 inline-flex items-center justify-center",
+                    "text-xs px-2.5 py-1.5 rounded-xl border transition cursor-pointer text-center font-medium min-h-8 inline-flex items-center justify-center",
                     isSelected
                       ? "bg-gradient-to-r from-rose-500 to-red-600 text-white border-rose-500 font-semibold shadow-sm shadow-rose-500/20"
                       : "bg-btn-secondary border-border text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"
@@ -197,14 +197,14 @@ const PaperFormFields = ({
                 className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
                 title="Populate duration from question blocks"
               >
-                <FaHourglass className="text-[10px]" />
+                <FaHourglass className="text-xs" />
                 {t("autoLabel")}: {calculatedDuration}
               </button>
             ) : (
               <span className="text-xs text-muted-foreground">{t("quickSelect") || "Quick select"}</span>
             )}
           </div>
-          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/25 transition-all duration-200 h-[54px] sm:h-[60px]">
+          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/25 transition duration-200 h-[54px] sm:h-[60px]">
             <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.teal)}>
               <FaHourglass className="text-base" />
             </div>
@@ -226,7 +226,7 @@ const PaperFormFields = ({
                 type="button"
                 onClick={() => updateField("paperDuration", preset)}
                 className={cn(
-                  "text-xs px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer text-center font-medium min-h-8 inline-flex items-center justify-center",
+                  "text-xs px-2.5 py-1.5 rounded-xl border transition cursor-pointer text-center font-medium min-h-8 inline-flex items-center justify-center",
                   form.paperDuration === preset
                     ? "bg-gradient-to-r from-teal-500 to-emerald-600 text-white border-teal-500 font-semibold shadow-sm shadow-teal-500/20"
                     : "bg-btn-secondary border-border text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"
@@ -251,12 +251,12 @@ const PaperFormFields = ({
                 className="inline-flex items-center gap-1 text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
                 title="Populate total marks from question blocks"
               >
-                <FaCalculator className="text-[10px]" />
+                <FaCalculator className="text-xs" />
                 Auto: {calculatedMarks}
               </button>
             )}
           </div>
-          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25 transition-all duration-200 h-[54px] sm:h-[60px]">
+          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25 transition duration-200 h-[54px] sm:h-[60px]">
             <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.primary)}>
               <FaStar className="text-base" />
             </div>
@@ -272,7 +272,7 @@ const PaperFormFields = ({
               className="w-full bg-transparent outline-none text-sm sm:text-base placeholder:text-subtle-foreground font-medium text-foreground"
             />
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1.5">
+          <p className="text-xs text-muted-foreground mt-1.5">
             Enter total marks or use the auto-calculated score derived from questions.
           </p>
         </div>
@@ -283,7 +283,7 @@ const PaperFormFields = ({
         <Label htmlFor="notes">
           {t("notes")}
         </Label>
-        <div className="flex items-start gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/25 transition-all duration-200">
+        <div className="flex items-start gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/25 transition duration-200">
           <div className={cn("text-white p-2.5 rounded-xl mt-1 flex-shrink-0 shadow-sm", gradient.amber)}>
             <FaStickyNote className="text-base" />
           </div>

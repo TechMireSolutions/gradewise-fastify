@@ -147,7 +147,7 @@ function AssessmentPreview() {
             <div className="flex min-w-max">
               <button
                 onClick={() => setTab("prompt")}
-                className={`flex-1 sm:flex-none px-6 sm:px-8 py-4 text-base sm:text-lg font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                className={`flex-1 sm:flex-none px-6 sm:px-8 py-4 text-base sm:text-lg font-semibold transition duration-200 whitespace-nowrap cursor-pointer ${
                   tab === "prompt"
                     ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20"
                     : "text-muted-foreground hover:text-foreground hover:bg-btn-secondary"
@@ -157,7 +157,7 @@ function AssessmentPreview() {
               </button>
               <button
                 onClick={() => setTab("assessment")}
-                className={`flex-1 sm:flex-none px-6 sm:px-8 py-4 text-base sm:text-lg font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                className={`flex-1 sm:flex-none px-6 sm:px-8 py-4 text-base sm:text-lg font-semibold transition duration-200 whitespace-nowrap cursor-pointer ${
                   tab === "assessment"
                     ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20"
                     : "text-muted-foreground hover:text-foreground hover:bg-btn-secondary"

@@ -122,7 +122,7 @@ function Navbar() {
           <div className="flex items-center flex-shrink-0">
             <Link
               href="/"
-              className="flex items-center space-x-2.5 group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="flex items-center gap-2.5 group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               onClick={closeMobileMenu}
             >
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-500 to-indigo-600 flex items-center justify-center flex-shrink-0 transform group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-teal-500/25">
@@ -135,14 +135,14 @@ function Navbar() {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center space-x-1 flex-1 justify-end">
-            <div className="flex items-center space-x-0.5">
+          <div className="hidden lg:flex items-center gap-1 flex-1 justify-end">
+            <div className="flex items-center gap-0.5">
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
                   href={link.href}
                   aria-current={isActiveLink(link.href) ? "page" : undefined}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 whitespace-nowrap min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition duration-200 whitespace-nowrap min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
                     isActiveLink(link.href)
                       ? "bg-gradient-to-r from-teal-500 to-indigo-600 text-white shadow-lg shadow-teal-500/25"
                       : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
@@ -154,10 +154,10 @@ function Navbar() {
               ))}
             </div>
 
-            <ThemeToggle className="ml-2" />
+            <ThemeToggle className="ms-2" />
 
             {user && (
-              <div className="flex items-center space-x-2 pl-3 ml-1 border-l border-border">
+              <div className="flex items-center gap-2 ps-3 ms-1 border-s border-border">
                 <div className={cn("flex", "items-center", "gap-2", "card", "px-3", "py-1.5", "rounded-xl", "shadow-none")}>
                   <div className="text-indigo-500 dark:text-indigo-400 text-sm">
                     <UserRoleIcon />
@@ -188,7 +188,7 @@ function Navbar() {
               onClick={handleMobileMenuToggle}
               aria-label="Toggle mobile menu"
               aria-expanded={isMobileMenuOpen}
-              className={cn("p-2", "rounded-xl", "text-muted-foreground", "hover:text-foreground", "hover:bg-surface-elevated", "transition-all", "duration-150", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-teal-500", "cursor-pointer", "min-h-[44px]", "min-w-[44px]", "flex", "items-center", "justify-center")}
+              className={cn("p-2", "rounded-xl", "text-muted-foreground", "hover:text-foreground", "hover:bg-surface-elevated", "transition", "duration-150", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-teal-500", "cursor-pointer", "min-h-[44px]", "min-w-[44px]", "flex", "items-center", "justify-center")}
             >
               <span className="sr-only">Open menu</span>
               {isMobileMenuOpen ? (
@@ -214,7 +214,7 @@ function Navbar() {
                   href={link.href}
                   onClick={closeMobileMenu}
                   aria-current={isActiveLink(link.href) ? "page" : undefined}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition duration-200 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
                     isActiveLink(link.href)
                       ? "bg-gradient-to-r from-teal-500 to-indigo-600 text-white shadow-lg shadow-teal-500/25"
                       : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
@@ -232,7 +232,7 @@ function Navbar() {
                   <div className="border-t border-border my-2" />
                   <div className="px-1 space-y-2 pt-1">
                     <div className={cn(card, "p-4", "shadow-none")}>
-                      <div className="flex items-center space-x-3">
+                      <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-gradient-to-br from-teal-500 to-indigo-600 shadow-lg shadow-teal-500/25 text-white text-base flex-shrink-0">
                           <UserRoleIcon />
                         </div>

@@ -95,7 +95,7 @@ export default function PasswordRequirements({
           aria-label="Password strength"
         >
           <div
-            className={cn("h-full transition-all duration-300", strengthColor)}
+            className={cn("h-full transition-[width] duration-300", strengthColor)}
             style={{ width: `${strengthPercentage}%` }}
           />
         </div>

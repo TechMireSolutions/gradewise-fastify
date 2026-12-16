@@ -15,7 +15,7 @@ export default function AuthPageLayout({
   return (
     <div className={cn(page, "flex", "items-center", "justify-center", "px-4", "py-12")}>
       <AmbientBackground />
-      <div className="absolute top-4 right-4 z-20">
+      <div className="absolute top-4 end-4 z-20">
         <ThemeToggle />
       </div>
       <MainLandmark className={`relative w-full ${maxWidth}`}>

@@ -34,11 +34,11 @@ export default function AnalyticsQuestionReview({
       >
         <div className="relative">
           <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-violet-600 rounded-full blur-xl opacity-40 group-hover:opacity-60 transition-opacity" />
-          <div className="relative bg-gradient-to-r from-indigo-500 to-violet-600 p-4 rounded-full shadow-2xl shadow-indigo-500/30 transform transition-all duration-300 group-hover:scale-110 group-hover:-translate-y-1">
+          <div className="relative bg-gradient-to-r from-indigo-500 to-violet-600 p-4 rounded-full shadow-2xl shadow-indigo-500/30 transform transition duration-300 group-hover:scale-110 group-hover:-translate-y-1">
             <FaArrowUp className="text-white text-2xl" />
           </div>
         </div>
-        <div className="absolute top-full mt-3 left-1/2 -translate-x-1/2 bg-surface-elevated border border-border text-secondary-foreground px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none transform group-hover:translate-y-1 shadow-2xl">
+        <div className="absolute top-full mt-3 left-1/2 -translate-x-1/2 bg-surface-elevated border border-border text-secondary-foreground px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none transform group-hover:translate-y-1 shadow-2xl">
           Back to Assessments
           <div className="absolute bottom-full left-1/2 -translate-x-1/2 border-8 border-transparent border-b-border" />
         </div>
@@ -73,7 +73,7 @@ export default function AnalyticsQuestionReview({
               <div
                 key={i}
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 180px" }}
-                className="@container bg-input border border-border rounded-xl p-5 sm:p-6 hover:border-indigo-500/30 transition-all duration-200"
+                className="@container bg-input border border-border rounded-xl p-5 sm:p-6 hover:border-indigo-500/30 transition duration-200"
               >
                 <div className="flex items-start justify-between mb-4">
                   <h4 className="font-bold text-lg text-foreground flex items-center gap-2 flex-wrap">

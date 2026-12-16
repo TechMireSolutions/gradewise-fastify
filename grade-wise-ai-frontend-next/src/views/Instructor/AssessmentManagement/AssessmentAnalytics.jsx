@@ -181,10 +181,10 @@ export default function AssessmentAnalytics() {
       {showScrollTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-8 right-8 z-50 p-4 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white rounded-full shadow-2xl shadow-indigo-500/30 transform hover:scale-110 transition-all duration-300 animate-fade-in cursor-pointer"
+          className="fixed bottom-8 end-8 z-50 p-4 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white rounded-full shadow-2xl shadow-indigo-500/30 transform hover:scale-110 motion-reduce:hover:scale-100 transition duration-300 animate-fade-in cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-teal-400"
           aria-label="Scroll to top"
         >
-          <FaArrowUp className="text-xl" />
+          <FaArrowUp className="text-xl" aria-hidden="true" />
         </button>
       )}
     </div>

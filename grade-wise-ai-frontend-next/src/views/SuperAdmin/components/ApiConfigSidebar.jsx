@@ -35,7 +35,7 @@ export default function ApiConfigSidebar({
                   key={id}
                   onClick={() => onSelectPurpose(id)}
                   className={cn(
-                    "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-start transition-all duration-200 min-h-[52px] cursor-pointer group",
+                    "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-start transition duration-200 min-h-[52px] cursor-pointer group",
                     isActive
                       ? "bg-gradient-to-r from-indigo-500/15 to-violet-500/15 border border-indigo-500/30 text-foreground shadow-sm font-semibold"
                       : "hover:bg-btn-secondary border border-transparent text-muted-foreground hover:text-foreground",
@@ -71,7 +71,7 @@ export default function ApiConfigSidebar({
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
                 {purpose === "pdf" ? "PDF" : "Text"} Providers
               </p>
-              <span className="text-[11px] font-mono text-muted-foreground">
+              <span className="text-xs font-mono text-muted-foreground">
                 {ALL_PROVIDERS.filter((p) => (aiState?.[purpose]?.[p]?.list || []).length > 0).length}/6
               </span>
             </div>
@@ -88,7 +88,7 @@ export default function ApiConfigSidebar({
                   <div
                     key={p}
                     className={cn(
-                      "w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs transition-all duration-150 group text-start",
+                      "w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs transition duration-150 group text-start",
                       isActive
                         ? "bg-btn-secondary border border-border/80 text-foreground font-semibold"
                         : "hover:bg-btn-secondary/60 text-muted-foreground hover:text-foreground border border-transparent"
@@ -102,7 +102,7 @@ export default function ApiConfigSidebar({
                     >
                       <span
                         className={cn(
-                          "w-2 h-2 rounded-full flex-shrink-0 transition-all",
+                          "w-2 h-2 rounded-full flex-shrink-0 transition",
                           isConfigured
                             ? "bg-emerald-500 shadow-sm shadow-emerald-500/50"
                             : "bg-muted-foreground/30"
@@ -115,7 +115,7 @@ export default function ApiConfigSidebar({
 
                     <div className="flex items-center gap-1.5 flex-shrink-0 ms-1">
                       {isConfigured && activeModel && (
-                        <span className="hidden xl:inline text-[10px] text-muted-foreground font-mono truncate max-w-[70px]">
+                        <span className="hidden xl:inline text-xs text-muted-foreground font-mono truncate max-w-[70px]">
                           {activeModel}
                         </span>
                       )}
@@ -124,7 +124,7 @@ export default function ApiConfigSidebar({
                         onClick={() => onOpenSettings?.(p, isConfigured ? 4 : 1, purpose)}
                         aria-label={`Configure ${meta?.name || p}`}
                         className={cn(
-                          "text-[10px] font-mono px-2 py-0.5 rounded-xl whitespace-nowrap flex-shrink-0 hover:scale-105 transition-all cursor-pointer",
+                          "text-xs font-mono px-2 py-0.5 rounded-xl whitespace-nowrap flex-shrink-0 hover:scale-105 transition cursor-pointer",
                           isConfigured
                             ? cn("font-semibold", statusTone.success)
                             : "text-muted-foreground/60 hover:text-foreground hover:bg-input",

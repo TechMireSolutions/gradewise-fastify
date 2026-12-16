@@ -158,7 +158,7 @@ export default function SuperAdminAnalytics() {
                 </div>
                 <div className="w-full h-3 rounded-full bg-input border border-border overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-[width] duration-500"
                     style={{ width: `${assessments.total > 0 && executionRate > 0 ? Math.min(100, Math.max(4, executionRate)) : 0}%` }}
                   />
                 </div>
@@ -203,7 +203,7 @@ export default function SuperAdminAnalytics() {
                 </div>
                 <div className="w-full h-3 rounded-full bg-input border border-border overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-[width] duration-500"
                     style={{ width: `${attempts.total > 0 && completionRate > 0 ? Math.min(100, Math.max(4, completionRate)) : 0}%` }}
                   />
                 </div>
@@ -352,7 +352,7 @@ export default function SuperAdminAnalytics() {
             href="/super-admin/users"
             className={cn(
               card,
-              "p-5 flex items-center justify-between hover:border-indigo-500/40 hover:bg-surface-elevated transition-all group",
+              "p-5 flex items-center justify-between hover:border-indigo-500/40 hover:bg-surface-elevated transition group",
               focusRing
             )}
           >
@@ -372,7 +372,7 @@ export default function SuperAdminAnalytics() {
             href="/super-admin/api-config"
             className={cn(
               card,
-              "p-5 flex items-center justify-between hover:border-violet-500/40 hover:bg-surface-elevated transition-all group",
+              "p-5 flex items-center justify-between hover:border-violet-500/40 hover:bg-surface-elevated transition group",
               focusRing
             )}
           >

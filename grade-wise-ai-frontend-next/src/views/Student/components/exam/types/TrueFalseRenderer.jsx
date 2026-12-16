@@ -19,7 +19,7 @@ export default function TrueFalseRenderer({ question, onAnswer }) {
             type="button"
             onClick={() => onAnswer(question.id, val)}
             className={cn(
-              "py-6 text-xl font-bold rounded-xl border transition-all text-center cursor-pointer",
+              "py-6 text-xl font-bold rounded-xl border transition text-center cursor-pointer",
               isSelected
                 ? "bg-indigo-500/20 border-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/15"
                 : "bg-input border-border text-foreground hover:bg-surface-elevated",

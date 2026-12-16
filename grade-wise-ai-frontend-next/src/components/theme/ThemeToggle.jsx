@@ -20,7 +20,7 @@ export default function ThemeToggle({ className = "" }) {
       aria-pressed={isDark}
       title={isDark ? "Light mode" : "Dark mode"}
       className={cn(
-        "flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-elevated text-secondary-foreground transition-all duration-200 hover:border-accent hover:text-foreground active:scale-95 motion-reduce:active:scale-100",
+        "flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-elevated text-secondary-foreground transition duration-200 hover:border-accent hover:text-foreground active:scale-95 motion-reduce:active:scale-100",
         focusRing,
         className
       )}

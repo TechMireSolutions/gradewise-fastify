@@ -44,7 +44,7 @@ function Footer() {
 
           {/* Brand + Social */}
           <div className="text-center md:text-start mb-8 lg:mb-10">
-            <div className="flex items-center justify-center md:justify-start space-x-3 mb-5">
+            <div className="flex items-center justify-center md:justify-start gap-3 mb-5">
               <div className="p-2.5 rounded-xl bg-gradient-to-br from-teal-500 to-indigo-600 shadow-lg shadow-teal-500/25 flex items-center justify-center flex-shrink-0">
                 <FaGraduationCap className="text-white text-base" />
               </div>
@@ -59,31 +59,31 @@ function Footer() {
             </p>
 
             {/* Social icons */}
-            <div className="flex justify-center md:justify-start space-x-3">
+            <div className="flex justify-center md:justify-start gap-3">
               <a
                 href="#"
-                className={cn("w-11", "h-11", "bg-input", "border", "border-border", "rounded-xl", "flex", "items-center", "justify-center", "text-muted-foreground", "hover:text-foreground", "hover:bg-indigo-500/20", "hover:border-indigo-500/30", "transition-all", "duration-200", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-indigo-500/50")}
+                className={cn("w-11", "h-11", "bg-input", "border", "border-border", "rounded-xl", "flex", "items-center", "justify-center", "text-muted-foreground", "hover:text-foreground", "hover:bg-indigo-500/20", "hover:border-indigo-500/30", "transition", "duration-200", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-indigo-500/50")}
                 aria-label="Facebook"
               >
                 <FaFacebookF className="text-sm" />
               </a>
               <a
                 href="#"
-                className={cn("w-11", "h-11", "bg-input", "border", "border-border", "rounded-xl", "flex", "items-center", "justify-center", "text-muted-foreground", "hover:text-foreground", "hover:bg-violet-500/20", "hover:border-violet-500/30", "transition-all", "duration-200", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-violet-500/50")}
+                className={cn("w-11", "h-11", "bg-input", "border", "border-border", "rounded-xl", "flex", "items-center", "justify-center", "text-muted-foreground", "hover:text-foreground", "hover:bg-violet-500/20", "hover:border-violet-500/30", "transition", "duration-200", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-violet-500/50")}
                 aria-label="Twitter"
               >
                 <FaTwitter className="text-sm" />
               </a>
               <a
                 href="#"
-                className={cn("w-11", "h-11", "bg-input", "border", "border-border", "rounded-xl", "flex", "items-center", "justify-center", "text-muted-foreground", "hover:text-foreground", "hover:bg-indigo-500/20", "hover:border-indigo-500/30", "transition-all", "duration-200", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-indigo-500/50")}
+                className={cn("w-11", "h-11", "bg-input", "border", "border-border", "rounded-xl", "flex", "items-center", "justify-center", "text-muted-foreground", "hover:text-foreground", "hover:bg-indigo-500/20", "hover:border-indigo-500/30", "transition", "duration-200", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-indigo-500/50")}
                 aria-label="LinkedIn"
               >
                 <FaLinkedinIn className="text-sm" />
               </a>
               <a
                 href="mailto:support@gradewiseai.com"
-                className={cn("w-11", "h-11", "bg-input", "border", "border-border", "rounded-xl", "flex", "items-center", "justify-center", "text-muted-foreground", "hover:text-foreground", "hover:bg-rose-500/20", "hover:border-rose-500/30", "transition-all", "duration-200", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-rose-500/50")}
+                className={cn("w-11", "h-11", "bg-input", "border", "border-border", "rounded-xl", "flex", "items-center", "justify-center", "text-muted-foreground", "hover:text-foreground", "hover:bg-rose-500/20", "hover:border-rose-500/30", "transition", "duration-200", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-rose-500/50")}
                 aria-label="Email"
               >
                 <FaEnvelope className="text-sm" />
@@ -96,7 +96,7 @@ function Footer() {
             <div className="border-t border-border mt-7 pt-6">
               <div className={cn(card, cardInteractive, "shadow-2xl", "p-5", "sm:p-6", "max-w-4xl", "mx-auto")}>
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start">
-                  <div className="flex items-center space-x-4">
+                  <div className="flex items-center gap-4">
                     <div className={cn(accentPanel, "p-3 rounded-xl", "text-indigo-500 dark:text-indigo-400 text-xl flex-shrink-0")}>
                       <UserRoleIcon />
                     </div>

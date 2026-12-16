@@ -6,7 +6,7 @@ import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 
 export default function NotFound() {
   return (
-    <div className={cn(page, "relative", "flex", "min-h-screen", "flex-col", "items-center", "justify-center", "px-4", "text-center")}>
+    <div className={cn(page, "relative", "flex", "min-h-dvh", "flex-col", "items-center", "justify-center", "px-4", "text-center")}>
       <AmbientBackground />
       <MainLandmark className={cn("relative", "z-10", card, "max-w-md", "p-10", "shadow-2xl")}>
         <p className={cn(eyebrowPill, "mb-6")}>Page not found</p>

@@ -19,7 +19,7 @@ export default function AssessmentResourcesDisplay({ resources = [] }) {
           {resources.map((r, i) => (
             <div
               key={i}
-              className="flex items-center gap-3 bg-input rounded-xl border border-border p-4 hover:border-amber-500/30 transition-all duration-200"
+              className="flex items-center gap-3 bg-input rounded-xl border border-border p-4 hover:border-amber-500/30 transition duration-200"
             >
               <div className="p-2.5 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30 flex-shrink-0">
                 <FaFileAlt className="text-amber-500 dark:text-amber-400 text-sm" />

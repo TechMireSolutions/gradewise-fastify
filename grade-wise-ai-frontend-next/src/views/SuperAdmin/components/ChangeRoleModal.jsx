@@ -97,7 +97,7 @@ export default function ChangeRoleModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="change-role-modal-title"
-        className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto overscroll-contain transition-all duration-300 relative my-auto"
+        className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto overscroll-contain transition duration-300 relative my-auto"
       >
         {/* Header */}
         <div className="sticky top-0 bg-input/95 backdrop-blur-md px-6 py-5 border-b border-border flex items-center justify-between gap-4 z-10">
@@ -121,7 +121,7 @@ export default function ChangeRoleModal({
             disabled={loading}
             aria-label="Close dialog"
             className={cn(
-              "p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-btn-secondary transition-all active:scale-95 disabled:opacity-50 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center",
+              "p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-btn-secondary transition active:scale-95 disabled:opacity-50 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center",
               focusRing
             )}
           >
@@ -173,7 +173,7 @@ export default function ChangeRoleModal({
                     aria-checked={isSelected}
                     onClick={() => setSelectedRole(roleOpt.id)}
                     className={cn(
-                      "w-full p-4 rounded-xl border text-start transition-all duration-200 cursor-pointer flex items-start gap-3.5 relative",
+                      "w-full p-4 rounded-xl border text-start transition duration-200 cursor-pointer flex items-start gap-3.5 relative",
                       isSelected
                         ? roleOpt.activeClass
                         : "border-border bg-input hover:bg-surface-elevated hover:border-accent/30",
@@ -188,7 +188,7 @@ export default function ChangeRoleModal({
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-bold text-sm text-foreground">{roleOpt.name}</span>
                         {isCurrent && (
-                          <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-xl bg-input border border-border text-muted-foreground">
+                          <span className="text-xs uppercase font-semibold px-2 py-0.5 rounded-xl bg-input border border-border text-muted-foreground">
                             Current
                           </span>
                         )}

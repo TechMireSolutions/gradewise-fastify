@@ -9,7 +9,7 @@ const VerifyEmail = dynamic(() => import("@/views/Auth/VerifyEmail"), { ssr: fal
 export default function Page() {
   return (
     <Suspense fallback={
-      <div className="flex items-center justify-center min-h-screen bg-background">
+      <div className="flex items-center justify-center min-h-dvh bg-background">
         <LoadingSpinner size="lg" type="spinner" color="blue" />
       </div>
     }>

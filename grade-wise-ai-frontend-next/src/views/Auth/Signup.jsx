@@ -69,7 +69,7 @@ function Signup() {
           <div>
             <Label htmlFor="name">Full Name</Label>
             <div className="relative">
-              <FaUser className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" />
+              <FaUser className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
               <Input
                 id="name"
                 name="name"
@@ -95,7 +95,7 @@ function Signup() {
           <div>
             <Label htmlFor="signup-email">Email Address</Label>
             <div className="relative">
-              <FaEnvelope className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" />
+              <FaEnvelope className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
               <Input
                 id="signup-email"
                 name="email"

@@ -222,13 +222,13 @@ function Login() {
           <div className="text-center">
             <p className={cn("text-sm", "text-muted-foreground")}>
               Don&apos;t have an account?{" "}
-              <Link href="/signup" className="text-teal-400 hover:text-teal-300 font-medium transition-colors duration-150 cursor-pointer">
+              <Link href="/signup" className="text-teal-700 hover:text-teal-600 dark:text-teal-400 dark:hover:text-teal-300 font-medium transition-colors duration-150 cursor-pointer">
                 Create one here
               </Link>
             </p>
           </div>
           <div className="text-center pt-4 border-t border-border">
-            <Link href="/forgot-password" className="text-teal-400 hover:text-teal-300 font-medium text-sm transition-colors duration-150 cursor-pointer">
+            <Link href="/forgot-password" className="text-teal-700 hover:text-teal-600 dark:text-teal-400 dark:hover:text-teal-300 font-medium text-sm transition-colors duration-150 cursor-pointer">
               Forgot your password?
             </Link>
           </div>

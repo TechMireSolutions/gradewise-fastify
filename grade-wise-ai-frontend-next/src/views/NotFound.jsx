@@ -51,7 +51,7 @@ function NotFound() {
 
               <button
                 onClick={() => window.history.back()}
-                className={cn("group", "flex", "items-center", "justify-center", "gap-3", "w-full", "px-4", "py-2.5", "bg-btn-secondary", "hover:bg-surface-elevated", "border", "border-border", "text-secondary-foreground", "hover:text-foreground", "rounded-xl", "font-medium", "text-sm", "transition-all", "duration-200", "active:scale-95", "cursor-pointer")}
+                className={cn("group", "flex", "items-center", "justify-center", "gap-3", "w-full", "px-4", "py-2.5", "bg-btn-secondary", "hover:bg-surface-elevated", "border", "border-border", "text-secondary-foreground", "hover:text-foreground", "rounded-xl", "font-medium", "text-sm", "transition", "duration-200", "active:scale-95", "cursor-pointer")}
               >
                 <FaArrowLeft className="group-hover:-translate-x-1 transition-transform" />
                 <span>Go Back</span>

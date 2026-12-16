@@ -88,7 +88,7 @@ export default function AssessmentBasicInfo({ assessment }) {
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-4 bg-input border border-border hover:border-indigo-500/30 rounded-xl transition-all duration-200 group"
+                  className="flex items-center gap-3 p-4 bg-input border border-border hover:border-indigo-500/30 rounded-xl transition duration-200 group"
                 >
                   <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20 flex-shrink-0">
                     <FaLink className="text-violet-500 dark:text-violet-400 text-sm" />

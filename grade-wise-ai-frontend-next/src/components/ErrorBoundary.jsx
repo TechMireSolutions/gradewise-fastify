@@ -25,7 +25,7 @@ class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className={cn(page, "flex", "items-center", "justify-center", "p-4", "min-h-screen")}>
+        <div className={cn(page, "flex", "items-center", "justify-center", "p-4", "min-h-dvh")}>
           <div className={cn(card, "max-w-lg", "w-full", "p-8", "sm:p-10", "text-center", "shadow-2xl")}>
             <div className={cn(iconBadge, "mx-auto", "mb-6", "w-16", "h-16", "bg-gradient-to-br", "from-red-500", "to-rose-600")}>
               <FaExclamationTriangle className="text-2xl" aria-hidden="true" />

@@ -21,7 +21,7 @@ export default function ExamLanguageSelector({
   const instructionsList = translations[selectedLanguage]?.instructionsList || translations.en.instructionsList;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" dir={isRTL ? "rtl" : "ltr"}>
+    <div className="min-h-dvh flex items-center justify-center p-4" dir={isRTL ? "rtl" : "ltr"}>
       <div className={cn("w-full max-w-2xl", card, "shadow-2xl p-6 sm:p-8 space-y-6")}>
         <div className="text-center">
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground text-balance">

@@ -43,7 +43,7 @@ export default function ResourceUploadArea({
           onDragOver={onDragOver}
           onDrop={onDrop}
           className={cn(
-            "relative border-2 border-dashed rounded-2xl p-8 sm:p-12 text-center transition-all duration-300",
+            "relative border-2 border-dashed rounded-2xl p-8 sm:p-12 text-center transition duration-300",
             dragActive
               ? "border-indigo-500 bg-indigo-500/10"
               : "border-border bg-card/60 hover:border-indigo-500/50 hover:bg-indigo-500/5"

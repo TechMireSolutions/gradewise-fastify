@@ -29,7 +29,7 @@ export default function DashboardQuickActions({ actions = [], columns = 5, class
               "flex flex-col items-center justify-center text-center p-5 sm:p-6 rounded-2xl text-white",
               "bg-gradient-to-br",
               action.gradient,
-              "shadow-md hover:shadow-xl transition-all duration-200 active:scale-[0.98] motion-reduce:active:scale-100 group",
+              "shadow-md hover:shadow-xl transition duration-200 active:scale-[0.98] motion-reduce:active:scale-100 group",
               focusRing
             )}
           >

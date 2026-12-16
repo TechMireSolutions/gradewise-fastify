@@ -66,7 +66,7 @@ export default function StoredKeysTable({
   };
 
   return (
-    <div className={cn(uiCard, "shadow-2xl overflow-hidden hover:border-indigo-500/30 transition-all duration-200")}>
+    <div className={cn(uiCard, "shadow-2xl overflow-hidden hover:border-indigo-500/30 transition duration-200")}>
       {/* Card Header */}
       <div className="px-6 py-5 border-b border-border bg-input flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -123,7 +123,7 @@ export default function StoredKeysTable({
             type="button"
             onClick={() => setFilterProvider("all")}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 min-h-[44px] cursor-pointer",
+              "px-3.5 py-2 rounded-xl text-xs font-medium transition duration-150 min-h-[44px] cursor-pointer",
               filterProvider === "all"
                 ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 font-semibold"
                 : "bg-btn-secondary text-muted-foreground hover:text-foreground",
@@ -145,7 +145,7 @@ export default function StoredKeysTable({
                   onSelectProvider?.(p);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 min-h-[44px] cursor-pointer",
+                  "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium transition duration-150 min-h-[44px] cursor-pointer",
                   isSelected
                     ? `${t.badge} shadow-sm font-semibold`
                     : "bg-btn-secondary text-muted-foreground hover:text-foreground border border-transparent",
@@ -154,7 +154,7 @@ export default function StoredKeysTable({
               >
                 <span className={cn("w-1.5 h-1.5 rounded-full", t.dot)} />
                 <span>{providerLabels[p]}</span>
-                <span className="text-[10px] opacity-80">({count})</span>
+                <span className="text-xs opacity-80">({count})</span>
               </button>
             );
           })}
@@ -257,7 +257,7 @@ export default function StoredKeysTable({
                         onClick={() => onOpenSettings?.(k.provider, 4, purpose)}
                         title="Click to change model for this provider"
                         className={cn(
-                          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-indigo-500/15 text-muted-foreground hover:text-indigo-700 dark:hover:text-indigo-400 border border-border hover:border-indigo-500/30 font-mono transition-all duration-150 cursor-pointer group whitespace-nowrap",
+                          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-indigo-500/15 text-muted-foreground hover:text-indigo-700 dark:hover:text-indigo-400 border border-border hover:border-indigo-500/30 font-mono transition duration-150 cursor-pointer group whitespace-nowrap",
                           focusRing
                         )}
                       >
@@ -280,7 +280,7 @@ export default function StoredKeysTable({
                           disabled={status?.state === "testing"}
                           aria-label={`Test ${k.providerLabel} key ${k.index + 1}`}
                           className={cn(
-                            "inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/25 rounded-xl text-xs font-medium transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] cursor-pointer",
+                            "inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/25 rounded-xl text-xs font-medium transition duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] cursor-pointer",
                             focusRing
                           )}
                         >

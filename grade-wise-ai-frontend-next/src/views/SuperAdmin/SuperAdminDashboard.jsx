@@ -149,7 +149,7 @@ export default function SuperAdminDashboard() {
                 <Link
                   href="/super-admin/system"
                   className={cn(
-                    "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-input hover:bg-btn-secondary text-secondary-foreground hover:text-foreground border border-border transition-all active:scale-95 min-h-[44px]",
+                    "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-input hover:bg-btn-secondary text-secondary-foreground hover:text-foreground border border-border transition active:scale-95 min-h-[44px]",
                     focusRing
                   )}
                 >
@@ -175,7 +175,7 @@ export default function SuperAdminDashboard() {
               href="/super-admin/users"
               className={cn(
                 card,
-                "@container p-5 hover:border-indigo-500/40 hover:bg-surface-elevated transition-all duration-200 group flex flex-col justify-between",
+                "@container p-5 hover:border-indigo-500/40 hover:bg-surface-elevated transition duration-200 group flex flex-col justify-between",
                 focusRing
               )}
             >
@@ -202,7 +202,7 @@ export default function SuperAdminDashboard() {
               href="/super-admin/api-config"
               className={cn(
                 card,
-                "@container p-5 hover:border-violet-500/40 hover:bg-surface-elevated transition-all duration-200 group flex flex-col justify-between",
+                "@container p-5 hover:border-violet-500/40 hover:bg-surface-elevated transition duration-200 group flex flex-col justify-between",
                 focusRing
               )}
             >
@@ -229,7 +229,7 @@ export default function SuperAdminDashboard() {
               href="/super-admin/analytics"
               className={cn(
                 card,
-                "@container p-5 hover:border-emerald-500/40 hover:bg-surface-elevated transition-all duration-200 group flex flex-col justify-between",
+                "@container p-5 hover:border-emerald-500/40 hover:bg-surface-elevated transition duration-200 group flex flex-col justify-between",
                 focusRing
               )}
             >
@@ -256,7 +256,7 @@ export default function SuperAdminDashboard() {
               href="/super-admin/system"
               className={cn(
                 card,
-                "@container p-5 hover:border-amber-500/40 hover:bg-surface-elevated transition-all duration-200 group flex flex-col justify-between",
+                "@container p-5 hover:border-amber-500/40 hover:bg-surface-elevated transition duration-200 group flex flex-col justify-between",
                 focusRing
               )}
             >
@@ -309,7 +309,7 @@ export default function SuperAdminDashboard() {
                     <h3 className="text-base font-bold text-foreground">
                       User Directory & Role Governance
                     </h3>
-                    <span className={cn("px-2 py-0.5 text-[10px] font-semibold", statusTone.success, shape.pill)}>
+                    <span className={cn("px-2 py-0.5 text-xs font-semibold", statusTone.success, shape.pill)}>
                       RBAC Active
                     </span>
                   </div>
@@ -326,7 +326,7 @@ export default function SuperAdminDashboard() {
                 <Link
                   href="/super-admin/users"
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-all",
+                    "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90 transition",
                     focusRing
                   )}
                 >
@@ -347,7 +347,7 @@ export default function SuperAdminDashboard() {
                     <h3 className="text-base font-bold text-foreground">
                       AI Engine & Key Management Vault
                     </h3>
-                    <span className="px-2 py-0.5 rounded-xl text-[10px] font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-400 border border-violet-500/20 whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded-xl text-xs font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-400 border border-violet-500/20 whitespace-nowrap">
                       AES-256 Vault
                     </span>
                   </div>
@@ -364,7 +364,7 @@ export default function SuperAdminDashboard() {
                 <Link
                   href="/super-admin/api-config"
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition-all",
+                    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
                     focusRing
                   )}
                 >
@@ -385,7 +385,7 @@ export default function SuperAdminDashboard() {
                     <h3 className="text-base font-bold text-foreground">
                       Platform & Assessment Analytics
                     </h3>
-                    <span className={cn("px-2 py-0.5 text-[10px] font-semibold", statusTone.info, shape.pill)}>
+                    <span className={cn("px-2 py-0.5 text-xs font-semibold", statusTone.info, shape.pill)}>
                       Telemetry Live
                     </span>
                   </div>
@@ -402,7 +402,7 @@ export default function SuperAdminDashboard() {
                 <Link
                   href="/super-admin/analytics"
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition-all",
+                    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
                     focusRing
                   )}
                 >
@@ -425,7 +425,7 @@ export default function SuperAdminDashboard() {
                     </h3>
                     <span
                       className={cn(
-                        "px-2 py-0.5 text-[10px] font-semibold",
+                        "px-2 py-0.5 text-xs font-semibold",
                         shape.pill,
                         healthStatus === "ok" ? statusTone.success : statusTone.warning
                       )}
@@ -446,7 +446,7 @@ export default function SuperAdminDashboard() {
                 <Link
                   href="/super-admin/system"
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition-all",
+                    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
                     focusRing
                   )}
                 >

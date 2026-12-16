@@ -87,7 +87,7 @@ function ResetPassword() {
           <div>
             <Label htmlFor="forgot-email">Email Address</Label>
             <div className="relative">
-              <FaEnvelope className={cn("absolute", "left-4", "top-1/2", "-translate-y-1/2", "text-muted-foreground", "text-sm", "pointer-events-none", "z-10")} />
+              <FaEnvelope className={cn("absolute", "start-4", "top-1/2", "-translate-y-1/2", "text-muted-foreground", "text-sm", "pointer-events-none", "z-10")} aria-hidden="true" />
               <Input
                 type="email"
                 id="forgot-email"

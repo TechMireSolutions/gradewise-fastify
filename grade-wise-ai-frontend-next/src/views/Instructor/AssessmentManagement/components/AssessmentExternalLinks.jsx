@@ -66,7 +66,7 @@ export default function AssessmentExternalLinks({
                 disabled={disabled}
                 aria-label={`Remove link ${index + 1}`}
                 className={cn(
-                  "p-2.5 rounded-xl text-red-500 hover:bg-red-500/10 active:scale-95 transition-all cursor-pointer",
+                  "p-2.5 rounded-xl text-red-500 hover:bg-red-500/10 active:scale-95 transition cursor-pointer",
                   focusRing
                 )}
               >

@@ -29,7 +29,7 @@ export default function AssessmentTable({
               <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
                 Status
               </th>
-              <th className="px-6 py-3.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border pr-8">
+              <th className="px-6 py-3.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border pe-8">
                 Actions
               </th>
             </tr>
@@ -56,7 +56,7 @@ export default function AssessmentTable({
                     {assessment.is_executed ? "Executed" : "Draft"}
                   </StatusBadge>
                 </td>
-                <td className="px-6 py-4 pr-6">
+                <td className="px-6 py-4">
                   <AssessmentActionButtons
                     assessment={assessment}
                     mode="chips"

@@ -583,8 +583,8 @@ const PhysicalPaperModal = ({
         <div className="min-h-full flex items-center justify-center">
           <div
             className={cn(
-              "bg-card border border-border rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-4xl max-h-[95vh] overflow-y-auto overscroll-contain transition-all duration-300",
-              isRTL ? "text-right" : "text-left",
+              "bg-card border border-border rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-4xl max-h-[95vh] overflow-y-auto overscroll-contain transition duration-300",
+              "text-start",
               isQuranic && "font-quran"
             )}
             dir={isRTL ? "rtl" : "ltr"}
@@ -618,9 +618,9 @@ const PhysicalPaperModal = ({
                 type="button"
                 onClick={handleClose}
                 aria-label="Close modal"
-                className="text-white/80 hover:text-white hover:bg-white/10 rounded-full p-2 transition-all duration-200 hover:rotate-90 active:scale-90 cursor-pointer"
+                className="flex min-h-11 min-w-11 items-center justify-center text-white/80 hover:text-white hover:bg-white/10 rounded-full p-2 transition duration-200 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <FaTimes className="w-5 h-5 sm:w-6 sm:h-6" />
+                <FaTimes className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
               </button>
             </div>
 
@@ -646,13 +646,13 @@ const PhysicalPaperModal = ({
                       type="button"
                       onClick={() => handleLanguageSelect(allOption.value)}
                       className={cn(
-                        "w-full text-left p-5 sm:p-6 rounded-2xl border-2 transition-all duration-200 cursor-pointer group relative overflow-hidden",
+                        "w-full text-start p-5 sm:p-6 rounded-2xl border-2 transition duration-200 cursor-pointer group relative overflow-hidden",
                         selectedLanguage === "all"
                           ? "border-accent bg-accent/10 shadow-lg shadow-teal-500/10 ring-2 ring-accent/30"
                           : "border-border bg-card/70 hover:bg-card hover:border-accent/50 hover:shadow-lg"
                       )}
                     >
-                      <div className="absolute top-0 right-0 -mt-8 -mr-8 w-40 h-40 bg-gradient-to-br from-indigo-500/15 via-teal-500/10 to-transparent rounded-full blur-2xl pointer-events-none" />
+                      <div className="absolute top-0 end-0 -mt-8 -me-8 w-40 h-40 bg-gradient-to-br from-indigo-500/15 via-teal-500/10 to-transparent rounded-full blur-2xl pointer-events-none" />
 
                       <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-start sm:items-center gap-4">
@@ -664,7 +664,7 @@ const PhysicalPaperModal = ({
                               <h4 className="text-lg sm:text-xl font-bold text-foreground group-hover:text-accent transition-colors">
                                 {allOption.name || "All 4 Languages"}
                               </h4>
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.6875rem] font-bold uppercase tracking-wider bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
                                 ★ Recommended
                               </span>
                             </div>
@@ -684,7 +684,7 @@ const PhysicalPaperModal = ({
                           </div>
                           <div
                             className={cn(
-                              "w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 border",
+                              "w-9 h-9 rounded-full flex items-center justify-center transition duration-200 border",
                               selectedLanguage === "all"
                                 ? "bg-accent text-brand-navy border-accent shadow-md shadow-teal-500/20"
                                 : "border-border text-muted-foreground group-hover:text-foreground group-hover:border-accent group-hover:bg-accent/10 group-hover:translate-x-0.5"
@@ -722,7 +722,7 @@ const PhysicalPaperModal = ({
                           type="button"
                           onClick={() => handleLanguageSelect(lang.value)}
                           className={cn(
-                            "group relative p-4 sm:p-5 rounded-2xl border-2 transition-all duration-200 cursor-pointer text-left flex items-center justify-between gap-3",
+                            "group relative p-4 sm:p-5 rounded-2xl border-2 transition duration-200 cursor-pointer text-start flex items-center justify-between gap-3",
                             isSelected
                               ? "border-accent bg-accent/10 shadow-md shadow-teal-500/10 ring-2 ring-accent/30"
                               : "border-border bg-card/70 hover:bg-card hover:border-accent/50 hover:shadow-md"
@@ -756,7 +756,7 @@ const PhysicalPaperModal = ({
 
                           <div
                             className={cn(
-                              "w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 border shrink-0",
+                              "w-8 h-8 rounded-full flex items-center justify-center transition duration-200 border shrink-0",
                               isSelected
                                 ? "bg-accent text-brand-navy border-accent shadow-sm"
                                 : "border-border text-muted-foreground group-hover:text-foreground group-hover:border-accent group-hover:bg-accent/10 group-hover:translate-x-0.5"
@@ -823,7 +823,7 @@ const PhysicalPaperModal = ({
                           type="button"
                           onClick={handleOpenEditMode}
                           disabled={loadingQuestions || loading}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 transition-all cursor-pointer shadow-xs active:scale-95"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 transition cursor-pointer shadow-xs active:scale-95"
                         >
                           {loadingQuestions ? (
                             <LoadingSpinner size="xs" color="blue" />
@@ -840,7 +840,7 @@ const PhysicalPaperModal = ({
                         <button
                           type="button"
                           onClick={() => setStep("language")}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-btn-secondary hover:bg-surface-elevated hover:border-accent/40 text-secondary-foreground hover:text-foreground transition-all cursor-pointer shadow-xs active:scale-95"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-btn-secondary hover:bg-surface-elevated hover:border-accent/40 text-secondary-foreground hover:text-foreground transition cursor-pointer shadow-xs active:scale-95"
                         >
                           <FaArrowLeft className="text-xs" />
                           <span>{t("back")}</span>

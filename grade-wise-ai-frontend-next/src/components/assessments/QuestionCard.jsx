@@ -52,7 +52,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
 
   return (
     <div
-      className={cn(card, "@container", "p-4", "sm:p-6", "shadow-2xl", "hover:border-indigo-500/30", "transition-all", "duration-200", "animate-slide-in-up", "[content-visibility:auto] [contain-intrinsic-size:1px_180px]")}
+      className={cn(card, "@container", "p-4", "sm:p-6", "shadow-2xl", "hover:border-indigo-500/30", "transition", "duration-200", "animate-slide-in-up", "[content-visibility:auto] [contain-intrinsic-size:1px_180px]")}
       style={{ animationDelay: `${index * 0.1}s` }}
     >
       <div className="min-w-0">
@@ -65,7 +65,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
           <div className="space-y-3">
             <div
               dir={isRTL ? "rtl" : "ltr"}
-              className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition-all duration-150 cursor-pointer"
+              className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition duration-150 cursor-pointer"
             >
               <div className={cn("w-8", "h-8", "border-2", "border-border", "group-hover:border-accent/50", "rounded-full", "flex", "items-center", "justify-center", "font-semibold", "text-secondary-foreground", "flex-shrink-0")}>
                 T
@@ -74,7 +74,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
             </div>
             <div
               dir={isRTL ? "rtl" : "ltr"}
-              className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition-all duration-150 cursor-pointer"
+              className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition duration-150 cursor-pointer"
             >
               <div className={cn("w-8", "h-8", "border-2", "border-border", "group-hover:border-accent/50", "rounded-full", "flex", "items-center", "justify-center", "font-semibold", "text-secondary-foreground", "flex-shrink-0")}>
                 F
@@ -88,7 +88,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
               <div
                 key={key}
                 dir={isRTL ? "rtl" : "ltr"}
-                className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition-all duration-150 cursor-pointer"
+                className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition duration-150 cursor-pointer"
               >
                 <div className={cn("w-8", "h-8", "border-2", "border-border", "group-hover:border-accent/50", "rounded-full", "flex", "items-center", "justify-center", "font-semibold", "text-secondary-foreground", "flex-shrink-0")}>
                   {key}
