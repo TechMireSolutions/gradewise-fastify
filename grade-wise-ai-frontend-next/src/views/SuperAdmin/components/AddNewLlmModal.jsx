@@ -242,7 +242,7 @@ export default function AddNewLlmModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-llm-title"
-        className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto overscroll-contain transition-all duration-300 relative my-auto flex flex-col"
+        className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto overscroll-contain transition duration-300 relative my-auto flex flex-col"
       >
         {/* Sticky Header */}
         <div className="sticky top-0 bg-input/95 backdrop-blur-md px-6 py-5 border-b border-border flex items-center justify-between gap-4 z-20">
@@ -271,7 +271,7 @@ export default function AddNewLlmModal({
             disabled={configLoading || isTesting || isFetchingModels}
             aria-label="Close dialog"
             className={cn(
-              "p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-btn-secondary transition-all active:scale-95 disabled:opacity-50 cursor-pointer",
+              "p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-btn-secondary transition active:scale-95 disabled:opacity-50 cursor-pointer",
               focusRing
             )}
           >
@@ -294,14 +294,14 @@ export default function AddNewLlmModal({
                     onClick={() => canJump && setCurrentStep(step)}
                     disabled={!canJump}
                     className={cn(
-                      "flex items-center gap-2 text-start transition-all duration-200 group cursor-pointer",
+                      "flex items-center gap-2 text-start transition duration-200 group cursor-pointer",
                       !canJump && "cursor-default opacity-85",
                       focusRing
                     )}
                   >
                     <span
                       className={cn(
-                        "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-sm flex-shrink-0",
+                        "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm flex-shrink-0",
                         isCurrent
                           ? "bg-indigo-600 text-white ring-2 ring-indigo-500/40 ring-offset-2 ring-offset-card"
                           : isPassed
@@ -341,7 +341,7 @@ export default function AddNewLlmModal({
                     <div className="flex-1 mx-2 sm:mx-4 h-0.5 bg-border relative">
                       <div
                         className={cn(
-                          "h-full transition-all duration-300",
+                          "h-full transition duration-300",
                           isPassed ? "bg-emerald-500 w-full" : "w-0"
                         )}
                       />
@@ -380,7 +380,7 @@ export default function AddNewLlmModal({
                   aria-checked={selectedPurpose === "pdf"}
                   onClick={() => setSelectedPurpose("pdf")}
                   className={cn(
-                    "p-5 rounded-xl border text-start transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[170px] relative group",
+                    "p-5 rounded-xl border text-start transition duration-200 cursor-pointer flex flex-col justify-between min-h-[170px] relative group",
                     selectedPurpose === "pdf"
                       ? "bg-gradient-to-br from-indigo-500/15 to-violet-500/15 border-indigo-500 shadow-md ring-2 ring-indigo-500/30"
                       : "bg-surface-elevated hover:bg-btn-secondary border-border hover:border-border/80",
@@ -390,7 +390,7 @@ export default function AddNewLlmModal({
                   <div className="flex items-start justify-between gap-3">
                     <span
                       className={cn(
-                        "p-3 rounded-xl flex items-center justify-center transition-all",
+                        "p-3 rounded-xl flex items-center justify-center transition",
                         selectedPurpose === "pdf"
                           ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
                           : "bg-btn-secondary text-muted-foreground group-hover:text-foreground"
@@ -423,7 +423,7 @@ export default function AddNewLlmModal({
                   aria-checked={selectedPurpose === "text"}
                   onClick={() => setSelectedPurpose("text")}
                   className={cn(
-                    "p-5 rounded-xl border text-start transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[170px] relative group",
+                    "p-5 rounded-xl border text-start transition duration-200 cursor-pointer flex flex-col justify-between min-h-[170px] relative group",
                     selectedPurpose === "text"
                       ? "bg-gradient-to-br from-indigo-500/15 to-violet-500/15 border-indigo-500 shadow-md ring-2 ring-indigo-500/30"
                       : "bg-surface-elevated hover:bg-btn-secondary border-border hover:border-border/80",
@@ -433,7 +433,7 @@ export default function AddNewLlmModal({
                   <div className="flex items-start justify-between gap-3">
                     <span
                       className={cn(
-                        "p-3 rounded-xl flex items-center justify-center transition-all",
+                        "p-3 rounded-xl flex items-center justify-center transition",
                         selectedPurpose === "text"
                           ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
                           : "bg-btn-secondary text-muted-foreground group-hover:text-foreground"
@@ -501,7 +501,7 @@ export default function AddNewLlmModal({
                       aria-checked={isSelected}
                       onClick={() => handleSelectProvider(prov)}
                       className={cn(
-                        "p-4 rounded-xl border text-start transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[148px] relative group",
+                        "p-4 rounded-xl border text-start transition duration-200 cursor-pointer flex flex-col justify-between min-h-[148px] relative group",
                         isSelected
                           ? "bg-gradient-to-br from-indigo-500/15 to-violet-500/15 border-indigo-500 shadow-md ring-2 ring-indigo-500/30"
                           : "bg-surface-elevated hover:bg-btn-secondary border-border hover:border-border/80",
@@ -514,18 +514,18 @@ export default function AddNewLlmModal({
                           <span className="font-bold text-sm text-foreground">{meta.name}</span>
                         </div>
                         {isSelected ? (
-                          <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] shadow-sm flex-shrink-0">
+                          <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs shadow-sm flex-shrink-0">
                             <FaCheck />
                           </span>
                         ) : count > 0 ? (
-                          <span className="text-[11px] px-2 py-0.5 rounded-xl bg-btn-secondary border border-border text-muted-foreground flex-shrink-0 whitespace-nowrap">
+                          <span className="text-xs px-2 py-0.5 rounded-xl bg-btn-secondary border border-border text-muted-foreground flex-shrink-0 whitespace-nowrap">
                             {count} active
                           </span>
                         ) : null}
                       </div>
 
                       <div className="my-2">
-                        <span className={cn("text-[11px] font-semibold px-2 py-0.5 rounded-xl inline-block mb-1 whitespace-nowrap", theme.badge)}>
+                        <span className={cn("text-xs font-semibold px-2 py-0.5 rounded-xl inline-block mb-1 whitespace-nowrap", theme.badge)}>
                           {meta.badge}
                         </span>
                         <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed text-pretty">
@@ -533,7 +533,7 @@ export default function AddNewLlmModal({
                         </p>
                       </div>
 
-                      <div className="text-[10px] text-muted-foreground font-mono truncate border-t border-border/40 pt-1.5 mt-auto">
+                      <div className="text-xs text-muted-foreground font-mono truncate border-t border-border/40 pt-1.5 mt-auto">
                         Provider: {prov}
                       </div>
                     </button>
@@ -577,7 +577,7 @@ export default function AddNewLlmModal({
                       <strong>{currentProviderKeys.length}</strong> active key{currentProviderKeys.length !== 1 ? "s" : ""} already in this pool.
                     </span>
                   </div>
-                  <span className="text-muted-foreground text-[11px]">
+                  <span className="text-muted-foreground text-xs">
                     You can add more keys or proceed directly to model selection.
                   </span>
                 </div>
@@ -627,7 +627,7 @@ export default function AddNewLlmModal({
                   }}
                   placeholder={`Paste your ${currentProviderMeta.name} API key (e.g. ${currentProviderMeta.keyPlaceholder})`}
                   className={cn(
-                    "font-mono text-sm leading-relaxed transition-all",
+                    "font-mono text-sm leading-relaxed transition",
                     !showKeySecret && "[-webkit-text-security:disc]",
                     apiKey && "border-indigo-500 ring-2 ring-indigo-500/20"
                   )}
@@ -788,7 +788,7 @@ export default function AddNewLlmModal({
                       <FaSync className="w-3 h-3" /> Retry Fetching
                     </Button>
                   </div>
-                  <p className="text-muted-foreground text-[11px]">
+                  <p className="text-muted-foreground text-xs">
                     You can type any model name supported by {currentProviderMeta.name} manually below.
                   </p>
                 </div>
@@ -809,7 +809,7 @@ export default function AddNewLlmModal({
                       type="button"
                       onClick={() => setIsCustomModelMode(true)}
                       className={cn(
-                        "inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer flex-shrink-0",
+                        "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer flex-shrink-0",
                         focusRing
                       )}
                     >
@@ -834,7 +834,7 @@ export default function AddNewLlmModal({
                             aria-checked={isCur}
                             onClick={() => setSelectedModel(m.id)}
                             className={cn(
-                              "p-3.5 rounded-xl border text-start transition-all cursor-pointer flex flex-col justify-between min-h-[110px] group",
+                              "p-3.5 rounded-xl border text-start transition cursor-pointer flex flex-col justify-between min-h-[110px] group",
                               isCur
                                 ? "bg-indigo-500/15 border-indigo-500 ring-2 ring-indigo-500/30 shadow-sm"
                                 : "bg-surface-elevated hover:bg-btn-secondary border-border hover:border-border/80",
@@ -844,7 +844,7 @@ export default function AddNewLlmModal({
                             <div className="flex items-center justify-between gap-1">
                               <span
                                 className={cn(
-                                  "text-[10px] font-semibold px-2 py-0.5 rounded-xl whitespace-nowrap",
+                                  "text-xs font-semibold px-2 py-0.5 rounded-xl whitespace-nowrap",
                                   isCur
                                     ? "bg-indigo-600 text-white"
                                     : "bg-btn-secondary text-muted-foreground border border-border"
@@ -856,7 +856,7 @@ export default function AddNewLlmModal({
                             </div>
                             <div className="mt-2">
                               <div className="font-mono font-bold text-xs text-foreground truncate">{m.id}</div>
-                              <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-tight text-pretty">
+                              <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 leading-tight text-pretty">
                                 {m.name || m.description || m.id}
                               </p>
                             </div>
@@ -946,12 +946,12 @@ export default function AddNewLlmModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-card border border-border">
-                    <span className="text-muted-foreground block text-[11px]">API Purpose</span>
+                    <span className="text-muted-foreground block text-xs">API Purpose</span>
                     <strong className="text-foreground text-sm font-semibold">{purposeLabel}</strong>
                   </div>
 
                   <div className="p-3 rounded-xl bg-card border border-border">
-                    <span className="text-muted-foreground block text-[11px]">AI Provider</span>
+                    <span className="text-muted-foreground block text-xs">AI Provider</span>
                     <strong className="text-foreground text-sm font-semibold flex items-center gap-1.5 mt-0.5">
                       <span className={cn("w-2 h-2 rounded-full", currentProviderTheme.dot)} />
                       {currentProviderMeta.name}
@@ -959,7 +959,7 @@ export default function AddNewLlmModal({
                   </div>
 
                   <div className="p-3 rounded-xl bg-card border border-border">
-                    <span className="text-muted-foreground block text-[11px]">API Key Status</span>
+                    <span className="text-muted-foreground block text-xs">API Key Status</span>
                     <strong className="text-foreground text-sm font-semibold truncate block mt-0.5">
                       {!isKeyEmpty ? (
                         <span className="font-mono text-emerald-700 dark:text-emerald-400">
@@ -974,7 +974,7 @@ export default function AddNewLlmModal({
                   </div>
 
                   <div className="p-3 rounded-xl bg-card border border-border">
-                    <span className="text-muted-foreground block text-[11px]">Active Model</span>
+                    <span className="text-muted-foreground block text-xs">Active Model</span>
                     <strong className="font-mono text-foreground text-sm font-semibold truncate block mt-0.5">
                       {selectedModel || "(none selected)"}
                     </strong>

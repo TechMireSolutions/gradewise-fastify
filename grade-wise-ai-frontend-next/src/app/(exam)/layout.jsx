@@ -14,7 +14,7 @@ export default function ExamLayout({ children }) {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-dvh flex items-center justify-center bg-background">
         <LoadingSpinner size="lg" type="spinner" color="blue" />
       </div>
     );
@@ -23,7 +23,7 @@ export default function ExamLayout({ children }) {
   const isRTL = ["ur", "ar", "fa"].includes(language);
 
   return (
-    <MainLandmark className={cn(page, "min-h-screen")} dir={isRTL ? "rtl" : "ltr"}>
+    <MainLandmark className={cn(page, "min-h-dvh")} dir={isRTL ? "rtl" : "ltr"}>
       {children}
     </MainLandmark>
   );

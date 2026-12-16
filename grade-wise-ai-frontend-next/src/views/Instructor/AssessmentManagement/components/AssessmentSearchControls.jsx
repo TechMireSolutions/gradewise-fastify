@@ -29,7 +29,7 @@ export default function AssessmentSearchControls({
             aria-label="Table view"
             aria-pressed={viewMode === "table"}
             className={cn(
-              "min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border text-sm transition-all cursor-pointer",
+              "min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border text-sm transition cursor-pointer",
               viewMode === "table"
                 ? "bg-indigo-500/15 border-indigo-500 text-indigo-600 dark:text-indigo-400 font-semibold shadow-xs"
                 : "border-border text-muted-foreground hover:bg-input hover:text-foreground",
@@ -44,7 +44,7 @@ export default function AssessmentSearchControls({
             aria-label="Grid view"
             aria-pressed={viewMode === "grid"}
             className={cn(
-              "min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border text-sm transition-all cursor-pointer",
+              "min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border text-sm transition cursor-pointer",
               viewMode === "grid"
                 ? "bg-indigo-500/15 border-indigo-500 text-indigo-600 dark:text-indigo-400 font-semibold shadow-xs"
                 : "border-border text-muted-foreground hover:bg-input hover:text-foreground",

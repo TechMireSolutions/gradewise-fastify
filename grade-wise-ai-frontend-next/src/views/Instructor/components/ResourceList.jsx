@@ -153,7 +153,7 @@ export default function ResourceList({
               <div
                 key={resource.id}
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 140px" }}
-                className="bg-card rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition-all duration-200"
+                className="bg-card rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition duration-200"
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-start gap-3 flex-1 min-w-0">

@@ -10,7 +10,7 @@ export default function DashboardLayout({ children }) {
   return (
     <>
       <Navbar />
-      <MainLandmark className="min-h-[calc(100vh-4rem)] bg-background transition-colors duration-200 safe-area-bottom">
+      <MainLandmark className="min-h-[calc(100dvh-4rem)] bg-background transition-colors duration-200 safe-area-bottom">
         {children}
       </MainLandmark>
       <Footer />

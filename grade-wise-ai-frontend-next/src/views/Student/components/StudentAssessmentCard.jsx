@@ -10,7 +10,7 @@ export default function StudentAssessmentCard({ assessment }) {
   return (
     <div
       style={{ contentVisibility: "auto", containIntrinsicSize: "auto 110px" }}
-      className="@container bg-input rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition-all duration-200"
+      className="@container bg-input rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition duration-200"
     >
       <div className="flex items-start gap-3 mb-3">
         <div className="flex-1 min-w-0">

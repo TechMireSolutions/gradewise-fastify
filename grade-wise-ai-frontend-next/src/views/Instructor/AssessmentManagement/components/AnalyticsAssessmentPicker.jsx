@@ -28,7 +28,7 @@ export default function AnalyticsAssessmentPicker({
                   key={assessment.id}
                   onClick={() => onSelectAssessment(assessment.id)}
                   className={cn(
-                    "p-5 sm:p-6 rounded-xl border cursor-pointer transition-all duration-200 transform hover:-translate-y-0.5",
+                    "p-5 sm:p-6 rounded-xl border cursor-pointer transition duration-200 transform hover:-translate-y-0.5",
                     isSelected
                       ? "border-indigo-500/60 bg-indigo-500/10 shadow-lg shadow-indigo-500/10 ring-1 ring-indigo-500/30"
                       : "border-border bg-input hover:border-indigo-500/30 hover:bg-surface-elevated/40"

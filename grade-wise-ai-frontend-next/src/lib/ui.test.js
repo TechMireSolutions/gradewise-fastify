@@ -31,7 +31,7 @@ import {
 
 test("Design System Layout & Surface Tokens", async (t) => {
   await t.test("defines core page shell tokens", () => {
-    assert.ok(typeof page === "string" && page.includes("min-h-screen"));
+    assert.ok(typeof page === "string" && page.includes("min-h-dvh"));
     assert.ok(typeof pageInner === "string" && pageInner.includes("max-w-7xl"));
   });
 
@@ -74,7 +74,7 @@ test("Design System Button Tokens", async (t) => {
 
 test("Design System Form Tokens", async (t) => {
   await t.test("defines input with left-icon padding and inputPlain without", () => {
-    assert.ok(input.includes("pl-11"), "input should include pl-11 for icon padding");
+    assert.ok(input.includes("ps-11"), "input should include logical ps-11 icon padding (mirrors in RTL)");
     assert.ok(inputPlain.includes("px-4 py-3"), "inputPlain should have standard padding");
   });
 
@@ -174,7 +174,7 @@ test("Centralized Brand Gradient Tokens", async (t) => {
 test("Centralized Action Chip & Tone Tokens", async (t) => {
   await t.test("enforces rounded-xl on chip primitive for Tier 2 shape compliance", () => {
     assert.ok(chip.includes("rounded-xl"), "chip primitive must declare rounded-xl");
-    assert.ok(chip.includes("min-h-9"), "chip primitive must declare min-h-9 for accessibility");
+    assert.ok(chip.includes("min-h-11"), "chip primitive must declare min-h-11 (44px touch target)");
   });
 
   await t.test("enforces dual-theme WCAG AA contrast on all chipTone variants", () => {

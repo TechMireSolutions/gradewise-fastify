@@ -54,7 +54,7 @@ export default function RememberedAccountCard({
       className={cn(
         "group relative flex w-full items-center justify-between gap-3.5",
         "rounded-xl border border-border bg-card/90 px-3.5 py-3 shadow-md backdrop-blur-sm",
-        "transition-all duration-200 cursor-pointer select-none",
+        "transition duration-200 cursor-pointer select-none",
         "hover:border-indigo-500/50 hover:bg-card hover:shadow-indigo-500/10 hover:shadow-lg",
         "active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30",
         disabled && "opacity-60 pointer-events-none cursor-not-allowed"
@@ -83,7 +83,7 @@ export default function RememberedAccountCard({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 flex-shrink-0 pl-2">
+      <div className="flex items-center gap-2 flex-shrink-0 ps-2">
         <GoogleColorIcon className="w-5 h-5" />
 
         {onRemove && (

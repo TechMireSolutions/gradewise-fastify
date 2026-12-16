@@ -182,12 +182,12 @@ export default function PaperQuestionsEditor({
         </div>
 
         <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-xs text-muted-foreground">Total Questions</p>
             <p className="text-lg font-extrabold text-foreground">{localQuestions.length}</p>
           </div>
           <div className="h-8 w-px bg-border/80" />
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-xs text-muted-foreground">Total Marks</p>
             <p className="text-lg font-extrabold text-teal-600 dark:text-teal-400">
               {totalCalculatedMarks}
@@ -197,11 +197,11 @@ export default function PaperQuestionsEditor({
       </div>
 
       {/* Questions List */}
-      <div className="space-y-4 max-h-[55vh] overflow-y-auto overscroll-contain pr-1">
+      <div className="space-y-4 max-h-[55vh] overflow-y-auto overscroll-contain pe-1">
         {localQuestions.map((q, qIdx) => (
           <div
             key={qIdx}
-            className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 hover:bg-card/90 transition-all duration-200 space-y-3.5 shadow-xs"
+            className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 hover:bg-card/90 transition duration-200 space-y-3.5 shadow-xs"
           >
             {/* Question Top Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -259,7 +259,7 @@ export default function PaperQuestionsEditor({
                 placeholder="Enter question text here..."
                 dir={isRtl ? "rtl" : "ltr"}
                 className={cn(
-                  "w-full rounded-xl border border-border bg-input px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition-all",
+                  "w-full rounded-xl border border-border bg-input px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition",
                   isQuranic && "font-quran text-base"
                 )}
               />
@@ -324,7 +324,7 @@ export default function PaperQuestionsEditor({
       <button
         type="button"
         onClick={handleAddQuestion}
-        className="w-full py-3 rounded-2xl border-2 border-dashed border-border hover:border-accent/60 bg-card/40 hover:bg-accent/5 flex items-center justify-center gap-2 text-sm font-bold text-secondary-foreground hover:text-foreground transition-all cursor-pointer active:scale-98"
+        className="w-full py-3 rounded-2xl border-2 border-dashed border-border hover:border-accent/60 bg-card/40 hover:bg-accent/5 flex items-center justify-center gap-2 text-sm font-bold text-secondary-foreground hover:text-foreground transition cursor-pointer active:scale-98"
       >
         <FaPlus className="w-3.5 h-3.5 text-accent" />
         <span>Add Another Question</span>

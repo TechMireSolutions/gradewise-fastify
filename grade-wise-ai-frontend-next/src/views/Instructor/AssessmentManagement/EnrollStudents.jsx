@@ -58,7 +58,7 @@ export default function EnrollStudents() {
 
           <Link
             href="/instructor/assessments"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-btn-secondary hover:bg-surface-elevated border border-border text-secondary-foreground hover:text-foreground rounded-xl text-sm font-medium transition-all duration-200 active:scale-95 cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-btn-secondary hover:bg-surface-elevated border border-border text-secondary-foreground hover:text-foreground rounded-xl text-sm font-medium transition duration-200 active:scale-95 cursor-pointer self-start sm:self-auto"
           >
             <FaArrowLeft className="text-xs" aria-hidden="true" />
             <span>Back to Assessments</span>

@@ -41,7 +41,7 @@ function RoleActions({
           onClick={() => onOpenRoleModal(userData)}
           disabled={isLoading}
           className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-2 bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border rounded-xl font-medium text-xs transition-all duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]",
+            "inline-flex items-center gap-1.5 px-3 py-2 bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]",
             focusRing
           )}
         >
@@ -55,7 +55,7 @@ function RoleActions({
             onClick={() => onDelete(userData.id, userData.name)}
             aria-label={`Delete user ${userData.name}`}
             className={cn(
-              "p-2 rounded-xl text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all duration-150 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center",
+              "p-2 rounded-xl text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition duration-150 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center",
               focusRing
             )}
           >
@@ -72,7 +72,7 @@ function RoleActions({
         <button
           onClick={() => onRoleChange(userData.id, "admin", userData.name, userData.email)}
           disabled={isLoading}
-          className={cn("inline-flex items-center gap-1.5 px-3 py-2.5 hover:bg-red-500/25 font-medium text-xs transition-all duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]", statusTone.danger, shape.button, focusRing)}
+          className={cn("inline-flex items-center gap-1.5 px-3 py-2.5 hover:bg-red-500/25 font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]", statusTone.danger, shape.button, focusRing)}
         >
           {isLoading ? <FaSync className="animate-spin" /> : <FaCrown className="text-xs" />}
           {isLoading ? "..." : "Admin"}
@@ -82,7 +82,7 @@ function RoleActions({
         <button
           onClick={() => onRoleChange(userData.id, "instructor", userData.name, userData.email)}
           disabled={isLoading}
-          className={cn("inline-flex items-center gap-1.5 px-3 py-2.5 hover:bg-indigo-500/25 font-medium text-xs transition-all duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]", statusTone.info, shape.button, focusRing)}
+          className={cn("inline-flex items-center gap-1.5 px-3 py-2.5 hover:bg-indigo-500/25 font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]", statusTone.info, shape.button, focusRing)}
         >
           {isLoading ? <FaSync className="animate-spin" /> : <FaChalkboardTeacher className="text-xs" />}
           {isLoading ? "..." : "Instructor"}
@@ -92,7 +92,7 @@ function RoleActions({
         <button
           onClick={() => onRoleChange(userData.id, "student", userData.name, userData.email)}
           disabled={isLoading}
-          className={cn("inline-flex items-center gap-1.5 px-3 py-2.5 hover:bg-emerald-500/25 font-medium text-xs transition-all duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]", statusTone.success, shape.button, focusRing)}
+          className={cn("inline-flex items-center gap-1.5 px-3 py-2.5 hover:bg-emerald-500/25 font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]", statusTone.success, shape.button, focusRing)}
         >
           {isLoading ? <FaSync className="animate-spin" /> : <FaUserGraduate className="text-xs" />}
           {isLoading ? "..." : "Student"}
@@ -102,7 +102,7 @@ function RoleActions({
         <button
           onClick={() => onDelete(userData.id, userData.name)}
           aria-label={`Delete user ${userData.name}`}
-          className={cn("p-2", "rounded-xl", "text-muted-foreground", "hover:text-red-700 dark:hover:text-red-400", "hover:bg-red-500/10", "border", "border-transparent", "hover:border-red-500/20", "transition-all", "duration-150", "cursor-pointer", "min-w-[44px]", "min-h-[44px]", "flex", "items-center", "justify-center", focusRing)}
+          className={cn("p-2", "rounded-xl", "text-muted-foreground", "hover:text-red-700 dark:hover:text-red-400", "hover:bg-red-500/10", "border", "border-transparent", "hover:border-red-500/20", "transition", "duration-150", "cursor-pointer", "min-w-[44px]", "min-h-[44px]", "flex", "items-center", "justify-center", focusRing)}
         >
           <FaTrash className="w-3.5 h-3.5" />
         </button>
@@ -140,7 +140,7 @@ export default function UserManagementTable({
       <div className="overflow-x-auto">
         <table className="w-full text-start text-xs border-collapse">
           <thead>
-            <tr className="border-b border-border bg-input/40 text-muted-foreground uppercase tracking-wider text-[11px]">
+            <tr className="border-b border-border bg-input/40 text-muted-foreground uppercase tracking-wider text-xs">
               <th scope="col" className="py-3 px-4 text-start font-semibold">User</th>
               <th scope="col" className="py-3 px-4 text-start font-semibold">Role</th>
               <th scope="col" className="py-3 px-4 text-start font-semibold hidden sm:table-cell">Joined</th>
@@ -166,7 +166,7 @@ export default function UserManagementTable({
                     </span>
                     <div className="min-w-0">
                       <p className="font-semibold text-foreground truncate">{userData.name}</p>
-                      <p className="text-muted-foreground text-[11px] truncate">{userData.email}</p>
+                      <p className="text-muted-foreground text-xs truncate">{userData.email}</p>
                     </div>
                   </div>
                 </td>
@@ -174,7 +174,7 @@ export default function UserManagementTable({
                 <td className="py-3 px-4">
                   <span
                     className={cn(
-                      "inline-flex items-center px-2 py-0.5 rounded-xl text-[11px] font-semibold border",
+                      "inline-flex items-center px-2 py-0.5 rounded-xl text-xs font-semibold border",
                       getRoleBadgeColor(userData.role)
                     )}
                   >
@@ -338,7 +338,7 @@ export function UserStatsGrid({ stats, totalUsers, activeRole = "", onSelectRole
             icon={icon}
             tone={tone}
             className={cn(
-              isClickable && "cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all",
+              isClickable && "cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition",
               isActive && "ring-2 ring-indigo-500 ring-offset-2 ring-offset-card shadow-lg"
             )}
           />

@@ -122,7 +122,7 @@ export default function InstructorRecentAssessments({
               <div
                 key={assessment.id}
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 190px" }}
-                className="bg-card rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition-all duration-200"
+                className="bg-card rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition duration-200"
               >
                 <div className="flex items-start justify-between mb-4 gap-3">
                   <div className="flex items-start gap-3 flex-1 min-w-0">

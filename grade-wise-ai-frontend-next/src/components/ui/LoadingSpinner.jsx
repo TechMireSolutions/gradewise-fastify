@@ -34,7 +34,7 @@ function LoadingSpinner({ size = "md", color = "blue", type = "spinner" }) {
             className={`${sizeClasses[size]} rounded-full border-4 border-border`}
           ></div>
           <div
-            className={`absolute top-0 left-0 ${sizeClasses[size]} rounded-full border-4 ${colorClasses[color]} border-t-transparent animate-spin`}
+            className={`absolute top-0 start-0 ${sizeClasses[size]} rounded-full border-4 ${colorClasses[color]} border-t-transparent animate-spin`}
           ></div>
         </div>
       </div>
@@ -78,7 +78,7 @@ function LoadingSpinner({ size = "md", color = "blue", type = "spinner" }) {
     };
 
     return (
-      <div className="flex justify-center items-center space-x-2" role="status" aria-label="Loading">
+      <div className="flex justify-center items-center gap-2" role="status" aria-label="Loading">
         <div
           className={`${dotSize[size]} ${dotColor[color]} rounded-full animate-bounce`}
           style={{ animationDelay: "0ms" }}
@@ -114,7 +114,7 @@ function LoadingSpinner({ size = "md", color = "blue", type = "spinner" }) {
             className={`${sizeClasses[size]} ${pulseColor[color]} rounded-full animate-ping opacity-40`}
           ></div>
           <div
-            className={`absolute top-0 left-0 ${sizeClasses[size]} ${pulseColor[color]} rounded-full`}
+            className={`absolute top-0 start-0 ${sizeClasses[size]} ${pulseColor[color]} rounded-full`}
           ></div>
         </div>
       </div>
@@ -147,7 +147,7 @@ function LoadingSpinner({ size = "md", color = "blue", type = "spinner" }) {
     };
 
     return (
-      <div className="flex justify-center items-center space-x-1" role="status" aria-label="Loading">
+      <div className="flex justify-center items-center gap-1" role="status" aria-label="Loading">
         <div
           className={`${barWidth[size]} ${barHeight[size]} ${barColor[color]} rounded-full animate-pulse`}
           style={{ animationDelay: "0ms", animationDuration: "1s" }}
@@ -176,7 +176,7 @@ function LoadingSpinner({ size = "md", color = "blue", type = "spinner" }) {
           className={`${sizeClasses[size]} rounded-full border-4 border-border`}
         ></div>
         <div
-          className={`absolute top-0 left-0 ${sizeClasses[size]} rounded-full border-4 ${colorClasses[color]} border-t-transparent animate-spin`}
+          className={`absolute top-0 start-0 ${sizeClasses[size]} rounded-full border-4 ${colorClasses[color]} border-t-transparent animate-spin`}
         ></div>
       </div>
     </div>

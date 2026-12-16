@@ -54,7 +54,7 @@ export default function EnrollStudentForm({
       <div>
         <Label htmlFor="enroll-email">Student Email Address</Label>
         <div className="relative">
-          <FaEnvelope className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
+          <FaEnvelope className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
           <Input
             id="enroll-email"
             name="email"

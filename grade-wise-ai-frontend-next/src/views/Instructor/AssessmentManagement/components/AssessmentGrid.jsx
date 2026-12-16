@@ -22,7 +22,7 @@ export default function AssessmentGrid({
           style={{ contentVisibility: "auto", containIntrinsicSize: "auto 220px" }}
           className={cn(
             card,
-            "p-6 flex flex-col justify-between space-y-4 shadow-xl hover:border-indigo-500/30 transition-all duration-200"
+            "p-6 flex flex-col justify-between space-y-4 shadow-xl hover:border-indigo-500/30 transition duration-200"
           )}
         >
           <div>
@@ -42,7 +42,7 @@ export default function AssessmentGrid({
                 {assessment.is_executed ? "Executed" : "Draft"}
               </StatusBadge>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 pl-1">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 ps-1">
               <FaCalendarAlt className="w-3 h-3 opacity-70" aria-hidden="true" />
               <span>Created: {formatDate(assessment.created_at || assessment.createdAt)}</span>
             </div>

@@ -69,7 +69,7 @@ export default function PromptTab({
                   type="button"
                   onClick={() => onLanguageChange?.(lang.value)}
                   className={cn(
-                    "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium text-xs transition-all duration-200 active:scale-95 cursor-pointer min-h-9",
+                    "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer min-h-9",
                     focusRing,
                     selectedLanguage === lang.value
                       ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25"
@@ -87,7 +87,7 @@ export default function PromptTab({
               onClick={onCopy}
               disabled={!assessment || aiPromptLoading}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-btn-secondary hover:bg-indigo-500/20 border border-border hover:border-indigo-500/40 text-secondary-foreground hover:text-indigo-300 rounded-xl font-medium text-xs transition-all duration-200 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-9",
+                "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 bg-btn-secondary hover:bg-indigo-500/20 border border-border hover:border-indigo-500/40 text-secondary-foreground hover:text-indigo-700 dark:hover:text-indigo-300 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-9",
                 focusRing
               )}
             >
@@ -127,7 +127,7 @@ export default function PromptTab({
           <div className="rounded-xl border border-border overflow-hidden">
             <div className="px-3.5 py-2.5 bg-input text-xs font-semibold text-secondary-foreground flex items-center justify-between border-b border-border">
               <span>Unified Assignment Generation Prompt ({aiPrompt.languageLabel || selectedLanguage})</span>
-              <span className="text-muted-foreground font-mono text-[11px]">Single Pipeline Execution</span>
+              <span className="text-muted-foreground font-mono text-xs">Single Pipeline Execution</span>
             </div>
             <pre
               dir={isRTL ? "rtl" : "ltr"}
@@ -153,7 +153,7 @@ export default function PromptTab({
                     <pre
                       dir={isRTL ? "rtl" : "ltr"}
                       className={cn(
-                        "whitespace-pre-wrap text-[11px] text-muted-foreground max-h-40 overflow-y-auto",
+                        "whitespace-pre-wrap text-xs text-muted-foreground max-h-40 overflow-y-auto",
                         isRTL ? "font-sans text-start" : "font-mono text-start"
                       )}
                     >

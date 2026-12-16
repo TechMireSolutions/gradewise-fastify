@@ -17,7 +17,7 @@ export default function MultipleChoiceRenderer({ question, onAnswer }) {
   }
 
   const optionBase =
-    "rounded-xl border p-4 text-start text-sm font-medium transition-all duration-200 active:scale-[0.98] w-full cursor-pointer";
+    "rounded-xl border p-4 text-start text-sm font-medium transition duration-200 active:scale-[0.98] w-full cursor-pointer";
   const optionIdle =
     "border-border bg-input text-secondary-foreground hover:border-accent/40 hover:bg-surface-elevated";
   const optionSelected =

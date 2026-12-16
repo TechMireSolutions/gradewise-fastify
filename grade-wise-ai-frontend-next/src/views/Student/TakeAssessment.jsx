@@ -36,7 +36,7 @@ export default function TakeAssessment() {
 
   if (loading && !hasStarted) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="flex min-h-dvh items-center justify-center p-4">
         <div className="flex flex-col items-center justify-center gap-4 py-32">
           <div className="rounded-full border border-indigo-500/20 bg-indigo-500/10 p-4">
             <LoadingSpinner size="lg" type="spinner" color="blue" />
@@ -50,7 +50,7 @@ export default function TakeAssessment() {
   }
 
   return (
-    <MainLandmark className={cn("min-h-screen", isQuranic && "font-quran")} dir={isRTL ? "rtl" : "ltr"}>
+    <MainLandmark className={cn("min-h-dvh", isQuranic && "font-quran")} dir={isRTL ? "rtl" : "ltr"}>
       {/* Pre-Exam Language Selection */}
       {!hasStarted && (
         <ExamLanguageSelector
@@ -63,7 +63,7 @@ export default function TakeAssessment() {
 
       {/* Active Exam Running */}
       {hasStarted && !isSubmitted && currentQuestion && (
-        <div className="min-h-screen flex flex-col">
+        <div className="min-h-dvh flex flex-col">
           <ExamHeader
             questionTimeLeft={questionTimeLeft}
             timeRemaining={timeRemaining}
@@ -92,7 +92,7 @@ export default function TakeAssessment() {
 
       {/* Submitted Screen */}
       {isSubmitted && (
-        <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="min-h-dvh flex items-center justify-center p-4">
           <div className={cn(card, "p-8 text-center max-w-xl w-full space-y-4 shadow-2xl")}>
             <h1 className="text-2xl font-bold text-foreground text-balance">
               {getExamTranslation(selectedLanguage, "submittedTitle")}

@@ -35,7 +35,7 @@ export default function StudentAnalyticsList({
                 key={currentId}
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 90px" }}
                 className={cn(
-                  "bg-card/60 backdrop-blur-sm border p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all duration-200",
+                  "bg-card/60 backdrop-blur-sm border p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition duration-200",
                   isSelected
                     ? "border-indigo-500 shadow-md shadow-indigo-500/10 ring-1 ring-indigo-500/30"
                     : "border-border hover:border-indigo-500/30"

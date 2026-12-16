@@ -13,14 +13,14 @@ export default function Select({ className = "", error = false, containerClassNa
         aria-errormessage={errorMessageId}
         className={cn(
           selectClass,
-          "ltr:pr-10 rtl:pl-10",
+          "pe-10",
           hasError && "border-red-500/55 focus:border-red-500 focus:ring-red-500/15",
           focusRing,
           className
         )}
         {...props}
       />
-      <FiChevronDown className="pointer-events-none absolute ltr:right-3.5 rtl:left-3.5 top-1/2 -translate-y-1/2 text-subtle-foreground text-sm" aria-hidden="true" />
+      <FiChevronDown className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-subtle-foreground text-sm" aria-hidden="true" />
     </div>
   );
 }

@@ -35,7 +35,7 @@ export default function RegisterStudentForm({
       <div>
         <Label htmlFor="student-name">Full Name</Label>
         <div className="relative">
-          <FaUser className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
+          <FaUser className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
           <Input
             id="student-name"
             name="name"
@@ -61,7 +61,7 @@ export default function RegisterStudentForm({
       <div>
         <Label htmlFor="student-email">Email Address</Label>
         <div className="relative">
-          <FaEnvelope className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
+          <FaEnvelope className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
           <Input
             id="student-email"
             name="email"

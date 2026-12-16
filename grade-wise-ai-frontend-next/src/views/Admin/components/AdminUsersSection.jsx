@@ -21,7 +21,7 @@ export default function AdminUsersSection({
   onRoleFilterChange,
 }) {
   return (
-    <div className={cn(card, "@container shadow-2xl overflow-hidden hover:border-indigo-500/30 transition-all duration-200")}>
+    <div className={cn(card, "@container shadow-2xl overflow-hidden hover:border-indigo-500/30 transition duration-200")}>
       <div className="px-6 py-4 border-b border-border bg-input">
         <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
           <div>

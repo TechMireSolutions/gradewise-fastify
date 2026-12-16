@@ -104,7 +104,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
             <div
               key={i}
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 140px" }}
-              className="bg-input rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition-all duration-200"
+              className="bg-input rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition duration-200"
             >
               <div className="flex items-center justify-between mb-4">
                 <StatusBadge variant="info">

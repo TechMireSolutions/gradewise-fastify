@@ -25,7 +25,7 @@ export default function SecurityActionsCard({ dashboardLink, onChangePassword })
             "flex items-center justify-center gap-2 px-4 py-2.5",
             "bg-btn-secondary hover:bg-surface-elevated border border-border",
             "text-secondary-foreground hover:text-foreground rounded-xl font-medium text-sm",
-            "transition-all duration-200 active:scale-95 cursor-pointer min-h-[44px]"
+            "transition duration-200 active:scale-95 cursor-pointer min-h-[44px]"
           )}
         >
           <FaKey />

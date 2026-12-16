@@ -53,7 +53,7 @@ export default function DashboardStatCard({
   }
 
   return (
-    <div className={cn("@container", selectedTone.surface, "transition-all duration-200", className)}>
+    <div className={cn("@container", selectedTone.surface, "transition duration-200", className)}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-2xl @xs:text-3xl font-bold text-foreground leading-none truncate">

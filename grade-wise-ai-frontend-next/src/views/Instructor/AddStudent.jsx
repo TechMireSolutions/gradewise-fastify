@@ -87,7 +87,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
               aria-selected={mode === "register"}
               onClick={() => setMode("register")}
               className={cn(
-                "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer min-h-11",
+                "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition duration-200 cursor-pointer min-h-11",
                 focusRing,
                 mode === "register"
                   ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20"
@@ -103,7 +103,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
               aria-selected={mode === "enroll"}
               onClick={() => setMode("enroll")}
               className={cn(
-                "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer min-h-11",
+                "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition duration-200 cursor-pointer min-h-11",
                 focusRing,
                 mode === "enroll"
                   ? "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/20"

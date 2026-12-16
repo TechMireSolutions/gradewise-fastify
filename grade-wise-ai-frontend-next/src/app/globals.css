@@ -114,6 +114,7 @@ html {
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   font-family: var(--font-sans);
   background-color: var(--app-bg);
   color: var(--app-text);
@@ -148,6 +149,26 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+/* Remove the 300ms double-tap delay on touch devices for every control */
+a,
+button,
+summary,
+label,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Let long URLs, emails and IDs wrap instead of forcing horizontal scroll */
+td,
+p,
+li,
+dd {
+  overflow-wrap: break-word;
 }
 
 input:user-invalid,
@@ -218,7 +239,6 @@ textarea:user-invalid {
   .animate-fade-in,
   .animate-slide-in-up,
   .animate-slide-in-right,
-  .animate-spin,
   .animate-pulse,
   .animate-bounce,
   .animate-ping {
@@ -227,6 +247,19 @@ textarea:user-invalid {
 
   .motion-reduce\:transform-none {
     transform: none !important;
+  }
+
+  /* Keep state changes instant instead of animated */
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Loading spinners still show progress, just more slowly */
+  .animate-spin {
+    animation-duration: 1.5s;
   }
 }
 

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/index.js";
 export default function AdminHeader({ user, totalUsers = 0, onOpenCreateModal }) {
   return (
     <div className="mb-6 sm:mb-8">
-      <div className={cn(card, "@container shadow-2xl p-6 sm:p-8 lg:p-10 hover:border-indigo-500/30 transition-all duration-200")}>
+      <div className={cn(card, "@container shadow-2xl p-6 sm:p-8 lg:p-10 hover:border-indigo-500/30 transition duration-200")}>
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">
@@ -42,7 +42,7 @@ export default function AdminHeader({ user, totalUsers = 0, onOpenCreateModal })
                 </span>
                 <span className="text-xs text-muted-foreground sm:hidden">Total Users:</span>
               </div>
-              <div className="text-right sm:text-center">
+              <div className="text-end sm:text-center">
                 <p className="text-lg sm:text-2xl font-bold text-foreground leading-none">{totalUsers}</p>
                 <p className="text-xs text-muted-foreground mt-0.5 hidden sm:block">Total Users</p>
               </div>
