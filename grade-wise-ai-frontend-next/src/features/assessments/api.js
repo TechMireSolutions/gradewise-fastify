@@ -54,6 +54,8 @@ export const unenrollStudentApi = (assessmentId, studentId) =>
 export const fetchPreviewQuestionsApi = (assessmentId, language) =>
   apiClient.get(`/assessments/${assessmentId}/preview-questions`, {
     params: language ? { language } : undefined,
+    // Each preview is a full paper of AI calls; never re-send it automatically.
+    skipRetry: true,
   });
 
 export const fetchAIPromptApi = (assessmentId, language) =>

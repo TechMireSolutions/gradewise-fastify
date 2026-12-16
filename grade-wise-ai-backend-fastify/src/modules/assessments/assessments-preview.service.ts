@@ -19,6 +19,14 @@ import {
   generateQuestionsPerPage,
 } from "./page-question-generation.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
+import { buildPreviewCacheKey, TtlPromiseCache } from "./preview-cache.js";
+
+/** How long a generated preview paper is reused before a fresh one is made. */
+const PREVIEW_CACHE_TTL_MS = 15 * 60_000;
+const previewCache = new TtlPromiseCache<PreviewQuestionsResult>({
+  ttlMs: PREVIEW_CACHE_TTL_MS,
+  maxEntries: 200,
+});
 
 export interface PreviewQuestionsResult {
   questions: object[];
@@ -46,6 +54,18 @@ export async function generatePreviewQuestionsWithCoverage(
     throw new AppError("NO_BLOCKS", "No question blocks configured for this assessment", 400);
   }
 
+  // Reuse a recent (or still running) preview of the same unchanged assessment
+  // instead of paying for a whole new paper of AI calls.
+  return previewCache.getOrCreate(buildPreviewCacheKey(assessment, language, blocks), () =>
+    generateFreshPreview(assessment, language, blocks)
+  );
+}
+
+async function generateFreshPreview(
+  assessment: Assessment,
+  language: string,
+  blocks: Array<typeof questionBlocks.$inferSelect>
+): Promise<PreviewQuestionsResult> {
   const context = await gatherAssessmentContext(
     assessment.id,
     countTotalQuestions(blocks)
