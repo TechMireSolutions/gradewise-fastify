@@ -9,14 +9,28 @@ import {
   buildBlockPrompt,
   parseQuestionsFromAI,
   buildUnifiedAssignmentPrompt,
+  type PageCoverage,
   parseUnifiedAssignmentQuestionsFromAI,
 } from "./question-generation.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
+
+export interface PreviewQuestionsResult {
+  questions: object[];
+  pageCoverage: PageCoverage;
+}
 
 export async function generatePreviewQuestions(
   assessment: Assessment,
   language: string
 ): Promise<object[]> {
+  const { questions } = await generatePreviewQuestionsWithCoverage(assessment, language);
+  return questions;
+}
+
+export async function generatePreviewQuestionsWithCoverage(
+  assessment: Assessment,
+  language: string
+): Promise<PreviewQuestionsResult> {
   const blocks = await db
     .select()
     .from(questionBlocks)
@@ -36,15 +50,16 @@ export async function generatePreviewQuestions(
   const unifiedPrompt = buildUnifiedAssignmentPrompt(
     blocks,
     prompt,
-    context,
+    context.text,
     language,
     langLabel,
     assessment.title
   );
+  const pageCoverage = context.coverage;
 
   try {
     const raw = await generateContent(unifiedPrompt, { maxOutputTokens: 8192, temperature: 0.7 });
-    return parseUnifiedAssignmentQuestionsFromAI(raw, blocks);
+    return { questions: parseUnifiedAssignmentQuestionsFromAI(raw, blocks), pageCoverage };
   } catch (err) {
     if (err instanceof ServiceUnavailableError) {
       throw err;
@@ -52,9 +67,12 @@ export async function generatePreviewQuestions(
     console.warn("[PreviewQuestions] Unified generation encountered error, falling back to block prompt:", err);
     const allQuestions: object[] = [];
     let lastBlockErr: unknown = null;
+    let questionOffset = 0;
     for (const block of blocks) {
+      const blockContext = context.forQuestions(questionOffset, block.questionCount);
+      questionOffset += block.questionCount;
       try {
-        const blockPrompt = buildBlockPrompt(block, prompt, context, language, langLabel);
+        const blockPrompt = buildBlockPrompt(block, prompt, blockContext, language, langLabel);
         const raw = await generateContent(blockPrompt, { maxOutputTokens: 4096, temperature: 0.7 });
         const parsed = parseQuestionsFromAI(raw, block.questionType);
         allQuestions.push(...parsed);
@@ -66,7 +84,7 @@ export async function generatePreviewQuestions(
     if (allQuestions.length === 0) {
       throw lastBlockErr ?? err;
     }
-    return allQuestions;
+    return { questions: allQuestions, pageCoverage };
   }
 }
 
@@ -75,9 +93,9 @@ export async function previewQuestionsService(
   language = "en",
   userId?: number,
   role?: string
-): Promise<object[]> {
+): Promise<PreviewQuestionsResult> {
   const assessment = await loadAssessmentForManagement(assessmentId, userId ?? -1, role ?? "instructor");
-  return generatePreviewQuestions(assessment, language);
+  return generatePreviewQuestionsWithCoverage(assessment, language);
 }
 
 export async function getAssessmentAIPromptService(
@@ -89,6 +107,7 @@ export async function getAssessmentAIPromptService(
   language: string;
   languageLabel: string;
   unifiedPrompt: string;
+  pageCoverage: PageCoverage;
   blocks: Array<{ id: number | null; questionType: string; questionCount: number; prompt: string }>;
 }> {
   const assessment = await loadAssessmentForManagement(assessmentId, userId, role);
@@ -113,19 +132,29 @@ export async function getAssessmentAIPromptService(
   const unifiedPrompt = buildUnifiedAssignmentPrompt(
     blocks,
     instructorPrompt,
-    context,
+    context.text,
     effectiveLang,
     langLabel,
-    assessment.title,
-    50_000
+    assessment.title
   );
 
-  const mapped = blocks.map((block) => ({
-    id: block.id,
-    questionType: block.questionType,
-    questionCount: block.questionCount,
-    prompt: buildBlockPrompt(block, instructorPrompt, context, effectiveLang, langLabel, 50_000),
-  }));
+  let questionOffset = 0;
+  const mapped = blocks.map((block) => {
+    const blockContext = context.forQuestions(questionOffset, block.questionCount);
+    questionOffset += block.questionCount;
+    return {
+      id: block.id,
+      questionType: block.questionType,
+      questionCount: block.questionCount,
+      prompt: buildBlockPrompt(block, instructorPrompt, blockContext, effectiveLang, langLabel),
+    };
+  });
 
-  return { language: effectiveLang, languageLabel: langLabel, unifiedPrompt, blocks: mapped };
+  return {
+    language: effectiveLang,
+    languageLabel: langLabel,
+    unifiedPrompt,
+    pageCoverage: context.coverage,
+    blocks: mapped,
+  };
 }

@@ -17,7 +17,10 @@ import type { CreateAssessmentInput, UpdateAssessmentInput, PhysicalPaperInput }
 import { generatePhysicalPaperPdf, validateAndProcessPdf } from "../../utils/pdf.js";
 import { PassThrough } from "stream";
 import { assertCanManageAssessment, loadAssessmentForManagement } from "./assessments-common.js";
-import { generatePreviewQuestions } from "./assessments-preview.service.js";
+import {
+  generatePreviewQuestions,
+  generatePreviewQuestionsWithCoverage,
+} from "./assessments-preview.service.js";
 
 // Re-exports for clean modular access and 100% backward compatibility
 export { assertCanManageAssessment, loadAssessmentForManagement } from "./assessments-common.js";
@@ -400,7 +403,7 @@ export async function generatePhysicalPaperService(
   options: PhysicalPaperInput,
   userId?: number,
   role?: string
-): Promise<Buffer> {
+): Promise<{ pdf: Buffer; pageWarning?: string }> {
   const assessment = await loadAssessmentForManagement(assessmentId, userId ?? -1, role ?? "instructor");
 
   const blocks = await db
@@ -412,13 +415,15 @@ export async function generatePhysicalPaperService(
   // If questions are provided directly (e.g. from customized editor), use them;
   // otherwise generate preview questions from AI
   let questionsToUse: Array<Record<string, unknown>> = [];
+  let pageWarning: string | undefined;
 
   if (Array.isArray(options.questions) && options.questions.length > 0) {
     questionsToUse = options.questions as Array<Record<string, unknown>>;
   } else {
     try {
-      const generated = await generatePreviewQuestions(assessment, options.language);
-      questionsToUse = (generated || []) as Array<Record<string, unknown>>;
+      const generated = await generatePreviewQuestionsWithCoverage(assessment, options.language);
+      questionsToUse = (generated.questions || []) as Array<Record<string, unknown>>;
+      pageWarning = generated.pageCoverage.warning;
     } catch (genErr: unknown) {
       const errMsg = genErr instanceof Error ? genErr.message : String(genErr);
       throw new AppError(
@@ -568,5 +573,5 @@ export async function generatePhysicalPaperService(
     console.warn("[PhysicalPaper] PDF check pipeline reported formatting warnings:", validation.issues);
   }
 
-  return validation.buffer;
+  return { pdf: validation.buffer, pageWarning };
 }

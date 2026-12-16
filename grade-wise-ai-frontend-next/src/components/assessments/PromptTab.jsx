@@ -7,6 +7,7 @@ import { LANGUAGE_OPTIONS, isRTLLanguage } from "@/utils/translations.js";
 import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
 import LanguageFlag from "@/components/ui/LanguageFlag.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import PageCoverageNotice from "@/components/assessments/PageCoverageNotice.jsx";
 
 const QUESTION_TYPE_LABELS = {
   multiple_choice: { en: "Multiple Choice", ur: "کثیر الانتخابی سوالات (MCQs)", ar: "أسئلة الاختيار من متعدد", fa: "سوالات چند گزینه‌ای" },
@@ -112,6 +113,7 @@ export default function PromptTab({
             <span className="font-semibold text-foreground">{aiPrompt.languageLabel || selectedLanguage}</span>{" "}
             (instructions, question items, marks distribution, and answer key):
           </p>
+          <PageCoverageNotice coverage={aiPrompt.pageCoverage} />
           <div className="rounded-xl border border-border overflow-hidden">
             <div className="px-3.5 py-2.5 bg-input text-xs font-semibold text-secondary-foreground flex items-center justify-between border-b border-border">
               <span>Unified Assignment Generation Prompt ({aiPrompt.languageLabel || selectedLanguage})</span>

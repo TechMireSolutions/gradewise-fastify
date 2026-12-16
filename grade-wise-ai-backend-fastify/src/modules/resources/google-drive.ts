@@ -134,6 +134,8 @@ export function isPdfBuffer(buffer: Buffer, contentType?: string): boolean {
 
 /**
  * Extracts readable text per page from a PDF buffer using pdf-parse.
+ * Pages without text are kept as empty strings so that `pages[i]` is always
+ * page number `i + 1` of the original document.
  */
 export async function extractPagesFromPdfBuffer(buffer: Buffer): Promise<string[]> {
   const parser = new PDFParse({ data: buffer });
@@ -143,7 +145,7 @@ export async function extractPagesFromPdfBuffer(buffer: Buffer): Promise<string[
       ? (result as { pages: Array<{ text?: string }> }).pages.map((p) => (p.text ?? "").trim())
       : result.text.split("\f").map((p) => p.trim());
 
-    return rawPages.filter((page) => page.length > 0);
+    return rawPages;
   } finally {
     await parser.destroy().catch(() => {});
   }
@@ -154,7 +156,7 @@ export async function extractPagesFromPdfBuffer(buffer: Buffer): Promise<string[
  */
 export async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> {
   const pages = await extractPagesFromPdfBuffer(buffer);
-  return pages.join("\n\n").trim().slice(0, 20_000);
+  return pages.filter((p) => p.length > 0).join("\n\n").trim().slice(0, 20_000);
 }
 
 function extractConfirmationInput(html: string, name: string): string | null {
@@ -263,7 +265,7 @@ export async function fetchGoogleDrivePdf(
     );
   }
 
-  const text = pages.join("\n\n").trim();
+  const text = pages.filter((p) => p.length > 0).join("\n\n").trim();
   if (!text) {
     throw new ValidationError(
       "Could not extract readable text from this Google Drive PDF. Please ensure the PDF contains selectable text."

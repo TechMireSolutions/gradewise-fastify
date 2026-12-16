@@ -91,7 +91,7 @@ export async function generateQuestionsForAttempt(input: {
   const unifiedPrompt = buildUnifiedAssignmentPrompt(
     blocks,
     instructorPrompt,
-    context,
+    context.text,
     language,
     langLabel,
     assessment[0].title
@@ -103,9 +103,12 @@ export async function generateQuestionsForAttempt(input: {
     parsedQuestions = parseUnifiedAssignmentQuestionsFromAI(raw, blocks) as Array<Record<string, unknown>>;
   } catch (error) {
     console.warn("[AssignmentGeneration] Unified prompt execution encountered issue, trying fallback:", error);
+    let questionOffset = 0;
     for (const block of blocks) {
+      const blockContext = context.forQuestions(questionOffset, block.questionCount);
+      questionOffset += block.questionCount;
       try {
-        const prompt = buildBlockPrompt(block, instructorPrompt, context, langLabel);
+        const prompt = buildBlockPrompt(block, instructorPrompt, blockContext, langLabel);
         const raw = await generateContent(prompt, { maxOutputTokens: 4096, temperature: 0.7 });
         const blockParsed = parseQuestionsFromAI(raw, block.questionType) as Array<Record<string, unknown>>;
         parsedQuestions.push(...blockParsed);

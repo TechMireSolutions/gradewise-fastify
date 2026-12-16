@@ -26,6 +26,7 @@ import {
 } from "./assessments.service.js";
 
 import { INSTRUCTOR_ROLES } from "../../constants/roles.js";
+import { PAGE_COVERAGE_WARNING_HEADER } from "../../constants/headers.js";
 import { IdParamSchema, IdStudentIdParamSchema } from "../../schemas/common.js";
 
 export default async function assessmentsModule(app: FastifyInstance) {
@@ -181,8 +182,13 @@ export default async function assessmentsModule(app: FastifyInstance) {
   }, async (request, reply) => {
     try {
       const user = request.user as { id: number; role: string };
-      const questions = await previewQuestionsService(request.params.id, request.query.language, user.id, user.role);
-      return reply.send({ success: true, questions });
+      const { questions, pageCoverage } = await previewQuestionsService(
+        request.params.id,
+        request.query.language,
+        user.id,
+        user.role
+      );
+      return reply.send({ success: true, questions, pageCoverage });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });
@@ -222,7 +228,15 @@ export default async function assessmentsModule(app: FastifyInstance) {
   }, async (request, reply) => {
     try {
       const user = request.user as { id: number; role: string };
-      const pdfBuffer = await generatePhysicalPaperService(request.params.id, request.body, user.id, user.role);
+      const { pdf: pdfBuffer, pageWarning } = await generatePhysicalPaperService(
+        request.params.id,
+        request.body,
+        user.id,
+        user.role
+      );
+      if (pageWarning) {
+        reply.header(PAGE_COVERAGE_WARNING_HEADER, encodeURIComponent(pageWarning));
+      }
       reply.header("Content-Type", "application/pdf");
       reply.header("Content-Disposition", `attachment; filename="assessment-${request.params.id}.pdf"`);
       return reply.send(pdfBuffer);
