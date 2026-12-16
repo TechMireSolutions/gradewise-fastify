@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { input } from "@/lib/ui.js";
+import { focusRing, input } from "@/lib/ui.js";
 import { FaSearch } from "react-icons/fa";
 
 export default function SearchField({
@@ -19,7 +19,7 @@ export default function SearchField({
       </label>
       <div className="relative">
         <FaSearch
-          className={cn("absolute", "left-4", "top-1/2", "-translate-y-1/2", "text-subtle-foreground", "text-sm", "pointer-events-none")}
+          className={cn("absolute", "start-4", "top-1/2", "-translate-y-1/2", "text-subtle-foreground", "text-sm", "pointer-events-none")}
           aria-hidden="true"
         />
         <input
@@ -29,7 +29,7 @@ export default function SearchField({
           onChange={onChange}
           placeholder={placeholder}
           autoComplete="off"
-          className={cn(input, "pr-4")}
+          className={cn(input, focusRing)}
         />
       </div>
     </div>

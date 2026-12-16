@@ -23,6 +23,17 @@ export const metadata = {
   description: "Automate question generation, evaluation, and explainable feedback using AI.",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Needed so env(safe-area-inset-*) works on notched phones (see safe-area-* utilities)
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f1f5f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0f1e" },
+  ],
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`h-full antialiased ${outfit.variable} ${amiri.variable}`} suppressHydrationWarning>
@@ -36,6 +47,8 @@ export default function RootLayout({ children }) {
           position="top-right"
           toastOptions={{
             duration: 4000,
+            // Errors stay on screen longer so they can be read before they disappear
+            error: { duration: 7000 },
             className: "!bg-toast !text-foreground !border !border-toast-border backdrop-blur-md",
             style: {
               borderRadius: "12px",

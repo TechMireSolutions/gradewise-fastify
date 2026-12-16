@@ -66,7 +66,7 @@ UI primitive (Button, Input, Card…) → ui.js token → Tailwind utility in JS
 
 | Token | Use for |
 |-------|---------|
-| `input` | Text fields (includes `pl-11` left-icon padding) |
+| `input` | Text fields (includes `ps-11` start-icon padding, mirrors in RTL) |
 | `select` / `textarea` | Other controls |
 | `inputError` / `label` | Validation & labels |
 

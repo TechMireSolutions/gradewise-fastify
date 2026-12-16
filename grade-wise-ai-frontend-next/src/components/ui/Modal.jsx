@@ -32,9 +32,12 @@ function Modal({
     setTimeout(() => onClose(), 300);
   }, [onClose, loading]);
 
-  // Auto close ONLY for non-confirm modals
+  // Errors and warnings stay until the user dismisses them; only success/info notices auto-close.
+  const autoClose = !isConfirmModal && type !== "error" && type !== "warning";
+
+  // Auto close ONLY for non-confirm success/info notices
   useEffect(() => {
-    if (!isOpen || isConfirmModal) {
+    if (!isOpen || !autoClose) {
       setProgress(100);
       setIsClosing(false);
       return;
@@ -52,15 +55,15 @@ function Modal({
       clearTimeout(timer);
       clearInterval(progressInterval);
     };
-  }, [isOpen, isConfirmModal, handleClose]);
+  }, [isOpen, autoClose, handleClose]);
 
-  // Escape key handler
+  // Escape key handler (Radix Dialog already handles Escape for confirm dialogs)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isConfirmModal) return;
     const handler = (e) => { if (e.key === "Escape") handleClose(); };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [isOpen, handleClose]);
+  }, [isOpen, isConfirmModal, handleClose]);
 
   if (!isOpen) return null;
 
@@ -77,7 +80,7 @@ function Modal({
     switch (type) {
       case "success":
         return {
-          borderAccent: "border-l-emerald-500",
+          borderAccent: "border-s-emerald-500",
           icon: <FaCheck className="w-4 h-4" />,
           iconBg: "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/25",
           titleText: "text-emerald-700 dark:text-emerald-300",
@@ -86,7 +89,7 @@ function Modal({
         };
       case "error":
         return {
-          borderAccent: "border-l-red-500",
+          borderAccent: "border-s-red-500",
           icon: <FaTimes className="w-4 h-4" />,
           iconBg: "bg-gradient-to-br from-red-500 to-rose-600 shadow-lg shadow-red-500/25",
           titleText: "text-red-700 dark:text-red-300",
@@ -95,7 +98,7 @@ function Modal({
         };
       case "warning":
         return {
-          borderAccent: "border-l-amber-500",
+          borderAccent: "border-s-amber-500",
           icon: <FaExclamationTriangle className="w-4 h-4" />,
           iconBg: "bg-gradient-to-br from-amber-500 to-orange-600 shadow-lg shadow-amber-500/25",
           titleText: "text-amber-700 dark:text-amber-300",
@@ -104,7 +107,7 @@ function Modal({
         };
       default:
         return {
-          borderAccent: "border-l-indigo-500",
+          borderAccent: "border-s-indigo-500",
           icon: <FaInfoCircle className="w-4 h-4" />,
           iconBg: iconBadge,
           titleText: "text-indigo-700 dark:text-indigo-300",
@@ -125,7 +128,7 @@ function Modal({
           <Dialog.Content
             className={cn(
               "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg",
-              "bg-card backdrop-blur-md border border-border border-l-4 rounded-2xl shadow-2xl p-5 sm:p-6 overscroll-contain",
+              "bg-card backdrop-blur-md border border-border border-s-4 rounded-2xl shadow-2xl p-5 sm:p-6 overscroll-contain",
               styles.borderAccent,
               zIndex,
               focusRing
@@ -133,11 +136,12 @@ function Modal({
           >
             <Dialog.Close asChild>
               <button
-                onClick={handleClose}
-                className={cn("absolute top-2 right-2 w-11 h-11 flex items-center justify-center rounded-xl bg-surface-elevated hover:opacity-80 text-muted-foreground hover:text-foreground transition-all duration-150 hover:scale-110 active:scale-95 z-10 cursor-pointer", focusRing)}
+                type="button"
+                disabled={loading}
+                className={cn("absolute top-2 end-2 w-11 h-11 flex items-center justify-center rounded-xl bg-surface-elevated hover:opacity-80 text-muted-foreground hover:text-foreground transition duration-150 active:scale-95 motion-reduce:active:scale-100 z-10 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50", focusRing)}
                 aria-label="Close dialog"
               >
-                <FaTimes className="w-3.5 h-3.5" />
+                <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </Dialog.Close>
 
@@ -145,13 +149,15 @@ function Modal({
               <div className={cn("flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-foreground text-xl sm:text-2xl font-bold", styles.iconBg)}>
                 {styles.icon}
               </div>
-              <div className="flex-1 pr-6">
-                <Dialog.Title className={cn("font-bold text-base sm:text-lg leading-tight mb-1", styles.titleText)}>
+              <div className="flex-1 min-w-0 pe-8">
+                <Dialog.Title className={cn("font-bold text-base sm:text-lg leading-tight mb-1 text-balance", styles.titleText)}>
                   {title}
                 </Dialog.Title>
-                <div className="text-secondary-foreground text-xs sm:text-sm leading-relaxed">
-                  {content}
-                </div>
+                <Dialog.Description asChild>
+                  <div className="text-secondary-foreground text-sm leading-relaxed text-pretty">
+                    {content}
+                  </div>
+                </Dialog.Description>
               </div>
             </div>
 
@@ -162,7 +168,7 @@ function Modal({
                     type="button"
                     onClick={handleClose}
                     disabled={loading}
-                    className={cn("min-h-11 px-4 py-2 rounded-xl bg-btn-secondary text-secondary-foreground hover:opacity-90 font-semibold text-sm transition-all cursor-pointer", focusRing)}
+                    className={cn("min-h-11 px-4 py-2 rounded-xl border border-border bg-btn-secondary text-secondary-foreground hover:text-foreground font-semibold text-sm transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50", focusRing)}
                   >
                     {cancelText}
                   </button>
@@ -170,8 +176,12 @@ function Modal({
                     type="button"
                     onClick={handleConfirm}
                     disabled={loading}
-                    className={cn("min-h-11 px-5 py-2 rounded-xl text-white font-semibold text-sm transition-all cursor-pointer", styles.confirmBtn, focusRing)}
+                    aria-busy={loading || undefined}
+                    className={cn("inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2 rounded-xl text-white font-semibold text-sm transition duration-150 cursor-pointer disabled:cursor-wait disabled:opacity-70", styles.confirmBtn, focusRing)}
                   >
+                    {loading && (
+                      <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+                    )}
                     {loading ? "Processing..." : confirmText}
                   </button>
                 </>
@@ -185,28 +195,29 @@ function Modal({
 
   return (
     <div className={`fixed inset-0 ${zIndex} pointer-events-none`}>
-      <div className="fixed top-4 right-4 left-1 sm:left-auto sm:right-6 md:right-8 pointer-events-auto w-full sm:max-w-md md:max-w-lg lg:max-w-xl overscroll-contain">
+      <div className="fixed inset-x-4 top-4 sm:inset-x-auto sm:end-6 md:end-8 pointer-events-auto sm:w-full sm:max-w-md md:max-w-lg lg:max-w-xl overscroll-contain">
         <div
           role={ariaRole}
           aria-modal={isConfirmModal ? "true" : undefined}
           aria-labelledby="modal-title"
           className={`
-            bg-card backdrop-blur-md border border-border border-l-4 ${styles.borderAccent}
+            relative bg-card backdrop-blur-md border border-border border-s-4 ${styles.borderAccent}
             rounded-2xl shadow-2xl
-            transform transition-all duration-300 ease-out
+            transform transition duration-200 ease-in
             ${isClosing
-              ? "translate-x-full opacity-0 scale-95"
+              ? "translate-x-full rtl:-translate-x-full opacity-0 scale-95"
               : "translate-x-0 opacity-100 scale-100 animate-slide-in-right"
             }
           `}
         >
           {/* Close Button — 44×44px touch target */}
           <button
+            type="button"
             onClick={handleClose}
-            className={cn("absolute", "top-2", "right-2", "w-11", "h-11", "flex", "items-center", "justify-center", "rounded-xl", "bg-surface-elevated", "hover:opacity-80", "text-muted-foreground", "hover:text-foreground", "transition-all", "duration-150", "hover:scale-110", "active:scale-95", "z-10", focusRing, "cursor-pointer")}
+            className={cn("absolute top-2 end-2 w-11 h-11 flex items-center justify-center rounded-xl bg-surface-elevated hover:opacity-80 text-muted-foreground hover:text-foreground transition duration-150 active:scale-95 motion-reduce:active:scale-100 z-10 cursor-pointer", focusRing)}
             aria-label="Close notification"
           >
-            <FaTimes className="w-3.5 h-3.5" />
+            <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
 
           {/* Content Area */}
@@ -223,7 +234,7 @@ function Modal({
               </div>
 
               {/* Text Content */}
-              <div className="flex-1 pr-6">
+              <div className="flex-1 min-w-0 pe-8">
                 <h3
                   id="modal-title"
                   className={`text-base sm:text-lg font-bold ${styles.titleText} mb-1.5 leading-tight`}
@@ -249,7 +260,7 @@ function Modal({
                   <button
                     onClick={handleClose}
                     disabled={loading}
-                    className={cn("w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl bg-btn-secondary hover:bg-surface-elevated border border-border text-secondary-foreground hover:text-foreground text-sm font-medium transition-all duration-200 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed", focusRing)}
+                    className={cn("w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl bg-btn-secondary hover:bg-surface-elevated border border-border text-secondary-foreground hover:text-foreground text-sm font-medium transition duration-200 active:scale-95 motion-reduce:active:scale-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed", focusRing)}
                   >
                     {cancelText}
                   </button>
@@ -259,7 +270,7 @@ function Modal({
                     disabled={loading}
                     className={`
                       w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl text-white text-sm font-semibold
-                      transition-all duration-200 active:scale-95
+                      transition duration-200 active:scale-95 motion-reduce:active:scale-100
                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1
                       cursor-pointer disabled:opacity-60 disabled:cursor-wait disabled:active:scale-100
                       ${styles.confirmBtn}
@@ -272,11 +283,11 @@ function Modal({
             )}
 
             {/* PROGRESS BAR (ONLY FOR AUTO-CLOSE MODALS) */}
-            {!isConfirmModal && (
+            {autoClose && (
               <div className="mt-4 h-1 bg-btn-secondary rounded-full overflow-hidden">
                 <div
-                  className={`h-full ${styles.progressBg} transition-all duration-100 ease-linear rounded-full`}
-                  style={{ width: `${progress}%` }}
+                  className={`h-full w-full origin-left rtl:origin-right ${styles.progressBg} transition-transform duration-100 ease-linear rounded-full`}
+                  style={{ transform: `scaleX(${progress / 100})` }}
                 />
               </div>
             )}

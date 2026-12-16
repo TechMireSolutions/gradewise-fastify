@@ -25,8 +25,9 @@ export default function PasswordInput({
       {LeftIcon && (
         <LeftIcon
           className={cn(
-            "absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10"
+            "absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10"
           )}
+          aria-hidden="true"
         />
       )}
       <Input
@@ -39,23 +40,22 @@ export default function PasswordInput({
         autoComplete={autoComplete}
         placeholder={placeholder}
         required={required}
-        className={cn("pr-12", className)}
+        className={cn("pe-12", className)}
         {...props}
       />
       <button
         type="button"
-        tabIndex={-1}
         onClick={() => setShowPassword((prev) => !prev)}
         className={cn(
-          "absolute right-1.5 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors duration-150 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
+          "absolute end-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors duration-150 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400"
         )}
         aria-label={showPassword ? "Hide password" : "Show password"}
         aria-pressed={showPassword}
       >
         {showPassword ? (
-          <FaEyeSlash className="w-4 h-4" />
+          <FaEyeSlash className="w-4 h-4" aria-hidden="true" />
         ) : (
-          <FaEye className="w-4 h-4" />
+          <FaEye className="w-4 h-4" aria-hidden="true" />
         )}
       </button>
     </div>
