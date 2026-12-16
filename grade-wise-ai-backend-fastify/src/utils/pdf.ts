@@ -334,24 +334,36 @@ export function generatePhysicalPaperPdf(
     return str;
   };
 
-  // Mirrors leading/trailing brackets on an RTL word for visual LTR PDFKit rendering
-  const mirrorRtlWordBrackets = (word: string): string => {
-    const leadingMatch = word.match(/^([(\[]+)(.*)$/);
-    const leading = leadingMatch?.[1] ?? "";
-    const core = leadingMatch?.[2] ?? word;
-    const trailingMatch = core.match(/^(.*?)([)\]]+)$/);
-    const inner = trailingMatch?.[1] ?? core;
-    const trailing = trailingMatch?.[2] ?? "";
+  const sanitizeTextForActiveFont = (input: string): string => {
+    let text = input
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+      .replace(/[“”«»]/g, '"')
+      .replace(/[‘’]/g, "'");
 
-    const flip = (ch: string) => (ch === "(" ? ")" : ch === ")" ? "(" : ch === "[" ? "]" : ch === "]" ? "[" : ch);
-    const visualLeft = trailing.split("").reverse().map(flip).join("");
-    const visualRight = leading.split("").reverse().map(flip).join("");
-    return `${visualLeft}${inner}${visualRight}`;
+    if (isRTL && fontLoaded) {
+      const internalFont = (doc as unknown as { _font?: { font?: { hasGlyphForCodePoint?: (cp: number) => boolean } } })._font?.font;
+      const hasUnderscore = internalFont?.hasGlyphForCodePoint?.(0x005f) ?? true;
+      if (!hasUnderscore) {
+        text = text.replace(/_{2,}/g, "ــــــــــ");
+      }
+    }
+    return text;
+  };
+
+  // Pre-reverses native digit/date/time runs and flips brackets in place so fontkit
+  // renders them in natural visual order inside RTL tokens.
+  const prepareRtlWord = (word: string): string => {
+    const flipped = word.replace(/[()[\]]/g, (ch) =>
+      ch === "(" ? ")" : ch === ")" ? "(" : ch === "[" ? "]" : "["
+    );
+    return flipped.replace(/[\u0660-\u0669\u06F0-\u06F9]+(?:[:/-][\u0660-\u0669\u06F0-\u06F9]+)*/g, (numRun) =>
+      numRun.split("").reverse().join("")
+    );
   };
 
   // Tokenizes line into logical chunks:
   // Pure LTR runs (Latin letters, numbers, code symbols, inner spaces) stay together as single atomic tokens
-  // RTL words are separated with BiDi bracket mirroring
+  // RTL words are separated with BiDi bracket & native-digit preparation
   const tokenizeBiDiLine = (line: string): string[] => {
     const tokens: string[] = [];
     let currentLtr = "";
@@ -368,13 +380,13 @@ export function generatePhysicalPaperPdf(
           tokens.push(currentLtr.trim());
           currentLtr = "";
         }
-        tokens.push(word);
+        tokens.push(prepareRtlWord(word));
       } else if (isRtlText(word)) {
         if (currentLtr.trim()) {
           tokens.push(currentLtr.trim());
           currentLtr = "";
         }
-        tokens.push(mirrorRtlWordBrackets(word));
+        tokens.push(prepareRtlWord(word));
       } else if (isQuestionNumber) {
         if (currentLtr.trim()) {
           tokens.push(currentLtr.trim());
@@ -480,11 +492,13 @@ export function generatePhysicalPaperPdf(
       lineGap: printOptions.lineGap ?? (isUrdu ? bodyFontSize * 0.45 : bodyFontSize * 0.22),
     };
 
-    if ((isRTL && fontLoaded) || (!isRTL && fallbackRtlFontLoaded && isRtlText(text))) {
+    const cleanInput = sanitizeTextForActiveFont(text);
+
+    if ((isRTL && fontLoaded) || (!isRTL && fallbackRtlFontLoaded && isRtlText(cleanInput))) {
       if (!isRTL && fallbackRtlFontLoaded) {
         doc.font("FallbackRtlFont");
       }
-      const formattedLines = formatRtlParagraph(text, targetWidth);
+      const formattedLines = formatRtlParagraph(cleanInput, targetWidth);
       if (finalY !== undefined) {
         doc.y = finalY;
       }
@@ -579,28 +593,62 @@ export function generatePhysicalPaperPdf(
     doc.fontSize(bodyFontSize - 0.5);
     if (isRTL && fontLoaded) {
       applyFont(false);
-      printRTLText(`${lbl.studentName} ______________________`, contentLeft + contentWidth / 2, studentY, {
-        width: contentWidth / 2,
-        align: "right",
-      });
-      const studentCol1Y = doc.y;
-      printRTLText(`${lbl.rollNo} ______________`, contentLeft, studentY, {
-        width: contentWidth / 2,
-        align: "left",
-      });
-      doc.y = Math.max(studentCol1Y, doc.y, studentY + doc.currentLineHeight()) + 4;
+      const nameLabel = lbl.studentName;
+      const rollLabel = lbl.rollNo;
+      const nameLabelWidth = doc.widthOfString(nameLabel) + 8;
+      const rollLabelWidth = doc.widthOfString(rollLabel) + 8;
+      const rightColX = contentLeft + contentWidth * 0.45;
+      const rightColWidth = contentWidth * 0.55;
+      const leftColWidth = contentWidth * 0.4;
+
+      printRTLText(nameLabel, rightColX, studentY, { width: rightColWidth, align: "right" });
+      const lineY = studentY + doc.currentLineHeight() - 3;
+      doc
+        .save()
+        .lineWidth(0.6)
+        .moveTo(rightColX, lineY)
+        .lineTo(rightColX + rightColWidth - nameLabelWidth, lineY)
+        .stroke()
+        .restore();
+
+      printRTLText(rollLabel, contentLeft, studentY, { width: leftColWidth, align: "right" });
+      doc
+        .save()
+        .lineWidth(0.6)
+        .moveTo(contentLeft, lineY)
+        .lineTo(contentLeft + leftColWidth - rollLabelWidth, lineY)
+        .stroke()
+        .restore();
+
+      doc.y = Math.max(doc.y, studentY + doc.currentLineHeight()) + 6;
     } else {
       useEnglish(false);
-      doc.text(`${lbl.studentName} ______________________`, contentLeft, studentY, {
-        width: contentWidth * 0.6,
-        align: "left",
-      });
-      const studentCol1Y = doc.y;
-      doc.text(`${lbl.rollNo} ______________`, contentLeft + contentWidth * 0.6, studentY, {
-        width: contentWidth * 0.4,
-        align: "right",
-      });
-      doc.y = Math.max(studentCol1Y, doc.y, studentY + doc.currentLineHeight()) + 4;
+      const nameLabelWidth = doc.widthOfString(lbl.studentName) + 8;
+      const rollLabelWidth = doc.widthOfString(lbl.rollNo) + 8;
+      const leftColWidth = contentWidth * 0.56;
+      const rightColX = contentLeft + contentWidth * 0.6;
+      const rightColWidth = contentWidth * 0.4;
+      const lineY = studentY + doc.currentLineHeight() - 3;
+
+      doc.text(lbl.studentName, contentLeft, studentY, { width: leftColWidth, align: "left" });
+      doc
+        .save()
+        .lineWidth(0.6)
+        .moveTo(contentLeft + nameLabelWidth, lineY)
+        .lineTo(contentLeft + leftColWidth, lineY)
+        .stroke()
+        .restore();
+
+      doc.text(lbl.rollNo, rightColX, studentY, { width: rightColWidth, align: "left" });
+      doc
+        .save()
+        .lineWidth(0.6)
+        .moveTo(rightColX + rollLabelWidth, lineY)
+        .lineTo(rightColX + rightColWidth, lineY)
+        .stroke()
+        .restore();
+
+      doc.y = Math.max(doc.y, studentY + doc.currentLineHeight()) + 6;
     }
   }
 
@@ -959,8 +1007,10 @@ export function generatePhysicalPaperPdf(
     const totalPages = range.count;
     for (let p = 0; p < totalPages; p++) {
       doc.switchToPage(range.start + p);
-      const footerY = doc.page.height - doc.page.margins.bottom + 14;
+      const prevBottomMargin = doc.page.margins.bottom;
       const savedY = doc.y;
+      doc.page.margins.bottom = 0;
+      const footerY = doc.page.height - 32;
       doc.fontSize(9);
       if (isRTL && fontLoaded) {
         applyFont(false);
@@ -979,6 +1029,7 @@ export function generatePhysicalPaperPdf(
           lineBreak: false,
         });
       }
+      doc.page.margins.bottom = prevBottomMargin;
       doc.y = savedY;
     }
   }

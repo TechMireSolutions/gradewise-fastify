@@ -374,5 +374,48 @@ describe("PDF Utility & Validation", () => {
         expect(pdfBuffer.length).toBeGreaterThan(2000);
       }
     });
+
+    it("does not append extra blank pages when showPageNumbers is enabled on a single-page Urdu exam", async () => {
+      const options: PhysicalPaperOptions = {
+        instituteName: "جامعہ علمیہ",
+        teacherName: "سید احمد علی نقوی",
+        subjectName: "اخلاق شبر",
+        paperDate: "2026-12-16",
+        paperTime: "16:00",
+        paperDuration: "20 منٹ",
+        totalMarks: 40,
+        pageSize: "A4",
+        headerFontSize: 16,
+        bodyFontSize: 11,
+        language: "ur",
+        includeAnswerKey: false,
+        includeStudentInfo: true,
+        showPageNumbers: true,
+        questions: [
+          {
+            questionNumber: 1,
+            questionText: "امام سجاد (ع) نے کیا فرمایا؟",
+            questionType: "fill_in_the_blank",
+            marks: 10,
+          },
+        ],
+      };
+
+      const stream = new PassThrough();
+      const chunks: Buffer[] = [];
+      const streamPromise = new Promise<Buffer>((resolve, reject) => {
+        stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+        stream.on("end", () => resolve(Buffer.concat(chunks)));
+        stream.on("error", reject);
+      });
+
+      generatePhysicalPaperPdf(options, stream);
+      const pdfBuffer = await streamPromise;
+
+      const validation = validateAndProcessPdf(pdfBuffer, options);
+      expect(validation.isValid).toBe(true);
+      const pageCountMatches = pdfBuffer.toString("latin1").match(/\/Type\s*\/Page\b/g);
+      expect(pageCountMatches?.length ?? 0).toBe(1);
+    });
   });
 });
