@@ -30,10 +30,12 @@ jobs:
 
             cd /www/wwwroot/gradewiseai.techmiresolutions.com
 
-            # Force sync to remote main (handles local drift)
+            # Force sync to remote main (handles local drift).
+            # reset --hard also deletes files that were removed or renamed on main;
+            # "git checkout origin/main -- ." only overwrites files and left stale
+            # ones behind (e.g. an old *.test.ts that broke the tsc build).
             git fetch origin main
-            git clean -fd -e .env -e .env.local -e .env.production -e node_modules -e .next -e .user.ini || true
-            git checkout origin/main -- . 2>/dev/null || git reset --hard origin/main
+            git reset --hard origin/main
             git clean -fd -e .env -e .env.local -e .env.production -e node_modules -e .next -e .user.ini || true
 
             # ---------------------------------------------
