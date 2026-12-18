@@ -64,6 +64,13 @@
       "when": 1797637297309,
       "tag": "0008_prune-orphan-resources",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797637874362,
+      "tag": "0009_remove-remaining-legacy-resources",
+      "breakpoints": true
     }
   ]
 }
