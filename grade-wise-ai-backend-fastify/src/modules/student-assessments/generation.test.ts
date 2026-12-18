@@ -42,6 +42,7 @@ describe("Student Assessment Generation Helpers", () => {
         questionText: "What is the capital of France?",
         options: ["Paris", "London", "Berlin", "Madrid"],
         correctAnswer: "Paris",
+        rubricPoints: null,
         durationPerQuestion: 60,
         positiveMarks: "1.00",
         negativeMarks: "0.25",

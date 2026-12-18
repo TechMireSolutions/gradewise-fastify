@@ -221,6 +221,8 @@ export const generatedQuestions = pgTable(
     questionText: text("question_text").notNull(),
     options: jsonb("options").$type<string[]>(),
     correctAnswer: text("correct_answer").notNull(),
+    /** Frozen grading rubric generated with the question (open-ended types). */
+    rubricPoints: jsonb("rubric_points").$type<string[] | null>(),
     positiveMarks: numeric("positive_marks", { precision: 5, scale: 2 })
       .notNull()
       .default("1"),

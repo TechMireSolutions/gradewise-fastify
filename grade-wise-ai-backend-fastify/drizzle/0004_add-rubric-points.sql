@@ -1,0 +1,1 @@
+ALTER TABLE "generated_questions" ADD COLUMN "rubric_points" jsonb;

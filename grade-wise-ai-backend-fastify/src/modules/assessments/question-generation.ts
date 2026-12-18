@@ -277,7 +277,7 @@ function uniqueBookIdentities(pages: SourcePage[]): BookIdentityCard[] {
   return cards;
 }
 
-function getQuestionTypeDetail(
+export function getQuestionTypeDetail(
   langPack: (typeof PROMPT_LANG_PACKS)[keyof typeof PROMPT_LANG_PACKS],
   qType: string,
   opts?: number | null,
@@ -347,7 +347,7 @@ ${langPack.schemaHeader}
 ${[
   `    "question_text": "${langPack.schemaQuestion}",`,
   `    "question_type": "${block.questionType}",`,
-  `${block.questionType === "multiple_choice" ? `    "options": ${langPack.schemaOptions},\n    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "true_false" ? `    "options": ${normLang === "ur" ? '["درست", "غلط"]' : normLang === "ar" ? '["صواب", "خطأ"]' : normLang === "fa" ? '["صحیح", "غلط"]' : '["True", "False"]'},\n    "correct_answer": ${normLang === "ur" ? '"درست"' : normLang === "ar" ? '"صواب"' : normLang === "fa" ? '"صحیح"' : '"True"'},` : ""}${block.questionType === "short_answer" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "fill_in_the_blank" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "matching" ? `    "left_items": ${langPack.schemaOptions},\n    "right_items": ${langPack.schemaOptions},\n    "correct_answer": ${normLang === "ur" ? '"جملہ جوڑوں کا درست مطابقت والا JSON"' : normLang === "ar" ? '"مطابقة الأزواج بصيغة JSON"' : normLang === "fa" ? '"تطابق جفت‌ها در قالب JSON"' : '"JSON match pairs"'},` : ""}`,
+  `${block.questionType === "multiple_choice" ? `    "options": ${langPack.schemaOptions},\n    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "true_false" ? `    "options": ${normLang === "ur" ? '["درست", "غلط"]' : normLang === "ar" ? '["صواب", "خطأ"]' : normLang === "fa" ? '["صحیح", "غلط"]' : '["True", "False"]'},\n    "correct_answer": ${normLang === "ur" ? '"درست"' : normLang === "ar" ? '"صواب"' : normLang === "fa" ? '"صحیح"' : '"True"'},` : ""}${block.questionType === "short_answer" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},\n    "referenceAnswer": ${langPack.schemaCorrectAnswer},\n    "rubricPoints": ["<concise criterion with points, e.g. Mentions Y (1 pt)>", "<concise criterion with points>"],` : ""}${block.questionType === "fill_in_the_blank" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},\n    "referenceAnswer": ${langPack.schemaCorrectAnswer},\n    "rubricPoints": ["<concise criterion with points, e.g. Mentions Y (1 pt)>", "<concise criterion with points>"],` : ""}${block.questionType === "matching" ? `    "left_items": ${langPack.schemaOptions},\n    "right_items": ${langPack.schemaOptions},\n    "correct_answer": ${normLang === "ur" ? '"جملہ جوڑوں کا درست مطابقت والا JSON"' : normLang === "ar" ? '"مطابقة الأزواج بصيغة JSON"' : normLang === "fa" ? '"تطابق جفت‌ها در قالب JSON"' : '"JSON match pairs"'},` : ""}`,
 ].join("\n").replace(/,\s*$/, "")}
   }
 ]
@@ -355,11 +355,56 @@ ${[
 ${langPack.ruleJsonOnly}`;
 }
 
+export const MAX_RUBRIC_POINTS = 10;
+
+/**
+ * Normalizes rubricPoints from either camelCase or snake_case AI output.
+ * Returns a clean, deduplicated array of concise criteria, or undefined.
+ */
+export function normalizeRubricPoints(value: unknown): string[] | undefined {
+  let source: unknown[];
+  if (Array.isArray(value)) {
+    source = value;
+  } else if (typeof value === "string") {
+    source = value.split(/\r?\n/);
+  } else {
+    return undefined;
+  }
+
+  const points: string[] = [];
+  const seen = new Set<string>();
+  for (const item of source) {
+    if (points.length >= MAX_RUBRIC_POINTS) break;
+    if (typeof item !== "string") continue;
+    const cleaned = item
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^(?:[-•*]|\d+[.)])\s+/, "")
+      .trim()
+      .slice(0, 240);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    points.push(cleaned);
+  }
+  return points.length > 0 ? points : undefined;
+}
+
 export function parseQuestionsFromAI(raw: string, _questionType: string): object[] {
   try {
     const jsonMatch = raw.match(/\[[\s\S]*\]/);
     if (!jsonMatch?.[0]) return [];
-    return JSON.parse(jsonMatch[0]) as object[];
+    const parsed: unknown = JSON.parse(jsonMatch[0]);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+      const record = item as Record<string, unknown>;
+      const rubricPoints = normalizeRubricPoints(
+        record["rubricPoints"] ?? record["rubric_points"]
+      );
+      return rubricPoints ? { ...record, rubricPoints } : record;
+    }) as object[];
   } catch {
     return [];
   }
@@ -380,7 +425,7 @@ export const MULTILANGUAGE_PROMPTS: Record<string, string> = {
   fa: "یک تکلیف کامل شامل دستورالعمل‌ها، سوالات، بارم‌بندی و کلید پاسخ‌ها ایجاد کنید.",
 };
 
-function normalizeLang(lang?: string): "all" | "en" | "ur" | "ar" | "fa" {
+export function normalizeLang(lang?: string): "all" | "en" | "ur" | "ar" | "fa" {
   if (!lang) return "all";
   const l = lang.toLowerCase();
   if (l === "all" || l.includes("combined") || l.includes("multi")) return "all";
@@ -749,7 +794,9 @@ ${langPack.schemaHeader}
       "question_type": "multiple_choice",
       "question_text": "${langPack.schemaQuestion}",
       "options": ${langPack.schemaOptions},
-      "correct_answer": ${langPack.schemaCorrectAnswer}${normLang === "all" ? `,
+      "correct_answer": ${langPack.schemaCorrectAnswer},
+      "referenceAnswer": ${langPack.schemaCorrectAnswer},
+      "rubricPoints": ["<concise criterion with points, e.g. Mentions Y (1 pt)>", "<concise criterion with points>"]${normLang === "all" ? `,
       "translations": {
         "en": {
           "question_text": "Question text in English",
@@ -846,10 +893,23 @@ export function normalizeQuestionsForBlocks(
           ? (q["rightItems"] as unknown[]).map(String)
           : [];
 
+      const referenceAnswer =
+        typeof q["referenceAnswer"] === "string"
+          ? q["referenceAnswer"]
+          : typeof q["reference_answer"] === "string"
+            ? q["reference_answer"]
+            : undefined;
+      const rubricPoints = normalizeRubricPoints(q["rubricPoints"] ?? q["rubric_points"]);
+      const chunkIdRaw = q["chunkId"] ?? q["chunk_id"];
+      const chunkId = typeof chunkIdRaw === "string" ? chunkIdRaw : undefined;
+      const questionText = String(
+        q["question_text"] ?? q["questionText"] ?? q["question"] ?? `Question ${finalQuestions.length + 1}`
+      );
+
       finalQuestions.push({
         question_order: finalQuestions.length + 1,
         question_type: block.questionType,
-        question_text: String(q["question_text"] ?? q["questionText"] ?? `Question ${finalQuestions.length + 1}`),
+        question_text: questionText,
         options: isMatching && leftItems.length > 0 && rightItems.length > 0
           ? [JSON.stringify({ leftItems, rightItems })]
           : Array.isArray(q["options"])
@@ -857,7 +917,10 @@ export function normalizeQuestionsForBlocks(
             : undefined,
         left_items: leftItems.length > 0 ? leftItems : undefined,
         right_items: rightItems.length > 0 ? rightItems : undefined,
-        correct_answer: String(q["correct_answer"] ?? q["correctAnswer"] ?? ""),
+        correct_answer: String(q["correct_answer"] ?? q["correctAnswer"] ?? referenceAnswer ?? ""),
+        ...(referenceAnswer !== undefined ? { referenceAnswer } : {}),
+        ...(rubricPoints ? { rubricPoints } : {}),
+        ...(chunkId ? { chunkId } : {}),
         translations: (q["translations"] && typeof q["translations"] === "object") ? (q["translations"] as Record<string, unknown>) : undefined,
         positive_marks: block.positiveMarks ?? 1,
         negative_marks: block.negativeMarks ?? 0.25,

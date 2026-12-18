@@ -10,6 +10,7 @@ function mockQuestion(partial: Partial<GeneratedQuestion>): GeneratedQuestion {
     questionType: "multiple_choice",
     options: ["A", "B", "C", "D"],
     correctAnswer: "A",
+    rubricPoints: null,
     positiveMarks: "1.00",
     negativeMarks: "0.25",
     durationPerQuestion: 60,

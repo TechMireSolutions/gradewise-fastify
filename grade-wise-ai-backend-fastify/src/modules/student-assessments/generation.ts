@@ -16,6 +16,7 @@ import {
   parseQuestionsFromAI,
   buildUnifiedAssignmentPrompt,
   parseUnifiedAssignmentQuestionsFromAI,
+  normalizeRubricPoints,
 } from "../assessments/question-generation.js";
 import {
   buildPageQuestionPrompts,
@@ -95,7 +96,7 @@ export async function generateQuestionsForAttempt(input: {
   let parsedQuestions: Array<Record<string, unknown> | null> = [];
 
   if (context.assignments.length > 0) {
-    // PDF sources: one AI call per question, each sent only its own page.
+    // PDF sources: batched AI calls, one labeled chunk per question.
     try {
       const pagePrompts = buildPageQuestionPrompts(
         blocks,
@@ -160,18 +161,30 @@ export async function generateQuestionsForAttempt(input: {
           ? (q["rightItems"] as unknown[]).map(String)
           : [];
 
+      const rubricPoints =
+        normalizeRubricPoints(q["rubricPoints"] ?? q["rubric_points"]) ?? null;
+
       rows.push({
         attemptId,
         questionOrder: orderIndex++,
         questionType: block.questionType,
-        questionText: String(q["question_text"] ?? q["questionText"] ?? `Question ${orderIndex}`),
+        questionText: String(
+          q["question_text"] ?? q["questionText"] ?? q["question"] ?? `Question ${orderIndex}`
+        ),
         options:
           isMatching && leftItems.length > 0 && rightItems.length > 0
             ? [JSON.stringify({ leftItems, rightItems })]
             : Array.isArray(q["options"])
               ? (q["options"] as string[])
               : null,
-        correctAnswer: String(q["correct_answer"] ?? q["correctAnswer"] ?? ""),
+        correctAnswer: String(
+          q["correct_answer"] ??
+            q["correctAnswer"] ??
+            q["referenceAnswer"] ??
+            q["reference_answer"] ??
+            ""
+        ),
+        rubricPoints,
         positiveMarks: block.positiveMarks,
         negativeMarks: block.negativeMarks,
         durationPerQuestion: block.durationPerQuestion,
