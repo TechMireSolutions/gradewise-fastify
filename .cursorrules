@@ -212,7 +212,7 @@ src/features/<domain>/
 
 ## Common Pitfalls
 
-1. **Port 5005**: Fastify binds to port 5005 (PORT in `.env`, default `5005`). Only ONE backend PM2 process should bind this port. Never reference port 8000.
+1. **Ports (local vs production)**: Fastify defaults to 5005 locally. On the shared production server, 5005 is used by another application; production `.env` sets `PORT=8000`, and the deploy workflow/proxy/health checks target 8000. Never bind or kill 5005 on the production host.
 2. **PM2 reload after build**: When running local dev/e2e with Next.js under PM2, run `npx pm2 restart all` after `npm run build` to load new Turbopack chunk manifests.
 3. **EADDRINUSE**: `pm2 delete <duplicate>` then `pm2 restart <name>`.
 4. **Config cache**: DB changes take 60s to reflect; restart PM2 for immediate effect.

@@ -263,7 +263,7 @@ Protected by `authenticate` (JWT verify) + `authorize(...roles)` preHandler hook
 
 ## Common Pitfalls
 
-1. **Port 5005**: Fastify binds to port 5005 by default (`ecosystem.config.cjs` & `src/index.ts`). Only ONE backend PM2 process should bind port 5005. Check for duplicates: `pm2 list`. Never reference port 8000.
+1. **Ports (local vs production)**: Fastify defaults to port 5005 locally (`ecosystem.config.cjs` & `src/index.ts`). On the shared production server, port 5005 is already used by another application, so production `.env` sets `PORT=8000`; the deploy workflow, production health check, and `scripts/setup-production-proxy.sh` target 8000. Never bind or kill port 5005 on the production host.
 2. **PM2 reload after build**: When running local dev/e2e with Next.js under PM2, run `npx pm2 restart all` after `npm run build` to load new Turbopack chunk manifests.
 3. **Groq model names**: Current models use prefix format (e.g., `openai/gpt-oss-120b`), not old `llama-3.3-70b-versatile`
 4. **Config cache**: Changes to `system_configs` take up to 60s to reflect. Call `invalidateConfigCache()` or restart PM2
@@ -276,4 +276,4 @@ Protected by `authenticate` (JWT verify) + `authorize(...roles)` preHandler hook
 
 ## Conflict Resolution
 
-Previous legacy documentation referenced Express v2, `scheema/` directory, JWT in localStorage, root `src/store/`, and port 8000. All superseded by this document and the actual codebase state: Fastify 5 on port 5005, cookie session auth, and `src/schemas/`.
+Previous legacy documentation referenced Express v2, `scheema/` directory, JWT in localStorage, and root `src/store/`. All superseded by this document and the actual codebase state: Fastify 5, cookie session auth, and `src/schemas/`. Local API default is 5005; production uses 8000 because 5005 is allocated to another app on the shared host.
