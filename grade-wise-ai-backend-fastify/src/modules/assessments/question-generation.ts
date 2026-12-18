@@ -5,8 +5,7 @@ import {
   resources,
   assessments,
 } from "../../db/schema.js";
-import { asc, eq } from "drizzle-orm";
-import axios from "axios";
+import { and, asc, eq, or } from "drizzle-orm";
 import { fetchGoogleDrivePdf, isGoogleDriveUrl } from "../resources/google-drive.js";
 import {
   assignPagesToQuestions,
@@ -14,6 +13,7 @@ import {
   type PageCoverage,
   type SourcePage,
 } from "./source-pages.js";
+import { safeFetchText } from "../../utils/safe-url.js";
 
 export interface QuestionBlockLike {
   id?: number | null;
@@ -43,15 +43,16 @@ export const MAX_CONTEXT_CHARS = 64_000;
 // Scraper function to fetch and clean raw text from external (non-PDF) URLs
 async function scrapeExternalLink(url: string): Promise<string> {
   try {
-    const response = await axios.get(url, {
+    const response = await safeFetchText(url, {
+      timeoutMs: 8000,
+      maxBytes: 2_000_000,
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+        Accept:
+          "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
       },
-      timeout: 8000,
     });
 
-    const html = response.data;
+    const html = response.text;
     if (typeof html !== "string") return "";
 
     // Remove scripts, styles, SVGs, noscripts, navigation, headers, footers, and boilerplate
@@ -116,8 +117,17 @@ export async function gatherAssessmentContext(
     })
     .from(assessmentResources)
     .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
+    .innerJoin(assessments, eq(assessments.id, assessmentResources.assessmentId))
     .innerJoin(resourceChunks, eq(resourceChunks.resourceId, resources.id))
-    .where(eq(assessmentResources.assessmentId, assessmentId))
+    .where(
+      and(
+        eq(assessmentResources.assessmentId, assessmentId),
+        or(
+          eq(resources.visibility, "public"),
+          eq(resources.uploadedBy, assessments.instructorId)
+        )
+      )
+    )
     .orderBy(asc(resourceChunks.resourceId), asc(resourceChunks.chunkIndex));
 
   for (const chunk of linkedChunks) {
@@ -776,4 +786,3 @@ export function normalizeQuestionsForBlocks(
 
   return finalQuestions;
 }
-

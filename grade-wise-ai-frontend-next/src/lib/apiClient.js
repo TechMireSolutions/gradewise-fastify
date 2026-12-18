@@ -143,7 +143,7 @@ apiClient.interceptors.response.use(
       if (typeof window !== "undefined") {
         localStorage.removeItem("auth-storage");
         if (window.location.pathname !== "/login") {
-          window.location.href = "/login";
+          window.location.replace("/login");
         }
       }
     }

@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: production-deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -46,9 +46,6 @@ jobs:
 
             [ -f .env ] || { echo "❌ ERROR: backend .env missing on server."; exit 1; }
 
-            # Ensure SKIP_CAPTCHA is set (reCAPTCHA not configured yet)
-            grep -q '^SKIP_CAPTCHA=true' .env || echo 'SKIP_CAPTCHA=true' >> .env
-
             # Ensure ENCRYPTION_KEY is set so AI keys are stored encrypted.
             # Generated once; never overwrite an existing key (old secrets would stop decrypting).
             if ! grep -qE '^ENCRYPTION_KEY=.+' .env; then
@@ -63,10 +60,25 @@ jobs:
             npm run db:patch
             npm run db:seed || true
 
-            # Kill any orphaned process squatting on port 8000 (survives pm2 delete)
-            fuser -k 8000/tcp 2>/dev/null || true
+            # Kill any orphaned process squatting on port 5005 (survives pm2 delete)
+            fuser -k 5005/tcp 2>/dev/null || true
             sleep 1
-            npx pm2 restart gradewise-api || NODE_ENV=production npx pm2 start dist/index.js --name "gradewise-api"
+            PORT=5005 NODE_ENV=production npx pm2 restart gradewise-api --update-env || PORT=5005 NODE_ENV=production npx pm2 start dist/index.js --name "gradewise-api"
+            # Only run the worker when async jobs are actually configured;
+            # worker.ts exits immediately without REDIS_URL and PM2 would loop.
+            redis_enabled=false
+            use_async=false
+            for envf in .env .env.production; do
+              if [ -f "$envf" ]; then
+                if grep -qE '^REDIS_URL=.+' "$envf"; then redis_enabled=true; fi
+                if grep -qE '^USE_ASYNC_JOBS=true' "$envf"; then use_async=true; fi
+              fi
+            done
+            if [ "$redis_enabled" = true ] && [ "$use_async" = true ]; then
+              npx pm2 restart gradewise-worker || NODE_ENV=production USE_ASYNC_JOBS=true npx pm2 start dist/worker.js --name "gradewise-worker"
+            else
+              npx pm2 delete gradewise-worker >/dev/null 2>&1 || true
+            fi
             cd ..
 
             # ---------------------------------------------
@@ -98,7 +110,7 @@ jobs:
             # 4. HEALTH CHECKS
             # ---------------------------------------------
             sleep 8
-            curl -fsS http://127.0.0.1:8000/api/health || { echo "❌ Backend health check FAILED"; exit 1; }
+            curl -fsS http://127.0.0.1:5005/api/health || { echo "❌ Backend health check FAILED"; exit 1; }
             curl -fsS -o /dev/null http://127.0.0.1:3000 || { echo "❌ Frontend check FAILED"; exit 1; }
             curl -fsS -o /dev/null -H "Host: gradewiseai.techmiresolutions.com" http://127.0.0.1 || echo "⚠️ Domain proxy check note"
             curl -kfsS -o /dev/null -H "Host: gradewiseai.techmiresolutions.com" https://127.0.0.1 || echo "⚠️ HTTPS local proxy check note"

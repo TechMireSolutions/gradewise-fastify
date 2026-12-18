@@ -1,33 +1,52 @@
 import axios from "axios";
+import { AppError } from "./errors.js";
 
-const SKIP_CAPTCHA =
-  process.env["SKIP_CAPTCHA"] === "true" ||
-  process.env["NODE_ENV"] === "development";
+const RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
+
+function shouldSkipCaptcha(): boolean {
+  return (
+    process.env["SKIP_CAPTCHA"] === "true" ||
+    process.env["NODE_ENV"] === "development"
+  );
+}
 
 export async function verifyCaptcha(token: string | undefined): Promise<void> {
-  if (SKIP_CAPTCHA) return;
+  if (shouldSkipCaptcha()) return;
   if (!token) {
-    throw new Error("CAPTCHA_REQUIRED");
+    throw new AppError("CAPTCHA_REQUIRED", "Please complete the CAPTCHA and try again.", 400);
   }
 
   const secret = process.env["RECAPTCHA_SECRET_KEY"];
   if (!secret) {
-    console.warn("[Captcha] RECAPTCHA_SECRET_KEY not set — skipping verification");
-    return;
+    console.error("[Captcha] RECAPTCHA_SECRET_KEY is not configured; refusing request");
+    throw new AppError(
+      "CAPTCHA_NOT_CONFIGURED",
+      "CAPTCHA verification is not available. Please try again later.",
+      503
+    );
   }
 
-  const response = await axios.post<{ success: boolean; score?: number }>(
-    "https://www.google.com/recaptcha/api/siteverify",
-    null,
-    { params: { secret, response: token } }
-  );
+  let response;
+  try {
+    response = await axios.post<{ success: boolean; score?: number }>(
+      RECAPTCHA_VERIFY_URL,
+      null,
+      { params: { secret, response: token }, timeout: 8000 }
+    );
+  } catch {
+    throw new AppError(
+      "CAPTCHA_UNAVAILABLE",
+      "CAPTCHA verification is temporarily unavailable. Please try again.",
+      503
+    );
+  }
 
   if (!response.data.success) {
-    throw new Error("CAPTCHA_FAILED");
+    throw new AppError("CAPTCHA_FAILED", "CAPTCHA verification failed. Please try again.", 400);
   }
 
   // reCAPTCHA v3: reject low-confidence scores
   if (typeof response.data.score === "number" && response.data.score < 0.4) {
-    throw new Error("CAPTCHA_FAILED");
+    throw new AppError("CAPTCHA_FAILED", "CAPTCHA verification failed. Please try again.", 400);
   }
 }

@@ -87,17 +87,17 @@ npm run dev          # API — http://localhost:5005
 npm run dev:worker   # BullMQ worker (USE_ASYNC_JOBS=true)
 npm run typecheck    # tsc --noEmit (strict mode)
 npm run build        # tsc + copy fonts to dist/assets/fonts/
-npm test             # Vitest (157 tests in src/**/*.test.ts)
+npm test             # Vitest (src/**/*.test.ts)
 npm run db:push      # push schema changes (local)
 npm run db:migrate   # run migrations (production)
-npm run db:seed      # seed super_admin + system_configs
+npm run db:seed      # seed system_configs (+ super admin if bootstrap env vars are set)
 ```
 
 ### Frontend
 
 ```bash
 npm run dev          # http://localhost:3000
-npm run test:unit    # Node:test (195 tests in src/**/*.test.js)
+npm run test:unit    # Node:test (src/**/*.test.js)
 npm run build        # Next.js production build
 npm run lint         # ESLint flat config
 npm run test:e2e     # Playwright E2E
@@ -211,7 +211,7 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 | `ENCRYPTION_KEY` | Yes | AES-256-GCM key for AI key encryption (deploy generates one if missing; never change it once set) |
 | `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` | First setup only | Used by `npm run db:seed` to create the first super admin when none exists |
 | `FIREBASE_PROJECT_ID` | Yes | Must match frontend Firebase project |
-| `SKIP_CAPTCHA` | Recommended | Set `true` when reCAPTCHA not configured |
+| `SKIP_CAPTCHA` | Optional | Set `true` only for local testing; production requires `RECAPTCHA_SECRET_KEY` |
 | `FRONTEND_URL` | Yes | Comma-separated allowed origins |
 | `USE_ASYNC_JOBS` | No | Enable BullMQ async generation |
 | `REDIS_URL` | If async | Redis for BullMQ + rate limiting |
@@ -268,7 +268,7 @@ Protected by `authenticate` (JWT verify) + `authorize(...roles)` preHandler hook
 3. **Groq model names**: Current models use prefix format (e.g., `openai/gpt-oss-120b`), not old `llama-3.3-70b-versatile`
 4. **Config cache**: Changes to `system_configs` take up to 60s to reflect. Call `invalidateConfigCache()` or restart PM2
 5. **Font paths**: Fonts live in `src/assets/fonts/` and are copied to `dist/assets/fonts/` during build. If fonts missing in production, rebuild
-6. **SKIP_CAPTCHA**: Must be `true` in `.env` when no reCAPTCHA secret is configured; frontend sends `dummy-key` as token
+6. **SKIP_CAPTCHA**: Development mode skips CAPTCHA automatically. Production fails closed when `RECAPTCHA_SECRET_KEY` is missing; do not set `SKIP_CAPTCHA=true` in production.
 7. **EADDRINUSE**: Kill duplicate PM2 processes before restarting: `pm2 delete <name>` then `pm2 restart <name>`
 8. **Migration Parity**: When updating `src/db/schema.ts`, run `npm run db:generate` to generate corresponding SQL migrations in `drizzle/`.
 

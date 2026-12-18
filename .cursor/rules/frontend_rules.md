@@ -222,7 +222,7 @@ Per `modern-web-guidance`:
 
 ## Testing
 
-- Unit tests: `npm run test:unit` (195 tests) in `src/**/*.test.js`
+- Unit tests: `npm run test:unit` in `src/**/*.test.js`
 - Playwright E2E: `npm run test:e2e` · tests in `e2e/`
 - CI runs unit tests and E2E smoke tests after build
 

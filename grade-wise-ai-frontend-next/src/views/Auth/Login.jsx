@@ -10,10 +10,9 @@ import useLoginForm from "@/hooks/useLoginForm.js";
 import LoginFormFields, { LoginSubmitButton, AuthCardHeader } from "@/components/auth/LoginFormFields.jsx";
 import { FaSignInAlt, FaUserCircle } from "react-icons/fa";
 import toast from "react-hot-toast";
-import { executeGoogleAuthBootstrap, clearPartialSession, bootstrapAppData } from "@/features/auth/bootstrap.js";
-import { forgetAccountApi, googleAuthApi, rememberedLoginApi } from "@/features/auth/api.js";
-import { auth, googleProvider } from "@/config/firebase.js";
-import { getRedirectResult } from "firebase/auth";
+import { executeGoogleAuthBootstrap, clearPartialSession } from "@/features/auth/bootstrap.js";
+import { forgetAccountApi, rememberedLoginApi } from "@/features/auth/api.js";
+import { googleProvider } from "@/config/firebase.js";
 import { getDestinationRoute } from "@/utils/redirectByRole.js";
 import RememberedAccountCard from "@/components/auth/RememberedAccountCard.jsx";
 import { GoogleAuthButton } from "@/components/auth/index.js";
@@ -22,6 +21,7 @@ import {
   saveRememberedAccount,
   removeRememberedAccount,
 } from "@/features/auth/rememberedAccounts.js";
+import useGoogleRedirectLogin from "./hooks/useGoogleRedirectLogin.js";
 
 function Login() {
   const router = useRouter();
@@ -34,61 +34,7 @@ function Login() {
     setRememberedAccounts(getRememberedAccounts());
   }, []);
 
-  useEffect(() => {
-    let isMounted = true;
-    
-    (async () => {
-      try {
-        if (!auth) return;
-        const result = await getRedirectResult(auth);
-        if (!result?.user) return;
-
-        if (isMounted) {
-          setGoogleLoading(true);
-        }
-
-        const idToken = await result.user.getIdToken();
-        const authResponse = await googleAuthApi({ idToken });
-        const user = authResponse.data?.user;
-        if (!user) throw new Error("Failed to authenticate session with server.");
-
-        if (result?.user?.photoURL && !user.avatar) {
-          user.avatar = result.user.photoURL;
-        }
-
-        useAuthStore.setState({ user });
-        saveRememberedAccount(user);
-        if (isMounted) {
-          setRememberedAccounts(getRememberedAccounts());
-        }
-
-        const destination = getDestinationRoute(user.role);
-        if (router?.prefetch) router.prefetch(destination);
-
-        if (isMounted) {
-          router.replace(destination);
-        }
-
-        bootstrapAppData(user).catch((err) => {
-          console.warn("Background data prefetch warning:", err);
-        });
-      } catch (error) {
-        console.error("Google Redirect Bootstrap failed:", error);
-        await clearPartialSession();
-        if (isMounted) {
-          setGoogleLoading(false);
-          const errorMessage =
-            error.response?.data?.message || error.message || "Google sign-in failed. Please try again.";
-          showModal("error", "Google Sign-In Failed", errorMessage);
-          toast.error(errorMessage);
-        }
-      }
-    })();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [router, showModal]);
+  useGoogleRedirectLogin({ router, showModal, setGoogleLoading, setRememberedAccounts });
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);

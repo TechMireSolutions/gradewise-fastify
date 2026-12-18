@@ -84,7 +84,7 @@ pm2 stop all
 | Dev | `npm run dev` → http://localhost:3000 |
 | Build | `npm run build` |
 | Lint | `npm run lint` |
-| Unit tests | `npm run test:unit` (195 tests) |
+| Unit tests | `npm run test:unit` |
 | E2E smoke | `npm run test:e2e` |
 | Prod | `npm run start` |
 

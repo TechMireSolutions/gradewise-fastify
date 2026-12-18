@@ -40,6 +40,17 @@ const patches = [
     },
   },
   {
+    name: "0004_cleanup-private-resource-links",
+    run: () => sql`
+      DELETE FROM assessment_resources ar
+      USING resources r, assessments a
+      WHERE ar.resource_id = r.id
+        AND ar.assessment_id = a.id
+        AND r.visibility <> 'public'
+        AND r.uploaded_by <> a.instructor_id
+    `,
+  },
+  {
     name: "0003_add-fill-in-the-blank-type",
     run: () => sql`ALTER TYPE question_type ADD VALUE IF NOT EXISTS 'fill_in_the_blank'`,
   },

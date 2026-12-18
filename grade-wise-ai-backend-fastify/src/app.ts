@@ -1,6 +1,5 @@
 import Fastify from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
-import fp from "fastify-plugin";
 
 // Plugins
 import corsPlugin from "./plugins/cors.js";
@@ -10,6 +9,7 @@ import jwtPlugin from "./plugins/jwt.js";
 import rateLimitPlugin from "./plugins/rate-limit.js";
 import multipartPlugin from "./plugins/multipart.js";
 import { getHealthStatus } from "./health.js";
+import { AppError } from "./utils/errors.js";
 
 // Modules
 import authModule from "./modules/auth/index.js";
@@ -38,11 +38,21 @@ export function buildApp() {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  // Global error handler
-  app.setErrorHandler((error: Error & { statusCode?: number }, _request, reply) => {
-    app.log.error(error);
+  // Global error handler — never leak internal 5xx details to clients.
+  app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
     const statusCode = error.statusCode ?? 500;
-    const message = error.message ?? "An unexpected error occurred";
+    const isAppError = error instanceof AppError;
+
+    if (statusCode >= 500) {
+      app.log.error({ err: error, url: request.url, reqId: request.id }, "Request failed");
+      return reply.code(statusCode).send({
+        success: false,
+        message: isAppError ? error.message : "Internal server error",
+      });
+    }
+
+    app.log.warn({ err: error, url: request.url, reqId: request.id }, "Request rejected");
+    const message = error.message || "An unexpected error occurred";
     return reply.code(statusCode).send({ success: false, message });
   });
 

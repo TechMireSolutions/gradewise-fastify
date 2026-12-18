@@ -109,8 +109,34 @@ describe("Admin Service Logic", () => {
   });
 
   it("changeUserRoleService prevents changing self role", async () => {
-    await expect(changeUserRoleService(5, "instructor", 5)).rejects.toThrow(AppError);
-    await expect(changeUserRoleService(5, "instructor", 5)).rejects.toThrow("Cannot change your own role");
+    await expect(changeUserRoleService(5, "instructor", 5, "admin")).rejects.toThrow(AppError);
+    await expect(changeUserRoleService(5, "instructor", 5, "admin")).rejects.toThrow("Cannot change your own role");
+  });
+
+  it("prevents admins from promoting users to super_admin", async () => {
+    const limit = vi.fn().mockResolvedValue([{ id: 7, role: "student" }]);
+    vi.spyOn(db, "select").mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({ limit }),
+      }),
+    } as never);
+
+    await expect(
+      changeUserRoleService(7, "super_admin", 1, "admin")
+    ).rejects.toThrow("permission");
+  });
+
+  it("prevents admins from modifying an existing super_admin", async () => {
+    const limit = vi.fn().mockResolvedValue([{ id: 8, role: "super_admin" }]);
+    vi.spyOn(db, "select").mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({ limit }),
+      }),
+    } as never);
+
+    await expect(
+      changeUserRoleService(8, "instructor", 1, "admin")
+    ).rejects.toThrow("permission");
   });
 
   it("removeUserService prevents self deletion", async () => {

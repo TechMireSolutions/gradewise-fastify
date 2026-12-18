@@ -27,79 +27,68 @@ export async function startAssessmentService(
   assessmentId: number,
   language = "en"
 ) {
-  const enrollment = await db
-    .select()
-    .from(enrollments)
-    .where(and(eq(enrollments.assessmentId, assessmentId), eq(enrollments.studentId, studentId)))
-    .limit(1);
-
-  if (!enrollment[0]) {
-    throw new ForbiddenError("You are not enrolled in this assessment.");
-  }
-
-  const pending = await db
-    .select()
-    .from(assessmentAttempts)
-    .where(
-      and(
-        eq(assessmentAttempts.assessmentId, assessmentId),
-        eq(assessmentAttempts.studentId, studentId),
-        eq(assessmentAttempts.status, "pending")
+  // Serialize concurrent starts for the same enrollment: locking the
+  // enrollment row guarantees only one pending attempt can be created.
+  const attemptId = await db.transaction(async (trx) => {
+    const [enrollment] = await trx
+      .select()
+      .from(enrollments)
+      .where(
+        and(
+          eq(enrollments.assessmentId, assessmentId),
+          eq(enrollments.studentId, studentId)
+        )
       )
-    )
-    .limit(1);
+      .limit(1)
+      .for("update");
 
-  if (pending[0]) {
-    const questionCount = await countAttemptQuestions(pending[0].id);
-    if (questionCount > 0) {
-      return {
-        attemptId: pending[0].id,
-        questions: await getAttemptQuestions(pending[0].id),
-        status: "pending",
-        language,
-      };
+    if (!enrollment) {
+      throw new ForbiddenError("You are not enrolled in this assessment.");
     }
 
-    if (useAsyncJobs()) {
-      return {
-        attemptId: pending[0].id,
-        questions: [],
-        status: "generating",
-        language,
-      };
-    }
+    const [pending] = await trx
+      .select()
+      .from(assessmentAttempts)
+      .where(
+        and(
+          eq(assessmentAttempts.assessmentId, assessmentId),
+          eq(assessmentAttempts.studentId, studentId),
+          eq(assessmentAttempts.status, "pending")
+        )
+      )
+      .limit(1);
 
-    await generateQuestionsForAttempt({
-      attemptId: pending[0].id,
-      assessmentId,
-      language,
-    });
+    if (pending) return pending.id;
 
+    const [assessment] = await trx
+      .select({ id: assessments.id })
+      .from(assessments)
+      .where(eq(assessments.id, assessmentId))
+      .limit(1);
+    if (!assessment) throw new NotFoundError("Assessment");
+
+    const [attempt] = await trx
+      .insert(assessmentAttempts)
+      .values({ assessmentId, studentId, language, status: "pending" })
+      .returning({ id: assessmentAttempts.id });
+
+    if (!attempt) throw new AppError("CREATE_FAILED", "Failed to start assessment", 500);
+    return attempt.id;
+  });
+
+  const questionCount = await countAttemptQuestions(attemptId);
+  if (questionCount > 0) {
     return {
-      attemptId: pending[0].id,
-      questions: await getAttemptQuestions(pending[0].id),
+      attemptId,
+      questions: await getAttemptQuestions(attemptId),
       status: "pending",
       language,
     };
   }
 
-  const [attempt] = await db
-    .insert(assessmentAttempts)
-    .values({ assessmentId, studentId, language, status: "pending" })
-    .returning();
-
-  if (!attempt) throw new AppError("CREATE_FAILED", "Failed to start assessment", 500);
-
-  const assessment = await db
-    .select()
-    .from(assessments)
-    .where(eq(assessments.id, assessmentId))
-    .limit(1);
-  if (!assessment[0]) throw new NotFoundError("Assessment");
-
   if (useAsyncJobs()) {
     const queued = await enqueueAssessmentGeneration({
-      attemptId: attempt.id,
+      attemptId,
       assessmentId,
       studentId,
       language,
@@ -107,7 +96,7 @@ export async function startAssessmentService(
 
     if (queued) {
       return {
-        attemptId: attempt.id,
+        attemptId,
         questions: [],
         status: "generating",
         language,
@@ -116,14 +105,14 @@ export async function startAssessmentService(
   }
 
   await generateQuestionsForAttempt({
-    attemptId: attempt.id,
+    attemptId,
     assessmentId,
     language,
   });
 
   return {
-    attemptId: attempt.id,
-    questions: await getAttemptQuestions(attempt.id),
+    attemptId,
+    questions: await getAttemptQuestions(attemptId),
     status: "pending",
     language,
   };
@@ -170,85 +159,97 @@ export async function submitAssessmentService(
   attemptId: number,
   answers: Array<{ questionId: number; answer: string }>
 ) {
-  const attempt = await db
-    .select()
-    .from(assessmentAttempts)
-    .where(
-      and(
-        eq(assessmentAttempts.id, attemptId),
-        eq(assessmentAttempts.studentId, studentId),
-        eq(assessmentAttempts.assessmentId, assessmentId)
+  return db.transaction(async (trx) => {
+    // Row lock makes submission idempotent under concurrent requests.
+    const [attempt] = await trx
+      .select()
+      .from(assessmentAttempts)
+      .where(
+        and(
+          eq(assessmentAttempts.id, attemptId),
+          eq(assessmentAttempts.studentId, studentId),
+          eq(assessmentAttempts.assessmentId, assessmentId)
+        )
       )
-    )
-    .limit(1);
+      .limit(1)
+      .for("update");
 
-  if (!attempt[0]) throw new AppError("INVALID_ATTEMPT", "Assessment attempt not found", 404);
-  if (attempt[0].status === "completed") {
-    throw new AppError("ALREADY_SUBMITTED", "This attempt has already been submitted", 400);
-  }
+    if (!attempt) throw new AppError("INVALID_ATTEMPT", "Assessment attempt not found", 404);
+    if (attempt.status === "completed") {
+      throw new AppError("ALREADY_SUBMITTED", "This attempt has already been submitted", 400);
+    }
+    if (attempt.status === "abandoned") {
+      throw new AppError("ATTEMPT_NOT_ACTIVE", "This attempt is no longer active", 400);
+    }
 
-  const questions = await db
-    .select()
-    .from(generatedQuestions)
-    .where(eq(generatedQuestions.attemptId, attemptId));
+    const questions = await trx
+      .select()
+      .from(generatedQuestions)
+      .where(eq(generatedQuestions.attemptId, attemptId));
 
-  if (questions.length === 0) {
-    throw new AppError("NO_QUESTIONS", "No questions found for this attempt", 400);
-  }
+    if (questions.length === 0) {
+      throw new AppError("NO_QUESTIONS", "No questions found for this attempt", 400);
+    }
 
-  const questionMap = new Map(questions.map((q) => [q.id, q]));
-  let totalScore = 0;
-  let correctCount = 0;
-  const answerRows: Array<typeof studentAnswers.$inferInsert> = [];
+    const questionMap = new Map(questions.map((q) => [q.id, q]));
+    let totalScore = 0;
+    let correctCount = 0;
+    const answerRows: Array<typeof studentAnswers.$inferInsert> = [];
 
-  // Fallback map processing to protect metrics if frontend parameters array structural layout variation happens
-  const incomingAnswers = Array.isArray(answers) ? answers : [];
+    // De-duplicate answers by question so a malformed payload cannot violate
+    // the (attempt_id, question_id) unique constraint.
+    const incomingAnswers = Array.isArray(answers) ? answers : [];
+    const dedupedAnswers = new Map<number, string>();
+    for (const entry of incomingAnswers) {
+      if (!Number.isInteger(entry.questionId)) continue;
+      dedupedAnswers.set(entry.questionId, entry.answer);
+    }
 
-  for (const { questionId, answer } of incomingAnswers) {
-    const question = questionMap.get(questionId);
-    if (!question) continue;
+    for (const [questionId, answer] of dedupedAnswers) {
+      const question = questionMap.get(questionId);
+      if (!question) continue;
 
-    const isCorrect = evaluateAnswer(question, answer);
-    if (isCorrect) correctCount++;
+      const isCorrect = evaluateAnswer(question, answer);
+      if (isCorrect) correctCount++;
 
-    const score = isCorrect
-      ? Number(question.positiveMarks ?? 1)
-      : answer.trim()
-      ? -Math.abs(Number(question.negativeMarks ?? 0))
-      : 0;
+      const score = isCorrect
+        ? Number(question.positiveMarks ?? 1)
+        : answer.trim()
+          ? -Math.abs(Number(question.negativeMarks ?? 0))
+          : 0;
 
-    totalScore += score;
+      totalScore += score;
 
-    answerRows.push({
+      answerRows.push({
+        attemptId,
+        questionId,
+        studentAnswer: answer,
+        isCorrect,
+        score: String(score),
+      });
+    }
+
+    if (answerRows.length > 0) {
+      await trx.insert(studentAnswers).values(answerRows);
+    }
+
+    const finalScore = Math.max(0, totalScore);
+
+    await trx
+      .update(assessmentAttempts)
+      .set({
+        status: "completed",
+        completedAt: new Date(),
+        score: String(finalScore),
+      })
+      .where(eq(assessmentAttempts.id, attemptId));
+
+    return {
       attemptId,
-      questionId,
-      studentAnswer: answer,
-      isCorrect,
-      score: String(score),
-    });
-  }
-
-  // If student skipped or variant array payload was passed, sync remaining elements securely
-  if (answerRows.length > 0) {
-    await db.insert(studentAnswers).values(answerRows);
-  }
-
-  const finalScore = Math.max(0, totalScore);
-
-  await db
-    .update(assessmentAttempts)
-    .set({
+      score: finalScore,
+      totalQuestions: questions.length,
+      correctAnswers: correctCount,
       status: "completed",
-      completedAt: new Date(),
-      score: String(finalScore),
-    })
-    .where(eq(assessmentAttempts.id, attemptId));
-
-  return {
-    attemptId,
-    score: finalScore,
-    totalQuestions: questions.length,
-    correctAnswers: correctCount,
-    status: "completed",
-  };
+    };
+  });
 }

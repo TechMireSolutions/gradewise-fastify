@@ -179,14 +179,34 @@ export async function generateQuestionsForAttempt(input: {
     }
   }
 
-  if (rows.length > 0) {
-    await db.insert(generatedQuestions).values(rows);
-  }
+  // Persist atomically and idempotently. Concurrent generation attempts for the
+  // same attempt serialize on the attempt row; the loser sees existing
+  // questions and exits without inserting duplicates.
+  await db.transaction(async (trx) => {
+    const [lockedAttempt] = await trx
+      .select({ id: assessmentAttempts.id })
+      .from(assessmentAttempts)
+      .where(eq(assessmentAttempts.id, attemptId))
+      .limit(1)
+      .for("update");
 
-  await db
-    .update(assessments)
-    .set({ isExecuted: true, updatedAt: new Date() })
-    .where(eq(assessments.id, assessmentId));
+    if (!lockedAttempt) throw new NotFoundError("Attempt");
+
+    const existing = await trx
+      .select({ id: generatedQuestions.id })
+      .from(generatedQuestions)
+      .where(eq(generatedQuestions.attemptId, attemptId))
+      .limit(1);
+
+    if (!existing[0] && rows.length > 0) {
+      await trx.insert(generatedQuestions).values(rows);
+    }
+
+    await trx
+      .update(assessments)
+      .set({ isExecuted: true, updatedAt: new Date() })
+      .where(eq(assessments.id, assessmentId));
+  });
 }
 
 export async function getAttemptQuestions(attemptId: number) {

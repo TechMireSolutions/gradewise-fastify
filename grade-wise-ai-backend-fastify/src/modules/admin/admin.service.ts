@@ -2,9 +2,10 @@ import bcrypt from "bcryptjs";
 import { db, users, assessments, assessmentAttempts, questionBlocks } from "../../db/index.js";
 import { eq, sql, and, or, ilike, desc } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
-import { AppError, ConflictError, NotFoundError } from "../../utils/errors.js";
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
 import { roundScore } from "../analytics/shared.js";
 import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
+import { canChangeUserRole } from "../../constants/roles.js";
 
 export async function getAdminOverviewService(): Promise<AdminOverviewResponse> {
   const [userCounts] = await db
@@ -125,10 +126,21 @@ export async function getAdminUsersService(query?: AdminUsersQuery): Promise<{
 export async function changeUserRoleService(
   userId: number,
   newRole: string,
-  requesterId: number
+  requesterId: number,
+  requesterRole: string
 ): Promise<CleanUser> {
   if (userId === requesterId) {
     throw new AppError("SELF_ROLE_CHANGE", "Cannot change your own role", 400);
+  }
+
+  const [target] = await db
+    .select({ id: users.id, role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!target) throw new NotFoundError("User");
+  if (!canChangeUserRole(requesterRole, target.role, newRole)) {
+    throw new ForbiddenError("You do not have permission to change this user's role");
   }
 
   const [updated] = await db
