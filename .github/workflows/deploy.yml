@@ -64,7 +64,21 @@ jobs:
             fuser -k 5005/tcp 2>/dev/null || true
             sleep 1
             PORT=5005 NODE_ENV=production npx pm2 restart gradewise-api --update-env || PORT=5005 NODE_ENV=production npx pm2 start dist/index.js --name "gradewise-api"
-            npx pm2 restart gradewise-worker || NODE_ENV=production USE_ASYNC_JOBS=true npx pm2 start dist/worker.js --name "gradewise-worker"
+            # Only run the worker when async jobs are actually configured;
+            # worker.ts exits immediately without REDIS_URL and PM2 would loop.
+            redis_enabled=false
+            use_async=false
+            for envf in .env .env.production; do
+              if [ -f "$envf" ]; then
+                if grep -qE '^REDIS_URL=.+' "$envf"; then redis_enabled=true; fi
+                if grep -qE '^USE_ASYNC_JOBS=true' "$envf"; then use_async=true; fi
+              fi
+            done
+            if [ "$redis_enabled" = true ] && [ "$use_async" = true ]; then
+              npx pm2 restart gradewise-worker || NODE_ENV=production USE_ASYNC_JOBS=true npx pm2 start dist/worker.js --name "gradewise-worker"
+            else
+              npx pm2 delete gradewise-worker >/dev/null 2>&1 || true
+            fi
             cd ..
 
             # ---------------------------------------------
