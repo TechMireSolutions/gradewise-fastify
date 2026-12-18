@@ -30,7 +30,7 @@ import {
   isPdfBuffer,
   fetchGoogleDrivePdf,
 } from "./google-drive.js";
-import { ValidationError } from "../../utils/errors.js";
+import { ValidationError } from "./errors.js";
 
 describe("Google Drive PDF Helper", () => {
   beforeEach(() => {

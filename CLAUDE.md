@@ -175,9 +175,10 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 | `assessments` | `/api/assessments` | CRUD, deep clone, preview, enrollment, physical paper PDF |
 | `student-assessments` | `/api/taking` | Start/submit attempts, question generation, status polling |
 | `config` | `/api/config` | Super admin AI key management (add/delete/test/model) |
-| `resources` | `/api/resources` | File upload (PDF/DOCX/txt), URL scraping, text chunking |
 | `instructor-analytics` | `/api/instructor-analytics` | Instructor dashboard metrics |
 | `student-analytics` | `/api/student-analytics` | Student performance, reports, recommendations |
+
+Resource links are stored on `assessments.external_links`; there is no resource upload API or file storage path. Legacy `resources` / `resource_chunks` / `assessment_resources` tables remain only for existing assessments.
 
 ### Frontend Features (`src/features/`)
 
@@ -187,14 +188,13 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 | `assessments` | api.js + store.js | Assessment CRUD, enrollment, physical paper |
 | `student-assessment` | api.js + store.js | Exam taking, answer submission |
 | `ai-config` | api.js | Super admin AI provider management |
-| `resources` | api.js + store.js | File upload/management |
 | `instructor-analytics` | api.js + store.js | Instructor dashboard data |
 | `student-analytics` | api.js + store.js | Student performance data |
 | `theme` | resolveTheme.js + store.js | Dark/light/system theme |
 
-### Database Schema (11 tables)
+### Database Schema (12 tables)
 
-`users` → `assessments` → `question_blocks` · `enrollments` · `assessment_attempts` → `generated_questions` → `student_answers` · `resources` → `resource_chunks` · `assessment_resources` · `system_configs`
+`users` → `user_ai_keys` / `assessments` → `question_blocks` · `enrollments` · `assessment_attempts` → `generated_questions` → `student_answers` · legacy `resources` → `resource_chunks` · `assessment_resources` · `system_configs`
 
 ---
 

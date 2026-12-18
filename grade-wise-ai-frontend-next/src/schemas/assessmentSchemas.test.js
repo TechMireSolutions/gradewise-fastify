@@ -32,15 +32,14 @@ test("createAssessmentSchema", async (t) => {
     assert.strictEqual(result.success, true);
   });
 
-  await t.test("accepts valid assessment with selected resources without prompt", () => {
+  await t.test("rejects resources-only payloads now that file uploads are removed", () => {
     const valid = {
       title: "Data Structures Quiz",
       selectedResources: [101, 102],
       questionBlocks: [validBaseBlock],
     };
     const result = createAssessmentSchema.safeParse(valid);
-    assert.strictEqual(result.success, true);
-    assert.strictEqual(result.data.language, "en"); // defaults to "en"
+    assert.strictEqual(result.success, false);
   });
 
   await t.test("accepts valid assessment with external links without prompt", () => {
@@ -53,7 +52,7 @@ test("createAssessmentSchema", async (t) => {
     assert.strictEqual(result.success, true);
   });
 
-  await t.test("rejects when prompt, resources, and links are all absent (superRefine)", () => {
+  await t.test("rejects when prompt and links are both absent (superRefine)", () => {
     const invalid = {
       title: "Incomplete Assessment",
       questionBlocks: [validBaseBlock],
@@ -62,7 +61,7 @@ test("createAssessmentSchema", async (t) => {
     assert.strictEqual(result.success, false);
     assert.match(
       result.error.issues[0].message,
-      /Provide a Prompt, Resources, or External Links/
+      /Provide a Prompt or Resource Links/
     );
     assert.deepStrictEqual(result.error.issues[0].path, ["prompt"]);
   });

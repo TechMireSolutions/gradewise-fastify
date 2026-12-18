@@ -61,9 +61,6 @@ export default function useAssessmentForm(initialData = null) {
       : [{ ...DEFAULT_QUESTION_BLOCK }]
   );
 
-  const [selectedResources, setSelectedResources] = useState(initialData?.selectedResources || []);
-  const [newFiles, setNewFiles] = useState([]);
-
   const handleInputChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -91,12 +88,6 @@ export default function useAssessmentForm(initialData = null) {
       ...prev,
       externalLinks: prev.externalLinks.filter((_, i) => i !== index),
     }));
-  }, []);
-
-  const handleResourceToggle = useCallback((resourceId) => {
-    setSelectedResources((prev) =>
-      prev.includes(resourceId) ? prev.filter((id) => id !== resourceId) : [...prev, resourceId]
-    );
   }, []);
 
   const handleBlockChange = useCallback((index, field, value) => {
@@ -211,13 +202,6 @@ export default function useAssessmentForm(initialData = null) {
       );
     }
 
-    if (Array.isArray(assessment.resources)) {
-      setSelectedResources(
-        assessment.resources
-          .map((r) => r.id)
-          .filter((id) => id && !isNaN(Number(id)))
-      );
-    }
   }, []);
 
   const getSanitizedBlocks = useCallback(() => {
@@ -255,11 +239,6 @@ export default function useAssessmentForm(initialData = null) {
     handleLinkChange,
     addExternalLink,
     removeExternalLink,
-    selectedResources,
-    setSelectedResources,
-    handleResourceToggle,
-    newFiles,
-    setNewFiles,
     questionBlocks,
     setQuestionBlocks,
     handleBlockChange,

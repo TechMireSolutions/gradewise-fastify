@@ -13,8 +13,6 @@ export const createAssessmentSchema = z
     title: z.string().min(3, "Title is required"),
     prompt: z.string().optional(),
     language: z.enum(["en", "ur", "ar", "fa"]).default("en"),
-selectedResources: z.array(z.number()).optional(),
-
     externalLinks: z.array(z.string().url("Invalid URL")).optional(),
 
     questionBlocks: z
@@ -48,13 +46,12 @@ selectedResources: z.array(z.number()).optional(),
   })
   .superRefine((data, ctx) => {
     const hasPrompt = data.prompt?.trim();
-    const hasResources = data.selectedResources?.length > 0;
     const hasLinks = data.externalLinks?.some((l) => l.trim());
 
-    if (!hasPrompt && !hasResources && !hasLinks) {
+    if (!hasPrompt && !hasLinks) {
       ctx.addIssue({
         path: ["prompt"],
-        message: "Provide a Prompt, Resources, or External Links",
+        message: "Provide a Prompt or Resource Links",
       });
     }
   });

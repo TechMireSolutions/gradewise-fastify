@@ -11,7 +11,6 @@ const useInstructorAnalyticsStore = create((set) => ({
   overview: {
     assessments: 0,
     executedAssessments: 0,
-    resources: 0,
     totalStudents: 0,
     completedAttempts: 0,
     averageScore: 0,
@@ -36,7 +35,6 @@ const useInstructorAnalyticsStore = create((set) => ({
         overview: {
           assessments: data.totalAssessments ?? 0,
           executedAssessments: data.executedAssessments ?? data.completedAttempts ?? 0,
-          resources: data.totalResources ?? 0,
           totalStudents: data.totalStudents ?? 0,
           completedAttempts: data.completedAttempts ?? 0,
           averageScore: data.averageScore ?? 0,

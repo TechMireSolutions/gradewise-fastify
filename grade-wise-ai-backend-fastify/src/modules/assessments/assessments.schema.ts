@@ -34,7 +34,6 @@ export const CreateAssessmentSchema = z.object({
   prompt: z.string().max(5000).optional(),
   externalLinks: z.array(z.string().url()).optional().default([]),
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10),
-  selectedResources: z.array(z.number().int().positive()).optional().default([]),
   language: AssessmentLanguageSchema,
 });
 
@@ -43,7 +42,6 @@ export const UpdateAssessmentSchema = z.object({
   prompt: z.string().max(5000).optional().nullable(),
   externalLinks: z.array(z.string().url()).optional(),
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10).optional(),
-  selectedResources: z.array(z.number().int().positive()).optional(),
   language: AssessmentLanguageSchema.optional(),
 });
 

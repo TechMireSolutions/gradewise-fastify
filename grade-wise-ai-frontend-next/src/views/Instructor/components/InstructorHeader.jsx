@@ -14,7 +14,7 @@ export default function InstructorHeader({ userName }) {
     <WelcomeBanner
       eyebrow="Instructor Portal"
       title={`Welcome back, ${userName || "Instructor"}!`}
-      description="Manage assessments, track student performance, and orchestrate curriculum resources."
+      description="Manage assessments, track student performance, and attach curriculum links."
       aside={
         <div className={cn("hidden sm:flex flex-col items-center", card, "p-4 min-w-[120px]")}>
           <div className={cn(iconBadge, "mb-2 p-2")}>

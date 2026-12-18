@@ -33,7 +33,7 @@ const ROLE_OPTIONS = [
     name: "Instructor",
     icon: FaChalkboardTeacher,
     color: "indigo",
-    desc: "Uploads resources, designs assessments, enrolls students.",
+    desc: "Links resources, designs assessments, enrolls students.",
     badgeClass: statusTone.info,
     activeCardClass: "border-indigo-500 bg-indigo-500/10 shadow-indigo-500/10",
   },

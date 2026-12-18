@@ -7,14 +7,12 @@ import helmetPlugin from "./plugins/helmet.js";
 import cookiePlugin from "./plugins/cookie.js";
 import jwtPlugin from "./plugins/jwt.js";
 import rateLimitPlugin from "./plugins/rate-limit.js";
-import multipartPlugin from "./plugins/multipart.js";
 import { getHealthStatus } from "./health.js";
 import { AppError } from "./utils/errors.js";
 
 // Modules
 import authModule from "./modules/auth/index.js";
 import assessmentsModule from "./modules/assessments/index.js";
-import resourcesModule from "./modules/resources/index.js";
 import configModule from "./modules/config/index.js";
 import studentAssessmentsModule from "./modules/student-assessments/index.js";
 import instructorAnalyticsModule from "./modules/instructor-analytics/index.js";
@@ -61,12 +59,11 @@ export function buildApp() {
     return reply.code(404).send({ success: false, message: "Route not found" });
   });
 
-  // Register plugins (order matters: helmet → cors → cookie → rate-limit → multipart → jwt)
+  // Register plugins (order matters: helmet → cors → cookie → rate-limit → jwt)
   app.register(helmetPlugin);
   app.register(corsPlugin);
   app.register(cookiePlugin);
   app.register(rateLimitPlugin);
-  app.register(multipartPlugin);
   app.register(jwtPlugin);
 
   // Health checks
@@ -85,7 +82,6 @@ export function buildApp() {
   // API routes
   app.register(authModule, { prefix: "/api/auth" });
   app.register(assessmentsModule, { prefix: "/api/assessments" });
-  app.register(resourcesModule, { prefix: "/api/resources" });
   app.register(configModule, { prefix: "/api/config" });
   app.register(studentAssessmentsModule, { prefix: "/api/taking" });
   app.register(instructorAnalyticsModule, { prefix: "/api/instructor-analytics" });

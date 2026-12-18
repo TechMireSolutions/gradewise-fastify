@@ -33,7 +33,6 @@ apiClient.interceptors.request.use(
       url.includes("/generate") ||
       url.includes("/take") ||
       url.includes("/submit") ||
-      url.includes("/resources") ||
       url.includes("/start") ||
       url.includes("/status") ||
       config.responseType === "blob";

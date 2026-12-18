@@ -106,7 +106,7 @@ pm2 stop all
 | `/login` · `/signup` · `/forgot-password` · `/verify-email` | public | Auth |
 | `/super-admin/dashboard` · `/super-admin/api-config` | super_admin | Users + AI keys |
 | `/admin/dashboard` | admin | Platform admin |
-| `/instructor/dashboard` · `/instructor/resources` · `/instructor/students` | instructor | Workspace |
+| `/instructor/dashboard` · `/instructor/students` | instructor | Workspace |
 | `/instructor/assessments/*` | instructor | CRUD, enroll, analytics, preview |
 | `/student/dashboard` · `/student/analytics` | student | Portal + history |
 | `/student/assessments/[assessmentId]/take` | student | Live exam (ExamLayout) |
@@ -119,7 +119,6 @@ pm2 stop all
 | `/api/auth` | Auth, `/me`, `/logout`, user management |
 | `/api/admin` | Admin role overview counts & user filtering |
 | `/api/assessments` | Assessment CRUD, enrollment, preview, physical paper |
-| `/api/resources` | Resource upload & management |
 | `/api/config` | AI provider keys (super_admin) |
 | `/api/taking` | Student start/submit/status |
 | `/api/instructor-analytics` | Instructor analytics |
@@ -134,4 +133,3 @@ pm2 stop all
 - **Styling & Layout:** `ui.md` + semantic palette (`statSurface`, `btn.*`, `card`, `input`) · CSS logical properties (`text-start`/`text-end`) with dynamic `dir` attribute for multilingual/RTL support.
 - **PM2:** reload via `npx pm2 restart all` after `npm run build`.
 - **Before commit:** `workflow_rules.md`.
-

@@ -11,7 +11,7 @@ import {
   type QuestionBlock,
   type NewAssessment,
 } from "../../db/schema.js";
-import { eq, and, or, inArray, sql } from "drizzle-orm";
+import { eq, and, or, sql } from "drizzle-orm";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput, PhysicalPaperInput } from "./assessments.schema.js";
 import { generatePhysicalPaperPdf, validateAndProcessPdf } from "../../utils/pdf.js";
@@ -36,64 +36,22 @@ export {
 } from "./assessments-preview.service.js";
 export { parseQuestionsFromAI } from "./question-generation.js";
 
-// ─── Resource visibility guard ────────────────────────────────────────────────
-
-async function validateSelectedResources(
-  resourceIds: number[],
-  userId: number
-): Promise<number[]> {
-  const uniqueIds = Array.from(new Set(resourceIds));
-  if (uniqueIds.length === 0) return [];
-
-  const rows = await db
-    .select({
-      id: resources.id,
-      uploadedBy: resources.uploadedBy,
-      visibility: resources.visibility,
-    })
-    .from(resources)
-    .where(inArray(resources.id, uniqueIds));
-
-  if (rows.length !== uniqueIds.length) {
-    throw new AppError(
-      "INVALID_RESOURCES",
-      "One or more selected resources could not be found.",
-      422
-    );
-  }
-
-  const inaccessible = rows.some(
-    (resource) =>
-      resource.uploadedBy !== userId && resource.visibility !== "public"
-  );
-  if (inaccessible) {
-    throw new ForbiddenError("You do not have access to one or more selected resources");
-  }
-
-  return uniqueIds;
-}
-
 // ─── Create ───────────────────────────────────────────────────────────────────
 
 export async function createAssessmentService(
   input: CreateAssessmentInput,
   instructorId: number
 ): Promise<Assessment> {
-  const { title, prompt, externalLinks, questionBlocks: blocks, selectedResources, language } = input;
+  const { title, prompt, externalLinks, questionBlocks: blocks, language } = input;
 
   const hasLinks = externalLinks && externalLinks.length > 0;
-  const hasResources = selectedResources && selectedResources.length > 0;
-  if (!prompt?.trim() && !hasLinks && !hasResources) {
+  if (!prompt?.trim() && !hasLinks) {
     throw new AppError(
       "VALIDATION_ERROR",
-      "Provide at least one source: prompt, external links, or selected resources.",
+      "Provide at least one source: prompt or external links.",
       422
     );
   }
-
-  const validatedResourceIds = hasResources
-    ? await validateSelectedResources(selectedResources, instructorId)
-    : [];
 
   return db.transaction(async (trx) => {
     const [assessment] = await trx
@@ -124,16 +82,6 @@ export async function createAssessmentService(
           positiveMarks: String(b.positiveMarks),
           negativeMarks: String(b.negativeMarks),
           createdBy: instructorId,
-        }))
-      );
-    }
-
-    // Link resources
-    if (validatedResourceIds.length > 0) {
-      await trx.insert(assessmentResources).values(
-        validatedResourceIds.map((resourceId) => ({
-          assessmentId: assessment.id,
-          resourceId,
         }))
       );
     }
@@ -381,14 +329,6 @@ export async function updateAssessmentService(
       );
     }
 
-    const validatedResourceIds =
-      input.selectedResources !== undefined
-        ? await validateSelectedResources(
-            input.selectedResources,
-            existing.instructorId
-          )
-        : undefined;
-
     const [updated] = await trx
       .update(assessments)
       .set(updateData)
@@ -416,17 +356,6 @@ export async function updateAssessmentService(
       );
     }
 
-    // Replace resource links if provided
-    if (validatedResourceIds !== undefined) {
-      await trx
-        .delete(assessmentResources)
-        .where(eq(assessmentResources.assessmentId, assessmentId));
-      if (validatedResourceIds.length > 0) {
-        await trx.insert(assessmentResources).values(
-          validatedResourceIds.map((rid) => ({ assessmentId, resourceId: rid }))
-        );
-      }
-    }
   });
 
   return getAssessmentService(assessmentId, userId, role ?? "instructor");

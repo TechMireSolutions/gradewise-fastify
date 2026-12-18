@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { FILE_CONSTANTS, isPdfFile, PDF_GOOGLE_DRIVE_MESSAGE } from "./fileSchemas.js";
 import { parseZodFieldErrors } from "../utils/parseZodFieldErrors.js";
 
 // Constants
@@ -18,8 +17,6 @@ export const ASSESSMENT_CONSTANTS = {
   MAX_MARKS: 100,
   QUESTION_TYPES: ['multiple_choice', 'short_answer', 'true_false', 'fill_in_the_blank'],
   MAX_EXTERNAL_LINKS: 10,
-  MAX_FILE_SIZE: FILE_CONSTANTS.MAX_FILE_SIZE,
-  ALLOWED_FILE_TYPES: FILE_CONSTANTS.ALLOWED_FILE_TYPES,
 };
 
 // Question block schema
@@ -94,60 +91,19 @@ export const assessmentFormSchema = z.object({
     .default([]),
   questionBlocks: z.array(questionBlockSchema)
     .min(1, "At least one question block is required")
-    .max(20, "Maximum 20 question blocks allowed"),
-  selectedResources: z.array(z.number().int().positive())
-    .optional()
-    .default([]),
-  newFiles: z.array(z.any())
-    .optional()
-    .default([])
+    .max(20, "Maximum 20 question blocks allowed")
 }).refine(
   (data) => {
-    // At least one of: prompt, external links, selected resources, or new files must be provided
+    // At least one of: prompt or external resource links must be provided.
     const hasPrompt = data.prompt && data.prompt.trim().length >= ASSESSMENT_CONSTANTS.MIN_PROMPT_LENGTH;
     const hasLinks = data.externalLinks && data.externalLinks.some(link => link.trim().length > 0);
-    const hasResources = data.selectedResources && data.selectedResources.length > 0;
-    const hasFiles = data.newFiles && data.newFiles.length > 0;
-    
-    return hasPrompt || hasLinks || hasResources || hasFiles;
+    return hasPrompt || hasLinks;
   },
   {
-    message: "Please provide at least one of: AI Prompt (10+ characters), External Links, Selected Resources, or New Files",
+    message: "Please provide an AI Prompt (10+ characters) or at least one Resource Link",
     path: ["prompt"]
   }
 );
-
-// File validation schema
-export const fileValidationSchema = z
-  .object({
-    name: z.string().min(1, "File name is required"),
-    size: z
-      .number()
-      .positive("File size must be positive")
-      .max(
-        ASSESSMENT_CONSTANTS.MAX_FILE_SIZE,
-        `File size must not exceed ${ASSESSMENT_CONSTANTS.MAX_FILE_SIZE / (1024 * 1024)}MB`
-      ),
-    type: z.string(),
-  })
-  .superRefine((data, ctx) => {
-    if (isPdfFile(data)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["type"],
-        message: PDF_GOOGLE_DRIVE_MESSAGE,
-      });
-      return;
-    }
-    if (!ASSESSMENT_CONSTANTS.ALLOWED_FILE_TYPES.includes(data.type)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["type"],
-        message:
-          "Invalid file type. Allowed: DOC, DOCX, TXT, PPT, PPTX, JPG, PNG, WEBP. For PDFs, upload to Google Drive and paste the link in External Links.",
-      });
-    }
-  });
 
 // Validation helper functions
 export const validateAssessmentForm = (formData) => {
@@ -177,31 +133,5 @@ export const validateQuestionBlock = (block) => {
       return { success: false, error: firstError };
     }
     return { success: false, error: "Question block validation failed" };
-  }
-};
-
-export const validateFiles = (files) => {
-  try {
-    if (!files || (typeof files !== "object" && !Array.isArray(files))) {
-      return { success: true, data: [] };
-    }
-    const fileObjects = Array.from(files).map(file => ({
-      name: file?.name || "",
-      size: file?.size || 0,
-      type: file?.type || ""
-    }));
-
-    if (fileObjects.some(isPdfFile)) {
-      return { success: false, error: PDF_GOOGLE_DRIVE_MESSAGE };
-    }
-
-    fileObjects.forEach(file => fileValidationSchema.parse(file));
-    return { success: true, data: files };
-  } catch (error) {
-    const fieldErrors = parseZodFieldErrors(error);
-    if (fieldErrors) {
-      return { success: false, error: Object.values(fieldErrors)[0] };
-    }
-    return { success: false, error: error?.message || "File validation failed" };
   }
 };

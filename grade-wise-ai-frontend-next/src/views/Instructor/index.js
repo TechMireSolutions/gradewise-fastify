@@ -1,6 +1,5 @@
 export { default as InstructorDashboard } from "./InstructorDashboard";
 export { default as AddStudent } from "./AddStudent";
-export { default as ResourceManagement } from "./ResourceManagement";
 
 export { default as AssessmentAnalytics } from "./AssessmentManagement/AssessmentAnalytics";
 export { default as AssessmentDetail } from "./AssessmentManagement/AssessmentDetail";

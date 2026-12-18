@@ -5,9 +5,8 @@ import { card, page, pageInnerNarrow } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
-import useResourceStore from "@/features/resources/store.js";
 import { Button, LoadingSpinner, Modal } from "@/components/ui";
-import { validateAssessmentForm, validateFiles } from "@/schemas/editAssessmentSchemas.js";
+import { validateAssessmentForm } from "@/schemas/editAssessmentSchemas.js";
 import {
   FaArrowLeft,
   FaExclamationTriangle,
@@ -21,7 +20,6 @@ import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentMetadataCard from "./components/AssessmentMetadataCard.jsx";
 import AssessmentLockedNotice from "./components/AssessmentLockedNotice.jsx";
 import QuestionBlockList from "./components/QuestionBlockList.jsx";
-import AssessmentResourcePicker from "./components/AssessmentResourcePicker.jsx";
 import AssessmentExternalLinks from "./components/AssessmentExternalLinks.jsx";
 
 export default function EditAssessment() {
@@ -36,13 +34,6 @@ export default function EditAssessment() {
     cloneAssessment,
   } = useAssessmentStore();
 
-  const {
-    resources,
-    fetchAllResources,
-    uploadResources,
-    loading: resourcesLoading,
-  } = useResourceStore();
-
   const { modal, showModal, closeModal } = useModal();
   const [isCloning, setIsCloning] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -53,10 +44,6 @@ export default function EditAssessment() {
     handleLinkChange,
     addExternalLink,
     removeExternalLink,
-    selectedResources,
-    handleResourceToggle,
-    newFiles,
-    setNewFiles,
     questionBlocks,
     handleBlockChange,
     handleNegativeMarksBlur,
@@ -65,10 +52,6 @@ export default function EditAssessment() {
     hydrateFromAssessment,
     getSanitizedBlocks,
   } = useAssessmentForm();
-
-  useEffect(() => {
-    fetchAllResources();
-  }, [fetchAllResources]);
 
   useEffect(() => {
     if (id) {
@@ -104,17 +87,6 @@ export default function EditAssessment() {
     }
   };
 
-  const handleFileChange = (e) => {
-    const files = Array.from(e.target.files);
-    const validation = validateFiles(files);
-    if (!validation.success) {
-      showModal("error", "File Validation Error", validation.error);
-      e.target.value = "";
-      return;
-    }
-    setNewFiles(files);
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -135,8 +107,6 @@ export default function EditAssessment() {
       prompt: formData.prompt,
       externalLinks: formData.externalLinks,
       questionBlocks: validationBlocks,
-      selectedResources,
-      newFiles,
     });
 
     if (!validation.success) {
@@ -146,31 +116,11 @@ export default function EditAssessment() {
 
     setIsProcessing(true);
 
-    let finalResources = [...selectedResources];
-    if (newFiles && newFiles.length > 0) {
-      try {
-        const uploaded = await uploadResources(newFiles);
-        const newIds = (Array.isArray(uploaded) ? uploaded : [])
-          .map((r) => r.id)
-          .filter(Boolean);
-        finalResources = [...new Set([...finalResources, ...newIds])];
-      } catch (uploadErr) {
-        showModal(
-          "error",
-          "Resource Upload Failed",
-          uploadErr.message || "Failed to upload new files."
-        );
-        setIsProcessing(false);
-        return;
-      }
-    }
-
     const assessmentData = {
       title: formData.title.trim(),
       prompt: formData.prompt !== undefined ? formData.prompt.trim() : "",
       language: formData.language || "en",
       externalLinks: (formData.externalLinks || []).filter((l) => l && l.trim()),
-      selectedResources: finalResources,
       questionBlocks: sanitizedBlocks.map((b) => ({
         questionType: b.questionType,
         questionCount: b.questionCount,
@@ -265,7 +215,7 @@ export default function EditAssessment() {
               Edit Assessment
             </h1>
             <p className="text-muted-foreground leading-relaxed text-pretty">
-              Update assessment parameters, modify question blocks, or assign additional resources
+              Update assessment parameters, modify question blocks, or add resource links
             </p>
           </div>
           <div className="flex items-center gap-3 self-start sm:self-auto">
@@ -303,19 +253,7 @@ export default function EditAssessment() {
             titlePlaceholder="e.g., Computer Systems Final Exam"
           />
 
-          {/* Resources Picker */}
-          <AssessmentResourcePicker
-            resources={resources}
-            selectedResources={selectedResources}
-            onToggleResource={handleResourceToggle}
-            loading={resourcesLoading}
-            allowUpload={true}
-            newFiles={newFiles}
-            onFileChange={handleFileChange}
-            disabled={isProcessing}
-          />
-
-          {/* External Links */}
+          {/* Resource Links */}
           <AssessmentExternalLinks
             externalLinks={formData.externalLinks}
             onLinkChange={handleLinkChange}

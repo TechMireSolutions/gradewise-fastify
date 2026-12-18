@@ -1,10 +1,9 @@
 "use client";
 
 import { page, pageInnerNarrow } from "@/lib/ui.js";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
-import useResourceStore from "@/features/resources/store.js";
 import { Button, Modal } from "@/components/ui";
 import { createAssessmentSchema } from "@/schemas/assessmentSchemas.js";
 import { FiArrowLeft, FiZap } from "react-icons/fi";
@@ -14,13 +13,11 @@ import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentMetadataCard from "./components/AssessmentMetadataCard.jsx";
 import QuestionBlockList from "./components/QuestionBlockList.jsx";
-import AssessmentResourcePicker from "./components/AssessmentResourcePicker.jsx";
 import AssessmentExternalLinks from "./components/AssessmentExternalLinks.jsx";
 
 export default function CreateAssessment() {
   const router = useRouter();
   const { createAssessment } = useAssessmentStore();
-  const { resources, fetchAllResources, loading: resourcesLoading } = useResourceStore();
   const { modal, showModal, closeModal } = useModal();
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -30,8 +27,6 @@ export default function CreateAssessment() {
     handleLinkChange,
     addExternalLink,
     removeExternalLink,
-    selectedResources,
-    handleResourceToggle,
     questionBlocks,
     handleBlockChange,
     handleNegativeMarksBlur,
@@ -39,10 +34,6 @@ export default function CreateAssessment() {
     removeQuestionBlock,
     getSanitizedBlocks,
   } = useAssessmentForm();
-
-  useEffect(() => {
-    fetchAllResources();
-  }, [fetchAllResources]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -53,7 +44,6 @@ export default function CreateAssessment() {
       title: formData.title,
       prompt: formData.prompt,
       language: "en",
-      selectedResources,
       externalLinks: formData.externalLinks.filter((l) => l.trim() !== ""),
       questionBlocks: sanitizedBlocks,
     });
@@ -74,7 +64,6 @@ export default function CreateAssessment() {
       prompt: formData.prompt.trim(),
       language: "en",
       externalLinks: formData.externalLinks.filter((link) => link.trim()),
-      selectedResources,
       questionBlocks: sanitizedBlocks.map((block) => ({
         questionType: block.questionType,
         questionCount: block.questionCount,
@@ -141,16 +130,7 @@ export default function CreateAssessment() {
             titlePlaceholder="e.g., Data Structures Midterm Examination"
           />
 
-          {/* Resources Picker */}
-          <AssessmentResourcePicker
-            resources={resources}
-            selectedResources={selectedResources}
-            onToggleResource={handleResourceToggle}
-            loading={resourcesLoading}
-            disabled={isProcessing}
-          />
-
-          {/* External Links */}
+          {/* Resource Links */}
           <AssessmentExternalLinks
             externalLinks={formData.externalLinks}
             onLinkChange={handleLinkChange}

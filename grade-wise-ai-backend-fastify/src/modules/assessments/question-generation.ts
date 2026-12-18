@@ -6,7 +6,7 @@ import {
   assessments,
 } from "../../db/schema.js";
 import { and, asc, eq, or } from "drizzle-orm";
-import { fetchGoogleDrivePdf, isGoogleDriveUrl } from "../resources/google-drive.js";
+import { fetchGoogleDrivePdf, isGoogleDriveUrl } from "../../utils/google-drive.js";
 import {
   annotateSourcePages,
   assignPagesToQuestions,

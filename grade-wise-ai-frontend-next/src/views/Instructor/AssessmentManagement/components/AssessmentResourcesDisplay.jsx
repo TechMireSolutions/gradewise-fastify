@@ -13,7 +13,7 @@ export default function AssessmentResourcesDisplay({ resources = [] }) {
           <div className="p-2.5 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 shadow-lg shadow-amber-500/25">
             <FaFileAlt className="text-white text-sm" />
           </div>
-          <h3 className="text-lg font-semibold text-foreground">Attached Resources</h3>
+          <h3 className="text-lg font-semibold text-foreground">Legacy Attached Resources</h3>
         </div>
         <div className="space-y-3">
           {resources.map((r, i) => (

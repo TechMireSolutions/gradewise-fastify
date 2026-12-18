@@ -79,7 +79,7 @@ export default function AssessmentBasicInfo({ assessment }) {
               <div className="p-2.5 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 shadow-lg shadow-violet-500/25">
                 <FaLink className="text-white text-sm" />
               </div>
-              <h3 className="text-lg font-semibold text-foreground">External Links</h3>
+              <h3 className="text-lg font-semibold text-foreground">Resource Links</h3>
             </div>
             <div className="space-y-3">
               {assessment.external_links.map((link, i) => (

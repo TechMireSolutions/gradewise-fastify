@@ -28,7 +28,7 @@ const ROLES = [
     id: "instructor",
     name: "Instructor",
     icon: FaChalkboardTeacher,
-    desc: "Can author assessments, upload and vectorize course resources, enroll students, and view performance analytics.",
+    desc: "Can author assessments, attach course resource links, enroll students, and view performance analytics.",
     badgeClass: statusTone.info,
     activeClass: "border-indigo-500 bg-indigo-500/10 shadow-indigo-500/10",
   },

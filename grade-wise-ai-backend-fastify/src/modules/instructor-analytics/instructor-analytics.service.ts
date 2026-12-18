@@ -4,7 +4,6 @@ import {
   assessmentAttempts,
   users,
   enrollments,
-  resources,
 } from "../../db/schema.js";
 import { eq, and, sql } from "drizzle-orm";
 import { ForbiddenError, NotFoundError } from "../../utils/errors.js";
@@ -35,11 +34,6 @@ export async function getInstructorOverview(instructorId: number) {
     .from(assessments)
     .where(eq(assessments.instructorId, instructorId));
 
-  const [totalRes] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(resources)
-    .where(eq(resources.uploadedBy, instructorId));
-
   const [totalEnrolled] = await db
     .select({ count: sql<number>`count(distinct ${enrollments.studentId})` })
     .from(enrollments)
@@ -63,7 +57,6 @@ export async function getInstructorOverview(instructorId: number) {
   return {
     totalAssessments: Number(assessmentCounts?.total ?? 0),
     executedAssessments: Number(assessmentCounts?.executed ?? 0),
-    totalResources: Number(totalRes?.count ?? 0),
     totalStudents: Number(totalEnrolled?.count ?? 0),
     completedAttempts: Number(attemptMetrics?.completed ?? 0),
     averageScore: roundScore(attemptMetrics?.avgScore),

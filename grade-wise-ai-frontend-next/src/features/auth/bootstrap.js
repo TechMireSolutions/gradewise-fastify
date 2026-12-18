@@ -5,7 +5,6 @@ import useAuthStore from "./store.js";
 import useStudentAnalyticsStore from "@/features/student-analytics/store.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
-import useResourceStore from "@/features/resources/store.js";
 import { getAiSummary } from "@/features/ai-config/api.js";
 import { getDestinationRoute } from "@/utils/redirectByRole.js";
 import { saveRememberedAccount } from "./rememberedAccounts.js";
@@ -44,11 +43,10 @@ export async function bootstrapAppData(initialUser, onProgress) {
       useStudentAnalyticsStore.getState().fetchStudentDashboardData()
     );
   } else if (role === "instructor") {
-    onProgress?.("Pre-fetching instructor assessments, resources, and analytics...", 55);
+    onProgress?.("Pre-fetching instructor assessments and analytics...", 55);
     prefetchPromises.push(
       useAssessmentStore.getState().getInstructorAssessments(false),
-      useInstructorAnalyticsStore.getState().getInstructorOverview(false),
-      useResourceStore.getState().fetchResources().catch(() => {})
+      useInstructorAnalyticsStore.getState().getInstructorOverview(false)
     );
   } else if (role === "admin") {
     onProgress?.("Pre-fetching user directory and administration data...", 55);
@@ -200,5 +198,4 @@ export async function executeGoogleAuthBootstrap({
 
   return initialUser;
 }
-
 

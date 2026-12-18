@@ -15,7 +15,6 @@ import {
   FaClipboardList,
   FaPlus,
   FaUserGraduate,
-  FaBook,
   FaTachometerAlt,
   FaUserShield,
   FaChalkboardTeacher,
@@ -81,7 +80,6 @@ function Navbar() {
           { name: "My Assessments",    href: "/instructor/assessments",          icon: <FaClipboardList className="w-4 h-4" /> },
           { name: "Create Assessment", href: "/instructor/assessments/create",   icon: <FaPlus className="w-4 h-4" /> },
           { name: "Manage Students",   href: "/instructor/students",             icon: <FaUserGraduate className="w-4 h-4" /> },
-          { name: "Resources",         href: "/instructor/resources",            icon: <FaBook className="w-4 h-4" /> },
           profileLink,
         ];
       case "student":

@@ -2,7 +2,7 @@ import {
   FaClipboardList,
   FaChartBar,
   FaUsers,
-  FaBook,
+  FaCheckCircle,
 } from "react-icons/fa";
 import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/shared/index.js";
 
@@ -27,9 +27,9 @@ export default function InstructorStats({ overview, loading = false }) {
       tone: "sky",
     },
     {
-      value: overview?.resources ?? 0,
-      label: "Resources Uploaded",
-      icon: FaBook,
+      value: overview?.completedAttempts ?? 0,
+      label: "Completed Attempts",
+      icon: FaCheckCircle,
       tone: "emerald",
     },
   ];

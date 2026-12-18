@@ -10,7 +10,7 @@ export function buildSystemServices(checks) {
     {
       id: "database",
       name: "PostgreSQL Database",
-      subtitle: "Users, assessments, attempts & resource text",
+      subtitle: "Users, assessments & attempts",
       icon: FaDatabase,
       status: checks.database === true ? "healthy" : "unhealthy",
       statusLabel: checks.database === true ? "Connected & Healthy" : "Connection Failed",

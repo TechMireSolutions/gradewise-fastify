@@ -71,7 +71,7 @@ Each assessment is composed of one or more typed blocks. Every block is fully co
 - Negative marks (default: −0.25)
 
 ### Assessment Creation Flow (Instructor)
-1. Select resources (already uploaded, text extracted).
+1. Add public resource links (Google Drive PDFs shared as “Anyone with the link” or web pages) or write high-level AI directives.
 2. Name the assessment + select assessment language (English, Urdu, Arabic, Persian) + write high-level AI directives (e.g. "Focus on conceptual understanding").
 3. Add Question Blocks — one or more, each with its own type and parameters.
 4. Submit → backend constructs the AI prompt and stores it.
@@ -167,15 +167,12 @@ Student assessment interface supports four languages:
 
 ---
 
-## Resource Management (Instructor)
+## Resource Links (Instructor)
 
-Supported upload types:
-- **Files**: PDF, DOCX, TXT (and other common document formats)
-- **Links**: YouTube/video URLs, web page URLs
-
-Processing:
-- Backend extracts the text of each resource (per page for Google Drive PDFs) and stores it in `resource_chunks`; generation reads that text directly (no vector search).
-- Resources can have visibility settings (private to instructor / shared).
+- No file uploads and no stored files: instructors attach public links only.
+- Supported links: Google Drive PDFs shared as “Anyone with the link” and public web pages.
+- Links are stored on the assessment (`assessments.external_links`) and fetched/processed at generation time.
+- Legacy assessments may still have rows in `resources` / `resource_chunks` / `assessment_resources`; these remain readable for compatibility and are no longer editable from the UI.
 
 ---
 

@@ -10,6 +10,15 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
+  async redirects() {
+    return [
+      {
+        source: "/instructor/resources",
+        destination: "/instructor/dashboard",
+        permanent: false,
+      },
+    ];
+  },
   // output: "standalone"
   async rewrites() {
     return [

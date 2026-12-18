@@ -91,7 +91,7 @@ export default function AssessmentDetail() {
             <div className="border-t border-border" />
             <AssessmentBlocksDisplay blocks={currentAssessment.question_blocks} />
 
-            {/* Resources */}
+            {/* Legacy attached resources (read-only) */}
             <AssessmentResourcesDisplay resources={currentAssessment.resources} />
           </div>
         </div>

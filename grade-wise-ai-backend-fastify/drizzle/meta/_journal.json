@@ -57,6 +57,13 @@
       "when": 1797636223793,
       "tag": "0007_update-gemini-default-model",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797637297309,
+      "tag": "0008_prune-orphan-resources",
+      "breakpoints": true
     }
   ]
 }

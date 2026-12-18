@@ -67,7 +67,7 @@ export default function AssessmentMetadataCard({
           <Label htmlFor="prompt">
             AI Directives & Prompt{" "}
             <span className="text-muted-foreground font-normal">
-              (Optional if using resources or links)
+              (Optional if using resource links)
             </span>
           </Label>
           <Textarea

@@ -1,6 +1,6 @@
 import axios from "axios";
 import { PDFParse } from "pdf-parse";
-import { ValidationError } from "../../utils/errors.js";
+import { ValidationError } from "./errors.js";
 
 const ALLOWED_GOOGLE_DRIVE_HOSTS = new Set([
   "drive.google.com",

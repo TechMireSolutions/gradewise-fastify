@@ -1,6 +1,5 @@
 import {
   FaPen,
-  FaBook,
   FaSchool,
   FaUserGraduate,
   FaChartLine,
@@ -17,13 +16,6 @@ const quickActionsData = [
     icon: FaPen,
     link: "/instructor/assessments/create",
     gradient: "from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500",
-  },
-  {
-    title: "Manage Resources",
-    description: "Upload PDFs, docs, links & learning materials",
-    icon: FaBook,
-    link: "/instructor/resources",
-    gradient: "from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500",
   },
   {
     title: "My Assessments",
@@ -54,7 +46,7 @@ export default function InstructorQuickActions() {
       title="Quick Actions"
       icon={FaSchool}
     >
-      <DashboardQuickActions actions={quickActionsData} columns={5} />
+      <DashboardQuickActions actions={quickActionsData} columns={4} />
     </DashboardSectionCard>
   );
 }
