@@ -12,6 +12,7 @@ import WelcomeBanner from "@/components/layout/WelcomeBanner.jsx";
 import { FaGraduationCap } from "react-icons/fa";
 import StudentAnalyticsList from "./components/StudentAnalyticsList.jsx";
 import StudentAnalyticsSummary from "./components/StudentAnalyticsSummary.jsx";
+import StudentQuestionReview from "./components/StudentQuestionReview.jsx";
 
 export default function StudentAnalytics() {
   const {
@@ -94,6 +95,7 @@ export default function StudentAnalytics() {
               onDownloadReport={handleDownload}
               downloadLoading={downloadLoading}
             />
+            <StudentQuestionReview results={liveDetails.results} />
           </div>
         )}
       </MainLandmark>

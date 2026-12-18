@@ -81,7 +81,9 @@ const useInstructorAnalyticsStore = create((set) => ({
     try {
       set({ loading: true, error: null, studentQuestions: [], selectedStudentId: null });
       const res = await fetchStudentQuestionsAPI(assessmentId, studentId);
-      set({ studentQuestions: res.data.data || [], selectedStudentId: studentId, loading: false });
+      const payload = res.data.data;
+      const questions = Array.isArray(payload) ? payload : payload?.questions || [];
+      set({ studentQuestions: questions, selectedStudentId: studentId, loading: false });
     } catch (err) {
       const msg = err.message || "Failed to load answers";
       set({ error: msg, studentQuestions: [], selectedStudentId: null, loading: false });
