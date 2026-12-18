@@ -10,6 +10,7 @@ export default function ExamLanguageSelector({
   onLanguageChange,
   onStart,
   loading = false,
+  children,
 }) {
   const isRTL = isRTLLanguage(selectedLanguage);
   const welcomeText = getExamTranslation(selectedLanguage, "welcome");
@@ -59,6 +60,8 @@ export default function ExamLanguageSelector({
             </ul>
           </div>
         )}
+
+        {children}
 
         <Button
           type="button"

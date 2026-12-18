@@ -10,6 +10,7 @@ import ExamLanguageSelector from "./components/exam/ExamLanguageSelector.jsx";
 import ExamHeader from "./components/exam/ExamHeader.jsx";
 import ExamQuestionCard from "./components/exam/ExamQuestionCard.jsx";
 import ExamNavigation from "./components/exam/ExamNavigation.jsx";
+import ByokGradingSettings from "./components/exam/ByokGradingSettings.jsx";
 
 export default function TakeAssessment() {
   const {
@@ -24,6 +25,9 @@ export default function TakeAssessment() {
     hasStarted,
     selectedLanguage,
     setSelectedLanguage,
+    gradingByok,
+    setGradingByok,
+    byokError,
     isRTL,
     isQuranic,
     formatTime,
@@ -58,7 +62,13 @@ export default function TakeAssessment() {
           onLanguageChange={setSelectedLanguage}
           onStart={handleStart}
           loading={loading}
-        />
+        >
+          <ByokGradingSettings
+            value={gradingByok}
+            onChange={setGradingByok}
+            error={byokError}
+          />
+        </ExamLanguageSelector>
       )}
 
       {/* Active Exam Running */}

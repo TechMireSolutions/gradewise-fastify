@@ -5,6 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import toast from "react-hot-toast";
 import useModal from "@/hooks/useModal.js";
+import {
+  buildByokPayload,
+  createDefaultByok,
+  validateByok,
+} from "@/utils/gradingProviders.js";
 
 export default function useTakeAssessment() {
   const { assessmentId } = useParams();
@@ -28,8 +33,15 @@ export default function useTakeAssessment() {
   const [selectedLanguage, setSelectedLanguage] = useState("en");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRTL, setIsRTL] = useState(false);
+  const [gradingByok, setGradingByokState] = useState(() => createDefaultByok());
+  const [byokError, setByokError] = useState(null);
 
   const isQuranic = ["ar", "fa"].includes(selectedLanguage);
+
+  const setGradingByok = useCallback((next) => {
+    setGradingByokState(next);
+    setByokError(validateByok(next));
+  }, []);
 
   useEffect(() => {
     if (hasStarted) {
@@ -46,11 +58,26 @@ export default function useTakeAssessment() {
     }
   };
 
-  const handleSubmit = useCallback(async () => {
+  const handleSubmit = useCallback(async (options = {}) => {
     if (isSubmitting || isSubmitted) return;
+    const isAutoSubmit = Boolean(
+      options && typeof options === "object" && options.auto === true
+    );
+    const validationError = validateByok(gradingByok);
+    if (validationError && !isAutoSubmit) {
+      setByokError(validationError);
+      toast.error(validationError);
+      return;
+    }
+
+    // On timer auto-submit an invalid/partial BYOK setup falls back to the
+    // platform grader instead of blocking the submission.
+    const byok = validationError ? undefined : buildByokPayload(gradingByok);
     setIsSubmitting(true);
     try {
-      await submitAssessment(assessmentId);
+      await submitAssessment(assessmentId, byok);
+      setGradingByokState((prev) => ({ ...prev, apiKey: "" }));
+      setByokError(null);
       showModal("success", "Submitted!", "Your assessment has been submitted successfully.");
       toast.success("Submitted successfully!");
     } catch (err) {
@@ -58,7 +85,7 @@ export default function useTakeAssessment() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [isSubmitting, isSubmitted, submitAssessment, assessmentId, showModal]);
+  }, [isSubmitting, isSubmitted, gradingByok, submitAssessment, assessmentId, showModal]);
 
   // Overall Exam Timer
   useEffect(() => {
@@ -66,7 +93,7 @@ export default function useTakeAssessment() {
       const timer = setInterval(() => {
         useStudentAssessmentStore.setState((prev) => {
           if (prev.timeRemaining <= 1) {
-            handleSubmit();
+            handleSubmit({ auto: true });
             return { timeRemaining: 0 };
           }
           return { timeRemaining: prev.timeRemaining - 1 };
@@ -74,7 +101,7 @@ export default function useTakeAssessment() {
       }, 1000);
       return () => clearInterval(timer);
     } else if (timeRemaining <= 0 && hasStarted && !isSubmitted) {
-      handleSubmit();
+      handleSubmit({ auto: true });
     }
   }, [timeRemaining, hasStarted, isSubmitted, handleSubmit]);
 
@@ -157,6 +184,9 @@ export default function useTakeAssessment() {
     hasStarted,
     selectedLanguage,
     setSelectedLanguage,
+    gradingByok,
+    setGradingByok,
+    byokError,
     isRTL,
     isQuranic,
     formatTime,

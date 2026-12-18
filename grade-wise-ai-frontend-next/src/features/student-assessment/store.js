@@ -93,7 +93,7 @@ const useStudentAssessmentStore = create((set, get) => ({
      Submit Assessment
   ========================= */
 
-  submitAssessment: async (assessmentId) => {
+  submitAssessment: async (assessmentId, byok) => {
     const { attemptId, hasStarted, language, assessmentQuestions } = get();
 
     if (!hasStarted || !attemptId) {
@@ -109,11 +109,16 @@ const useStudentAssessmentStore = create((set, get) => ({
         answer: q.answer,
       }));
 
-      const response = await submitAssessmentApi(assessmentId, {
+      const payload = {
         attemptId,
         answers,
         language,
-      });
+      };
+      // Optional ephemeral BYOK is passed straight through this call only —
+      // never stored in Zustand state, localStorage, or sessionStorage.
+      if (byok) payload.byok = byok;
+
+      const response = await submitAssessmentApi(assessmentId, payload);
 
       if (!response.data.success) {
         throw new Error(response.data.message);
