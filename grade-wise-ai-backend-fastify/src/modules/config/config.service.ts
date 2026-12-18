@@ -91,7 +91,7 @@ export async function getAiKeysSummary() {
     if (r.configKey && r.configValue) map[r.configKey] = r.configValue;
   }
 
-  const purposes: PurposeType[] = ["text", "pdf"];
+  const purposes: PurposeType[] = ["text", "pdf", "grading"];
 
   return PROVIDER_TYPES.map((provider) => ({
     provider,

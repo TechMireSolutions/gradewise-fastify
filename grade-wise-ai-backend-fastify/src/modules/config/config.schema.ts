@@ -3,7 +3,7 @@ import { z } from "zod";
 export const ProviderEnum = z.enum(["gemini", "groq", "openai", "claude", "mistral", "deepseek"]);
 export type ProviderType = z.infer<typeof ProviderEnum>;
 
-export const PurposeEnum = z.enum(["text", "pdf"]);
+export const PurposeEnum = z.enum(["text", "pdf", "grading"]);
 export type PurposeType = z.infer<typeof PurposeEnum>;
 
 export const BulkUpdateConfigsSchema = z.object({

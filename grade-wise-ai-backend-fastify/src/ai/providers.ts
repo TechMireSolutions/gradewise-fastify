@@ -26,7 +26,7 @@ const DEFAULT_MODELS = AI_DEFAULT_MODELS;
 
 // ─── Rotation & cooldown state ────────────────────────────────────────────────
 
-const rotationIndex: Record<PurposeType, number> = { text: 0, pdf: 0 };
+const rotationIndex: Record<PurposeType, number> = { text: 0, pdf: 0, grading: 0 };
 const cooldownMap = new Map<string, number>();
 
 function isOnCooldown(id: string): boolean {
@@ -138,6 +138,15 @@ export async function getPdfProviders(): Promise<ProviderInstance[]> {
   return buildProviders("pdf");
 }
 
+/**
+ * Dedicated grading tier. Falls back to the text pool when no grading-specific
+ * keys are configured, so existing deployments keep working unchanged.
+ */
+export async function getGradingProviders(): Promise<ProviderInstance[]> {
+  const grading = await buildProviders("grading");
+  return grading.length > 0 ? grading : getTextProviders();
+}
+
 export async function pickTextProvider(): Promise<ProviderInstance | null> {
   const providers = await getTextProviders();
   return pickNext(providers, "text");
@@ -165,7 +174,12 @@ export async function callWithRotation<T>(
   fn: (provider: ProviderInstance) => Promise<T>,
   maxAttempts = 4
 ): Promise<T> {
-  const providers = purpose === "text" ? await getTextProviders() : await getPdfProviders();
+  const providers =
+    purpose === "text"
+      ? await getTextProviders()
+      : purpose === "grading"
+        ? await getGradingProviders()
+        : await getPdfProviders();
   if (providers.length === 0) {
     throw new Error("No AI providers configured. Add API keys in Super Admin → API Config.");
   }

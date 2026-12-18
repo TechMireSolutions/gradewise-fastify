@@ -12,6 +12,7 @@ import {
   providerTheme,
   defaultModelMap,
 } from "../hooks/useSuperAdminApiConfig.js";
+import { getPurposeLabel } from "../constants/superAdminConstants.js";
 
 export default function StoredKeysTable({
   purpose,
@@ -83,7 +84,7 @@ export default function StoredKeysTable({
               </span>
             </div>
             <p className="text-muted-foreground text-xs mt-0.5">
-              {purpose === "pdf" ? "PDF Reading" : "Text Generation"} pool · load-balanced automatically
+              {getPurposeLabel(purpose)} pool · load-balanced automatically
             </p>
           </div>
         </div>
@@ -165,7 +166,7 @@ export default function StoredKeysTable({
         <EmptyState
           icon={FaKey}
           title="No keys stored yet"
-          description={`Add a new LLM to populate the ${purpose === "pdf" ? "PDF Reading" : "Text Generation"} pool.`}
+          description={`Add a new LLM to populate the ${getPurposeLabel(purpose)} pool.`}
           action={
             <Button
               type="button"

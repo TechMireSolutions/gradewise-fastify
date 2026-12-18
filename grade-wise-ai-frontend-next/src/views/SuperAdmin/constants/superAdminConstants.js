@@ -160,7 +160,17 @@ export function buildInitialState() {
         { model: defaultModelMap[p], newKeys: "", keysDirty: false, list: [], testStatus: {} },
       ])
     );
-  return { pdf: perProvider(), text: perProvider() };
+  return { pdf: perProvider(), text: perProvider(), grading: perProvider() };
+}
+
+export const PURPOSE_LABELS = {
+  pdf: "PDF Reading",
+  text: "Text Generation",
+  grading: "Grading & Rubrics",
+};
+
+export function getPurposeLabel(purpose) {
+  return PURPOSE_LABELS[purpose] || purpose;
 }
 
 export function detectProvider(text) {

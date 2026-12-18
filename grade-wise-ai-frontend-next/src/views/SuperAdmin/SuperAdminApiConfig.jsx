@@ -10,6 +10,7 @@ import useSuperAdminApiConfig from "./hooks/useSuperAdminApiConfig.js";
 import ApiConfigSidebar from "./components/ApiConfigSidebar.jsx";
 import StoredKeysTable from "./components/StoredKeysTable.jsx";
 import AddNewLlmModal from "./components/AddNewLlmModal.jsx";
+import { getPurposeLabel } from "./constants/superAdminConstants.js";
 
 export default function SuperAdminApiConfig() {
   const {
@@ -20,6 +21,7 @@ export default function SuperAdminApiConfig() {
     provider,
     totalPdfKeys,
     totalTextKeys,
+    totalGradingKeys,
     totalKeys,
     configuredCount,
     configLoading,
@@ -58,7 +60,7 @@ export default function SuperAdminApiConfig() {
                   API Key Configuration
                 </h1>
                 <p className="text-muted-foreground text-sm mt-1 leading-relaxed text-pretty">
-                  Manage AI provider API keys and models for PDF extraction and educational text generation.
+                  Manage AI provider API keys and models for PDF extraction, educational text generation, and grading.
                 </p>
               </div>
             </div>
@@ -75,7 +77,7 @@ export default function SuperAdminApiConfig() {
                   <span className="text-sm font-normal text-muted-foreground">/6</span>
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">
-                  {purpose === "pdf" ? "PDF" : "Text"} providers
+                  {getPurposeLabel(purpose)} providers
                 </div>
               </div>
             </div>
@@ -90,6 +92,7 @@ export default function SuperAdminApiConfig() {
             activeProvider={provider}
             totalPdfKeys={totalPdfKeys}
             totalTextKeys={totalTextKeys}
+            totalGradingKeys={totalGradingKeys}
             onSelectPurpose={setConfigSubTab}
             onSelectProvider={(p) => setActiveProvider((prev) => ({ ...prev, [purpose]: p }))}
             onOpenSettings={openSettingsModal}
@@ -125,6 +128,7 @@ export default function SuperAdminApiConfig() {
         onTestInlineKey={handleTestInlineKey}
         totalPdfKeys={totalPdfKeys}
         totalTextKeys={totalTextKeys}
+        totalGradingKeys={totalGradingKeys}
       />
 
       {/* Confirmation & Alert Modal */}

@@ -2,15 +2,17 @@
 
 import { cn } from "@/lib/cn.js";
 import { card as uiCard, focusRing, statusTone } from "@/lib/ui.js";
-import { FaFileAlt, FaPencilAlt, FaPlus } from "react-icons/fa";
+import { FaClipboardCheck, FaFileAlt, FaPencilAlt, FaPlus } from "react-icons/fa";
 import { Button } from "@/components/ui/index.js";
 import { ALL_PROVIDERS, PROVIDER_META } from "../hooks/useSuperAdminApiConfig.js";
+import { getPurposeLabel } from "../constants/superAdminConstants.js";
 
 export default function ApiConfigSidebar({
   purpose,
   activeProvider,
   totalPdfKeys,
   totalTextKeys,
+  totalGradingKeys,
   onSelectPurpose,
   onSelectProvider,
   onOpenSettings,
@@ -28,6 +30,7 @@ export default function ApiConfigSidebar({
             {[
               { id: "pdf", label: "PDF Reading", Icon: FaFileAlt, tKeys: totalPdfKeys },
               { id: "text", label: "Text Generation", Icon: FaPencilAlt, tKeys: totalTextKeys },
+              { id: "grading", label: "Grading & Rubrics", Icon: FaClipboardCheck, tKeys: totalGradingKeys },
             ].map(({ id, label, Icon, tKeys }) => {
               const isActive = purpose === id;
               return (
@@ -69,7 +72,7 @@ export default function ApiConfigSidebar({
           <div className="p-4 border-t border-border bg-surface-elevated/20">
             <div className="flex items-center justify-between px-1 mb-2.5">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-                {purpose === "pdf" ? "PDF" : "Text"} Providers
+                {getPurposeLabel(purpose)} Providers
               </p>
               <span className="text-xs font-mono text-muted-foreground">
                 {ALL_PROVIDERS.filter((p) => (aiState?.[purpose]?.[p]?.list || []).length > 0).length}/6

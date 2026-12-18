@@ -18,6 +18,7 @@ describe("Config Module Schemas", () => {
 
     expect(PurposeEnum.safeParse("text").success).toBe(true);
     expect(PurposeEnum.safeParse("pdf").success).toBe(true);
+    expect(PurposeEnum.safeParse("grading").success).toBe(true);
   });
 
   describe("AddAiKeysSchema & SetProviderModelSchema", () => {

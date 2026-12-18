@@ -270,7 +270,7 @@ describe("strict two-pass grading", () => {
       '"rubricPoints":["Mentions Y (1 pt)","Explains Z (2 pts)"]'
     );
     expect(prompt).not.toContain("RAW_CHUNK_TEXT_SHOULD_NOT_APPEAR");
-    expect(options).toMatchObject({ temperature: 0.1, reasoning: "low" });
+    expect(options).toMatchObject({ temperature: 0.1, reasoning: "low", purpose: "grading" });
 
     expect(grades.get(11)).toEqual({
       score: 2,

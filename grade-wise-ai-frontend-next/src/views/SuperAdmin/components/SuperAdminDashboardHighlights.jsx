@@ -73,7 +73,7 @@ export default function SuperAdminDashboardHighlights({
               {configuredKeyCount}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Active keys for PDF & Text AI engines
+              Active keys for PDF, Text & Grading AI engines
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-violet-600 dark:text-violet-400">

@@ -363,6 +363,7 @@ export async function gradeOpenEndedAnswers(
         maxOutputTokens: Math.min(4_096, Math.max(512, 96 * items.length + 128)),
         temperature: 0.1,
         reasoning: "low",
+        purpose: "grading",
         ephemeralProvider: options.ephemeralProvider,
       }
     );

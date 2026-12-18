@@ -20,6 +20,7 @@ import {
   providerTheme,
   buildInitialState,
   detectProvider,
+  getPurposeLabel,
 } from "../constants/superAdminConstants.js";
 
 export {
@@ -35,7 +36,11 @@ export {
 export default function useSuperAdminApiConfig() {
   const [aiState, setAiState] = useState(buildInitialState);
   const [configSubTab, setConfigSubTab] = useState("pdf");
-  const [activeProvider, setActiveProvider] = useState({ pdf: "gemini", text: "gemini" });
+  const [activeProvider, setActiveProvider] = useState({
+    pdf: "gemini",
+    text: "gemini",
+    grading: "gemini",
+  });
   const [pendingKeyDelete, setPendingKeyDelete] = useState(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [modalInitialStep, setModalInitialStep] = useState(1);
@@ -93,7 +98,7 @@ export default function useSuperAdminApiConfig() {
       const summary = await getAiSummary();
       if (!summary.success) return;
       const promises = [];
-      for (const pur of ["pdf", "text"]) {
+      for (const pur of ["pdf", "text", "grading"]) {
         for (const prov of ALL_PROVIDERS) {
           const s = summary.summary[pur]?.[prov];
           if (!s) continue;
@@ -179,7 +184,7 @@ export default function useSuperAdminApiConfig() {
 
       await refreshKeyList(pur, prov);
 
-      const purposeLabel = pur === "pdf" ? "PDF Reading" : "Text Generation";
+      const purposeLabel = getPurposeLabel(pur);
       const providerLabel = providerLabels[prov] || prov;
 
       let msg = "";
@@ -265,7 +270,7 @@ export default function useSuperAdminApiConfig() {
       "Delete API Key?",
       `This will permanently remove key #${index + 1} (${snippet}) from the ${
         providerLabels[provider]
-      } pool under ${purpose === "pdf" ? "PDF Reading" : "Text Generation"}. This cannot be undone.`
+      } pool under ${getPurposeLabel(purpose)}. This cannot be undone.`
     );
   };
 
@@ -329,7 +334,8 @@ export default function useSuperAdminApiConfig() {
 
   const totalPdfKeys = ALL_PROVIDERS.reduce((s, p) => s + aiState.pdf[p].list.length, 0);
   const totalTextKeys = ALL_PROVIDERS.reduce((s, p) => s + aiState.text[p].list.length, 0);
-  const totalKeys = totalPdfKeys + totalTextKeys;
+  const totalGradingKeys = ALL_PROVIDERS.reduce((s, p) => s + aiState.grading[p].list.length, 0);
+  const totalKeys = totalPdfKeys + totalTextKeys + totalGradingKeys;
   const configuredCount = ALL_PROVIDERS.filter((p) => aiState[purpose][p].list.length > 0).length;
 
   return {
@@ -344,6 +350,7 @@ export default function useSuperAdminApiConfig() {
     pStyle,
     totalPdfKeys,
     totalTextKeys,
+    totalGradingKeys,
     totalKeys,
     configuredCount,
     configLoading,

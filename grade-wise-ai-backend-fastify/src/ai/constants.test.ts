@@ -26,9 +26,10 @@ describe("AI Constants & Configuration Helpers", () => {
     expect(ProviderEnum.safeParse("unknown_provider").success).toBe(false);
   });
 
-  it("validates PurposeEnum for text and pdf", () => {
+  it("validates PurposeEnum for text, pdf and grading", () => {
     expect(PurposeEnum.safeParse("text").success).toBe(true);
     expect(PurposeEnum.safeParse("pdf").success).toBe(true);
+    expect(PurposeEnum.safeParse("grading").success).toBe(true);
     expect(PurposeEnum.safeParse("audio").success).toBe(false);
   });
 

@@ -28,6 +28,11 @@ export interface GenerateOptions {
    * rotation. Used for student-supplied ephemeral grading credentials.
    */
   ephemeralProvider?: EphemeralProviderConfig;
+  /**
+   * Provider pool to use for the normal rotation path. Defaults to "text".
+   * Grading can target its own cheaper tier with "grading".
+   */
+  purpose?: "text" | "grading";
 }
 
 /** One log line per AI call so real token spend can be checked in the logs. */
@@ -53,10 +58,16 @@ export async function generateContent(
     return generateWithEphemeralProvider(prompt, options);
   }
 
-  const { maxOutputTokens = 4096, temperature = 0.7, system, reasoning = "low" } = options;
+  const {
+    maxOutputTokens = 4096,
+    temperature = 0.7,
+    system,
+    reasoning = "low",
+    purpose = "text",
+  } = options;
 
   const result = await callWithRotation(
-    "text",
+    purpose,
     async (provider: ProviderInstance) => {
       const { text, usage } = await generateText({
         model: provider.model,

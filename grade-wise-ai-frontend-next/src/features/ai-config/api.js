@@ -17,7 +17,7 @@ export const getAiSummary = async () => {
   const response = await apiClient.get("/config/ai-summary");
   const raw = response.data;
   if (!raw.success || !Array.isArray(raw.data)) return { success: false, summary: {} };
-  const summary = { text: {}, pdf: {} };
+  const summary = { text: {}, pdf: {}, grading: {} };
   for (const entry of raw.data) {
     for (const p of entry.purposes) {
       summary[p.purpose][entry.provider] = { count: p.keyCount, model: p.model };

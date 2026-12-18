@@ -22,6 +22,7 @@ import {
   FaEyeSlash,
   FaSync,
   FaEdit,
+  FaClipboardCheck,
 } from "react-icons/fa";
 import { Label, Textarea, Select, Input, LoadingSpinner, Button, StatusBadge } from "@/components/ui/index.js";
 import TestResultBadge from "./TestResultBadge.jsx";
@@ -34,6 +35,7 @@ import {
   defaultModelMap,
   detectProvider,
 } from "../hooks/useSuperAdminApiConfig.js";
+import { getPurposeLabel } from "../constants/superAdminConstants.js";
 
 const STEPS = [
   { step: 1, label: "Purpose", Icon: FaFileAlt },
@@ -65,6 +67,7 @@ export default function AddNewLlmModal({
   onTestInlineKey,
   totalPdfKeys = 0,
   totalTextKeys = 0,
+  totalGradingKeys = 0,
 }) {
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [selectedPurpose, setSelectedPurpose] = useState(initialPurpose);
@@ -125,7 +128,7 @@ export default function AddNewLlmModal({
 
   const isKeyEmpty = parsedKeys.length === 0;
   const hasExistingKeys = currentProviderKeys.length > 0;
-  const purposeLabel = selectedPurpose === "pdf" ? "PDF Reading" : "Text Generation";
+  const purposeLabel = getPurposeLabel(selectedPurpose);
 
   // Dynamic Live Model Fetching
   const loadLiveModels = useCallback(async () => {
@@ -372,7 +375,7 @@ export default function AddNewLlmModal({
                 </p>
               </div>
 
-              <div role="radiogroup" aria-label="API Purpose Selection" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div role="radiogroup" aria-label="API Purpose Selection" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* PDF Reading Card */}
                 <button
                   type="button"
@@ -454,7 +457,50 @@ export default function AddNewLlmModal({
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed text-pretty">
-                      Generates timed exams (MCQ, Short, Matching), performs automated grading, and produces XAI justifications.
+                      Generates timed exams (MCQ, Short, Matching) and produces XAI justifications.
+                    </p>
+                  </div>
+                </button>
+
+                {/* Grading Card */}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={selectedPurpose === "grading"}
+                  onClick={() => setSelectedPurpose("grading")}
+                  className={cn(
+                    "p-5 rounded-xl border text-start transition duration-200 cursor-pointer flex flex-col justify-between min-h-[170px] relative group",
+                    selectedPurpose === "grading"
+                      ? "bg-gradient-to-br from-indigo-500/15 to-violet-500/15 border-indigo-500 shadow-md ring-2 ring-indigo-500/30"
+                      : "bg-surface-elevated hover:bg-btn-secondary border-border hover:border-border/80",
+                    focusRing
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span
+                      className={cn(
+                        "p-3 rounded-xl flex items-center justify-center transition",
+                        selectedPurpose === "grading"
+                          ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
+                          : "bg-btn-secondary text-muted-foreground group-hover:text-foreground"
+                      )}
+                    >
+                      <FaClipboardCheck className="w-5 h-5" />
+                    </span>
+                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-xl bg-btn-secondary border border-border text-muted-foreground whitespace-nowrap">
+                      {totalGradingKeys} keys stored
+                    </span>
+                  </div>
+
+                  <div className="mt-4">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-base font-bold text-foreground">Grading &amp; Rubrics</h4>
+                      {selectedPurpose === "grading" && (
+                        <FaCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed text-pretty">
+                      Scores open-ended answers against frozen rubrics in one compact batch. Falls back to the text pool when unconfigured.
                     </p>
                   </div>
                 </button>
@@ -463,7 +509,7 @@ export default function AddNewLlmModal({
               <div className="p-4 rounded-xl bg-input border border-border text-xs text-muted-foreground flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse flex-shrink-0" />
                 <span>
-                  Currently selected: <strong className="text-foreground">{purposeLabel}</strong>. Both pools operate with independent key rotation.
+                  Currently selected: <strong className="text-foreground">{purposeLabel}</strong>. Each pool operates with independent key rotation.
                 </span>
               </div>
             </div>

@@ -7,6 +7,8 @@ import {
   PROVIDER_META,
   detectProvider,
   providerTheme,
+  buildInitialState,
+  getPurposeLabel,
 } from "./constants/superAdminConstants.js";
 import { formatRole, getRoleBadgeColor, getRoleAvatarBg } from "../../utils/roleDisplay.js";
 
@@ -75,6 +77,26 @@ describe("Super Admin detectProvider Utility", () => {
     assert.equal(detectProvider(null), null);
     assert.equal(detectProvider(undefined), null);
     assert.equal(detectProvider("random_string_not_a_key"), null);
+  });
+});
+
+describe("Super Admin AI purpose tiers", () => {
+  it("initializes pdf, text, and grading purpose pools", () => {
+    const state = buildInitialState();
+    assert.deepEqual(Object.keys(state).sort(), ["grading", "pdf", "text"]);
+    for (const purpose of ["pdf", "text", "grading"]) {
+      for (const provider of ALL_PROVIDERS) {
+        assert.ok(state[purpose][provider], `Missing ${purpose}/${provider} state`);
+        assert.deepEqual(state[purpose][provider].list, []);
+      }
+    }
+  });
+
+  it("labels all three purpose tiers", () => {
+    assert.equal(getPurposeLabel("pdf"), "PDF Reading");
+    assert.equal(getPurposeLabel("text"), "Text Generation");
+    assert.equal(getPurposeLabel("grading"), "Grading & Rubrics");
+    assert.equal(getPurposeLabel("unknown"), "unknown");
   });
 });
 
