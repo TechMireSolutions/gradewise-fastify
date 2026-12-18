@@ -11,6 +11,7 @@ import {
   StartAssessmentSchema,
   SubmitAssessmentSchema,
   AttemptStatusParamSchema,
+  TestGeminiKeySchema,
 } from "./student-assessments.schema.js";
 import {
   startAssessmentService,
@@ -18,6 +19,7 @@ import {
   getSubmissionDetailsService,
   getAssessmentGenerationStatusService,
 } from "./student-assessments.service.js";
+import { testGeminiApiKey } from "../config/byok.service.js";
 
 export default async function studentAssessmentsModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
@@ -38,6 +40,21 @@ export default async function studentAssessmentsModule(app: FastifyInstance) {
         request.body.language
       );
       return reply.send({ success: true, data });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // POST /api/taking/byok/test — verify an ephemeral Gemini key without storing it.
+  f.post("/byok/test", {
+    preHandler: [authenticate, authorize("student")],
+    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
+    schema: { body: TestGeminiKeySchema },
+  }, async (request, reply) => {
+    try {
+      const result = await testGeminiApiKey(request.body.apiKey, request.body.model);
+      return reply.send({ success: true, data: result });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });

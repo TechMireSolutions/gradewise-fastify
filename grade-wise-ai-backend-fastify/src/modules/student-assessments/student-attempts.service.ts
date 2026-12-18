@@ -19,7 +19,10 @@ import {
 } from "./generation.js";
 import { buildDomainHint, gradeAnswers } from "./student-evaluation.service.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
-import { enforceStudentByokPolicy } from "../config/byok.service.js";
+import {
+  enforceStudentByokPolicy,
+  getInstructorEphemeralProvider,
+} from "../config/byok.service.js";
 
 const useAsyncJobs = () =>
   process.env["USE_ASYNC_JOBS"] === "true" && Boolean(process.env["REDIS_URL"]);
@@ -88,6 +91,17 @@ export async function startAssessmentService(
       status: "pending",
       language,
     };
+  }
+
+  // Enforce instructor BYOK policy before enqueueing/running generation so a
+  // missing required key fails clearly instead of leaving a "generating" attempt.
+  const [assessmentOwner] = await db
+    .select({ instructorId: assessments.instructorId })
+    .from(assessments)
+    .where(eq(assessments.id, assessmentId))
+    .limit(1);
+  if (assessmentOwner) {
+    await getInstructorEphemeralProvider(assessmentOwner.instructorId);
   }
 
   if (useAsyncJobs()) {

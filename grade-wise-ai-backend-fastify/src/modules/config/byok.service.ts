@@ -1,7 +1,11 @@
 import { and, eq, or } from "drizzle-orm";
 import { db, systemConfigs, userAiKeys } from "../../db/index.js";
 import { AI_DEFAULT_MODELS, detectProviderFromKey } from "../../ai/constants.js";
-import type { EphemeralProviderConfig } from "../../ai/generate.js";
+import {
+  generateContent,
+  redactEphemeralKey,
+  type EphemeralProviderConfig,
+} from "../../ai/generate.js";
 import { decryptSecret, encryptSecret } from "../../utils/crypto.js";
 import { AppError } from "../../utils/errors.js";
 
@@ -143,6 +147,78 @@ export async function removeInstructorGeminiKey(
     .delete(userAiKeys)
     .where(and(eq(userAiKeys.userId, userId), eq(userAiKeys.provider, GEMINI_PROVIDER)));
   return { hasGeminiApiKey: false };
+}
+
+export interface GeminiKeyTestResult {
+  success: boolean;
+  latencyMs: number;
+  error?: string;
+}
+
+/**
+ * Tests a Gemini API key with a minimal request. Never returns or logs the key.
+ */
+export async function testGeminiApiKey(
+  apiKey: string,
+  model = GEMINI_MODEL
+): Promise<GeminiKeyTestResult> {
+  const trimmed = typeof apiKey === "string" ? apiKey.trim() : "";
+  if (!trimmed) {
+    return { success: false, latencyMs: 0, error: "Enter a Gemini API key." };
+  }
+  if (trimmed.length > 4096) {
+    return { success: false, latencyMs: 0, error: "The Gemini API key is too long." };
+  }
+  if (detectProviderFromKey(trimmed) !== GEMINI_PROVIDER) {
+    return {
+      success: false,
+      latencyMs: 0,
+      error: "Only Google Gemini API keys are supported.",
+    };
+  }
+
+  const start = Date.now();
+  try {
+    await generateContent("Reply with exactly: OK", {
+      maxOutputTokens: 5,
+      temperature: 0,
+      ephemeralProvider: {
+        provider: GEMINI_PROVIDER,
+        apiKey: trimmed,
+        model: model || GEMINI_MODEL,
+      },
+    });
+    return { success: true, latencyMs: Date.now() - start };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Gemini key test failed.";
+    return {
+      success: false,
+      latencyMs: Date.now() - start,
+      error: redactEphemeralKey(message, trimmed),
+    };
+  }
+}
+
+/** Tests the saved instructor key; returns a clear error when none is saved. */
+export async function testSavedInstructorGeminiKey(
+  userId: number
+): Promise<GeminiKeyTestResult> {
+  const [row] = await db
+    .select({ encryptedApiKey: userAiKeys.encryptedApiKey, model: userAiKeys.model })
+    .from(userAiKeys)
+    .where(and(eq(userAiKeys.userId, userId), eq(userAiKeys.provider, GEMINI_PROVIDER)))
+    .limit(1);
+  if (!row) {
+    throw new AppError(
+      "GEMINI_KEY_NOT_SAVED",
+      "No Gemini API key is saved for your account.",
+      400
+    );
+  }
+  return testGeminiApiKey(
+    decryptSecret(row.encryptedApiKey),
+    row.model || GEMINI_MODEL
+  );
 }
 
 /**

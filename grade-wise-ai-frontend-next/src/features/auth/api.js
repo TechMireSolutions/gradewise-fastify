@@ -50,3 +50,6 @@ export const saveGeminiKeyApi = (apiKey) =>
 
 export const deleteGeminiKeyApi = () =>
   apiClient.delete("/auth/gemini-key");
+
+export const testSavedGeminiKeyApi = () =>
+  apiClient.post("/auth/gemini-key/test", {});

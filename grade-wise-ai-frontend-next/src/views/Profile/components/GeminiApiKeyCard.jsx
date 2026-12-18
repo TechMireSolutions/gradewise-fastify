@@ -13,6 +13,7 @@ import {
   deleteGeminiKeyApi,
   getGeminiKeyStatusApi,
   saveGeminiKeyApi,
+  testSavedGeminiKeyApi,
 } from "@/features/auth/api.js";
 import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
 import { GEMINI_MODEL, validateByok } from "@/utils/gradingProviders.js";
@@ -78,6 +79,17 @@ export default function GeminiApiKeyCard() {
       toast.error(err?.message || "Could not remove the Gemini API key.");
     },
   });
+
+  const testMutation = useMutation({
+    mutationFn: () => testSavedGeminiKeyApi(),
+  });
+  const testResult = testMutation.data?.data?.data;
+  const testError =
+    testResult?.success === false
+      ? testResult.error
+      : testMutation.isError
+        ? testMutation.error?.message || "Could not verify the saved Gemini API key."
+        : null;
 
   const handleSave = () => {
     const trimmed = apiKey.trim();
@@ -192,7 +204,31 @@ export default function GeminiApiKeyCard() {
                   Remove key
                 </Button>
               )}
+              {hasKey && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => testMutation.mutate()}
+                  disabled={testMutation.isPending}
+                >
+                  {testMutation.isPending ? "Testing…" : "Test saved key"}
+                </Button>
+              )}
             </div>
+
+            {testResult?.success && (
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge variant="success">Key verified</StatusBadge>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {testResult.latencyMs} ms
+                </span>
+              </div>
+            )}
+            {testError && (
+              <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+                {testError}
+              </p>
+            )}
 
             <GeminiApiKeyGuide />
           </>

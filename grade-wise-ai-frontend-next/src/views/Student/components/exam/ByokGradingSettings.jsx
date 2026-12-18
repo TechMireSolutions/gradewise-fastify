@@ -1,8 +1,11 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { FaKey } from "react-icons/fa";
-import { Label, PasswordInput } from "@/components/ui";
+import { Button, Label, PasswordInput } from "@/components/ui";
+import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import GeminiApiKeyGuide from "@/components/assessments/GeminiApiKeyGuide.jsx";
+import { testGeminiKeyApi } from "@/features/student-assessment/api.js";
 import { GEMINI_MODEL } from "@/utils/gradingProviders.js";
 
 export default function ByokGradingSettings({
@@ -11,10 +14,30 @@ export default function ByokGradingSettings({
   error = null,
   mode = "optional",
 }) {
-  if (!mode || mode === "disabled") return null;
-
   const apiKey = value?.apiKey ?? "";
   const required = mode === "required";
+  const testMutation = useMutation({
+    mutationFn: ({ key, model }) => testGeminiKeyApi(key, model),
+  });
+  const testResult = testMutation.data?.data?.data;
+  const testError =
+    testResult?.success === false
+      ? testResult.error
+      : testMutation.isError
+        ? testMutation.error?.message || "Could not verify the Gemini API key."
+        : null;
+
+  const handleKeyChange = (event) => {
+    testMutation.reset();
+    onChange({ ...value, apiKey: event.target.value });
+  };
+
+  const handleTestKey = () => {
+    if (!apiKey.trim()) return;
+    testMutation.mutate({ key: apiKey.trim(), model: GEMINI_MODEL });
+  };
+
+  if (!mode || mode === "disabled") return null;
 
   return (
     <details className="rounded-xl border border-border bg-input text-start">
@@ -39,7 +62,7 @@ export default function ByokGradingSettings({
             id="byok-api-key"
             name="byok-api-key"
             value={apiKey}
-            onChange={(event) => onChange({ ...value, apiKey: event.target.value })}
+            onChange={handleKeyChange}
             placeholder="Paste your Gemini API key"
             autoComplete="off"
             spellCheck={false}
@@ -57,6 +80,31 @@ export default function ByokGradingSettings({
           <p className="mt-1.5 text-xs text-muted-foreground">
             Model: <span className="font-mono">{GEMINI_MODEL}</span>
           </p>
+
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleTestKey}
+              disabled={!apiKey.trim() || testMutation.isPending}
+              className="px-3 py-2 text-xs min-h-11"
+            >
+              {testMutation.isPending ? "Verifying…" : "Verify key"}
+            </Button>
+            {testResult?.success && (
+              <>
+                <StatusBadge variant="success">Key verified</StatusBadge>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {testResult.latencyMs} ms
+                </span>
+              </>
+            )}
+          </div>
+          {testError && (
+            <p role="alert" className="mt-1.5 text-xs text-red-700 dark:text-red-400">
+              {testError}
+            </p>
+          )}
         </div>
 
         <GeminiApiKeyGuide />

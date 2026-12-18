@@ -28,6 +28,7 @@ import {
   getInstructorGeminiKeyStatus,
   removeInstructorGeminiKey,
   saveInstructorGeminiKey,
+  testSavedInstructorGeminiKey,
 } from "../config/byok.service.js";
 import {
   signupService,
@@ -317,6 +318,21 @@ export default async function authModule(app: FastifyInstance) {
       const user = request.user as { id: number };
       const data = await saveInstructorGeminiKey(user.id, request.body.apiKey);
       return reply.send({ success: true, message: "Gemini API key saved.", data });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // POST /api/auth/gemini-key/test — verify the saved instructor key.
+  f.post("/gemini-key/test", {
+    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
+  }, async (request, reply) => {
+    try {
+      const user = request.user as { id: number };
+      const data = await testSavedInstructorGeminiKey(user.id);
+      return reply.send({ success: true, data });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });

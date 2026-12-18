@@ -15,3 +15,9 @@ export const submitAssessmentApi = (assessmentId, payload) =>
 
 export const getSubmissionDetailsApi = (submissionId) =>
   apiClient.get(`/taking/submissions/${submissionId}`);
+
+export const testGeminiKeyApi = (apiKey, model) =>
+  apiClient.post("/taking/byok/test", {
+    apiKey,
+    ...(model ? { model } : {}),
+  });

@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { db } from "../../db/index.js";
 import { encryptSecret } from "../../utils/crypto.js";
+
+const generateContentMock = vi.hoisted(() => vi.fn());
+vi.mock("../../ai/generate.js", () => ({
+  generateContent: (...args: unknown[]) => generateContentMock(...args),
+  redactEphemeralKey: (message: string, key: string) =>
+    message.split(key).join("[redacted]"),
+}));
+
 import {
   enforceStudentByokPolicy,
   getByokPolicy,
@@ -9,9 +17,15 @@ import {
   removeInstructorGeminiKey,
   saveInstructorGeminiKey,
   setByokPolicy,
+  testGeminiApiKey,
+  testSavedInstructorGeminiKey,
 } from "./byok.service.js";
 
 process.env["ENCRYPTION_KEY"] = "test-byok-encryption-key";
+
+beforeEach(() => {
+  generateContentMock.mockReset();
+});
 
 function makeChain(result: unknown[]) {
   const chain = {
@@ -196,5 +210,63 @@ describe("instructor Gemini key service", () => {
   it("uses platform providers when instructor policy is disabled", async () => {
     mockSelect([{ configKey: "BYOK_INSTRUCTOR_MODE", configValue: "disabled" }]);
     await expect(getInstructorEphemeralProvider(7)).resolves.toBeNull();
+  });
+});
+
+describe("Gemini key verification", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("rejects non-Gemini keys without calling the AI provider", async () => {
+    const result = await testGeminiApiKey("sk-openai-key");
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/Gemini/i);
+    expect(generateContentMock).not.toHaveBeenCalled();
+  });
+
+  it("tests a Gemini key with a minimal ephemeral request and never returns the key", async () => {
+    generateContentMock.mockResolvedValue("OK");
+    const result = await testGeminiApiKey(GEMINI_KEY);
+    expect(result.success).toBe(true);
+    expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(generateContentMock).toHaveBeenCalledTimes(1);
+    const [prompt, options] = generateContentMock.mock.calls[0] as [
+      string,
+      { ephemeralProvider?: Record<string, unknown>; maxOutputTokens?: number },
+    ];
+    expect(prompt).toContain("Reply with exactly: OK");
+    expect(options.maxOutputTokens).toBe(5);
+    expect(options.ephemeralProvider).toMatchObject({
+      provider: "gemini",
+      apiKey: GEMINI_KEY,
+      model: "gemini-2.5-flash",
+    });
+    expect(JSON.stringify(result)).not.toContain(GEMINI_KEY);
+  });
+
+  it("reports failures with the API key redacted", async () => {
+    generateContentMock.mockRejectedValue(
+      new Error(`Invalid Gemini key: ${GEMINI_KEY}`)
+    );
+    const result = await testGeminiApiKey(GEMINI_KEY);
+    expect(result.success).toBe(false);
+    expect(result.error).not.toContain(GEMINI_KEY);
+    expect(result.error).toContain("[redacted]");
+  });
+
+  it("tests a saved instructor key and errors when none is saved", async () => {
+    const encrypted = encryptSecret(GEMINI_KEY);
+    mockSelect([{ encryptedApiKey: encrypted, model: "gemini-2.5-flash" }]);
+    generateContentMock.mockResolvedValue("OK");
+    await expect(testSavedInstructorGeminiKey(7)).resolves.toMatchObject({
+      success: true,
+    });
+    expect(generateContentMock).toHaveBeenCalledTimes(1);
+
+    mockSelect([]);
+    await expect(testSavedInstructorGeminiKey(7)).rejects.toMatchObject({
+      code: "GEMINI_KEY_NOT_SAVED",
+    });
   });
 });

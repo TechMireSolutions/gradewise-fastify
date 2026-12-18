@@ -27,6 +27,12 @@ export const SubmitAssessmentSchema = z.object({
 });
 export type SubmitAssessmentInput = z.infer<typeof SubmitAssessmentSchema>;
 
+export const TestGeminiKeySchema = z.object({
+  apiKey: z.string().min(1).max(4096),
+  model: z.string().min(1).max(200).optional(),
+});
+export type TestGeminiKeyInput = z.infer<typeof TestGeminiKeySchema>;
+
 export const AttemptStatusParamSchema = AssessmentIdParamSchema.extend({
   attemptId: z.coerce.number().int().positive(),
 });
