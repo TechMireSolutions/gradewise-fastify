@@ -106,7 +106,7 @@ describe("BYOK policy service", () => {
       enforceStudentByokPolicy({
         provider: "gemini",
         apiKey: GEMINI_KEY,
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
       })
     ).resolves.toBeUndefined();
   });
@@ -123,7 +123,7 @@ describe("BYOK policy service", () => {
     const byok = {
       provider: "gemini" as const,
       apiKey: GEMINI_KEY,
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
     };
     await expect(enforceStudentByokPolicy(byok)).resolves.toEqual(byok);
   });
@@ -161,7 +161,7 @@ describe("instructor Gemini key service", () => {
 
     const inserted = insertValues.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(inserted["provider"]).toBe("gemini");
-    expect(inserted["model"]).toBe("gemini-2.5-flash");
+    expect(inserted["model"]).toBe("gemini-3.5-flash-lite");
     expect(inserted["encryptedApiKey"]).not.toBe(GEMINI_KEY);
     expect(String(inserted["encryptedApiKey"])).toMatch(/^enc:/);
   });
@@ -198,12 +198,12 @@ describe("instructor Gemini key service", () => {
     const encrypted = encryptSecret(GEMINI_KEY);
     mockSelect(
       [{ configKey: "BYOK_INSTRUCTOR_MODE", configValue: "optional" }],
-      [{ encryptedApiKey: encrypted, model: "gemini-2.5-flash" }]
+      [{ encryptedApiKey: encrypted, model: "gemini-3.5-flash-lite" }]
     );
     await expect(getInstructorEphemeralProvider(7)).resolves.toEqual({
       provider: "gemini",
       apiKey: GEMINI_KEY,
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
     });
   });
 
@@ -240,7 +240,7 @@ describe("Gemini key verification", () => {
     expect(options.ephemeralProvider).toMatchObject({
       provider: "gemini",
       apiKey: GEMINI_KEY,
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
     });
     expect(JSON.stringify(result)).not.toContain(GEMINI_KEY);
   });
@@ -257,7 +257,7 @@ describe("Gemini key verification", () => {
 
   it("tests a saved instructor key and errors when none is saved", async () => {
     const encrypted = encryptSecret(GEMINI_KEY);
-    mockSelect([{ encryptedApiKey: encrypted, model: "gemini-2.5-flash" }]);
+    mockSelect([{ encryptedApiKey: encrypted, model: "gemini-3.5-flash-lite" }]);
     generateContentMock.mockResolvedValue("OK");
     await expect(testSavedInstructorGeminiKey(7)).resolves.toMatchObject({
       success: true,

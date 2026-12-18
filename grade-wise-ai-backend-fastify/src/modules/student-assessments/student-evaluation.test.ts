@@ -417,13 +417,13 @@ describe("strict two-pass grading", () => {
       new Map([[21, "Student answer."]]),
       {
         domainHint: "Subject: X | Terms: a",
-        ephemeralProvider: { provider: "gemini", apiKey, model: "gemini-2.5-flash" },
+        ephemeralProvider: { provider: "gemini", apiKey, model: "gemini-3.5-flash-lite" },
       }
     );
 
     expect(generateContent).toHaveBeenCalledTimes(1);
     expect(generateContent.mock.calls[0]?.[1]).toMatchObject({
-      ephemeralProvider: { provider: "gemini", apiKey, model: "gemini-2.5-flash" },
+      ephemeralProvider: { provider: "gemini", apiKey, model: "gemini-3.5-flash-lite" },
     });
     expect(generateContent.mock.calls[0]?.[0]).not.toContain(apiKey);
     expect(JSON.stringify(Array.from(grades.entries()))).not.toContain(apiKey);
@@ -447,7 +447,7 @@ describe("strict two-pass grading", () => {
       [question],
       new Map([[31, "Wrong answer."]]),
       {
-        ephemeralProvider: { provider: "gemini", apiKey, model: "gemini-2.5-flash" },
+        ephemeralProvider: { provider: "gemini", apiKey, model: "gemini-3.5-flash-lite" },
       }
     );
 

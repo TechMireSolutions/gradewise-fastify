@@ -50,6 +50,13 @@
       "when": 1797621508346,
       "tag": "0006_add-user-ai-keys",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797636223793,
+      "tag": "0007_update-gemini-default-model",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@ import { generateText, type LanguageModelUsage } from "ai";
 import { callWithRotation, type ProviderInstance } from "./providers.js";
 import { buildLowReasoningOptions } from "./reasoning.js";
 import { buildLanguageModel } from "./build-model.js";
-import type { ProviderType } from "./constants.js";
+import { normalizeProviderModel, type ProviderType } from "./constants.js";
 
 /**
  * Optional per-request provider credentials supplied by a student (BYOK).
@@ -111,7 +111,8 @@ async function generateWithEphemeralProvider(
     system,
     reasoning = "low",
   } = options;
-  const { provider, apiKey, model } = ephemeral;
+  const { provider, apiKey } = ephemeral;
+  const model = normalizeProviderModel(provider, ephemeral.model);
 
   try {
     const { text, usage } = await generateText({
@@ -127,7 +128,7 @@ async function generateWithEphemeralProvider(
     return text;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown provider error";
-    throw new Error(`Ephemeral grading provider failed: ${redactEphemeralKey(message, apiKey)}`);
+    throw new Error(`Ephemeral AI provider failed: ${redactEphemeralKey(message, apiKey)}`);
   }
 }
 

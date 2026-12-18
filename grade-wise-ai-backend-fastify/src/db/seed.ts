@@ -52,9 +52,9 @@ async function seedSuperAdmin() {
 async function seedSystemConfigs() {
   const defaults: Array<{ configKey: string; configValue: string | null }> = [
     { configKey: "TEXT_GEMINI_KEYS", configValue: process.env["TEXT_GEMINI_KEYS"] ?? null },
-    { configKey: "TEXT_GEMINI_MODEL", configValue: process.env["TEXT_GEMINI_MODEL"] ?? "gemini-2.5-flash" },
+    { configKey: "TEXT_GEMINI_MODEL", configValue: process.env["TEXT_GEMINI_MODEL"] ?? "gemini-3.5-flash-lite" },
     { configKey: "PDF_GEMINI_KEYS", configValue: process.env["PDF_GEMINI_KEYS"] ?? null },
-    { configKey: "PDF_GEMINI_MODEL", configValue: process.env["PDF_GEMINI_MODEL"] ?? "gemini-2.5-flash" },
+    { configKey: "PDF_GEMINI_MODEL", configValue: process.env["PDF_GEMINI_MODEL"] ?? "gemini-3.5-flash-lite" },
     { configKey: "TEXT_GROQ_KEYS", configValue: process.env["TEXT_GROQ_KEYS"] ?? null },
     { configKey: "TEXT_GROQ_MODEL", configValue: process.env["TEXT_GROQ_MODEL"] ?? "llama-3.3-70b-versatile" },
     { configKey: "TEXT_OPENAI_KEYS", configValue: process.env["TEXT_OPENAI_KEYS"] ?? null },

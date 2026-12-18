@@ -11,6 +11,7 @@ import {
 import {
   AI_DEFAULT_MODELS,
   buildConfigKey,
+  normalizeProviderModel,
   PROVIDER_TYPES,
   type ProviderType,
   type PurposeType,
@@ -197,7 +198,10 @@ export async function testAiKey(
   apiKey: string,
   model?: string
 ): Promise<{ success: boolean; model: string; latencyMs: number; error?: string }> {
-  const testModel = model ?? AI_DEFAULT_MODELS[provider];
+  const testModel = normalizeProviderModel(
+    provider,
+    model ?? AI_DEFAULT_MODELS[provider]
+  );
   const start = Date.now();
   const testPrompt = "Reply with exactly: OK";
 

@@ -16,9 +16,9 @@ const GEMINI_KEY = `AIza${"a".repeat(35)}`;
 test("Gemini-only defaults and API key guide URL", () => {
   const value = createDefaultByok();
   assert.equal(GEMINI_PROVIDER, "gemini");
-  assert.equal(GEMINI_MODEL, "gemini-2.5-flash");
+  assert.equal(GEMINI_MODEL, "gemini-3.5-flash-lite");
   assert.equal(value.provider, "gemini");
-  assert.equal(value.model, "gemini-2.5-flash");
+  assert.equal(value.model, "gemini-3.5-flash-lite");
   assert.equal(value.apiKey, "");
   assert.equal(GEMINI_API_KEY_URL, "https://aistudio.google.com/app/apikey");
 });

@@ -432,7 +432,7 @@ describe("generateQuestionsPerPage", () => {
     const ephemeralProvider = {
       provider: "gemini" as const,
       apiKey: "AIza-test-ephemeral-key",
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
     };
     const batches = buildPageQuestionBatches(
       [{ questionType: "short_answer", questionCount: 2 }],

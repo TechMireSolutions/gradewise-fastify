@@ -16,7 +16,7 @@ export type SubmitAnswerItem = z.infer<typeof SubmitAnswerItemSchema>;
 export const EphemeralGradingProviderSchema = z.object({
   provider: z.literal("gemini"),
   apiKey: z.string().min(1).max(4096),
-  model: z.string().min(1).max(200).default("gemini-2.5-flash"),
+  model: z.string().min(1).max(200).default("gemini-3.5-flash-lite"),
 });
 export type EphemeralGradingProvider = z.infer<typeof EphemeralGradingProviderSchema>;
 

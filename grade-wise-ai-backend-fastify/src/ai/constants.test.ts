@@ -4,6 +4,7 @@ import {
   AI_DEFAULT_MODELS,
   buildConfigKey,
   detectProviderFromKey,
+  normalizeProviderModel,
   ProviderEnum,
   PurposeEnum,
 } from "./constants.js";
@@ -39,7 +40,7 @@ describe("AI Constants & Configuration Helpers", () => {
       expect(typeof AI_DEFAULT_MODELS[p]).toBe("string");
       expect(AI_DEFAULT_MODELS[p].length).toBeGreaterThan(0);
     });
-    expect(AI_DEFAULT_MODELS.gemini).toBe("gemini-2.5-flash");
+    expect(AI_DEFAULT_MODELS.gemini).toBe("gemini-3.5-flash-lite");
     expect(AI_DEFAULT_MODELS.openai).toBe("gpt-4o-mini");
   });
 
@@ -47,6 +48,21 @@ describe("AI Constants & Configuration Helpers", () => {
     expect(buildConfigKey("text", "gemini", "KEYS")).toBe("TEXT_GEMINI_KEYS");
     expect(buildConfigKey("pdf", "openai", "MODEL")).toBe("PDF_OPENAI_MODEL");
     expect(buildConfigKey("text", "claude", "KEYS")).toBe("TEXT_CLAUDE_KEYS");
+  });
+
+  it("normalizes the retired Gemini 2.5 Flash default to the current model", () => {
+    expect(normalizeProviderModel("gemini", "gemini-2.5-flash")).toBe(
+      "gemini-3.5-flash-lite"
+    );
+    expect(normalizeProviderModel("gemini", "models/gemini-2.5-flash")).toBe(
+      "gemini-3.5-flash-lite"
+    );
+    expect(normalizeProviderModel("gemini", "gemini-3.5-flash-lite")).toBe(
+      "gemini-3.5-flash-lite"
+    );
+    expect(normalizeProviderModel("openai", "gemini-2.5-flash")).toBe(
+      "gemini-2.5-flash"
+    );
   });
 
   it("detectProviderFromKey identifies provider prefixes accurately", () => {

@@ -63,7 +63,7 @@ describe("Student Assessments Module Schemas", () => {
       });
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.data.byok?.model).toBe("gemini-2.5-flash");
+        expect(result.data.byok?.model).toBe("gemini-3.5-flash-lite");
       }
     });
 

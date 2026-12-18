@@ -84,7 +84,7 @@ export const userAiKeys = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     provider: text("provider").notNull().default("gemini"),
     encryptedApiKey: text("encrypted_api_key").notNull(),
-    model: text("model").notNull().default("gemini-2.5-flash"),
+    model: text("model").notNull().default("gemini-3.5-flash-lite"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

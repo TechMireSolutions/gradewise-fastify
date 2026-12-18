@@ -3,7 +3,7 @@ import { statusTone, gradient } from "../../../lib/ui.js";
 export const ALL_PROVIDERS = ["gemini", "groq", "openai", "claude", "mistral", "deepseek"];
 
 export const defaultModelMap = {
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
   groq: "openai/gpt-oss-120b",
   openai: "gpt-4o-mini",
   claude: "claude-sonnet-4-6",
@@ -27,7 +27,7 @@ export const PROVIDER_META = {
     badge: "Multimodal & Fast",
     tagline: "Ultra-fast inference with native document OCR & huge context",
     description: "Google's flagship multimodal models. Excels at extracting syllabi, diagrams, and complex lecture notes from PDFs.",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.5-flash-lite",
     keyPrefix: "AIza... or AQ....",
     keyPlaceholder: "AIzaSy...",
     docsUrl: "https://aistudio.google.com/app/apikey",

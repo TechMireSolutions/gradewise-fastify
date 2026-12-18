@@ -16,13 +16,32 @@ export const ProviderEnum = z.enum(PROVIDER_TYPES);
 export const PurposeEnum = z.enum(["text", "pdf", "grading"]);
 
 export const AI_DEFAULT_MODELS: Record<ProviderType, string> = {
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
   groq: "openai/gpt-oss-120b",
   openai: "gpt-4o-mini",
   claude: "claude-sonnet-4-6",
   mistral: "mistral-small-latest",
   deepseek: "deepseek-chat",
 };
+
+/**
+ * Google retired gemini-2.5-flash for new API keys. Normalize the old default
+ * at runtime so stored configs, saved BYOK rows, and cached clients do not keep
+ * requesting a model the API now rejects.
+ */
+export function normalizeProviderModel(
+  provider: ProviderType | string,
+  model: string
+): string {
+  const trimmed = typeof model === "string" ? model.trim() : "";
+  if (
+    provider === "gemini" &&
+    (trimmed === "gemini-2.5-flash" || trimmed === "models/gemini-2.5-flash")
+  ) {
+    return AI_DEFAULT_MODELS.gemini;
+  }
+  return model;
+}
 
 export function buildConfigKey(
   purpose: PurposeType | string,

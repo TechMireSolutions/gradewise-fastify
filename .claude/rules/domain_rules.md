@@ -199,7 +199,7 @@ Managed at `/super-admin/api-config`:
 - **Purposes**: `pdf` (PDF text extraction) · `text` (question generation, evaluation, feedback)
 - Multiple keys per provider/purpose → load-balanced automatically
 - Keys stored encrypted in DB — never shown after save
-- Model selectable per provider per purpose (e.g. `gemini-2.5-flash` for PDF, `gpt-4o` for text)
+- Model selectable per provider per purpose (e.g. `gemini-3.5-flash-lite` for PDF, `gpt-4o` for text)
 
 ---
 

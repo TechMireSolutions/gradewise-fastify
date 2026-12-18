@@ -4,6 +4,7 @@ import { buildLanguageModel } from "./build-model.js";
 import {
   AI_DEFAULT_MODELS,
   buildConfigKey,
+  normalizeProviderModel,
   PROVIDER_TYPES,
   type ProviderType,
   type PurposeType,
@@ -99,10 +100,12 @@ async function buildProviders(purpose: PurposeType): Promise<ProviderInstance[]>
       ""
     );
 
-    const modelName =
+    const modelName = normalizeProviderModel(
+      providerType,
       configs[buildConfigKey(purpose, providerType, "MODEL")] ??
-      process.env[buildConfigKey(purpose, providerType, "MODEL")] ??
-      DEFAULT_MODELS[providerType];
+        process.env[buildConfigKey(purpose, providerType, "MODEL")] ??
+        DEFAULT_MODELS[providerType]
+    );
 
     const keys = keysRaw
       .split(",")

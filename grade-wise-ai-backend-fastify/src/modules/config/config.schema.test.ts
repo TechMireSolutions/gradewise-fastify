@@ -28,7 +28,7 @@ describe("Config Module Schemas", () => {
         provider: "gemini",
         purpose: "text",
         keys: ["AIzaSyD-12345", "AIzaSyD-67890"],
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
       };
       expect(AddAiKeysSchema.safeParse(payload).success).toBe(true);
     });

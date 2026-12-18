@@ -3,7 +3,7 @@
  * Keep the default model in sync with backend `src/ai/constants.ts`.
  */
 export const GEMINI_PROVIDER = "gemini";
-export const GEMINI_MODEL = "gemini-2.5-flash";
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_API_KEY_URL = "https://aistudio.google.com/app/apikey";
 
 export function createDefaultByok() {
