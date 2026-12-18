@@ -51,6 +51,33 @@ describe("Student Assessments Module Schemas", () => {
         }).success
       ).toBe(false);
     });
+
+    it("accepts an optional ephemeral grading provider object", () => {
+      const result = SubmitAssessmentSchema.safeParse({
+        attemptId: 12,
+        answers: [{ questionId: 101, answer: "A" }],
+        byok: {
+          provider: "openai",
+          apiKey: "sk-test-ephemeral-key",
+          model: "gpt-4o-mini",
+        },
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it("rejects an invalid ephemeral grading provider", () => {
+      expect(
+        SubmitAssessmentSchema.safeParse({
+          attemptId: 12,
+          answers: [{ questionId: 101, answer: "A" }],
+          byok: {
+            provider: "not-a-provider",
+            apiKey: "sk-test",
+            model: "gpt-4o-mini",
+          },
+        }).success
+      ).toBe(false);
+    });
   });
 
   describe("AttemptStatusParamSchema", () => {

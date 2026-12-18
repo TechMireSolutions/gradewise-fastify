@@ -5,6 +5,8 @@ import {
   generatedQuestions,
   studentAnswers,
   enrollments,
+  assessmentResources,
+  resources,
 } from "../../db/schema.js";
 import { eq, and } from "drizzle-orm";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
@@ -15,11 +17,8 @@ import {
   countAttemptQuestions,
   type sanitizeQuestion,
 } from "./generation.js";
-import {
-  collectRubricGradingItems,
-  gradeRubricAnswers,
-  scoreAnswer,
-} from "./rubric-grading.service.js";
+import { buildDomainHint, gradeAnswers } from "./student-evaluation.service.js";
+import type { EphemeralProviderConfig } from "../../ai/generate.js";
 
 const useAsyncJobs = () =>
   process.env["USE_ASYNC_JOBS"] === "true" && Boolean(process.env["REDIS_URL"]);
@@ -161,7 +160,8 @@ export async function submitAssessmentService(
   studentId: number,
   assessmentId: number,
   attemptId: number,
-  answers: Array<{ questionId: number; answer: string }>
+  answers: Array<{ questionId: number; answer: string }>,
+  byok?: EphemeralProviderConfig
 ) {
   const attemptWhere = and(
     eq(assessmentAttempts.id, attemptId),
@@ -202,11 +202,22 @@ export async function submitAssessmentService(
     dedupedAnswers.set(entry.questionId, entry.answer);
   }
 
-  // Rubric grading runs outside the transaction so the attempt row is not
-  // locked while the AI provider is being called. It never throws; missing
-  // grades fall back to deterministic grading below.
-  const rubricItems = collectRubricGradingItems(questions, dedupedAnswers);
-  const rubricGrades = await gradeRubricAnswers(rubricItems, attempt.language);
+  // Strict two-pass grading runs outside the transaction so the attempt row
+  // is not locked while the AI provider is being called. Objective questions
+  // are graded locally; only ungraded open-ended answers are sent in one
+  // batched LLM call. Missing grades fall back to deterministic grading.
+  const linkedResources = await db
+    .select({ bookIdentity: resources.bookIdentity })
+    .from(assessmentResources)
+    .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
+    .where(eq(assessmentResources.assessmentId, assessmentId));
+  const domainHint = buildDomainHint(
+    linkedResources.map((row) => row.bookIdentity)
+  );
+  const grades = await gradeAnswers(questions, dedupedAnswers, {
+    domainHint,
+    ephemeralProvider: byok,
+  });
 
   return db.transaction(async (trx) => {
     // Row lock makes submission idempotent under concurrent requests.
@@ -234,11 +245,9 @@ export async function submitAssessmentService(
       const question = questionMap.get(questionId);
       if (!question) continue;
 
-      const { score, isCorrect, rubricBreakdown } = scoreAnswer(
-        question,
-        answer,
-        rubricGrades.get(questionId)
-      );
+      const grade = grades.get(questionId);
+      if (!grade) continue;
+      const { score, isCorrect, rubricBreakdown } = grade;
       if (isCorrect) correctCount++;
       totalScore += score;
 

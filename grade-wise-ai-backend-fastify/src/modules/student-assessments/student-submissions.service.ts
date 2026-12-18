@@ -53,6 +53,8 @@ export async function getSubmissionDetailsService(
 
   let correctAnswersCount = 0;
   let totalPossibleMarks = 0;
+  const canRevealAnswerMaterial =
+    role !== "student" || attempt[0].status === "completed";
 
   const results = questions.map((q) => {
     const answer = answerMap.get(q.id);
@@ -61,17 +63,23 @@ export async function getSubmissionDetailsService(
 
     totalPossibleMarks += Number(q.positiveMarks ?? 1);
 
-    return {
+    const baseResult = {
       questionId: q.id,
       questionText: q.questionText,
       questionType: q.questionType,
       options: q.options,
-      correctAnswer: q.correctAnswer,
-      rubricPoints: q.rubricPoints ?? [],
       maxScore: Number(q.positiveMarks ?? 1),
       studentAnswer: answer?.studentAnswer ?? null,
       isCorrect,
       score: answer?.score ?? "0",
+    };
+
+    if (!canRevealAnswerMaterial) return baseResult;
+
+    return {
+      ...baseResult,
+      correctAnswer: q.correctAnswer,
+      rubricPoints: q.rubricPoints ?? [],
       rubricBreakdown: answer?.rubricBreakdown ?? null,
     };
   });

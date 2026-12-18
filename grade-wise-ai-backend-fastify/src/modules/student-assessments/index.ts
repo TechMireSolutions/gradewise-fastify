@@ -58,7 +58,8 @@ export default async function studentAssessmentsModule(app: FastifyInstance) {
         user.id,
         request.params.assessmentId,
         request.body.attemptId,
-        request.body.answers
+        request.body.answers,
+        request.body.byok
       );
       return reply.send({ success: true, data });
     } catch (err) {

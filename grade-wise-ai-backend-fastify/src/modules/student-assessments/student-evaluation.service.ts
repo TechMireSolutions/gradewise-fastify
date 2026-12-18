@@ -1,4 +1,9 @@
-import type { GeneratedQuestion } from "../../db/schema.js";
+import {
+  generateContent,
+  type EphemeralProviderConfig,
+} from "../../ai/generate.js";
+import type { GeneratedQuestion, RubricBreakdown } from "../../db/schema.js";
+import type { BookIdentityCard } from "../assessments/source-pages.js";
 
 /**
  * Normalizes matching question pairs from stringified JSON into array of [left, right] tuples.
@@ -41,8 +46,9 @@ export function normalizeMatchPairs(value: string): Array<[string, string]> | nu
 }
 
 /**
- * Evaluates whether a given student answer matches the correct answer for a question.
- * Handles exact matching, matching question JSON maps, and multilingual true/false synonyms.
+ * Pass 1 (0 LLM tokens): evaluates whether a given student answer matches the
+ * correct answer. Handles exact matching, matching question JSON maps, and
+ * multilingual true/false synonyms.
  */
 export function evaluateAnswer(
   question: Pick<GeneratedQuestion, "questionType" | "correctAnswer">,
@@ -81,4 +87,367 @@ export function evaluateAnswer(
   }
 
   return false;
+}
+
+// ─── Two-pass grading ───────────────────────────────────────────────────────
+
+/** Types that may need rubric-based semantic grading after the exact-match pass. */
+export const OPEN_ENDED_QUESTION_TYPES = new Set([
+  "short_answer",
+  "fill_in_the_blank",
+  "essay",
+]);
+
+const MAX_GRADING_ANSWER_CHARS = 1_500;
+const MAX_FEEDBACK_CHARS = 320;
+const MAX_FEEDBACK_SENTENCES = 2;
+
+export interface GradingItem {
+  id: number;
+  maxPoints: number;
+  question: string;
+  rubricPoints: string[];
+  referenceAnswer: string;
+  studentAnswer: string;
+}
+
+export interface GradingResult {
+  id: number;
+  score: number;
+  feedback: string;
+}
+
+export interface GradedAnswer {
+  score: number;
+  isCorrect: boolean;
+  rubricBreakdown: RubricBreakdown | null;
+}
+
+export interface GradeOpenEndedOptions {
+  domainHint?: string;
+  ephemeralProvider?: EphemeralProviderConfig;
+}
+
+export type GradeAnswersOptions = GradeOpenEndedOptions;
+
+export function isOpenEndedQuestion(
+  question: Pick<GeneratedQuestion, "questionType">
+): boolean {
+  return OPEN_ENDED_QUESTION_TYPES.has(question.questionType);
+}
+
+function roundScore(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function positiveScore(question: Pick<GeneratedQuestion, "positiveMarks">): number {
+  const value = Number(question.positiveMarks ?? 1);
+  return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+function cleanRubricPoints(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const points: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const cleaned = item.replace(/\s+/g, " ").trim().slice(0, 240);
+    if (!cleaned) continue;
+    points.push(cleaned);
+    if (points.length >= 10) break;
+  }
+  return points;
+}
+
+/**
+ * Builds the one-line domain hint included in the grading payload. Uses only
+ * the compact BookIdentityCard title and top five key terms.
+ */
+export function buildDomainHint(
+  cards: Array<BookIdentityCard | null | undefined>
+): string {
+  const valid = cards.filter(
+    (card): card is BookIdentityCard => Boolean(card?.title?.trim())
+  );
+  if (valid.length === 0) return "";
+
+  const titles = [...new Set(valid.map((card) => card.title.trim()))].slice(0, 2);
+  const terms = [
+    ...new Set(
+      valid.flatMap((card) =>
+        (card.keyTerms ?? []).map((term) => term.trim()).filter(Boolean)
+      )
+    ),
+  ].slice(0, 5);
+
+  return `Subject: ${titles.join(" / ")} | Terms: ${terms.join(", ")}`;
+}
+
+export function buildGradingItem(
+  question: GeneratedQuestion,
+  studentAnswer: string
+): GradingItem {
+  return {
+    id: question.id,
+    maxPoints: positiveScore(question),
+    question: question.questionText,
+    rubricPoints: cleanRubricPoints(question.rubricPoints),
+    referenceAnswer: question.correctAnswer,
+    studentAnswer: studentAnswer.slice(0, MAX_GRADING_ANSWER_CHARS),
+  };
+}
+
+/**
+ * Collects ONLY the answers that still need semantic grading:
+ * - not already correct under the deterministic exact-match pass
+ * - open-ended (short_answer / fill_in_the_blank / essay)
+ * - non-empty
+ */
+export function collectUngradedOpenEndedItems(
+  questions: GeneratedQuestion[],
+  answers: Map<number, string>
+): GradingItem[] {
+  const items: GradingItem[] = [];
+  for (const question of questions) {
+    const answer = answers.get(question.id);
+    if (!answer || !answer.trim()) continue;
+    if (!isOpenEndedQuestion(question)) continue;
+    if (evaluateAnswer(question, answer)) continue;
+    items.push(buildGradingItem(question, answer));
+  }
+  return items;
+}
+
+/**
+ * Minified payload for pass 2. Contains only the compact rubric/reference
+ * fields and the student's answer — never source PDF pages or chunk text.
+ */
+export function buildGradingPayload(
+  items: GradingItem[],
+  domainHint = ""
+): string {
+  return JSON.stringify(domainHint ? { domainHint, items } : { items });
+}
+
+/**
+ * Builds the single grading prompt. The model must return strict JSON:
+ * `{ results: [{ id, score, feedback }] }`.
+ */
+export function buildGradingPrompt(
+  items: GradingItem[],
+  domainHint = ""
+): string {
+  return `Grade the open-ended student answers in the JSON payload below using ONLY each item's compact rubric and reference answer. Never use or request source pages/chunks, and never rewrite the rubric. The domainHint is for terminology context only.
+
+Rules:
+- Return a score for every item: 0 to maxPoints (partial credit allowed).
+- For full-credit answers use "Correct." (or an empty string) as feedback.
+- For partial/incorrect answers give 1-2 concise sentences of feedback.
+- Use the language of the question and student answer.
+- Return ONLY strict JSON (no markdown, no extra text): {"results":[{"id":<id>,"score":<number>,"feedback":"<string>"}]}
+
+PAYLOAD:
+${buildGradingPayload(items, domainHint)}`;
+}
+
+function extractResultEntries(raw: string): Array<Record<string, unknown>> {
+  if (!raw || typeof raw !== "string") return [];
+  const cleaned = raw.replace(/```(?:json)?/gi, "").trim();
+  const tryParse = (text: string): unknown => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return undefined;
+    }
+  };
+
+  let parsed = tryParse(cleaned);
+  if (parsed === undefined) {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) parsed = tryParse(cleaned.slice(start, end + 1));
+  }
+  if (parsed === undefined) {
+    const start = cleaned.indexOf("[");
+    const end = cleaned.lastIndexOf("]");
+    if (start >= 0 && end > start) parsed = tryParse(cleaned.slice(start, end + 1));
+  }
+
+  const candidates: unknown[] = [];
+  if (Array.isArray(parsed)) {
+    candidates.push(...parsed);
+  } else if (parsed && typeof parsed === "object") {
+    const obj = parsed as Record<string, unknown>;
+    const list = obj["results"] ?? obj["grades"];
+    if (Array.isArray(list)) candidates.push(...list);
+    else if ("id" in obj || "questionId" in obj) candidates.push(obj);
+  }
+
+  return candidates.filter(
+    (item): item is Record<string, unknown> =>
+      Boolean(item) && typeof item === "object" && !Array.isArray(item)
+  );
+}
+
+/** Caps feedback to at most two concise sentences. */
+export function capGradingFeedback(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const text = value.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [text];
+  return sentences
+    .slice(0, MAX_FEEDBACK_SENTENCES)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean)
+    .join(" ")
+    .trim()
+    .slice(0, MAX_FEEDBACK_CHARS)
+    .trim();
+}
+
+/**
+ * Parses strict `{ results: [{ id, score, feedback }] }` output. Scores are
+ * clamped to the item's max points; full-credit feedback is normalized to
+ * "Correct." and partial/incorrect feedback is capped to two sentences.
+ */
+export function parseGradingResponse(
+  raw: string,
+  items: GradingItem[]
+): Map<number, GradingResult> {
+  const results = new Map<number, GradingResult>();
+  const byId = new Map(items.map((item) => [item.id, item]));
+
+  for (const entry of extractResultEntries(raw)) {
+    const rawId = entry["id"] ?? entry["questionId"];
+    const id = typeof rawId === "number" ? rawId : Number(rawId);
+    if (!Number.isInteger(id)) continue;
+    const item = byId.get(id);
+    if (!item || results.has(id)) continue;
+
+    const rawScore = entry["score"] ?? entry["awardedScore"];
+    const score = typeof rawScore === "number" ? rawScore : Number(rawScore);
+    if (!Number.isFinite(score)) continue;
+
+    const clampedScore = roundScore(Math.max(0, Math.min(item.maxPoints, score)));
+    const isFullCredit = clampedScore >= item.maxPoints - 0.005;
+    const feedback = isFullCredit
+      ? "Correct."
+      : capGradingFeedback(entry["feedback"]);
+
+    results.set(id, { id, score: clampedScore, feedback });
+  }
+
+  return results;
+}
+
+export function redactEphemeralKey(message: string, apiKey?: string): string {
+  if (!apiKey) return message;
+  const encoded = encodeURIComponent(apiKey);
+  return message.split(apiKey).join("[redacted]").split(encoded).join("[redacted]");
+}
+
+/**
+ * Pass 2: sends all ungraded open-ended answers in exactly ONE LLM call. Never
+ * throws — a provider/parse failure returns an empty map so the caller can
+ * fall back to deterministic grading for those answers.
+ */
+export async function gradeOpenEndedAnswers(
+  items: GradingItem[],
+  options: GradeOpenEndedOptions = {}
+): Promise<Map<number, GradingResult>> {
+  if (items.length === 0) return new Map();
+
+  try {
+    const raw = await generateContent(
+      buildGradingPrompt(items, options.domainHint ?? ""),
+      {
+        maxOutputTokens: Math.min(4_096, Math.max(512, 96 * items.length + 128)),
+        temperature: 0.1,
+        reasoning: "low",
+        ephemeralProvider: options.ephemeralProvider,
+      }
+    );
+    return parseGradingResponse(raw, items);
+  } catch (err) {
+    const message = redactEphemeralKey(
+      err instanceof Error ? err.message : String(err),
+      options.ephemeralProvider?.apiKey
+    );
+    console.warn(
+      "[Grading] Open-ended batch failed; using deterministic fallback:",
+      message
+    );
+    return new Map();
+  }
+}
+
+/**
+ * Deterministic score for an answer using the existing exact-match rules.
+ * Objective and legacy exact-match questions never touch the LLM.
+ */
+export function deterministicGrade(
+  question: Pick<
+    GeneratedQuestion,
+    "questionType" | "correctAnswer" | "positiveMarks" | "negativeMarks"
+  >,
+  answer: string
+): GradedAnswer {
+  const maxPoints = positiveScore(question);
+  const isCorrect = evaluateAnswer(question, answer);
+  const negativeMarks = Number(question.negativeMarks ?? 0);
+  const penalty = Number.isFinite(negativeMarks) ? Math.abs(negativeMarks) : 0;
+  const score = isCorrect ? maxPoints : answer.trim() ? -penalty : 0;
+  return { score, isCorrect, rubricBreakdown: null };
+}
+
+/**
+ * Strict two-pass grading for a submission.
+ *
+ * Pass 1 (0 LLM tokens): objective questions (MCQ, true/false, matching) and
+ * any exact-match answer are scored locally via evaluateAnswer().
+ * Pass 2 (one LLM call): only the remaining non-empty open-ended answers are
+ * sent as one minified JSON payload with compact rubrics and a BookIdentityCard
+ * domain hint. The LLM never receives source PDF pages or chunk text.
+ */
+export async function gradeAnswers(
+  questions: GeneratedQuestion[],
+  answers: Map<number, string>,
+  options: GradeAnswersOptions = {}
+): Promise<Map<number, GradedAnswer>> {
+  const grades = new Map<number, GradedAnswer>();
+  const byId = new Map(questions.map((question) => [question.id, question]));
+  const items = collectUngradedOpenEndedItems(questions, answers);
+  const llmResults = await gradeOpenEndedAnswers(items, options);
+
+  for (const [questionId, answer] of answers) {
+    const question = byId.get(questionId);
+    if (!question) continue;
+
+    const maxPoints = positiveScore(question);
+    const fallback = deterministicGrade(question, answer);
+    if (!isOpenEndedQuestion(question) || fallback.isCorrect || !answer.trim()) {
+      grades.set(questionId, fallback);
+      continue;
+    }
+
+    const llm = llmResults.get(questionId);
+    if (!llm || !Number.isFinite(llm.score)) {
+      grades.set(questionId, fallback);
+      continue;
+    }
+
+    const score = roundScore(Math.max(0, Math.min(maxPoints, llm.score)));
+    const isCorrect = score >= maxPoints - 0.005;
+    grades.set(questionId, {
+      score,
+      isCorrect,
+      rubricBreakdown: {
+        awardedScore: score,
+        maxScore: maxPoints,
+        criteria: [],
+        ...(llm.feedback ? { feedback: llm.feedback } : {}),
+      },
+    });
+  }
+
+  return grades;
 }
