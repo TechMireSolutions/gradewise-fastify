@@ -45,8 +45,8 @@ if command -v apache2ctl >/dev/null 2>&1 || [ -d /etc/apache2 ]; then
     RewriteCond %{HTTP:Connection} upgrade [NC]
     RewriteRule /(.*) ws://127.0.0.1:3000/$1 [P,L]
 
-    ProxyPass /api http://127.0.0.1:8000/api timeout=180
-    ProxyPassReverse /api http://127.0.0.1:8000/api
+    ProxyPass /api http://127.0.0.1:5005/api timeout=180
+    ProxyPassReverse /api http://127.0.0.1:5005/api
 
     ProxyPass / http://127.0.0.1:3000/
     ProxyPassReverse / http://127.0.0.1:3000/
@@ -82,7 +82,7 @@ server {
     }
 
     location /api/ {
-        proxy_pass http://127.0.0.1:8000/api/;
+        proxy_pass http://127.0.0.1:5005/api/;
         proxy_http_version 1.1;
         proxy_read_timeout 180s;
         proxy_send_timeout 180s;
@@ -157,8 +157,8 @@ if [ -n "$SSL_CERT" ] && [ -n "$SSL_KEY" ] && [ -d /etc/apache2/sites-available 
     RewriteCond %{HTTP:Connection} upgrade [NC]
     RewriteRule /(.*) ws://127.0.0.1:3000/\$1 [P,L]
 
-    ProxyPass /api http://127.0.0.1:8000/api timeout=180
-    ProxyPassReverse /api http://127.0.0.1:8000/api
+    ProxyPass /api http://127.0.0.1:5005/api timeout=180
+    ProxyPassReverse /api http://127.0.0.1:5005/api
 
     ProxyPass / http://127.0.0.1:3000/
     ProxyPassReverse / http://127.0.0.1:3000/
@@ -179,6 +179,6 @@ fi
 
 # Print active ports for diagnostic confirmation
 echo "Current listening web ports:"
-ss -tulpn | grep -E ':(80|443|3000|8000)\b' || netstat -tulpn | grep -E ':(80|443|3000|8000)\b' || true
+ss -tulpn | grep -E ':(80|443|3000|5005)\b' || netstat -tulpn | grep -E ':(80|443|3000|5005)\b' || true
 
 echo "✓ Reverse proxy setup finished."

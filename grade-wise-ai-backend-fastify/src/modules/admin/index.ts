@@ -82,11 +82,12 @@ export default async function adminModule(app: FastifyInstance) {
     },
   }, async (request, reply) => {
     try {
-      const requester = request.user as { id: number };
+      const requester = request.user as { id: number; role: string };
       const updated = await changeUserRoleService(
         request.params.userId,
         request.body.newRole,
-        requester.id
+        requester.id,
+        requester.role
       );
       return reply.send({
         success: true,

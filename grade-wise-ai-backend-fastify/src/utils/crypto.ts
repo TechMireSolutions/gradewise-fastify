@@ -88,15 +88,65 @@ export function hashOneTimeToken(token: string): string {
 
 const FIREBASE_CERTS_URL =
   "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
+const DEFAULT_CERTS_MAX_AGE_MS = 5 * 60 * 1000;
+const MIN_CERTS_MAX_AGE_MS = 60 * 1000;
+const MAX_CERTS_MAX_AGE_MS = 60 * 60 * 1000;
 
 interface FirebaseTokenPayload {
   sub: string;
   email?: string;
+  email_verified?: boolean;
   name?: string;
   aud: string;
   iss: string;
   exp: number;
   iat: number;
+}
+
+interface FirebaseCertCache {
+  certificates: Record<string, string>;
+  expiresAt: number;
+}
+
+const firebaseCertCache: FirebaseCertCache = {
+  certificates: {},
+  expiresAt: 0,
+};
+
+function parseMaxAgeMs(cacheControlHeader: string | null): number {
+  if (!cacheControlHeader) return DEFAULT_CERTS_MAX_AGE_MS;
+  const match = cacheControlHeader.match(/(?:^|,)\s*max-age=(\d+)/i);
+  if (!match?.[1]) return DEFAULT_CERTS_MAX_AGE_MS;
+  const seconds = Number(match[1]);
+  if (!Number.isFinite(seconds)) return DEFAULT_CERTS_MAX_AGE_MS;
+  return Math.min(
+    Math.max(seconds * 1000, MIN_CERTS_MAX_AGE_MS),
+    MAX_CERTS_MAX_AGE_MS
+  );
+}
+
+async function getFirebaseCerts(): Promise<Record<string, string>> {
+  const now = Date.now();
+  const hasCachedCerts = Object.keys(firebaseCertCache.certificates).length > 0;
+  if (hasCachedCerts && now < firebaseCertCache.expiresAt) {
+    return firebaseCertCache.certificates;
+  }
+
+  try {
+    const certsRes = await fetch(FIREBASE_CERTS_URL, {
+      signal: AbortSignal.timeout(5000),
+      headers: { Accept: "application/json" },
+    });
+    if (!certsRes.ok) throw new Error("Failed to fetch Firebase certs");
+    const certs = (await certsRes.json()) as Record<string, string>;
+    firebaseCertCache.certificates = certs;
+    firebaseCertCache.expiresAt =
+      now + parseMaxAgeMs(certsRes.headers.get("cache-control"));
+    return certs;
+  } catch (err) {
+    if (hasCachedCerts) return firebaseCertCache.certificates;
+    throw err;
+  }
 }
 
 async function verifyFirebaseIdToken(
@@ -112,10 +162,9 @@ async function verifyFirebaseIdToken(
   ) as { kid?: string; alg?: string };
 
   if (!header.kid) throw new Error("Missing key id in token header");
+  if (header.alg !== "RS256") throw new Error("Unsupported token algorithm");
 
-  const certsRes = await fetch(FIREBASE_CERTS_URL);
-  if (!certsRes.ok) throw new Error("Failed to fetch Firebase certs");
-  const certs = (await certsRes.json()) as Record<string, string>;
+  const certs = await getFirebaseCerts();
 
   const cert = certs[header.kid];
   if (!cert) throw new Error(`Unknown key id: ${header.kid}`);
@@ -132,6 +181,7 @@ async function verifyFirebaseIdToken(
 
   const now = Math.floor(Date.now() / 1000);
   if (payload.exp < now) throw new Error("Token expired");
+  if (payload.iat > now + 300) throw new Error("Token issued in the future");
   if (payload.aud !== projectId) throw new Error("Invalid audience");
   if (payload.iss !== `https://securetoken.google.com/${projectId}`)
     throw new Error("Invalid issuer");
@@ -152,7 +202,7 @@ export async function verifyGoogleIdToken(idToken: string): Promise<{
 
   try {
     const payload = await verifyFirebaseIdToken(idToken, projectId);
-    if (!payload.email || !payload.sub) {
+    if (!payload.email || !payload.sub || payload.email_verified !== true) {
       throw new UnauthorizedError("INVALID_GOOGLE_TOKEN");
     }
     return {

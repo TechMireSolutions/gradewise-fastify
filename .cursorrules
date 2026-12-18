@@ -59,14 +59,14 @@ npm run dev              # API on :5005
 npm run dev:worker       # BullMQ worker (USE_ASYNC_JOBS=true)
 npm run typecheck        # tsc --noEmit
 npm run build            # tsc + fonts copy
-npm test                 # Vitest (157 tests)
+npm test                 # Vitest
 npm run db:push          # push schema (local)
 npm run db:seed          # seed super_admin
 
 # Frontend
 cd grade-wise-ai-frontend-next
 npm run dev              # Next.js on :3000
-npm run test:unit        # Node:test (195 tests)
+npm run test:unit        # Node:test
 npm run build            # production build
 npm run lint             # ESLint flat config
 npm run test:e2e         # Playwright
@@ -216,7 +216,7 @@ src/features/<domain>/
 2. **PM2 reload after build**: When running local dev/e2e with Next.js under PM2, run `npx pm2 restart all` after `npm run build` to load new Turbopack chunk manifests.
 3. **EADDRINUSE**: `pm2 delete <duplicate>` then `pm2 restart <name>`.
 4. **Config cache**: DB changes take 60s to reflect; restart PM2 for immediate effect.
-5. **SKIP_CAPTCHA**: Set `true` when no reCAPTCHA is configured.
+5. **SKIP_CAPTCHA**: Development skips CAPTCHA automatically. Production fails closed when `RECAPTCHA_SECRET_KEY` is missing; set `SKIP_CAPTCHA=true` only for local testing.
 6. **FIREBASE_PROJECT_ID**: Must be set in backend `.env` for Google Auth to work.
 7. **Groq models**: Use current catalog (`openai/gpt-oss-120b`), not deprecated Llama models.
 8. **Font paths**: Backend builds copy fonts from `src/assets/fonts/` to `dist/assets/fonts/`.

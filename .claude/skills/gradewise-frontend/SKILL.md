@@ -192,7 +192,7 @@ When start returns `{ status: "generating" }`:
 ## Testing
 
 ```bash
-npm run test:unit      # Node:test (195 tests)
+npm run test:unit      # Node:test
 npm run test:e2e       # Playwright smoke
 npm run test:e2e:ui    # Interactive mode
 ```

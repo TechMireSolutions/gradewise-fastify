@@ -11,7 +11,7 @@ import {
   type QuestionBlock,
   type NewAssessment,
 } from "../../db/schema.js";
-import { eq, and, inArray, sql } from "drizzle-orm";
+import { eq, and, or, inArray, sql } from "drizzle-orm";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput, PhysicalPaperInput } from "./assessments.schema.js";
 import { generatePhysicalPaperPdf, validateAndProcessPdf } from "../../utils/pdf.js";
@@ -36,6 +36,43 @@ export {
 } from "./assessments-preview.service.js";
 export { parseQuestionsFromAI } from "./question-generation.js";
 
+// ─── Resource visibility guard ────────────────────────────────────────────────
+
+async function validateSelectedResources(
+  resourceIds: number[],
+  userId: number
+): Promise<number[]> {
+  const uniqueIds = Array.from(new Set(resourceIds));
+  if (uniqueIds.length === 0) return [];
+
+  const rows = await db
+    .select({
+      id: resources.id,
+      uploadedBy: resources.uploadedBy,
+      visibility: resources.visibility,
+    })
+    .from(resources)
+    .where(inArray(resources.id, uniqueIds));
+
+  if (rows.length !== uniqueIds.length) {
+    throw new AppError(
+      "INVALID_RESOURCES",
+      "One or more selected resources could not be found.",
+      422
+    );
+  }
+
+  const inaccessible = rows.some(
+    (resource) =>
+      resource.uploadedBy !== userId && resource.visibility !== "public"
+  );
+  if (inaccessible) {
+    throw new ForbiddenError("You do not have access to one or more selected resources");
+  }
+
+  return uniqueIds;
+}
+
 // ─── Create ───────────────────────────────────────────────────────────────────
 
 export async function createAssessmentService(
@@ -53,6 +90,10 @@ export async function createAssessmentService(
       422
     );
   }
+
+  const validatedResourceIds = hasResources
+    ? await validateSelectedResources(selectedResources, instructorId)
+    : [];
 
   return db.transaction(async (trx) => {
     const [assessment] = await trx
@@ -88,9 +129,9 @@ export async function createAssessmentService(
     }
 
     // Link resources
-    if (hasResources) {
+    if (validatedResourceIds.length > 0) {
       await trx.insert(assessmentResources).values(
-        selectedResources.map((resourceId) => ({
+        validatedResourceIds.map((resourceId) => ({
           assessmentId: assessment.id,
           resourceId,
         }))
@@ -119,8 +160,21 @@ export async function cloneAssessmentService(
 
   const [blocks, linkedResources] = await Promise.all([
     db.select().from(questionBlocks).where(eq(questionBlocks.assessmentId, sourceId)),
-    db.select().from(assessmentResources).where(eq(assessmentResources.assessmentId, sourceId)),
+    db
+      .select({
+        resourceId: assessmentResources.resourceId,
+        uploadedBy: resources.uploadedBy,
+        visibility: resources.visibility,
+      })
+      .from(assessmentResources)
+      .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
+      .where(eq(assessmentResources.assessmentId, sourceId)),
   ]);
+  // Only copy resources the new owner is allowed to use.
+  const cloneableResources = linkedResources.filter(
+    (resource) =>
+      resource.visibility === "public" || resource.uploadedBy === userId
+  );
 
   return db.transaction(async (trx) => {
     const [cloned] = await trx
@@ -154,9 +208,9 @@ export async function cloneAssessmentService(
       );
     }
 
-    if (linkedResources.length > 0) {
+    if (cloneableResources.length > 0) {
       await trx.insert(assessmentResources).values(
-        linkedResources.map((r) => ({
+        cloneableResources.map((r) => ({
           assessmentId: cloned.id,
           resourceId: r.resourceId,
         }))
@@ -263,7 +317,15 @@ export async function getAssessmentService(
       .from(assessmentResources)
       .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
       .leftJoin(resourceChunks, eq(resourceChunks.resourceId, resources.id))
-      .where(eq(assessmentResources.assessmentId, assessmentId)),
+      .where(
+        and(
+          eq(assessmentResources.assessmentId, assessmentId),
+          or(
+            eq(resources.visibility, "public"),
+            eq(resources.uploadedBy, assessment.instructorId)
+          )
+        )
+      ),
   ]);
 
   return {
@@ -288,71 +350,84 @@ export async function updateAssessmentService(
   userId: number,
   role?: string
 ): Promise<any> {
-  const [existing] = await db
-    .select()
-    .from(assessments)
-    .where(eq(assessments.id, assessmentId))
-    .limit(1);
-
-  if (!existing) throw new NotFoundError("Assessment");
-  assertCanManageAssessment(existing, userId, role ?? "instructor");
-
-  const hasAttempt = await db
-    .select({ id: assessmentAttempts.id })
-    .from(assessmentAttempts)
-    .where(eq(assessmentAttempts.assessmentId, assessmentId))
-    .limit(1);
-
-  if (hasAttempt.length > 0) {
-    throw new AppError(
-      "EDIT_LOCKED",
-      "Cannot edit an assessment that students have already started.",
-      409
-    );
-  }
-
   const updateData: Partial<NewAssessment> = { updatedAt: new Date() };
   if (input.title) updateData.title = input.title.trim();
   if (input.prompt !== undefined) updateData.prompt = input.prompt?.trim() ?? null;
   if (input.externalLinks !== undefined) updateData.externalLinks = input.externalLinks;
   if (input.language !== undefined) updateData.language = input.language;
 
-  const [updated] = await db
-    .update(assessments)
-    .set(updateData)
-    .where(eq(assessments.id, assessmentId))
-    .returning();
+  await db.transaction(async (trx) => {
+    const [existing] = await trx
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, assessmentId))
+      .limit(1)
+      .for("update");
 
-  if (!updated) throw new NotFoundError("Assessment");
+    if (!existing) throw new NotFoundError("Assessment");
+    assertCanManageAssessment(existing, userId, role ?? "instructor");
 
-  // Replace question blocks if provided
-  if (input.questionBlocks) {
-    await db.delete(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId));
-    await db.insert(questionBlocks).values(
-      input.questionBlocks.map((b) => ({
-        assessmentId,
-        questionType: b.questionType,
-        questionCount: b.questionCount,
-        durationPerQuestion: b.durationPerQuestion,
-        numOptions: b.numOptions ?? 4,
-        leftCount: b.leftCount ?? 3,
-        rightCount: b.rightCount ?? 4,
-        positiveMarks: String(b.positiveMarks),
-        negativeMarks: String(b.negativeMarks),
-        createdBy: userId,
-      }))
-    );
-  }
+    const hasAttempt = await trx
+      .select({ id: assessmentAttempts.id })
+      .from(assessmentAttempts)
+      .where(eq(assessmentAttempts.assessmentId, assessmentId))
+      .limit(1);
 
-  // Replace resource links if provided
-  if (input.selectedResources !== undefined) {
-    await db.delete(assessmentResources).where(eq(assessmentResources.assessmentId, assessmentId));
-    if (input.selectedResources.length > 0) {
-      await db.insert(assessmentResources).values(
-        input.selectedResources.map((rid) => ({ assessmentId, resourceId: rid }))
+    if (existing.isExecuted || hasAttempt.length > 0) {
+      throw new AppError(
+        "EDIT_LOCKED",
+        "Cannot edit an assessment that students have already started.",
+        409
       );
     }
-  }
+
+    const validatedResourceIds =
+      input.selectedResources !== undefined
+        ? await validateSelectedResources(
+            input.selectedResources,
+            existing.instructorId
+          )
+        : undefined;
+
+    const [updated] = await trx
+      .update(assessments)
+      .set(updateData)
+      .where(eq(assessments.id, assessmentId))
+      .returning();
+
+    if (!updated) throw new NotFoundError("Assessment");
+
+    // Replace question blocks if provided
+    if (input.questionBlocks) {
+      await trx.delete(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId));
+      await trx.insert(questionBlocks).values(
+        input.questionBlocks.map((b) => ({
+          assessmentId,
+          questionType: b.questionType,
+          questionCount: b.questionCount,
+          durationPerQuestion: b.durationPerQuestion,
+          numOptions: b.numOptions ?? 4,
+          leftCount: b.leftCount ?? 3,
+          rightCount: b.rightCount ?? 4,
+          positiveMarks: String(b.positiveMarks),
+          negativeMarks: String(b.negativeMarks),
+          createdBy: userId,
+        }))
+      );
+    }
+
+    // Replace resource links if provided
+    if (validatedResourceIds !== undefined) {
+      await trx
+        .delete(assessmentResources)
+        .where(eq(assessmentResources.assessmentId, assessmentId));
+      if (validatedResourceIds.length > 0) {
+        await trx.insert(assessmentResources).values(
+          validatedResourceIds.map((rid) => ({ assessmentId, resourceId: rid }))
+        );
+      }
+    }
+  });
 
   return getAssessmentService(assessmentId, userId, role ?? "instructor");
 }
@@ -364,36 +439,41 @@ export async function deleteAssessmentService(
   userId: number,
   role: string
 ): Promise<void> {
-  const existing = await db
-    .select()
-    .from(assessments)
-    .where(eq(assessments.id, assessmentId))
-    .limit(1);
+  await db.transaction(async (trx) => {
+    const [existing] = await trx
+      .select()
+      .from(assessments)
+      .where(eq(assessments.id, assessmentId))
+      .limit(1)
+      .for("update");
 
-  if (!existing[0]) throw new NotFoundError("Assessment");
-  if (existing[0].instructorId !== userId && !["admin", "super_admin"].includes(role)) {
-    throw new ForbiddenError("Access denied");
-  }
+    if (!existing) throw new NotFoundError("Assessment");
+    if (existing.instructorId !== userId && !["admin", "super_admin"].includes(role)) {
+      throw new ForbiddenError("Access denied");
+    }
 
-  const hasAttempt = await db
-    .select({ id: assessmentAttempts.id })
-    .from(assessmentAttempts)
-    .where(eq(assessmentAttempts.assessmentId, assessmentId))
-    .limit(1);
+    const hasAttempt = await trx
+      .select({ id: assessmentAttempts.id })
+      .from(assessmentAttempts)
+      .where(eq(assessmentAttempts.assessmentId, assessmentId))
+      .limit(1);
 
-  if (hasAttempt.length > 0) {
-    throw new AppError(
-      "DELETE_LOCKED",
-      "Cannot delete an assessment that students have attempted.",
-      409
-    );
-  }
+    if (existing.isExecuted || hasAttempt.length > 0) {
+      throw new AppError(
+        "DELETE_LOCKED",
+        "Cannot delete an assessment that students have attempted.",
+        409
+      );
+    }
 
-  // Cascade: delete in dependency order
-  await db.delete(enrollments).where(eq(enrollments.assessmentId, assessmentId));
-  await db.delete(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId));
-  await db.delete(assessmentResources).where(eq(assessmentResources.assessmentId, assessmentId));
-  await db.delete(assessments).where(eq(assessments.id, assessmentId));
+    // Cascade: delete in dependency order
+    await trx.delete(enrollments).where(eq(enrollments.assessmentId, assessmentId));
+    await trx.delete(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId));
+    await trx
+      .delete(assessmentResources)
+      .where(eq(assessmentResources.assessmentId, assessmentId));
+    await trx.delete(assessments).where(eq(assessments.id, assessmentId));
+  });
 }
 
 // ─── Physical paper ───────────────────────────────────────────────────────────

@@ -19,7 +19,12 @@ export async function authenticate(
   }
 
   const [dbUser] = await db
-    .select({ id: users.id, email: users.email, role: users.role })
+    .select({
+      id: users.id,
+      email: users.email,
+      role: users.role,
+      verified: users.verified,
+    })
     .from(users)
     .where(eq(users.id, jwtUser.id))
     .limit(1);
@@ -28,6 +33,13 @@ export async function authenticate(
     return reply.code(401).send({
       success: false,
       message: "Unauthorized — user session is no longer valid",
+    });
+  }
+
+  if (!dbUser.verified) {
+    return reply.code(401).send({
+      success: false,
+      message: "Unauthorized — email address is not verified",
     });
   }
 

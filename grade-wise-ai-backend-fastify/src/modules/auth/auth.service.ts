@@ -5,7 +5,9 @@ import type { NewUser, User } from "../../db/schema.js";
 import {
   AppError,
   ConflictError,
+  ForbiddenError,
   NotFoundError,
+  ServiceUnavailableError,
   UnauthorizedError,
 } from "../../utils/errors.js";
 import { verifyRememberToken } from "../../utils/remember-token.js";
@@ -15,6 +17,7 @@ import {
   hashOneTimeToken,
   verifyGoogleIdToken,
 } from "../../utils/crypto.js";
+import { canChangeUserRole } from "../../constants/roles.js";
 
 const isDev = process.env["NODE_ENV"] === "development";
 
@@ -86,7 +89,11 @@ export async function signupService(input: {
       await sendVerificationEmail(input.email, input.name, verificationToken);
       emailSent = true;
     } catch {
-      emailSent = false;
+      // Do not leave an unverifiable, permanently locked account behind.
+      await db.delete(users).where(eq(users.id, newUser.id));
+      throw new ServiceUnavailableError(
+        "Could not send the verification email. Please try again later."
+      );
     }
   }
 
@@ -124,6 +131,18 @@ export async function googleAuthService(input: {
 
     if (!created) throw new AppError("CREATE_FAILED", "Failed to create user", 500);
     user = created;
+  } else {
+    if (user.uid && user.uid !== verified.uid) {
+      throw new ConflictError("GOOGLE_ACCOUNT_LINKED");
+    }
+    if (!user.verified) {
+      const [updated] = await db
+        .update(users)
+        .set({ verified: true, updatedAt: new Date() })
+        .where(eq(users.id, user.id))
+        .returning();
+      if (updated) user = updated;
+    }
   }
   return user;
 }
@@ -137,13 +156,25 @@ export async function loginService(input: {
   const user = await findUserByEmail(input.email);
   if (!user) throw new UnauthorizedError("INVALID_CREDENTIALS");
   if (user.provider === "google") throw new UnauthorizedError("USE_GOOGLE_SIGNIN");
-  if (!user.verified && user.role !== "super_admin" && !isDev) {
+  if (!user.verified && !isDev) {
     throw new UnauthorizedError("EMAIL_NOT_VERIFIED");
   }
   if (!user.password) throw new UnauthorizedError("INVALID_CREDENTIALS");
 
-  const isMatch = await bcrypt.compare(input.password.trim(), user.password);
+  const isMatch = await bcrypt.compare(input.password, user.password);
   if (!isMatch) throw new UnauthorizedError("INVALID_CREDENTIALS");
+
+  // The old bootstrap script shipped a publicly known super-admin password.
+  // Reject it even on databases where that account was created before the
+  // fixed seed existed, until the owner resets the password.
+  if (user.role === "super_admin") {
+    const isLegacyDefault = await bcrypt.compare("superadmin123", user.password);
+    if (isLegacyDefault) {
+      throw new UnauthorizedError(
+        "This legacy default password is disabled. Please reset your password."
+      );
+    }
+  }
 
   return user;
 }
@@ -163,7 +194,7 @@ export async function rememberedLoginService(userId: number, rememberToken: stri
     throw new UnauthorizedError("REMEMBERED_SESSION_EXPIRED");
   }
 
-  if (!user.verified && user.role !== "super_admin" && !isDev) {
+  if (!user.verified && !isDev) {
     throw new UnauthorizedError("EMAIL_NOT_VERIFIED");
   }
 
@@ -266,10 +297,26 @@ export async function registerStudentService(input: {
   return newUser;
 }
 
-export async function changeRoleService(userId: number, newRole: string, requesterId: number): Promise<User> {
+export async function changeRoleService(
+  userId: number,
+  newRole: string,
+  requesterId: number,
+  requesterRole: string
+): Promise<User> {
   if (userId === requesterId) {
     throw new AppError("SELF_ROLE_CHANGE", "Cannot change your own role", 400);
   }
+
+  const [target] = await db
+    .select({ id: users.id, role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!target) throw new NotFoundError("User");
+  if (!canChangeUserRole(requesterRole, target.role, newRole)) {
+    throw new ForbiddenError("You do not have permission to change this user's role");
+  }
+
   const [updated] = await db
     .update(users)
     .set({ role: newRole as User["role"], updatedAt: new Date() })

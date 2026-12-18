@@ -342,7 +342,7 @@ e2e/                      # Playwright smoke tests
 |---------|------|
 | Session | httpOnly cookie `gradewise_token` — **never** return JWT in JSON or store in `localStorage` |
 | Google OAuth | Frontend sends `{ idToken }`; backend verifies via `google-auth-library` + `FIREBASE_PROJECT_ID` |
-| AI keys | Encrypt at rest when `ENCRYPTION_KEY` is set (`utils/crypto.ts`) |
+| AI keys | Encrypt at rest (requires `ENCRYPTION_KEY`) (`utils/crypto.ts`) |
 | CORS | Strict allowlist in production (`FRONTEND_URL`); no `origin: true` fallback |
 | Rate limit | Redis-backed when `REDIS_URL` set |
 | Secrets | Never commit `.env`; use `.env.example` templates |
@@ -378,7 +378,7 @@ npx pm2 restart all                 # restart all services after Next.js build
 | Backend unit tests | `npm test` (157 Vitest tests) | Every backend change |
 | Backend typecheck | `npm run typecheck` | Every backend change |
 | Backend build | `npm run build` | Every backend change |
-| Frontend unit tests | `npm run test:unit` (195 tests) | Every frontend change |
+| Frontend unit tests | `npm run test:unit` | Every frontend change |
 | Frontend build | `npm run build` | Every frontend change |
 | Frontend lint | `npm run lint` | Every frontend change |
 | E2E smoke | `npm run test:e2e` | CI + before major UI changes |

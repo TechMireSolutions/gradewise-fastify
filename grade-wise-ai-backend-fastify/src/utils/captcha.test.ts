@@ -1,34 +1,66 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import axios from "axios";
+import { verifyCaptcha } from "./captcha.js";
 
 describe("verifyCaptcha utility", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SKIP_CAPTCHA", "false");
+    vi.stubEnv("RECAPTCHA_SECRET_KEY", "test-secret");
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
-  it("bypasses verification when SKIP_CAPTCHA is true", async () => {
-    const originalSkip = process.env["SKIP_CAPTCHA"];
-    const originalEnv = process.env["NODE_ENV"];
-    process.env["SKIP_CAPTCHA"] = "true";
+  it("bypasses verification when SKIP_CAPTCHA is explicitly true", async () => {
+    vi.stubEnv("SKIP_CAPTCHA", "true");
+    const postSpy = vi.spyOn(axios, "post");
 
-    // Dynamic import to test evaluation
-    const { verifyCaptcha } = await import("./captcha.js");
     await expect(verifyCaptcha(undefined)).resolves.toBeUndefined();
-
-    process.env["SKIP_CAPTCHA"] = originalSkip;
-    process.env["NODE_ENV"] = originalEnv;
+    expect(postSpy).not.toHaveBeenCalled();
   });
 
-  it("handles verification flow with axios mock", async () => {
+  it("requires a token when CAPTCHA is enforced", async () => {
     const postSpy = vi.spyOn(axios, "post");
-    const { verifyCaptcha } = await import("./captcha.js");
 
-    // When SKIP_CAPTCHA is active in dev/test, it immediately returns
-    await expect(verifyCaptcha("any-token")).resolves.toBeUndefined();
+    await expect(verifyCaptcha(undefined)).rejects.toThrow("CAPTCHA");
+    await expect(verifyCaptcha("")).rejects.toThrow("CAPTCHA");
     expect(postSpy).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the reCAPTCHA secret is not configured", async () => {
+    vi.stubEnv("RECAPTCHA_SECRET_KEY", "");
+    const postSpy = vi.spyOn(axios, "post");
+
+    await expect(verifyCaptcha("token")).rejects.toThrow("CAPTCHA verification is not available");
+    expect(postSpy).not.toHaveBeenCalled();
+  });
+
+  it("accepts a successful verification with a sufficient score", async () => {
+    const postSpy = vi
+      .spyOn(axios, "post")
+      .mockResolvedValueOnce({ data: { success: true, score: 0.9 } } as never);
+
+    await expect(verifyCaptcha("token")).resolves.toBeUndefined();
+    expect(postSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a failed verification response", async () => {
+    vi.spyOn(axios, "post").mockResolvedValueOnce({
+      data: { success: false },
+    } as never);
+
+    await expect(verifyCaptcha("token")).rejects.toThrow("CAPTCHA verification failed");
+  });
+
+  it("rejects a low-confidence score", async () => {
+    vi.spyOn(axios, "post").mockResolvedValueOnce({
+      data: { success: true, score: 0.2 },
+    } as never);
+
+    await expect(verifyCaptcha("token")).rejects.toThrow("CAPTCHA verification failed");
   });
 });

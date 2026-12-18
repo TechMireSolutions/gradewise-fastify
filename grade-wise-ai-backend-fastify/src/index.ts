@@ -25,6 +25,12 @@ function validateEnv() {
     console.error("[Boot] FATAL: JWT_SECRET is still the default value in production!");
     process.exit(1);
   }
+
+  if (NODE_ENV === "production" && process.env["SKIP_CAPTCHA"] === "true") {
+    console.warn(
+      "[Boot] WARNING: SKIP_CAPTCHA=true in production — CAPTCHA protection is disabled."
+    );
+  }
 }
 
 // ─── Bootstrap ────────────────────────────────────────────────────────────────

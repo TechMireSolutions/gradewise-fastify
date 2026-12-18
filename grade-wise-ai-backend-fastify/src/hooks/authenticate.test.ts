@@ -34,7 +34,7 @@ describe("authenticate hook", () => {
 
   it("allows request to continue when token payload has valid id and matching DB role", async () => {
     mockLimit.mockResolvedValueOnce([
-      { id: 42, email: "teacher@gradewise.ai", role: "instructor" },
+      { id: 42, email: "teacher@gradewise.ai", role: "instructor", verified: true },
     ]);
 
     const mockRequest = {
@@ -125,7 +125,7 @@ describe("authenticate hook", () => {
 
   it("updates request.user and refreshes auth cookie when DB role differs from stale JWT role", async () => {
     mockLimit.mockResolvedValueOnce([
-      { id: 7, email: "admin@gradewise.ai", role: "super_admin" },
+      { id: 7, email: "admin@gradewise.ai", role: "super_admin", verified: true },
     ]);
 
     const mockSign = vi.fn().mockReturnValue("refreshed-jwt-token");
@@ -158,7 +158,7 @@ describe("authenticate hook", () => {
 
   it("uses the role stored in the database, never one inferred from the email", async () => {
     mockLimit.mockResolvedValueOnce([
-      { id: 1, email: "superadmin@gmail.com", role: "student" },
+      { id: 1, email: "superadmin@gmail.com", role: "student", verified: true },
     ]);
 
     const mockSign = vi.fn();
@@ -177,5 +177,31 @@ describe("authenticate hook", () => {
 
     expect(mockRequest.user.role).toBe("student");
     expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("rejects a user whose email is not verified", async () => {
+    mockLimit.mockResolvedValueOnce([
+      { id: 2, email: "unverified@gradewise.ai", role: "student", verified: false },
+    ]);
+
+    const mockRequest = {
+      jwtVerify: vi.fn().mockResolvedValue(undefined),
+      user: { id: 2, email: "unverified@gradewise.ai", role: "student" },
+      server: { jwt: { sign: vi.fn() } },
+    } as unknown as FastifyRequest;
+
+    const mockReply = {
+      code: vi.fn().mockReturnThis(),
+      send: vi.fn().mockReturnThis(),
+    } as unknown as FastifyReply;
+
+    await authenticate(mockRequest, mockReply);
+
+    expect(mockReply.code).toHaveBeenCalledWith(401);
+    expect(mockReply.send).toHaveBeenCalledWith({
+      success: false,
+      message: "Unauthorized — email address is not verified",
+    });
+    expect(mockSetAuthCookie).not.toHaveBeenCalled();
   });
 });

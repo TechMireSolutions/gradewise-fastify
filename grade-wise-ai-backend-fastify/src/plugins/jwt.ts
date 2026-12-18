@@ -1,6 +1,6 @@
 import fp from "fastify-plugin";
 import fastifyJwt from "@fastify/jwt";
-import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { AUTH_COOKIE_NAME } from "../utils/auth-cookie.js";
 
 declare module "@fastify/jwt" {
@@ -25,21 +25,4 @@ export default fp(async function jwtPlugin(app: FastifyInstance) {
       signed: false,
     },
   });
-
-  app.decorate(
-    "authenticate",
-    async function (request: FastifyRequest, reply: FastifyReply) {
-      try {
-        await request.jwtVerify();
-      } catch {
-        reply.code(401).send({ success: false, message: "Unauthorized — invalid or missing token" });
-      }
-    }
-  );
 });
-
-declare module "fastify" {
-  interface FastifyInstance {
-    authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
-  }
-}

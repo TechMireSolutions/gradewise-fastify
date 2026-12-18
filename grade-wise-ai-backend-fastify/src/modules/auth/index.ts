@@ -47,14 +47,22 @@ export default async function authModule(app: FastifyInstance) {
     try {
       await verifyCaptcha(request.body.captchaToken);
       const { user, emailSent } = await signupService(request.body);
-      const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
-      setAuthCookie(reply, token);
+      const sessionIssued = user.verified;
+      if (sessionIssued) {
+        const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
+        setAuthCookie(reply, token);
+      }
       return reply.code(201).send({
         success: true,
-        message: emailSent
-          ? "Account created. Check your email to verify."
-          : "Account created successfully.",
-        user: { id: user.id, name: user.name, email: user.email, role: user.role, verified: user.verified },
+        message: sessionIssued
+          ? "Account created successfully."
+          : emailSent
+            ? "Account created. Check your email to verify your address before signing in."
+            : "Account created, but the verification email could not be sent. Please contact support.",
+        emailVerificationRequired: !sessionIssued,
+        user: sessionIssued
+          ? { id: user.id, name: user.name, email: user.email, role: user.role, verified: user.verified }
+          : undefined,
       });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);
@@ -247,11 +255,12 @@ export default async function authModule(app: FastifyInstance) {
     schema: { body: ChangeRoleSchema },
   }, async (request, reply) => {
     try {
-      const requester = request.user as { id: number };
+      const requester = request.user as { id: number; role: string };
       const updated = await changeRoleService(
         request.body.userId,
         request.body.newRole,
-        requester.id
+        requester.id,
+        requester.role
       );
       return reply.send({
         success: true,
