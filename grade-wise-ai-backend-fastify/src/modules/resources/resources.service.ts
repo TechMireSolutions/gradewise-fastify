@@ -8,6 +8,8 @@ import {
   isGoogleDriveHost,
   isGoogleDriveUrl,
 } from "./google-drive.js";
+import { ensureResourceBookIdentity } from "../assessments/book-identity.service.js";
+import type { SourcePage } from "../assessments/source-pages.js";
 
 export const PDF_UPLOAD_REJECTED_MESSAGE =
   "Direct PDF uploads are not accepted. Please upload your PDF to Google Drive (set sharing to 'Anyone with the link') and submit the Google Drive link instead.";
@@ -97,13 +99,35 @@ export async function uploadResourceService(
       if (inserted) {
         uploaded.push(inserted);
         const pages = fetched.pages.length > 0 ? fetched.pages : [fetched.text];
+        const sourcePages: SourcePage[] = [];
         for (let i = 0; i < pages.length; i++) {
           const pageText = pages[i];
           if (!pageText) continue;
+          sourcePages.push({
+            pageNumber: i + 1,
+            sourceName: inserted.name,
+            resourceId: inserted.id,
+            text: pageText.trim(),
+          });
           await db.execute(sql`
             INSERT INTO resource_chunks (resource_id, chunk_text, chunk_index)
             VALUES (${inserted.id}, ${pageText}, ${i})
           `);
+        }
+
+        // Layer 1: generate the whole-book identity card once at ingestion.
+        // Best-effort — assessment generation lazily retries if this fails.
+        if (sourcePages.length > 0) {
+          const card = await ensureResourceBookIdentity(
+            {
+              id: inserted.id,
+              name: inserted.name,
+              bookIdentity: inserted.bookIdentity,
+              bookIdentityHash: inserted.bookIdentityHash,
+            },
+            sourcePages
+          );
+          if (card) inserted.bookIdentity = card;
         }
       }
       return { uploaded, skipped };

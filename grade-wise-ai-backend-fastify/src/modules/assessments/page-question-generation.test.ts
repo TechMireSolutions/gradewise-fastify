@@ -70,6 +70,30 @@ describe("buildPageQuestionPrompts", () => {
     expect(text).toContain("AI call 1 of 2");
     expect(text).toContain("AI call 2 of 2");
   });
+
+  it("includes the book card once in each per-question prompt", () => {
+    const card = {
+      title: "Book",
+      coreThesis: "Thesis one. Thesis two.",
+      keyTerms: ["alpha", "beta"],
+      chapterMap: [{ chapter: "Ch. 1", summary: "Start." }],
+    };
+    const pages = makeBook(2).map((page) => ({ ...page, bookIdentity: card }));
+    const prompts = buildPageQuestionPrompts(
+      [{ questionType: "short_answer", questionCount: 2 }],
+      pages,
+      "",
+      "en"
+    );
+
+    expect(prompts).toHaveLength(2);
+    prompts.forEach((p) => {
+      expect(p.prompt.match(/\[BOOK CARD\]/g)).toHaveLength(1);
+      expect(p.prompt.indexOf("[BOOK CARD]")).toBeLessThan(
+        p.prompt.indexOf(`UNIQUE-PAGE-${p.page.pageNumber}-TEXT`)
+      );
+    });
+  });
 });
 
 describe("generateQuestionsPerPage", () => {

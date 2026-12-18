@@ -12,6 +12,7 @@ import {
   pgEnum,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import type { BookIdentityCard } from "../modules/assessments/source-pages.js";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -130,6 +131,13 @@ export const resources = pgTable(
     contentType: resourceContentTypeEnum("content_type")
       .notNull()
       .default("file"),
+    /**
+     * Layer-1 Book Identity Card for the whole resource, generated once from
+     * the table of contents + first/last pages and reused by every assessment.
+     */
+    bookIdentity: jsonb("book_identity").$type<BookIdentityCard | null>(),
+    /** SHA-256 of the chunk content the card was generated from (cache key). */
+    bookIdentityHash: text("book_identity_hash"),
     uploadedBy: integer("uploaded_by")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),

@@ -8,11 +8,18 @@ import {
 import { and, asc, eq, or } from "drizzle-orm";
 import { fetchGoogleDrivePdf, isGoogleDriveUrl } from "../resources/google-drive.js";
 import {
+  annotateSourcePages,
   assignPagesToQuestions,
-  buildPagedContext,
+  buildBatchedPagesContext,
+  type BookIdentityCard,
   type PageCoverage,
   type SourcePage,
 } from "./source-pages.js";
+import {
+  ensureResourceBookIdentity,
+  getExternalBookIdentity,
+  type BookIdentityResource,
+} from "./book-identity.service.js";
 import { safeFetchText } from "../../utils/safe-url.js";
 
 export interface QuestionBlockLike {
@@ -90,6 +97,8 @@ export interface AssessmentContext {
    * assessment has no PDF pages; then `text` is used in one combined prompt.
    */
   assignments: SourcePage[];
+  /** Layer-1 book identity cards attached to the selected pages (one per book). */
+  bookIdentities?: BookIdentityCard[];
   /** Reference material for questions [start, start + count) only (block fallback prompts). */
   forQuestions(start: number, count: number): string;
 }
@@ -106,14 +115,19 @@ export async function gatherAssessmentContext(
 ): Promise<AssessmentContext> {
   const pagePool: SourcePage[] = [];
   const extraParts: string[] = [];
+  const pagesByResource = new Map<number, SourcePage[]>();
+  const resourcesMeta = new Map<number, BookIdentityResource>();
 
   // 1. Linked resources: PDF pages go to the page pool, other text is extra context
   const linkedChunks = await db
     .select({
+      resourceId: resources.id,
       chunkText: resourceChunks.chunkText,
       chunkIndex: resourceChunks.chunkIndex,
       resourceName: resources.name,
       fileType: resources.fileType,
+      bookIdentity: resources.bookIdentity,
+      bookIdentityHash: resources.bookIdentityHash,
     })
     .from(assessmentResources)
     .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
@@ -134,13 +148,36 @@ export async function gatherAssessmentContext(
     const text = chunk.chunkText?.trim() ?? "";
     if (!text) continue;
     if (chunk.fileType === "application/pdf") {
-      pagePool.push({
+      const page: SourcePage = {
         pageNumber: chunk.chunkIndex + 1,
         sourceName: chunk.resourceName,
+        resourceId: chunk.resourceId,
         text,
-      });
+      };
+      pagePool.push(page);
+      const existing = pagesByResource.get(chunk.resourceId);
+      if (existing) existing.push(page);
+      else pagesByResource.set(chunk.resourceId, [page]);
+      if (!resourcesMeta.has(chunk.resourceId)) {
+        resourcesMeta.set(chunk.resourceId, {
+          id: chunk.resourceId,
+          name: chunk.resourceName,
+          bookIdentity: chunk.bookIdentity,
+          bookIdentityHash: chunk.bookIdentityHash,
+        });
+      }
     } else {
       extraParts.push(text.slice(0, MAX_EXTRA_CHARS_PER_ITEM));
+    }
+  }
+
+  // Layer 1: load or generate the Book Identity Card once per resource.
+  for (const [resourceId, pages] of pagesByResource) {
+    const meta = resourcesMeta.get(resourceId);
+    if (!meta) continue;
+    const card = await ensureResourceBookIdentity(meta, pages);
+    if (card) {
+      for (const page of pages) page.bookIdentity = card;
     }
   }
 
@@ -151,16 +188,24 @@ export async function gatherAssessmentContext(
     .where(eq(assessments.id, assessmentId))
     .limit(1);
 
+  const externalPageGroups: Array<{ title: string; pages: SourcePage[] }> = [];
   if (assessmentData?.externalLinks && Array.isArray(assessmentData.externalLinks)) {
     for (const url of assessmentData.externalLinks) {
       if (typeof url !== "string" || !url.startsWith("http")) continue;
       if (isGoogleDriveUrl(url)) {
         try {
           const { pages, filename } = await fetchGoogleDrivePdf(url);
+          const externalPages: SourcePage[] = [];
           pages.forEach((pageText, i) => {
             const text = pageText.trim();
-            if (text) pagePool.push({ pageNumber: i + 1, sourceName: filename, text });
+            if (!text) return;
+            const page: SourcePage = { pageNumber: i + 1, sourceName: filename, text };
+            pagePool.push(page);
+            externalPages.push(page);
           });
+          if (externalPages.length > 0) {
+            externalPageGroups.push({ title: filename, pages: externalPages });
+          }
         } catch (error) {
           console.error(`Failed to read Google Drive PDF: ${url}`, error instanceof Error ? error.message : error);
         }
@@ -171,7 +216,21 @@ export async function gatherAssessmentContext(
     }
   }
 
-  const { assignments, coverage } = assignPagesToQuestions(pagePool, totalQuestions);
+  // Layer 1 for external Drive PDFs (no resource row to cache against).
+  for (const group of externalPageGroups) {
+    const card = await getExternalBookIdentity(group.title, group.pages);
+    if (card) {
+      for (const page of group.pages) page.bookIdentity = card;
+    }
+  }
+
+  // Layer 2: deterministic section breadcrumbs + chapter index for every page.
+  const annotatedPages = annotateSourcePages(pagePool);
+
+  const { assignments, coverage } = assignPagesToQuestions(
+    annotatedPages,
+    totalQuestions
+  );
   if (coverage.warning) {
     console.warn(`[PageSelection] Assessment ${assessmentId}: ${coverage.warning}`);
   }
@@ -186,13 +245,36 @@ export async function gatherAssessmentContext(
   const compose = (pagedText: string): string =>
     [pagedText, extraText].filter((part) => part.length > 0).join("\n\n");
 
+  const bookIdentities = uniqueBookIdentities(assignments);
+
   return {
-    text: compose(buildPagedContext(assignments)),
+    text: compose(buildBatchedPagesContext(bookIdentities, assignments)),
     coverage,
     assignments,
+    bookIdentities,
     forQuestions: (start, count) =>
-      compose(buildPagedContext(assignments.slice(start, start + count), start + 1)),
+      compose(
+        buildBatchedPagesContext(
+          uniqueBookIdentities(assignments.slice(start, start + count)),
+          assignments.slice(start, start + count)
+        )
+      ),
   };
+}
+
+/** Distinct book identity cards attached to the given pages, in page order. */
+function uniqueBookIdentities(pages: SourcePage[]): BookIdentityCard[] {
+  const seen = new Set<string>();
+  const cards: BookIdentityCard[] = [];
+  for (const page of pages) {
+    const card = page.bookIdentity;
+    if (!card) continue;
+    const key = `${card.title}\u0000${card.coreThesis}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cards.push(card);
+  }
+  return cards;
 }
 
 function getQuestionTypeDetail(
