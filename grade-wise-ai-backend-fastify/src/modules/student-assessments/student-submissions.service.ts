@@ -67,9 +67,12 @@ export async function getSubmissionDetailsService(
       questionType: q.questionType,
       options: q.options,
       correctAnswer: q.correctAnswer,
+      rubricPoints: q.rubricPoints ?? [],
+      maxScore: Number(q.positiveMarks ?? 1),
       studentAnswer: answer?.studentAnswer ?? null,
       isCorrect,
       score: answer?.score ?? "0",
+      rubricBreakdown: answer?.rubricBreakdown ?? null,
     };
   });
 

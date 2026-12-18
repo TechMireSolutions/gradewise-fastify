@@ -32,9 +32,11 @@ export async function getAttemptQuestionsWithAnswers(attemptId: number) {
       questionType: generatedQuestions.questionType,
       correctAnswer: generatedQuestions.correctAnswer,
       options: generatedQuestions.options,
+      rubricPoints: generatedQuestions.rubricPoints,
       studentAnswer: studentAnswers.studentAnswer,
       isCorrect: studentAnswers.isCorrect,
       score: studentAnswers.score,
+      rubricBreakdown: studentAnswers.rubricBreakdown,
     })
     .from(generatedQuestions)
     .leftJoin(
@@ -69,4 +71,3 @@ export function timeRangeCutoff(timeRange?: string): Date | null {
       return null;
   }
 }
-

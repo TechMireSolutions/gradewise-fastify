@@ -1,0 +1,1 @@
+ALTER TABLE "student_answers" ADD COLUMN "rubric_breakdown" jsonb;

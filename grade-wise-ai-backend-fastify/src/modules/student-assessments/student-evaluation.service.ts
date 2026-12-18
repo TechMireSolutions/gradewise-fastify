@@ -44,7 +44,10 @@ export function normalizeMatchPairs(value: string): Array<[string, string]> | nu
  * Evaluates whether a given student answer matches the correct answer for a question.
  * Handles exact matching, matching question JSON maps, and multilingual true/false synonyms.
  */
-export function evaluateAnswer(question: GeneratedQuestion, studentAnswer: string): boolean {
+export function evaluateAnswer(
+  question: Pick<GeneratedQuestion, "questionType" | "correctAnswer">,
+  studentAnswer: string
+): boolean {
   if (!studentAnswer || !question.correctAnswer) return false;
 
   const correct = question.correctAnswer.trim().toLowerCase();

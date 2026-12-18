@@ -15,7 +15,11 @@ import {
   countAttemptQuestions,
   type sanitizeQuestion,
 } from "./generation.js";
-import { evaluateAnswer } from "./student-evaluation.service.js";
+import {
+  collectRubricGradingItems,
+  gradeRubricAnswers,
+  scoreAnswer,
+} from "./rubric-grading.service.js";
 
 const useAsyncJobs = () =>
   process.env["USE_ASYNC_JOBS"] === "true" && Boolean(process.env["REDIS_URL"]);
@@ -159,36 +163,66 @@ export async function submitAssessmentService(
   attemptId: number,
   answers: Array<{ questionId: number; answer: string }>
 ) {
+  const attemptWhere = and(
+    eq(assessmentAttempts.id, attemptId),
+    eq(assessmentAttempts.studentId, studentId),
+    eq(assessmentAttempts.assessmentId, assessmentId)
+  );
+
+  // Pre-flight validation before any AI grading call.
+  const [attempt] = await db
+    .select()
+    .from(assessmentAttempts)
+    .where(attemptWhere)
+    .limit(1);
+
+  if (!attempt) throw new AppError("INVALID_ATTEMPT", "Assessment attempt not found", 404);
+  if (attempt.status === "completed") {
+    throw new AppError("ALREADY_SUBMITTED", "This attempt has already been submitted", 400);
+  }
+  if (attempt.status === "abandoned") {
+    throw new AppError("ATTEMPT_NOT_ACTIVE", "This attempt is no longer active", 400);
+  }
+
+  const questions = await db
+    .select()
+    .from(generatedQuestions)
+    .where(eq(generatedQuestions.attemptId, attemptId));
+
+  if (questions.length === 0) {
+    throw new AppError("NO_QUESTIONS", "No questions found for this attempt", 400);
+  }
+
+  // De-duplicate answers by question so a malformed payload cannot violate
+  // the (attempt_id, question_id) unique constraint.
+  const incomingAnswers = Array.isArray(answers) ? answers : [];
+  const dedupedAnswers = new Map<number, string>();
+  for (const entry of incomingAnswers) {
+    if (!Number.isInteger(entry.questionId)) continue;
+    dedupedAnswers.set(entry.questionId, entry.answer);
+  }
+
+  // Rubric grading runs outside the transaction so the attempt row is not
+  // locked while the AI provider is being called. It never throws; missing
+  // grades fall back to deterministic grading below.
+  const rubricItems = collectRubricGradingItems(questions, dedupedAnswers);
+  const rubricGrades = await gradeRubricAnswers(rubricItems, attempt.language);
+
   return db.transaction(async (trx) => {
     // Row lock makes submission idempotent under concurrent requests.
-    const [attempt] = await trx
+    const [lockedAttempt] = await trx
       .select()
       .from(assessmentAttempts)
-      .where(
-        and(
-          eq(assessmentAttempts.id, attemptId),
-          eq(assessmentAttempts.studentId, studentId),
-          eq(assessmentAttempts.assessmentId, assessmentId)
-        )
-      )
+      .where(attemptWhere)
       .limit(1)
       .for("update");
 
-    if (!attempt) throw new AppError("INVALID_ATTEMPT", "Assessment attempt not found", 404);
-    if (attempt.status === "completed") {
+    if (!lockedAttempt) throw new AppError("INVALID_ATTEMPT", "Assessment attempt not found", 404);
+    if (lockedAttempt.status === "completed") {
       throw new AppError("ALREADY_SUBMITTED", "This attempt has already been submitted", 400);
     }
-    if (attempt.status === "abandoned") {
+    if (lockedAttempt.status === "abandoned") {
       throw new AppError("ATTEMPT_NOT_ACTIVE", "This attempt is no longer active", 400);
-    }
-
-    const questions = await trx
-      .select()
-      .from(generatedQuestions)
-      .where(eq(generatedQuestions.attemptId, attemptId));
-
-    if (questions.length === 0) {
-      throw new AppError("NO_QUESTIONS", "No questions found for this attempt", 400);
     }
 
     const questionMap = new Map(questions.map((q) => [q.id, q]));
@@ -196,28 +230,16 @@ export async function submitAssessmentService(
     let correctCount = 0;
     const answerRows: Array<typeof studentAnswers.$inferInsert> = [];
 
-    // De-duplicate answers by question so a malformed payload cannot violate
-    // the (attempt_id, question_id) unique constraint.
-    const incomingAnswers = Array.isArray(answers) ? answers : [];
-    const dedupedAnswers = new Map<number, string>();
-    for (const entry of incomingAnswers) {
-      if (!Number.isInteger(entry.questionId)) continue;
-      dedupedAnswers.set(entry.questionId, entry.answer);
-    }
-
     for (const [questionId, answer] of dedupedAnswers) {
       const question = questionMap.get(questionId);
       if (!question) continue;
 
-      const isCorrect = evaluateAnswer(question, answer);
+      const { score, isCorrect, rubricBreakdown } = scoreAnswer(
+        question,
+        answer,
+        rubricGrades.get(questionId)
+      );
       if (isCorrect) correctCount++;
-
-      const score = isCorrect
-        ? Number(question.positiveMarks ?? 1)
-        : answer.trim()
-          ? -Math.abs(Number(question.negativeMarks ?? 0))
-          : 0;
-
       totalScore += score;
 
       answerRows.push({
@@ -226,6 +248,7 @@ export async function submitAssessmentService(
         studentAnswer: answer,
         isCorrect,
         score: String(score),
+        rubricBreakdown,
       });
     }
 

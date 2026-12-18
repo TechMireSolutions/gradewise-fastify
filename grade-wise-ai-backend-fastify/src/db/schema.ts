@@ -240,6 +240,22 @@ export const generatedQuestions = pgTable(
   ]
 );
 
+export type RubricCriterionStatus = "met" | "partial" | "missed";
+
+export interface RubricCriterionResult {
+  criterion: string;
+  status: RubricCriterionStatus;
+  comment?: string;
+}
+
+/** Frozen grading outcome for an open-ended answer, stored per student answer. */
+export interface RubricBreakdown {
+  awardedScore: number;
+  maxScore: number;
+  criteria: RubricCriterionResult[];
+  feedback?: string;
+}
+
 export const studentAnswers = pgTable(
   "student_answers",
   {
@@ -253,6 +269,7 @@ export const studentAnswers = pgTable(
     studentAnswer: text("student_answer"),
     isCorrect: boolean("is_correct"),
     score: numeric("score", { precision: 5, scale: 2 }),
+    rubricBreakdown: jsonb("rubric_breakdown").$type<RubricBreakdown | null>(),
     submittedAt: timestamp("submitted_at").notNull().defaultNow(),
   },
   (t) => [
