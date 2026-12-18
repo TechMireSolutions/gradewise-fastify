@@ -23,6 +23,16 @@ const sql = postgres(url, { max: 1 });
 
 const patches = [
   {
+    // Production databases were originally created with db:push and have no
+    // drizzle migration ledger, so `db:migrate` cannot apply 0003 there.
+    // Keep the Book Identity columns available via this idempotent patch.
+    name: "0006_add-book-identity-columns",
+    run: async () => {
+      await sql`ALTER TABLE resources ADD COLUMN IF NOT EXISTS book_identity jsonb`;
+      await sql`ALTER TABLE resources ADD COLUMN IF NOT EXISTS book_identity_hash text`;
+    },
+  },
+  {
     // Store only SHA-256 hashes of email-verification and password-reset
     // tokens. Idempotent: rows already prefixed with "sha256:" are skipped.
     name: "0005_hash-one-time-tokens",
