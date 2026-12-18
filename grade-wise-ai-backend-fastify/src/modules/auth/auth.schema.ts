@@ -45,6 +45,11 @@ export const RememberedLoginSchema = z.object({
   userId: z.number().int().positive(),
 });
 
+export const GeminiKeySchema = z.object({
+  apiKey: z.string().min(1).max(4096),
+});
+export type GeminiKeyInput = z.infer<typeof GeminiKeySchema>;
+
 export const UserResponseSchema = z.object({
   id: z.number(),
   name: z.string(),

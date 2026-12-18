@@ -41,3 +41,12 @@ export const changeUserRoleApi = (data) =>
 
 export const deleteUserApi = (userId) =>
   apiClient.delete(`/auth/users/${userId}`);
+
+export const getGeminiKeyStatusApi = () =>
+  apiClient.get("/auth/gemini-key");
+
+export const saveGeminiKeyApi = (apiKey) =>
+  apiClient.put("/auth/gemini-key", { apiKey });
+
+export const deleteGeminiKeyApi = () =>
+  apiClient.delete("/auth/gemini-key");

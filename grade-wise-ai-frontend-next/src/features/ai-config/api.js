@@ -75,3 +75,9 @@ export const fetchProviderModels = async ({ provider, apiKey, purpose, keyIndex 
   });
   return response.data;
 };
+
+export const fetchByokPolicyApi = () =>
+  apiClient.get("/config/byok-policy");
+
+export const updateByokPolicyApi = (policy) =>
+  apiClient.put("/config/byok-policy", policy);

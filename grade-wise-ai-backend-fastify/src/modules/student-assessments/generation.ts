@@ -22,6 +22,7 @@ import {
   buildPageQuestionPrompts,
   generateQuestionsPerPage,
 } from "../assessments/page-question-generation.js";
+import { getInstructorEphemeralProvider } from "../config/byok.service.js";
 
 export function createFallbackQuestion(questionType: string, index: number) {
   return {
@@ -83,9 +84,13 @@ export async function generateQuestionsForAttempt(input: {
     .limit(1);
   if (!assessment[0]) throw new NotFoundError("Assessment");
 
+  const ephemeralProvider = await getInstructorEphemeralProvider(
+    assessment[0].instructorId
+  );
   const context = await gatherAssessmentContext(
     assessmentId,
-    countTotalQuestions(blocks)
+    countTotalQuestions(blocks),
+    ephemeralProvider ?? undefined
   );
   const langLabel = mapLanguageCode(language);
   const instructorPrompt = assessment[0].prompt ?? "";
@@ -105,7 +110,9 @@ export async function generateQuestionsForAttempt(input: {
         language,
         langLabel
       );
-      parsedQuestions = await generateQuestionsPerPage(pagePrompts);
+      parsedQuestions = await generateQuestionsPerPage(pagePrompts, {
+        ephemeralProvider: ephemeralProvider ?? undefined,
+      });
     } catch (error) {
       console.warn("[AssignmentGeneration] Every per-page AI call failed; using fallback questions:", error);
     }
@@ -119,7 +126,11 @@ export async function generateQuestionsForAttempt(input: {
         langLabel,
         assessment[0].title
       );
-      const raw = await generateContent(unifiedPrompt, { maxOutputTokens: 8192, temperature: 0.7 });
+      const raw = await generateContent(unifiedPrompt, {
+        maxOutputTokens: 8192,
+        temperature: 0.7,
+        ephemeralProvider: ephemeralProvider ?? undefined,
+      });
       parsedQuestions = parseUnifiedAssignmentQuestionsFromAI(raw, blocks) as Array<Record<string, unknown>>;
     } catch (error) {
       console.warn("[AssignmentGeneration] Unified prompt execution encountered issue, trying fallback:", error);
@@ -129,7 +140,11 @@ export async function generateQuestionsForAttempt(input: {
         questionOffset += block.questionCount;
         try {
           const prompt = buildBlockPrompt(block, instructorPrompt, blockContext, langLabel);
-          const raw = await generateContent(prompt, { maxOutputTokens: 4096, temperature: 0.7 });
+          const raw = await generateContent(prompt, {
+            maxOutputTokens: 4096,
+            temperature: 0.7,
+            ephemeralProvider: ephemeralProvider ?? undefined,
+          });
           const blockParsed = parseQuestionsFromAI(raw, block.questionType) as Array<Record<string, unknown>>;
           parsedQuestions.push(...blockParsed);
         } catch {

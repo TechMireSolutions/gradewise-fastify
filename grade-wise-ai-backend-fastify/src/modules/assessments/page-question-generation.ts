@@ -10,7 +10,10 @@
  * Missing or failed question indices are retried individually so the paper can
  * still hit the exact requested question count.
  */
-import { generateContent } from "../../ai/generate.js";
+import {
+  generateContent,
+  type EphemeralProviderConfig,
+} from "../../ai/generate.js";
 import {
   getQuestionTypeDetail,
   normalizeLang,
@@ -62,6 +65,10 @@ export interface PageQuestionBatchOptions {
   batchSize?: number;
   /** Force synthesis on/off; by default it is on when requested or a chapterMap exists. */
   synthesis?: boolean;
+}
+
+export interface GenerateQuestionsOptions {
+  ephemeralProvider?: EphemeralProviderConfig;
 }
 
 const SYNTHESIS_REQUEST_RE =
@@ -499,7 +506,8 @@ async function runWithConcurrency<T>(
  * Throws only when every call failed, so a dead AI provider is still reported.
  */
 export async function generateQuestionsPerBatch(
-  batches: PageQuestionBatch[]
+  batches: PageQuestionBatch[],
+  options: GenerateQuestionsOptions = {}
 ): Promise<Array<Record<string, unknown> | null>> {
   let maxQuestionIndex = -1;
   for (const batch of batches) {
@@ -525,6 +533,7 @@ export async function generateQuestionsPerBatch(
             Math.max(2_048, 512 * batch.items.length + 1_024)
           ),
           temperature: 0.7,
+          ephemeralProvider: options.ephemeralProvider,
         });
         const parsed = parsePageQuestionBatchResponse(raw, batch.items);
         parsed.results.forEach((result, index) => {
@@ -552,6 +561,7 @@ export async function generateQuestionsPerBatch(
         const raw = await generateContent(prompt, {
           maxOutputTokens: 2_048,
           temperature: 0.7,
+          ephemeralProvider: options.ephemeralProvider,
         });
         const parsed = parsePageQuestionBatchResponse(raw, [item]);
         const result = parsed.results[0] ?? null;

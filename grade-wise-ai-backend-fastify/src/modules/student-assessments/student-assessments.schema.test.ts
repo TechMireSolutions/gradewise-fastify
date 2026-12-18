@@ -52,20 +52,22 @@ describe("Student Assessments Module Schemas", () => {
       ).toBe(false);
     });
 
-    it("accepts an optional ephemeral grading provider object", () => {
+    it("accepts an optional Gemini-only ephemeral grading provider object", () => {
       const result = SubmitAssessmentSchema.safeParse({
         attemptId: 12,
         answers: [{ questionId: 101, answer: "A" }],
         byok: {
-          provider: "openai",
-          apiKey: "sk-test-ephemeral-key",
-          model: "gpt-4o-mini",
+          provider: "gemini",
+          apiKey: "AIza-test-ephemeral-key",
         },
       });
       expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.byok?.model).toBe("gemini-2.5-flash");
+      }
     });
 
-    it("rejects an invalid ephemeral grading provider", () => {
+    it("rejects non-Gemini or invalid ephemeral grading providers", () => {
       expect(
         SubmitAssessmentSchema.safeParse({
           attemptId: 12,
@@ -73,6 +75,18 @@ describe("Student Assessments Module Schemas", () => {
           byok: {
             provider: "not-a-provider",
             apiKey: "sk-test",
+            model: "gpt-4o-mini",
+          },
+        }).success
+      ).toBe(false);
+
+      expect(
+        SubmitAssessmentSchema.safeParse({
+          attemptId: 12,
+          answers: [{ questionId: 101, answer: "A" }],
+          byok: {
+            provider: "openai",
+            apiKey: "sk-test-ephemeral-key",
             model: "gpt-4o-mini",
           },
         }).success

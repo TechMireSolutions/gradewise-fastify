@@ -28,6 +28,8 @@ export default function TakeAssessment() {
     gradingByok,
     setGradingByok,
     byokError,
+    byokPolicy,
+    byokPolicyLoading,
     isRTL,
     isQuranic,
     formatTime,
@@ -67,6 +69,7 @@ export default function TakeAssessment() {
             value={gradingByok}
             onChange={setGradingByok}
             error={byokError}
+            mode={byokPolicyLoading ? null : byokPolicy?.student ?? "optional"}
           />
         </ExamLanguageSelector>
       )}

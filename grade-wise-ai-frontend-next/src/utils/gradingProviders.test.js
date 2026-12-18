@@ -1,67 +1,71 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  GRADING_PROVIDERS,
+  GEMINI_API_KEY_URL,
+  GEMINI_MODEL,
+  GEMINI_PROVIDER,
   buildByokPayload,
   createDefaultByok,
-  getDefaultGradingModel,
+  getByokRequirementError,
+  isLikelyGeminiKey,
   validateByok,
 } from "./gradingProviders.js";
 
-test("grading provider defaults mirror the backend providers", () => {
-  assert.deepEqual(
-    GRADING_PROVIDERS.map((provider) => provider.value),
-    ["gemini", "groq", "openai", "claude", "mistral", "deepseek"]
-  );
-  assert.equal(getDefaultGradingModel("openai"), "gpt-4o-mini");
-  assert.equal(getDefaultGradingModel("gemini"), "gemini-2.5-flash");
-  assert.equal(getDefaultGradingModel("unknown"), GRADING_PROVIDERS[0].defaultModel);
-});
+const GEMINI_KEY = `AIza${"a".repeat(35)}`;
 
-test("createDefaultByok starts with a supported provider and blank key", () => {
+test("Gemini-only defaults and API key guide URL", () => {
   const value = createDefaultByok();
+  assert.equal(GEMINI_PROVIDER, "gemini");
+  assert.equal(GEMINI_MODEL, "gemini-2.5-flash");
   assert.equal(value.provider, "gemini");
   assert.equal(value.model, "gemini-2.5-flash");
   assert.equal(value.apiKey, "");
+  assert.equal(GEMINI_API_KEY_URL, "https://aistudio.google.com/app/apikey");
+});
+
+test("recognizes Gemini API key prefixes", () => {
+  assert.equal(isLikelyGeminiKey(GEMINI_KEY), true);
+  assert.equal(isLikelyGeminiKey("AQ.abc123"), true);
+  assert.equal(isLikelyGeminiKey("sk-openai-key"), false);
 });
 
 test("blank API key disables BYOK without validation errors", () => {
   assert.equal(validateByok(createDefaultByok()), null);
   assert.equal(buildByokPayload(createDefaultByok()), undefined);
   assert.equal(
-    buildByokPayload({ provider: "openai", model: "gpt-4o-mini", apiKey: "   " }),
+    buildByokPayload({ provider: "gemini", apiKey: "   " }),
     undefined
   );
 });
 
-test("valid BYOK values are trimmed into the submission payload", () => {
+test("valid Gemini BYOK values are trimmed into the submission payload", () => {
   const payload = buildByokPayload({
-    provider: "openai",
-    model: "  gpt-4o-mini  ",
-    apiKey: "  sk-test-key  ",
+    provider: "gemini",
+    apiKey: `  ${GEMINI_KEY}  `,
   });
   assert.deepEqual(payload, {
-    provider: "openai",
-    apiKey: "sk-test-key",
-    model: "gpt-4o-mini",
+    provider: "gemini",
+    apiKey: GEMINI_KEY,
+    model: GEMINI_MODEL,
   });
 });
 
-test("invalid BYOK values are rejected and never produce a payload", () => {
-  assert.ok(validateByok({ provider: "unknown", model: "model", apiKey: "key" }));
-  assert.ok(validateByok({ provider: "openai", model: "   ", apiKey: "key" }));
+test("non-Gemini and malformed BYOK values are rejected", () => {
   assert.ok(
-    validateByok({ provider: "openai", model: "m".repeat(201), apiKey: "key" })
+    validateByok({ provider: "openai", apiKey: "sk-test-key", model: "gpt-4o-mini" })
   );
+  assert.ok(validateByok({ provider: "gemini", apiKey: "not-a-gemini-key" }));
   assert.ok(
-    validateByok({ provider: "openai", model: "gpt-4o-mini", apiKey: "k".repeat(4097) })
+    validateByok({ provider: "gemini", apiKey: `AIza${"a".repeat(4100)}` })
   );
   assert.equal(
-    buildByokPayload({ provider: "unknown", model: "model", apiKey: "key" }),
+    buildByokPayload({ provider: "openai", apiKey: "sk-test-key" }),
     undefined
   );
-  assert.equal(
-    buildByokPayload({ provider: "openai", model: "", apiKey: "key" }),
-    undefined
-  );
+});
+
+test("required policy reports a missing key and optional policy does not", () => {
+  assert.match(getByokRequirementError({ apiKey: "" }, "required"), /required/i);
+  assert.equal(getByokRequirementError({ apiKey: "" }, "optional"), null);
+  assert.equal(getByokRequirementError({ apiKey: GEMINI_KEY }, "required"), null);
 });

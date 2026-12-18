@@ -2,6 +2,7 @@ import { cn } from "@/lib/cn.js";
 import { btn, card, page, pageInner } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { FaArrowLeft, FaExclamationTriangle } from "react-icons/fa";
 import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
@@ -17,6 +18,8 @@ import { generateAIPrompt } from "@/utils/promptGenerator.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import toast from "react-hot-toast";
+import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
+import { getGeminiKeyStatusApi } from "@/features/auth/api.js";
 
 function AssessmentPreview() {
   const { id } = useParams();
@@ -25,6 +28,22 @@ function AssessmentPreview() {
   const [copied, setCopied] = useState(false);
   const [isCloning, setIsCloning] = useState(false);
   const { cloneAssessment } = useAssessmentStore();
+  const { data: byokPolicy } = useQuery({
+    queryKey: ["byok-policy"],
+    queryFn: async () => {
+      const response = await fetchByokPolicyApi();
+      return response.data?.data ?? null;
+    },
+    staleTime: 30_000,
+  });
+  const { data: geminiKeyStatus } = useQuery({
+    queryKey: ["gemini-key-status"],
+    queryFn: async () => {
+      const response = await getGeminiKeyStatusApi();
+      return response.data?.data ?? null;
+    },
+    staleTime: 30_000,
+  });
 
   const {
     assessment,
@@ -140,6 +159,21 @@ function AssessmentPreview() {
           isCloning={isCloning}
         />
         <AssessmentInfoCard assessment={assessment} />
+
+        {byokPolicy?.instructor === "required" &&
+          geminiKeyStatus &&
+          !geminiKeyStatus.hasGeminiApiKey && (
+            <div
+              role="status"
+              className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300 text-pretty"
+            >
+              Super Admin requires your own Gemini API key before generating sample questions.{" "}
+              <Link href="/profile" className="font-semibold underline underline-offset-2">
+                Add it in Profile
+              </Link>
+              .
+            </div>
+          )}
 
         {/* Tabs */}
         <div className={cn(card, "shadow-2xl", "overflow-hidden")}>

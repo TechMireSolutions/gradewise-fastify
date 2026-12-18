@@ -22,7 +22,13 @@ import {
   ChangeRoleSchema,
   ForgotPasswordSchema,
   ChangePasswordSchema,
+  GeminiKeySchema,
 } from "./auth.schema.js";
+import {
+  getInstructorGeminiKeyStatus,
+  removeInstructorGeminiKey,
+  saveInstructorGeminiKey,
+} from "../config/byok.service.js";
 import {
   signupService,
   loginService,
@@ -281,6 +287,50 @@ export default async function authModule(app: FastifyInstance) {
       const requester = request.user as { id: number };
       await removeUserService(request.params.userId, requester.id);
       return reply.send({ success: true, message: "User deleted successfully." });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // GET /api/auth/gemini-key — instructor-role users read only their key status.
+  f.get("/gemini-key", {
+    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+  }, async (request, reply) => {
+    try {
+      const user = request.user as { id: number };
+      const data = await getInstructorGeminiKeyStatus(user.id);
+      return reply.send({ success: true, data });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // PUT /api/auth/gemini-key — save an encrypted Gemini key for instructor AI generation.
+  f.put("/gemini-key", {
+    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
+    schema: { body: GeminiKeySchema },
+  }, async (request, reply) => {
+    try {
+      const user = request.user as { id: number };
+      const data = await saveInstructorGeminiKey(user.id, request.body.apiKey);
+      return reply.send({ success: true, message: "Gemini API key saved.", data });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // DELETE /api/auth/gemini-key — remove the saved instructor key.
+  f.delete("/gemini-key", {
+    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+  }, async (request, reply) => {
+    try {
+      const user = request.user as { id: number };
+      const data = await removeInstructorGeminiKey(user.id);
+      return reply.send({ success: true, message: "Gemini API key removed.", data });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });

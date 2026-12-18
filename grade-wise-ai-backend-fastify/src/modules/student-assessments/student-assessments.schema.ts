@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { AssessmentIdParamSchema } from "../../schemas/common.js";
-import { ProviderEnum } from "../../ai/constants.js";
 
 export const StartAssessmentSchema = z.object({
   language: z.string().optional().default("en"),
@@ -15,9 +14,9 @@ export type SubmitAnswerItem = z.infer<typeof SubmitAnswerItemSchema>;
 
 /** Optional student-supplied provider credentials for grading (in-memory only). */
 export const EphemeralGradingProviderSchema = z.object({
-  provider: ProviderEnum,
+  provider: z.literal("gemini"),
   apiKey: z.string().min(1).max(4096),
-  model: z.string().min(1).max(200),
+  model: z.string().min(1).max(200).default("gemini-2.5-flash"),
 });
 export type EphemeralGradingProvider = z.infer<typeof EphemeralGradingProviderSchema>;
 

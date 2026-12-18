@@ -10,6 +10,8 @@ import {
 } from "./google-drive.js";
 import { ensureResourceBookIdentity } from "../assessments/book-identity.service.js";
 import type { SourcePage } from "../assessments/source-pages.js";
+import { getInstructorEphemeralProvider } from "../config/byok.service.js";
+import type { EphemeralProviderConfig } from "../../ai/generate.js";
 
 export const PDF_UPLOAD_REJECTED_MESSAGE =
   "Direct PDF uploads are not accepted. Please upload your PDF to Google Drive (set sharing to 'Anyone with the link') and submit the Google Drive link instead.";
@@ -118,6 +120,14 @@ export async function uploadResourceService(
         // Layer 1: generate the whole-book identity card once at ingestion.
         // Best-effort — assessment generation lazily retries if this fails.
         if (sourcePages.length > 0) {
+          let ephemeralProvider: EphemeralProviderConfig | null = null;
+          try {
+            ephemeralProvider = await getInstructorEphemeralProvider(userId);
+          } catch {
+            // Resource ingestion must not fail solely because a required
+            // instructor key is missing; generation endpoints enforce policy.
+            ephemeralProvider = null;
+          }
           const card = await ensureResourceBookIdentity(
             {
               id: inserted.id,
@@ -125,7 +135,8 @@ export async function uploadResourceService(
               bookIdentity: inserted.bookIdentity,
               bookIdentityHash: inserted.bookIdentityHash,
             },
-            sourcePages
+            sourcePages,
+            ephemeralProvider ?? undefined
           );
           if (card) inserted.bookIdentity = card;
         }

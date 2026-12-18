@@ -2,12 +2,15 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
+import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
 import toast from "react-hot-toast";
 import useModal from "@/hooks/useModal.js";
 import {
   buildByokPayload,
   createDefaultByok,
+  getByokRequirementError,
   validateByok,
 } from "@/utils/gradingProviders.js";
 
@@ -35,6 +38,24 @@ export default function useTakeAssessment() {
   const [isRTL, setIsRTL] = useState(false);
   const [gradingByok, setGradingByokState] = useState(() => createDefaultByok());
   const [byokError, setByokError] = useState(null);
+  const {
+    data: byokPolicyData,
+    isLoading: byokPolicyLoading,
+    isError: byokPolicyError,
+  } = useQuery({
+    queryKey: ["byok-policy"],
+    queryFn: async () => {
+      const response = await fetchByokPolicyApi();
+      return response.data?.data ?? null;
+    },
+    staleTime: 30_000,
+  });
+  // If the policy lookup itself fails, keep the exam usable; the server still
+  // enforces the policy on submission.
+  const byokPolicy =
+    byokPolicyData ??
+    (byokPolicyError ? { instructor: "optional", student: "optional" } : null);
+  const studentByokMode = byokPolicy?.student ?? "optional";
 
   const isQuranic = ["ar", "fa"].includes(selectedLanguage);
 
@@ -50,6 +71,18 @@ export default function useTakeAssessment() {
   }, [hasStarted, selectedLanguage]);
 
   const handleStart = async () => {
+    if (byokPolicyLoading || !byokPolicy) {
+      toast.error("Checking Gemini API key requirements. Please try again.");
+      return;
+    }
+    if (studentByokMode !== "disabled") {
+      const requirementError = getByokRequirementError(gradingByok, studentByokMode);
+      if (requirementError) {
+        setByokError(requirementError);
+        toast.error(requirementError);
+        return;
+      }
+    }
     try {
       await startAssessment(assessmentId, selectedLanguage);
       toast.success("Assessment started!");
@@ -63,16 +96,22 @@ export default function useTakeAssessment() {
     const isAutoSubmit = Boolean(
       options && typeof options === "object" && options.auto === true
     );
-    const validationError = validateByok(gradingByok);
+    const validationError =
+      studentByokMode === "disabled"
+        ? null
+        : getByokRequirementError(gradingByok, studentByokMode);
     if (validationError && !isAutoSubmit) {
       setByokError(validationError);
       toast.error(validationError);
       return;
     }
 
-    // On timer auto-submit an invalid/partial BYOK setup falls back to the
-    // platform grader instead of blocking the submission.
-    const byok = validationError ? undefined : buildByokPayload(gradingByok);
+    // On timer auto-submit an invalid/partial optional BYOK setup falls back
+    // to the platform grader instead of blocking the submission.
+    const byok =
+      studentByokMode === "disabled" || validationError
+        ? undefined
+        : buildByokPayload(gradingByok);
     setIsSubmitting(true);
     try {
       await submitAssessment(assessmentId, byok);
@@ -85,7 +124,15 @@ export default function useTakeAssessment() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [isSubmitting, isSubmitted, gradingByok, submitAssessment, assessmentId, showModal]);
+  }, [
+    isSubmitting,
+    isSubmitted,
+    gradingByok,
+    studentByokMode,
+    submitAssessment,
+    assessmentId,
+    showModal,
+  ]);
 
   // Overall Exam Timer
   useEffect(() => {
@@ -187,6 +234,8 @@ export default function useTakeAssessment() {
     gradingByok,
     setGradingByok,
     byokError,
+    byokPolicy,
+    byokPolicyLoading,
     isRTL,
     isQuranic,
     formatTime,

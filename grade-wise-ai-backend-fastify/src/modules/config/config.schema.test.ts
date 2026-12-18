@@ -8,6 +8,7 @@ import {
   TestAiKeySchema,
   TestInlineAiKeySchema,
   BulkUpdateConfigsSchema,
+  ByokPolicySchema,
 } from "./config.schema.js";
 
 describe("Config Module Schemas", () => {
@@ -99,6 +100,17 @@ describe("Config Module Schemas", () => {
         ],
       };
       expect(BulkUpdateConfigsSchema.safeParse(payload).success).toBe(true);
+    });
+  });
+
+  describe("ByokPolicySchema", () => {
+    it("accepts disabled/optional/required per role and rejects unknown modes", () => {
+      expect(
+        ByokPolicySchema.safeParse({ instructor: "required", student: "optional" }).success
+      ).toBe(true);
+      expect(
+        ByokPolicySchema.safeParse({ instructor: "sometimes", student: "optional" }).success
+      ).toBe(false);
     });
   });
 });

@@ -10,7 +10,10 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, resources } from "../../db/index.js";
-import { generateContent } from "../../ai/generate.js";
+import {
+  generateContent,
+  type EphemeralProviderConfig,
+} from "../../ai/generate.js";
 import {
   buildBookIdentityPrompt,
   normalizeBookIdentityCard,
@@ -52,7 +55,8 @@ export function hashSourcePages(pages: SourcePage[]): string {
  */
 export async function generateBookIdentityCard(
   title: string,
-  pages: SourcePage[]
+  pages: SourcePage[],
+  ephemeralProvider?: EphemeralProviderConfig
 ): Promise<BookIdentityCard | null> {
   const sourcePages = selectBookIdentitySource(pages);
   if (sourcePages.length === 0) return null;
@@ -61,6 +65,7 @@ export async function generateBookIdentityCard(
     const raw = await generateContent(buildBookIdentityPrompt(title, sourcePages), {
       maxOutputTokens: 900,
       temperature: 0.2,
+      ephemeralProvider,
     });
     const card = parseBookIdentityCard(raw, title);
     if (!card) {
@@ -83,7 +88,8 @@ export async function generateBookIdentityCard(
  */
 export async function ensureResourceBookIdentity(
   resource: BookIdentityResource,
-  pages: SourcePage[]
+  pages: SourcePage[],
+  ephemeralProvider?: EphemeralProviderConfig
 ): Promise<BookIdentityCard | null> {
   const cached = normalizeBookIdentityCard(resource.bookIdentity, resource.name);
   const contentHash = hashSourcePages(pages);
@@ -96,7 +102,7 @@ export async function ensureResourceBookIdentity(
   if (pending) return pending;
 
   const promise = (async (): Promise<BookIdentityCard | null> => {
-    const card = await generateBookIdentityCard(resource.name, pages);
+    const card = await generateBookIdentityCard(resource.name, pages, ephemeralProvider);
     if (!card) return cached;
 
     try {
@@ -129,7 +135,8 @@ export async function ensureResourceBookIdentity(
  */
 export async function getExternalBookIdentity(
   title: string,
-  pages: SourcePage[]
+  pages: SourcePage[],
+  ephemeralProvider?: EphemeralProviderConfig
 ): Promise<BookIdentityCard | null> {
   if (pages.length === 0) return null;
 
@@ -137,7 +144,7 @@ export async function getExternalBookIdentity(
   const cached = externalCardCache.get(key);
   if (cached) return cached;
 
-  const card = await generateBookIdentityCard(title, pages);
+  const card = await generateBookIdentityCard(title, pages, ephemeralProvider);
   if (card) {
     if (externalCardCache.size >= MAX_EXTERNAL_CARD_CACHE) {
       const oldest = externalCardCache.keys().next().value;

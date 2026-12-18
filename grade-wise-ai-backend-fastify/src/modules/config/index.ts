@@ -24,7 +24,9 @@ import {
   TestAiKeySchema,
   TestInlineAiKeySchema,
   FetchProviderModelsSchema,
+  ByokPolicySchema,
 } from "./config.schema.js";
+import { getByokPolicy, setByokPolicy } from "./byok.service.js";
 
 export default async function configModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
@@ -220,6 +222,35 @@ export default async function configModule(app: FastifyInstance) {
         models: result.models,
         message: result.error,
       });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // GET /api/config/byok-policy — any authenticated user reads the active policy.
+  f.get("/byok-policy", {
+    preHandler: [authenticate],
+  }, async (_request, reply) => {
+    try {
+      const data = await getByokPolicy();
+      return reply.send({ success: true, data });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // PUT /api/config/byok-policy — Super Admin controls instructor/student BYOK modes.
+  f.put("/byok-policy", {
+    preHandler: superAdminOnly,
+    schema: {
+      body: ByokPolicySchema,
+    },
+  }, async (request, reply) => {
+    try {
+      const data = await setByokPolicy(request.body);
+      return reply.send({ success: true, message: "BYOK policy updated.", data });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });

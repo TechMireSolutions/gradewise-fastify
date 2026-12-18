@@ -11,6 +11,7 @@ import ApiConfigSidebar from "./components/ApiConfigSidebar.jsx";
 import StoredKeysTable from "./components/StoredKeysTable.jsx";
 import AddNewLlmModal from "./components/AddNewLlmModal.jsx";
 import { getPurposeLabel } from "./constants/superAdminConstants.js";
+import ByokPolicyCard from "./components/ByokPolicyCard.jsx";
 
 export default function SuperAdminApiConfig() {
   const {
@@ -83,6 +84,8 @@ export default function SuperAdminApiConfig() {
             </div>
           </div>
         </div>
+
+        <ByokPolicyCard />
 
         {/* Two-column Layout */}
         <div className="flex flex-col lg:flex-row gap-6">

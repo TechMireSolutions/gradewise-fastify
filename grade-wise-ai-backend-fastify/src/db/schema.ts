@@ -74,6 +74,23 @@ export const users = pgTable(
   ]
 );
 
+/** Per-user encrypted AI provider keys (currently Gemini only). */
+export const userAiKeys = pgTable(
+  "user_ai_keys",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("gemini"),
+    encryptedApiKey: text("encrypted_api_key").notNull(),
+    model: text("model").notNull().default("gemini-2.5-flash"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("user_ai_keys_user_provider_idx").on(t.userId, t.provider)]
+);
+
 export const assessments = pgTable(
   "assessments",
   {
@@ -312,6 +329,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   enrollments: many(enrollments),
   attempts: many(assessmentAttempts),
   resources: many(resources),
+  userAiKeys: many(userAiKeys),
 }));
 
 export const assessmentsRelations = relations(assessments, ({ one, many }) => ({

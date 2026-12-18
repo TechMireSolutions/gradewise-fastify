@@ -1,45 +1,49 @@
 /**
- * Client-side metadata for optional student-supplied grading providers.
- * Keep this list in sync with backend `src/ai/constants.ts` PROVIDER_TYPES /
- * AI_DEFAULT_MODELS.
+ * Gemini-only BYOK metadata and validation.
+ * Keep the default model in sync with backend `src/ai/constants.ts`.
  */
-export const GRADING_PROVIDERS = [
-  { value: "gemini", label: "Google Gemini", defaultModel: "gemini-2.5-flash" },
-  { value: "groq", label: "Groq", defaultModel: "openai/gpt-oss-120b" },
-  { value: "openai", label: "OpenAI", defaultModel: "gpt-4o-mini" },
-  { value: "claude", label: "Anthropic Claude", defaultModel: "claude-sonnet-4-6" },
-  { value: "mistral", label: "Mistral", defaultModel: "mistral-small-latest" },
-  { value: "deepseek", label: "DeepSeek", defaultModel: "deepseek-chat" },
-];
-
-const PROVIDER_VALUES = new Set(GRADING_PROVIDERS.map((provider) => provider.value));
-
-export function getDefaultGradingModel(provider) {
-  const match = GRADING_PROVIDERS.find((entry) => entry.value === provider);
-  return match?.defaultModel ?? GRADING_PROVIDERS[0].defaultModel;
-}
+export const GEMINI_PROVIDER = "gemini";
+export const GEMINI_MODEL = "gemini-2.5-flash";
+export const GEMINI_API_KEY_URL = "https://aistudio.google.com/app/apikey";
 
 export function createDefaultByok() {
-  const first = GRADING_PROVIDERS[0];
-  return { provider: first.value, model: first.defaultModel, apiKey: "" };
+  return { provider: GEMINI_PROVIDER, model: GEMINI_MODEL, apiKey: "" };
+}
+
+export function isLikelyGeminiKey(apiKey) {
+  return /^(AIza|AQ\.)/.test(String(apiKey ?? "").trim());
 }
 
 /**
- * Returns a validation message when the student has started entering BYOK
- * settings, or null when BYOK is unused (blank key) or valid.
+ * Returns a validation message when the student has started entering a Gemini
+ * key, or null when BYOK is unused (blank key) or valid.
  */
 export function validateByok(value = {}) {
   const apiKey = typeof value.apiKey === "string" ? value.apiKey.trim() : "";
   if (!apiKey) return null;
 
-  if (!PROVIDER_VALUES.has(value.provider)) {
-    return "Choose a supported AI provider.";
+  if (value.provider && value.provider !== GEMINI_PROVIDER) {
+    return "Only Google Gemini API keys are supported.";
   }
-  const model = typeof value.model === "string" ? value.model.trim() : "";
-  if (!model) return "Enter a model name for the selected provider.";
+  if (!isLikelyGeminiKey(apiKey)) {
+    return "Enter a Gemini API key from Google AI Studio (it usually starts with AIza or AQ.).";
+  }
   if (apiKey.length > 4096) return "The API key is too long.";
+  const model = typeof value.model === "string" ? value.model.trim() : "";
   if (model.length > 200) return "The model name is too long.";
   return null;
+}
+
+/**
+ * Returns a required-field error for the current Super Admin policy, otherwise
+ * the normal validation result.
+ */
+export function getByokRequirementError(value = {}, mode = "optional") {
+  const apiKey = typeof value.apiKey === "string" ? value.apiKey.trim() : "";
+  if (mode === "required" && !apiKey) {
+    return "A Gemini API key is required by Super Admin before you can continue.";
+  }
+  return validateByok(value);
 }
 
 /**
@@ -49,10 +53,12 @@ export function validateByok(value = {}) {
 export function buildByokPayload(value = {}) {
   const apiKey = typeof value.apiKey === "string" ? value.apiKey.trim() : "";
   if (!apiKey) return undefined;
-  if (validateByok({ ...value, apiKey })) return undefined;
+  if (validateByok({ ...value, provider: GEMINI_PROVIDER, apiKey })) return undefined;
   return {
-    provider: value.provider,
+    provider: GEMINI_PROVIDER,
     apiKey,
-    model: value.model.trim(),
+    model: typeof value.model === "string" && value.model.trim()
+      ? value.model.trim()
+      : GEMINI_MODEL,
   };
 }

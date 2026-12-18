@@ -19,6 +19,7 @@ import {
 } from "./generation.js";
 import { buildDomainHint, gradeAnswers } from "./student-evaluation.service.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
+import { enforceStudentByokPolicy } from "../config/byok.service.js";
 
 const useAsyncJobs = () =>
   process.env["USE_ASYNC_JOBS"] === "true" && Boolean(process.env["REDIS_URL"]);
@@ -214,9 +215,10 @@ export async function submitAssessmentService(
   const domainHint = buildDomainHint(
     linkedResources.map((row) => row.bookIdentity)
   );
+  const effectiveByok = await enforceStudentByokPolicy(byok);
   const grades = await gradeAnswers(questions, dedupedAnswers, {
     domainHint,
-    ephemeralProvider: byok,
+    ephemeralProvider: effectiveByok,
   });
 
   return db.transaction(async (trx) => {

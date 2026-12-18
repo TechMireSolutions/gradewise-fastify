@@ -1,79 +1,46 @@
 "use client";
 
 import { FaKey } from "react-icons/fa";
-import { Input, Label, PasswordInput, Select } from "@/components/ui";
-import {
-  GRADING_PROVIDERS,
-  getDefaultGradingModel,
-} from "@/utils/gradingProviders.js";
+import { Label, PasswordInput } from "@/components/ui";
+import GeminiApiKeyGuide from "@/components/assessments/GeminiApiKeyGuide.jsx";
+import { GEMINI_MODEL } from "@/utils/gradingProviders.js";
 
-export default function ByokGradingSettings({ value, onChange, error = null }) {
-  const provider = value?.provider ?? GRADING_PROVIDERS[0].value;
-  const model = value?.model ?? "";
+export default function ByokGradingSettings({
+  value,
+  onChange,
+  error = null,
+  mode = "optional",
+}) {
+  if (!mode || mode === "disabled") return null;
+
   const apiKey = value?.apiKey ?? "";
-
-  const handleProviderChange = (event) => {
-    const nextProvider = event.target.value;
-    onChange({
-      ...value,
-      provider: nextProvider,
-      model: getDefaultGradingModel(nextProvider),
-    });
-  };
+  const required = mode === "required";
 
   return (
     <details className="rounded-xl border border-border bg-input text-start">
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground">
-        Use your own AI provider for grading (optional)
+        Gemini API key for grading ({required ? "required" : "optional"})
       </summary>
 
       <div className="space-y-3 border-t border-border px-4 pb-4 pt-3">
         <p id="byok-help" className="text-xs text-muted-foreground text-pretty">
-          Optional. Your API key is used only for grading this submission, is never stored or
-          shown again, and is sent only when you submit. Leave it empty to use the platform&apos;s
-          configured grader.
+          {required
+            ? "Super Admin requires you to use your own Gemini API key for grading this assessment."
+            : "Optional. Leave it empty to use the platform's configured grader."}{" "}
+          Your key is used only for grading this submission, is never stored or shown again, and is
+          sent only when you submit.
         </p>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="byok-provider">Provider</Label>
-            <Select
-              id="byok-provider"
-              value={provider}
-              onChange={handleProviderChange}
-              aria-describedby="byok-help"
-            >
-              {GRADING_PROVIDERS.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div>
-            <Label htmlFor="byok-model">Model</Label>
-            <Input
-              id="byok-model"
-              value={model}
-              onChange={(event) => onChange({ ...value, model: event.target.value })}
-              placeholder={getDefaultGradingModel(provider)}
-              hasIcon={false}
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby="byok-help"
-            />
-          </div>
-        </div>
-
         <div>
-          <Label htmlFor="byok-api-key">API key (optional)</Label>
+          <Label htmlFor="byok-api-key">
+            Gemini API key {required ? "(required)" : "(optional)"}
+          </Label>
           <PasswordInput
             id="byok-api-key"
             name="byok-api-key"
             value={apiKey}
             onChange={(event) => onChange({ ...value, apiKey: event.target.value })}
-            placeholder="Leave empty to use the platform grader"
+            placeholder="Paste your Gemini API key"
             autoComplete="off"
             spellCheck={false}
             autoCapitalize="none"
@@ -87,7 +54,12 @@ export default function ByokGradingSettings({ value, onChange, error = null }) {
               {error}
             </p>
           )}
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Model: <span className="font-mono">{GEMINI_MODEL}</span>
+          </p>
         </div>
+
+        <GeminiApiKeyGuide />
       </div>
     </details>
   );

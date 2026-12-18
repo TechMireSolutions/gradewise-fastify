@@ -2,7 +2,11 @@ import { db } from "../../db/index.js";
 import { questionBlocks, type Assessment } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import { AppError, ServiceUnavailableError } from "../../utils/errors.js";
-import { generateContent, mapLanguageCode } from "../../ai/generate.js";
+import {
+  generateContent,
+  mapLanguageCode,
+  type EphemeralProviderConfig,
+} from "../../ai/generate.js";
 import {
   gatherAssessmentContext,
   countTotalQuestions,
@@ -20,6 +24,7 @@ import {
 } from "./page-question-generation.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
 import { buildPreviewCacheKey, TtlPromiseCache } from "./preview-cache.js";
+import { getInstructorEphemeralProvider } from "../config/byok.service.js";
 
 /** How long a generated preview paper is reused before a fresh one is made. */
 const PREVIEW_CACHE_TTL_MS = 15 * 60_000;
@@ -54,21 +59,30 @@ export async function generatePreviewQuestionsWithCoverage(
     throw new AppError("NO_BLOCKS", "No question blocks configured for this assessment", 400);
   }
 
+  const ephemeralProvider = await getInstructorEphemeralProvider(assessment.instructorId);
+  if (ephemeralProvider) {
+    // Do not reuse a platform-generated preview when the instructor's own key
+    // is active; the instructor's provider should actually be used.
+    return generateFreshPreview(assessment, language, blocks, ephemeralProvider);
+  }
+
   // Reuse a recent (or still running) preview of the same unchanged assessment
   // instead of paying for a whole new paper of AI calls.
   return previewCache.getOrCreate(buildPreviewCacheKey(assessment, language, blocks), () =>
-    generateFreshPreview(assessment, language, blocks)
+    generateFreshPreview(assessment, language, blocks, null)
   );
 }
 
 async function generateFreshPreview(
   assessment: Assessment,
   language: string,
-  blocks: Array<typeof questionBlocks.$inferSelect>
+  blocks: Array<typeof questionBlocks.$inferSelect>,
+  ephemeralProvider: EphemeralProviderConfig | null = null
 ): Promise<PreviewQuestionsResult> {
   const context = await gatherAssessmentContext(
     assessment.id,
-    countTotalQuestions(blocks)
+    countTotalQuestions(blocks),
+    ephemeralProvider ?? undefined
   );
   const langLabel = mapLanguageCode(language);
   const prompt = assessment.prompt ?? "";
@@ -77,7 +91,9 @@ async function generateFreshPreview(
   // PDF sources: questions are generated in batches of labeled chunks.
   if (context.assignments.length > 0) {
     const pageBatches = buildPageQuestionPrompts(blocks, context.assignments, prompt, language, langLabel);
-    const rawQuestions = await generateQuestionsPerPage(pageBatches);
+    const rawQuestions = await generateQuestionsPerPage(pageBatches, {
+      ephemeralProvider: ephemeralProvider ?? undefined,
+    });
     return { questions: normalizeQuestionsForBlocks(rawQuestions, blocks), pageCoverage };
   }
 
@@ -91,7 +107,11 @@ async function generateFreshPreview(
   );
 
   try {
-    const raw = await generateContent(unifiedPrompt, { maxOutputTokens: 8192, temperature: 0.7 });
+    const raw = await generateContent(unifiedPrompt, {
+      maxOutputTokens: 8192,
+      temperature: 0.7,
+      ephemeralProvider: ephemeralProvider ?? undefined,
+    });
     return { questions: parseUnifiedAssignmentQuestionsFromAI(raw, blocks), pageCoverage };
   } catch (err) {
     if (err instanceof ServiceUnavailableError) {
@@ -106,7 +126,11 @@ async function generateFreshPreview(
       questionOffset += block.questionCount;
       try {
         const blockPrompt = buildBlockPrompt(block, prompt, blockContext, language, langLabel);
-        const raw = await generateContent(blockPrompt, { maxOutputTokens: 4096, temperature: 0.7 });
+        const raw = await generateContent(blockPrompt, {
+          maxOutputTokens: 4096,
+          temperature: 0.7,
+          ephemeralProvider: ephemeralProvider ?? undefined,
+        });
         const parsed = parseQuestionsFromAI(raw, block.questionType);
         allQuestions.push(...parsed);
       } catch (blockErr) {
@@ -155,9 +179,11 @@ export async function getAssessmentAIPromptService(
   }
 
   const effectiveLang = (targetLanguage || "all").toLowerCase();
+  const ephemeralProvider = await getInstructorEphemeralProvider(assessment.instructorId);
   const context = await gatherAssessmentContext(
     assessment.id,
-    countTotalQuestions(blocks)
+    countTotalQuestions(blocks),
+    ephemeralProvider ?? undefined
   );
   const langLabel = mapLanguageCode(effectiveLang);
   const instructorPrompt = assessment.prompt ?? "";

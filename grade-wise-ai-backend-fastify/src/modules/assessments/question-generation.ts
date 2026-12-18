@@ -21,6 +21,7 @@ import {
   type BookIdentityResource,
 } from "./book-identity.service.js";
 import { safeFetchText } from "../../utils/safe-url.js";
+import type { EphemeralProviderConfig } from "../../ai/generate.js";
 
 export interface QuestionBlockLike {
   id?: number | null;
@@ -111,7 +112,8 @@ export interface AssessmentContext {
  */
 export async function gatherAssessmentContext(
   assessmentId: number,
-  totalQuestions = 10
+  totalQuestions = 10,
+  ephemeralProvider?: EphemeralProviderConfig
 ): Promise<AssessmentContext> {
   const pagePool: SourcePage[] = [];
   const extraParts: string[] = [];
@@ -175,7 +177,7 @@ export async function gatherAssessmentContext(
   for (const [resourceId, pages] of pagesByResource) {
     const meta = resourcesMeta.get(resourceId);
     if (!meta) continue;
-    const card = await ensureResourceBookIdentity(meta, pages);
+    const card = await ensureResourceBookIdentity(meta, pages, ephemeralProvider);
     if (card) {
       for (const page of pages) page.bookIdentity = card;
     }
@@ -218,7 +220,7 @@ export async function gatherAssessmentContext(
 
   // Layer 1 for external Drive PDFs (no resource row to cache against).
   for (const group of externalPageGroups) {
-    const card = await getExternalBookIdentity(group.title, group.pages);
+    const card = await getExternalBookIdentity(group.title, group.pages, ephemeralProvider);
     if (card) {
       for (const page of group.pages) page.bookIdentity = card;
     }

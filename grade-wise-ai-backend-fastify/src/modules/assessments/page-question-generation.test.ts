@@ -427,4 +427,34 @@ describe("generateQuestionsPerPage", () => {
     );
     await expect(generateQuestionsPerPage(batches)).rejects.toThrow("no AI provider configured");
   });
+
+  it("forwards an ephemeral Gemini provider to generation calls", async () => {
+    const ephemeralProvider = {
+      provider: "gemini" as const,
+      apiKey: "AIza-test-ephemeral-key",
+      model: "gemini-2.5-flash",
+    };
+    const batches = buildPageQuestionBatches(
+      [{ questionType: "short_answer", questionCount: 2 }],
+      makeBook(2),
+      "",
+      "en",
+      "English",
+      { batchSize: 2, synthesis: false }
+    );
+    generateContent.mockResolvedValue(
+      JSON.stringify({
+        questions: [
+          { chunkId: "C1", question: "Q1", questionType: "short_answer", referenceAnswer: "A1" },
+          { chunkId: "C2", question: "Q2", questionType: "short_answer", referenceAnswer: "A2" },
+        ],
+      })
+    );
+
+    const results = await generateQuestionsPerPage(batches, { ephemeralProvider });
+
+    expect(results).toHaveLength(2);
+    expect(generateContent).toHaveBeenCalledTimes(1);
+    expect(generateContent.mock.calls[0]?.[1]).toMatchObject({ ephemeralProvider });
+  });
 });

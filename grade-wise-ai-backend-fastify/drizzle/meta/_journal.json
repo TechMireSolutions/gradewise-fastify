@@ -43,6 +43,13 @@
       "when": 1797605154835,
       "tag": "0005_add-rubric-breakdown",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797621508346,
+      "tag": "0006_add-user-ai-keys",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@ import { ROLE_THEME, DEFAULT_THEME, DASHBOARD_MAP } from "./Profile/constants.js
 import ProfileHeader from "./Profile/components/ProfileHeader.jsx";
 import ProfileCard from "./Profile/components/ProfileCard.jsx";
 import AccountDetailsCard from "./Profile/components/AccountDetailsCard.jsx";
+import GeminiApiKeyCard from "./Profile/components/GeminiApiKeyCard.jsx";
 import AccessDenied from "./Profile/components/AccessDenied.jsx";
 
 function Profile() {
@@ -32,7 +33,7 @@ function Profile() {
               <div className="lg:col-span-1">
                 <ProfileCard user={user} theme={theme} RoleIcon={RoleIcon} />
               </div>
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-2 space-y-6">
                 <AccountDetailsCard
                   user={user}
                   theme={theme}
@@ -40,6 +41,9 @@ function Profile() {
                   dashboardLink={dashboardLink}
                   onChangePassword={handleChangePassword}
                 />
+                {["instructor", "admin", "super_admin"].includes(user.role) && (
+                  <GeminiApiKeyCard />
+                )}
               </div>
             </div>
           </>

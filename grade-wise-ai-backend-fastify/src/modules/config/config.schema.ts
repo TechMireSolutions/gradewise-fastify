@@ -59,3 +59,10 @@ export const FetchProviderModelsSchema = z.object({
   keyIndex: z.number().int().min(0).optional(),
 });
 export type FetchProviderModelsInput = z.infer<typeof FetchProviderModelsSchema>;
+
+export const ByokModeEnum = z.enum(["disabled", "optional", "required"]);
+export const ByokPolicySchema = z.object({
+  instructor: ByokModeEnum,
+  student: ByokModeEnum,
+});
+export type ByokPolicyInput = z.infer<typeof ByokPolicySchema>;
