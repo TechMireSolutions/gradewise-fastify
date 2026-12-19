@@ -40,14 +40,15 @@ export default function useStudentDashboard() {
   }, [fetchStudentDashboardData]);
 
   useEffect(() => {
-    if (!hasInitialData) {
-      loadDashboardData();
-    } else {
+    if (hasInitialData) {
       setAssessmentsList(storeAssessments);
       setStats(storeStats);
-      loadDashboardData();
     }
-  }, [hasInitialData, loadDashboardData, storeAssessments, storeStats]);
+    loadDashboardData();
+    // Fetch once on mount. Store updates from the deferred fetch must not
+    // retrigger this effect, or the dashboard becomes an infinite fetch loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return {
     user,

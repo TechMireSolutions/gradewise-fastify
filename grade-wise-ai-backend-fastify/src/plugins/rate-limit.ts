@@ -8,9 +8,11 @@ export default fp(async function rateLimitPlugin(app: FastifyInstance) {
 
   await app.register(rateLimit, {
     global: true,
-    max: 200,
+    // Shared campus/office NATs can produce many legitimate requests. Keep a
+    // generous global ceiling; sensitive auth routes have stricter per-route
+    // limits. Do not ban IPs (which turns throttling into blanket 403s).
+    max: 1000,
     timeWindow: "1 minute",
-    ban: 3,
     ...(redis ? { redis: redis as never } : {}),
     errorResponseBuilder(_req, context) {
       return {
