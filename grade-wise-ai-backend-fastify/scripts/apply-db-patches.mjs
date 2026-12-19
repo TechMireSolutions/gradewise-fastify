@@ -23,16 +23,6 @@ const sql = postgres(url, { max: 1 });
 
 const patches = [
   {
-    // Production databases were originally created with db:push and have no
-    // drizzle migration ledger, so `db:migrate` cannot apply 0003 there.
-    // Keep the Book Identity columns available via this idempotent patch.
-    name: "0006_add-book-identity-columns",
-    run: async () => {
-      await sql`ALTER TABLE resources ADD COLUMN IF NOT EXISTS book_identity jsonb`;
-      await sql`ALTER TABLE resources ADD COLUMN IF NOT EXISTS book_identity_hash text`;
-    },
-  },
-  {
     // Store only SHA-256 hashes of email-verification and password-reset
     // tokens. Idempotent: rows already prefixed with "sha256:" are skipped.
     name: "0005_hash-one-time-tokens",
@@ -48,17 +38,6 @@ const patches = [
         WHERE reset_token IS NOT NULL AND reset_token NOT LIKE 'sha256:%'
       `;
     },
-  },
-  {
-    name: "0004_cleanup-private-resource-links",
-    run: () => sql`
-      DELETE FROM assessment_resources ar
-      USING resources r, assessments a
-      WHERE ar.resource_id = r.id
-        AND ar.assessment_id = a.id
-        AND r.visibility <> 'public'
-        AND r.uploaded_by <> a.instructor_id
-    `,
   },
   {
     name: "0003_add-fill-in-the-blank-type",
