@@ -12,7 +12,6 @@ import {
   pgEnum,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import type { BookIdentityCard } from "../modules/assessments/source-pages.js";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -38,13 +37,6 @@ export const attemptStatusEnum = pgEnum("attempt_status", [
   "completed",
   "abandoned",
 ]);
-
-export const resourceContentTypeEnum = pgEnum("resource_content_type", [
-  "file",
-  "url",
-]);
-
-export const visibilityEnum = pgEnum("visibility", ["private", "public"]);
 
 // ─── Tables ───────────────────────────────────────────────────────────────────
 
@@ -134,54 +126,6 @@ export const questionBlocks = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("question_blocks_assessment_idx").on(t.assessmentId)]
-);
-
-export const resources = pgTable(
-  "resources",
-  {
-    id: serial("id").primaryKey(),
-    name: text("name").notNull(),
-    url: text("url"),
-    fileType: text("file_type"),
-    fileSize: integer("file_size"),
-    visibility: visibilityEnum("visibility").notNull().default("private"),
-    contentType: resourceContentTypeEnum("content_type")
-      .notNull()
-      .default("file"),
-    /**
-     * Layer-1 Book Identity Card for the whole resource, generated once from
-     * the table of contents + first/last pages and reused by every assessment.
-     */
-    bookIdentity: jsonb("book_identity").$type<BookIdentityCard | null>(),
-    /** SHA-256 of the chunk content the card was generated from (cache key). */
-    bookIdentityHash: text("book_identity_hash"),
-    uploadedBy: integer("uploaded_by")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  },
-  (t) => [index("resources_uploaded_by_idx").on(t.uploadedBy)]
-);
-
-export const assessmentResources = pgTable(
-  "assessment_resources",
-  {
-    id: serial("id").primaryKey(),
-    assessmentId: integer("assessment_id")
-      .notNull()
-      .references(() => assessments.id, { onDelete: "cascade" }),
-    resourceId: integer("resource_id")
-      .notNull()
-      .references(() => resources.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  },
-  (t) => [
-    uniqueIndex("assessment_resources_unique_idx").on(
-      t.assessmentId,
-      t.resourceId
-    ),
-  ]
 );
 
 export const enrollments = pgTable(
@@ -296,20 +240,6 @@ export const studentAnswers = pgTable(
   ]
 );
 
-export const resourceChunks = pgTable(
-  "resource_chunks",
-  {
-    id: serial("id").primaryKey(),
-    resourceId: integer("resource_id")
-      .notNull()
-      .references(() => resources.id, { onDelete: "cascade" }),
-    chunkText: text("chunk_text").notNull(),
-    chunkIndex: integer("chunk_index").notNull(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  },
-  (t) => [index("resource_chunks_resource_idx").on(t.resourceId)]
-);
-
 export const systemConfigs = pgTable(
   "system_configs",
   {
@@ -328,7 +258,6 @@ export const usersRelations = relations(users, ({ many }) => ({
   assessments: many(assessments),
   enrollments: many(enrollments),
   attempts: many(assessmentAttempts),
-  resources: many(resources),
   userAiKeys: many(userAiKeys),
 }));
 
@@ -340,7 +269,6 @@ export const assessmentsRelations = relations(assessments, ({ one, many }) => ({
   questionBlocks: many(questionBlocks),
   enrollments: many(enrollments),
   attempts: many(assessmentAttempts),
-  assessmentResources: many(assessmentResources),
 }));
 
 export const enrollmentsRelations = relations(enrollments, ({ one }) => ({
@@ -370,15 +298,6 @@ export const attemptsRelations = relations(
   })
 );
 
-export const resourcesRelations = relations(resources, ({ one, many }) => ({
-  uploader: one(users, {
-    fields: [resources.uploadedBy],
-    references: [users.id],
-  }),
-  chunks: many(resourceChunks),
-  assessmentResources: many(assessmentResources),
-}));
-
 // ─── Inferred types ───────────────────────────────────────────────────────────
 
 export type User = typeof users.$inferSelect;
@@ -387,8 +306,6 @@ export type Assessment = typeof assessments.$inferSelect;
 export type NewAssessment = typeof assessments.$inferInsert;
 export type QuestionBlock = typeof questionBlocks.$inferSelect;
 export type NewQuestionBlock = typeof questionBlocks.$inferInsert;
-export type Resource = typeof resources.$inferSelect;
-export type NewResource = typeof resources.$inferInsert;
 export type Enrollment = typeof enrollments.$inferSelect;
 export type AssessmentAttempt = typeof assessmentAttempts.$inferSelect;
 export type NewAssessmentAttempt = typeof assessmentAttempts.$inferInsert;

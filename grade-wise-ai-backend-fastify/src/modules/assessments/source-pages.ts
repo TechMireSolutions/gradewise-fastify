@@ -10,8 +10,8 @@
  *
  * Three-layer Book Identity:
  *   Layer 1 — {@link BookIdentityCard}: whole-book title, thesis, key terms and
- *             chapter map. Generated once per resource and cached on
- *             `resources.book_identity` (never regenerated per assessment).
+ *             chapter map. Generated for an external Drive PDF and cached in
+ *             memory by content hash.
  *   Layer 2 — {@link SourcePage.sectionBreadcrumb} / `chapterIndex`:
  *             deterministic, zero-token heading trail extracted while pages are
  *             parsed (chapter/section headings are tracked in order).
@@ -45,7 +45,7 @@ export interface SourcePage {
   pageNumber: number;
   /** Name of the resource the page belongs to (shown when several PDFs are linked). */
   sourceName?: string;
-  /** Resource row this page came from (used to cache the book identity). */
+  /** Optional legacy identifier for the source page group. */
   resourceId?: number;
   text: string;
   /** Layer 2 — deterministic heading trail, e.g. "Ch. 7 – Transactions > Weak Isolation Levels". */

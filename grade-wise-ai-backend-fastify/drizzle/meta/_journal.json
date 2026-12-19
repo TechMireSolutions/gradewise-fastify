@@ -71,6 +71,13 @@
       "when": 1797637874362,
       "tag": "0009_remove-remaining-legacy-resources",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797638589817,
+      "tag": "0010_retire-legacy-resource-tables",
+      "breakpoints": true
     }
   ]
 }

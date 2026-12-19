@@ -1,11 +1,6 @@
 import { db } from "../../db/index.js";
-import {
-  assessmentResources,
-  resourceChunks,
-  resources,
-  assessments,
-} from "../../db/schema.js";
-import { and, asc, eq, or } from "drizzle-orm";
+import { assessments } from "../../db/schema.js";
+import { eq } from "drizzle-orm";
 import { fetchGoogleDrivePdf, isGoogleDriveUrl } from "../../utils/google-drive.js";
 import {
   annotateSourcePages,
@@ -15,11 +10,7 @@ import {
   type PageCoverage,
   type SourcePage,
 } from "./source-pages.js";
-import {
-  ensureResourceBookIdentity,
-  getExternalBookIdentity,
-  type BookIdentityResource,
-} from "./book-identity.service.js";
+import { getExternalBookIdentity } from "./book-identity.service.js";
 import { safeFetchText } from "../../utils/safe-url.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 
@@ -106,7 +97,7 @@ export interface AssessmentContext {
 
 /**
  * Collects reference material for an assessment. Every PDF page (uploaded via
- * Google Drive resources or stored as an external Drive link) joins one page
+ * Google Drive PDF links or another external link) joins one page
  * pool, and `totalQuestions` distinct pages are drawn from it at random so that
  * each question is written from its own page.
  */
@@ -117,73 +108,8 @@ export async function gatherAssessmentContext(
 ): Promise<AssessmentContext> {
   const pagePool: SourcePage[] = [];
   const extraParts: string[] = [];
-  const pagesByResource = new Map<number, SourcePage[]>();
-  const resourcesMeta = new Map<number, BookIdentityResource>();
 
-  // 1. Linked resources: PDF pages go to the page pool, other text is extra context
-  const linkedChunks = await db
-    .select({
-      resourceId: resources.id,
-      chunkText: resourceChunks.chunkText,
-      chunkIndex: resourceChunks.chunkIndex,
-      resourceName: resources.name,
-      fileType: resources.fileType,
-      bookIdentity: resources.bookIdentity,
-      bookIdentityHash: resources.bookIdentityHash,
-    })
-    .from(assessmentResources)
-    .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
-    .innerJoin(assessments, eq(assessments.id, assessmentResources.assessmentId))
-    .innerJoin(resourceChunks, eq(resourceChunks.resourceId, resources.id))
-    .where(
-      and(
-        eq(assessmentResources.assessmentId, assessmentId),
-        or(
-          eq(resources.visibility, "public"),
-          eq(resources.uploadedBy, assessments.instructorId)
-        )
-      )
-    )
-    .orderBy(asc(resourceChunks.resourceId), asc(resourceChunks.chunkIndex));
-
-  for (const chunk of linkedChunks) {
-    const text = chunk.chunkText?.trim() ?? "";
-    if (!text) continue;
-    if (chunk.fileType === "application/pdf") {
-      const page: SourcePage = {
-        pageNumber: chunk.chunkIndex + 1,
-        sourceName: chunk.resourceName,
-        resourceId: chunk.resourceId,
-        text,
-      };
-      pagePool.push(page);
-      const existing = pagesByResource.get(chunk.resourceId);
-      if (existing) existing.push(page);
-      else pagesByResource.set(chunk.resourceId, [page]);
-      if (!resourcesMeta.has(chunk.resourceId)) {
-        resourcesMeta.set(chunk.resourceId, {
-          id: chunk.resourceId,
-          name: chunk.resourceName,
-          bookIdentity: chunk.bookIdentity,
-          bookIdentityHash: chunk.bookIdentityHash,
-        });
-      }
-    } else {
-      extraParts.push(text.slice(0, MAX_EXTRA_CHARS_PER_ITEM));
-    }
-  }
-
-  // Layer 1: load or generate the Book Identity Card once per resource.
-  for (const [resourceId, pages] of pagesByResource) {
-    const meta = resourcesMeta.get(resourceId);
-    if (!meta) continue;
-    const card = await ensureResourceBookIdentity(meta, pages, ephemeralProvider);
-    if (card) {
-      for (const page of pages) page.bookIdentity = card;
-    }
-  }
-
-  // 2. External links stored on the assessment: Drive PDFs join the page pool
+  // External links stored on the assessment: Drive PDFs join the page pool.
   const [assessmentData] = await db
     .select({ externalLinks: assessments.externalLinks })
     .from(assessments)

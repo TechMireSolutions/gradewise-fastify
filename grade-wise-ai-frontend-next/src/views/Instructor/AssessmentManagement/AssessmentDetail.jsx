@@ -12,7 +12,6 @@ import useAssessmentDetail from "./hooks/useAssessmentDetail.js";
 import AssessmentDetailHeader from "./components/AssessmentDetailHeader.jsx";
 import AssessmentBasicInfo from "./components/AssessmentBasicInfo.jsx";
 import AssessmentBlocksDisplay from "./components/AssessmentBlocksDisplay.jsx";
-import AssessmentResourcesDisplay from "./components/AssessmentResourcesDisplay.jsx";
 
 export default function AssessmentDetail() {
   const {
@@ -91,8 +90,6 @@ export default function AssessmentDetail() {
             <div className="border-t border-border" />
             <AssessmentBlocksDisplay blocks={currentAssessment.question_blocks} />
 
-            {/* Legacy attached resources (read-only) */}
-            <AssessmentResourcesDisplay resources={currentAssessment.resources} />
           </div>
         </div>
       </MainLandmark>

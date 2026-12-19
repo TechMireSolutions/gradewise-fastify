@@ -172,7 +172,7 @@ Student assessment interface supports four languages:
 - No file uploads and no stored files: instructors attach public links only.
 - Supported links: Google Drive PDFs shared as “Anyone with the link” and public web pages.
 - Links are stored on the assessment (`assessments.external_links`) and fetched/processed at generation time.
-- Legacy assessments may still have rows in `resources` / `resource_chunks` / `assessment_resources`; these remain readable for compatibility and are no longer editable from the UI.
+- Legacy uploaded resources and their `resources` / `resource_chunks` / `assessment_resources` tables were removed; no file storage remains.
 
 ---
 

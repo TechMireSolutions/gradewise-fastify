@@ -56,7 +56,6 @@ export const PROMPT_LANG_PACKS = {
       instructions: "Instructor Instructions / Topic:",
       context: "Reference Material (Translate and adapt into all 4 languages):",
       externalLinks: "External Links:",
-      uploadedResources: "Uploaded Resource Content (Translate and adapt into all 4 languages):",
     },
     reqHeader: "Assignment Requirements & Marks Distribution (All 4 Languages):",
     totalQ: (count) => `Total Questions to Generate: ${count} (each generated across English, Urdu, Arabic, Persian)`,
@@ -116,7 +115,6 @@ export const PROMPT_LANG_PACKS = {
       instructions: "استاد کی ہدایات / موضوع:",
       context: "حوالہ جاتی مواد (اس مواد کا فہم حاصل کر کے مکمل اردو میں سوالات ڈھالیں):",
       externalLinks: "بیرونی مطالعہ کے لنکس:",
-      uploadedResources: "اپ لوڈ کردہ مواد (اس مواد کا فہم حاصل کر کے مکمل اردو میں سوالات تیار کریں):",
     },
     reqHeader: "اسائنمنٹ کی ساخت، سیکشنز اور نمبروں کی تقسیم:",
     totalQ: (count) => `کل مطلوبہ سوالات کی تعداد: ${count}`,
@@ -171,7 +169,6 @@ export const PROMPT_LANG_PACKS = {
       instructions: "تعليمات المدرس / الموضوع:",
       context: "المواد المرجعية (قم بترجمة هذه المادة واستيعابها وصياغة الأسئلة بالكامل باللغة العربية):",
       externalLinks: "الروابط الخارجية:",
-      uploadedResources: "المحتوى المرجعي المرفوع (ترجمة هذه المواد وصياغة الأسئلة باللغة العربية):",
     },
     reqHeader: "هيكل الواجب، الأقسام وتوزيع الدرجات:",
     totalQ: (count) => `إجمالي عدد الأسئلة المطلوب إنشاؤها: ${count}`,
@@ -226,7 +223,6 @@ export const PROMPT_LANG_PACKS = {
       instructions: "دستورالعمل‌های استاد / موضوع:",
       context: "منابع و محتوای مرجع (این محتوا را کاملاً درک نموده و سوالات را به زبان فارسی تالیف کنید):",
       externalLinks: "پیوندهای خارجی:",
-      uploadedResources: "محتوای منابع بارگذاری‌شده (درک و بازآفرینی کامل این محتوا به زبان فارسی):",
     },
     reqHeader: "ساختار تکلیف، بخش‌ها و توزیع بارم‌بندی:",
     totalQ: (count) => `تعداد کل سوالات مورد نظر: ${count}`,
@@ -281,7 +277,6 @@ export const PROMPT_LANG_PACKS = {
       instructions: "Instructor Instructions / Topic:",
       context: "Reference Material (Translate and adapt into English):",
       externalLinks: "External Links:",
-      uploadedResources: "Uploaded Resource Content (Translate and adapt into English):",
     },
     reqHeader: "Assignment Requirements & Marks Distribution:",
     totalQ: (count) => `Total Questions to Generate: ${count}`,
@@ -415,18 +410,6 @@ ${langPack.metadataLabels.instructions} "${assessment.prompt || "No specific ins
   // Add external links if present
   if ((assessment.external_links || []).length > 0) {
     promptText += `\n${langPack.metadataLabels.externalLinks}\n${assessment.external_links.join("\n")}`;
-  }
-
-  // Add uploaded resources if present
-  if ((assessment.resources || []).length > 0) {
-    promptText += `\n\n${langPack.metadataLabels.uploadedResources}\n${assessment.resources
-      .map(
-        (r) =>
-          `Resource "${r.name}":\n${
-            r.chunks?.map((c) => c.chunk_text?.trim() || "").join("\n\n") || "No content"
-          }`
-      )
-      .join("\n\n---\n\n")}`;
   }
 
   const instructionsSchemaValue = langKey === "all" ? `{

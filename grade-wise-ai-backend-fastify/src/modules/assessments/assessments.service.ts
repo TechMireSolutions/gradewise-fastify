@@ -3,15 +3,12 @@ import {
   assessments,
   questionBlocks,
   enrollments,
-  assessmentResources,
-  resources,
-  resourceChunks,
   assessmentAttempts,
   type Assessment,
   type QuestionBlock,
   type NewAssessment,
 } from "../../db/schema.js";
-import { eq, and, or, sql } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput, PhysicalPaperInput } from "./assessments.schema.js";
 import { generatePhysicalPaperPdf, validateAndProcessPdf } from "../../utils/pdf.js";
@@ -106,23 +103,10 @@ export async function cloneAssessmentService(
   if (!source) throw new NotFoundError("Source assessment not found");
   assertCanManageAssessment(source, userId, role ?? "instructor");
 
-  const [blocks, linkedResources] = await Promise.all([
-    db.select().from(questionBlocks).where(eq(questionBlocks.assessmentId, sourceId)),
-    db
-      .select({
-        resourceId: assessmentResources.resourceId,
-        uploadedBy: resources.uploadedBy,
-        visibility: resources.visibility,
-      })
-      .from(assessmentResources)
-      .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
-      .where(eq(assessmentResources.assessmentId, sourceId)),
-  ]);
-  // Only copy resources the new owner is allowed to use.
-  const cloneableResources = linkedResources.filter(
-    (resource) =>
-      resource.visibility === "public" || resource.uploadedBy === userId
-  );
+  const blocks = await db
+    .select()
+    .from(questionBlocks)
+    .where(eq(questionBlocks.assessmentId, sourceId));
 
   return db.transaction(async (trx) => {
     const [cloned] = await trx
@@ -152,15 +136,6 @@ export async function cloneAssessmentService(
           positiveMarks: b.positiveMarks,
           negativeMarks: b.negativeMarks,
           createdBy: userId,
-        }))
-      );
-    }
-
-    if (cloneableResources.length > 0) {
-      await trx.insert(assessmentResources).values(
-        cloneableResources.map((r) => ({
-          assessmentId: cloned.id,
-          resourceId: r.resourceId,
         }))
       );
     }
@@ -249,44 +224,15 @@ export async function getAssessmentService(
     }
   }
 
-  const [blocks, countResult, linkedResources] = await Promise.all([
+  const [blocks, countResult] = await Promise.all([
     db.select().from(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId)),
     db.select({ count: sql<number>`count(*)` }).from(enrollments).where(eq(enrollments.assessmentId, assessmentId)),
-    db
-      .select({
-        id: resources.id,
-        name: resources.name,
-        url: resources.url,
-        fileType: resources.fileType,
-        contentType: resources.contentType,
-        createdAt: resources.createdAt,
-        chunkText: resourceChunks.chunkText,
-      })
-      .from(assessmentResources)
-      .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
-      .leftJoin(resourceChunks, eq(resourceChunks.resourceId, resources.id))
-      .where(
-        and(
-          eq(assessmentResources.assessmentId, assessmentId),
-          or(
-            eq(resources.visibility, "public"),
-            eq(resources.uploadedBy, assessment.instructorId)
-          )
-        )
-      ),
   ]);
 
   return {
     ...mapAssessment(assessment),
     question_blocks: blocks.map(mapBlock),
     enrolled_count: countResult[0]?.count ?? 0,
-    resources: linkedResources.map(({ chunkText, createdAt, fileType, contentType, ...rest }) => ({
-      ...rest,
-      created_at: createdAt,
-      file_type: fileType,
-      content_type: contentType,
-      chunks: chunkText ? [{ chunk_text: chunkText, chunk_index: 0 }] : [],
-    })),
   };
 }
 
@@ -398,9 +344,6 @@ export async function deleteAssessmentService(
     // Cascade: delete in dependency order
     await trx.delete(enrollments).where(eq(enrollments.assessmentId, assessmentId));
     await trx.delete(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId));
-    await trx
-      .delete(assessmentResources)
-      .where(eq(assessmentResources.assessmentId, assessmentId));
     await trx.delete(assessments).where(eq(assessments.id, assessmentId));
   });
 }

@@ -5,8 +5,6 @@ import {
   generatedQuestions,
   studentAnswers,
   enrollments,
-  assessmentResources,
-  resources,
 } from "../../db/schema.js";
 import { eq, and } from "drizzle-orm";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
@@ -17,7 +15,7 @@ import {
   countAttemptQuestions,
   type sanitizeQuestion,
 } from "./generation.js";
-import { buildDomainHint, gradeAnswers } from "./student-evaluation.service.js";
+import { gradeAnswers } from "./student-evaluation.service.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import {
   enforceStudentByokPolicy,
@@ -221,17 +219,8 @@ export async function submitAssessmentService(
   // is not locked while the AI provider is being called. Objective questions
   // are graded locally; only ungraded open-ended answers are sent in one
   // batched LLM call. Missing grades fall back to deterministic grading.
-  const linkedResources = await db
-    .select({ bookIdentity: resources.bookIdentity })
-    .from(assessmentResources)
-    .innerJoin(resources, eq(assessmentResources.resourceId, resources.id))
-    .where(eq(assessmentResources.assessmentId, assessmentId));
-  const domainHint = buildDomainHint(
-    linkedResources.map((row) => row.bookIdentity)
-  );
   const effectiveByok = await enforceStudentByokPolicy(byok);
   const grades = await gradeAnswers(questions, dedupedAnswers, {
-    domainHint,
     ephemeralProvider: effectiveByok,
   });
 

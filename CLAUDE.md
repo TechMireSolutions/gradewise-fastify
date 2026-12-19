@@ -178,7 +178,7 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 | `instructor-analytics` | `/api/instructor-analytics` | Instructor dashboard metrics |
 | `student-analytics` | `/api/student-analytics` | Student performance, reports, recommendations |
 
-Resource links are stored on `assessments.external_links`; there is no resource upload API or file storage path. Legacy `resources` / `resource_chunks` / `assessment_resources` tables remain only for existing assessments.
+Resource links are stored on `assessments.external_links`; there is no resource upload API, resource table, or file storage path.
 
 ### Frontend Features (`src/features/`)
 
@@ -192,9 +192,9 @@ Resource links are stored on `assessments.external_links`; there is no resource 
 | `student-analytics` | api.js + store.js | Student performance data |
 | `theme` | resolveTheme.js + store.js | Dark/light/system theme |
 
-### Database Schema (12 tables)
+### Database Schema (9 tables)
 
-`users` → `user_ai_keys` / `assessments` → `question_blocks` · `enrollments` · `assessment_attempts` → `generated_questions` → `student_answers` · legacy `resources` → `resource_chunks` · `assessment_resources` · `system_configs`
+`users` → `user_ai_keys` / `assessments` → `question_blocks` · `enrollments` · `assessment_attempts` → `generated_questions` → `student_answers` · `system_configs`
 
 ---
 
