@@ -203,7 +203,7 @@ export function buildPageQuestionBatchPrompt(
   const cardBlocks = cards.map(formatBookIdentityCard).join("\n\n");
   const languageInstruction =
     normLang === "all"
-      ? "Write every question, its options, correctAnswer/referenceAnswer and rubricPoints in all 4 languages: English, Urdu (اردو), Arabic (العربية), and Persian (فارسی). Include a translations object with en/ur/ar/fa versions for each question."
+      ? "Write every question, its options, correctAnswer/referenceAnswer and rubricPoints in this order: 1) Urdu (اردو, ur) 2) English (en) 3) Arabic (العربية, ar) 4) Persian (فارسی, fa). Include a translations object with keys in this order: ur, en, ar, fa for each question."
       : `Write every question, its options, correctAnswer/referenceAnswer and rubricPoints in ${languageLabel}.`;
 
   const firstChunk = items[0]?.chunkId ?? "C1";

@@ -368,19 +368,19 @@ export const PROMPT_LANG_PACKS = {
   all: {
     targetLangName: "All 4 Languages (English, Urdu / اردو, Arabic / العربية, Persian / فارسی)",
     directive: `CRITICAL ALL-4-LANGUAGES GENERATION REQUIREMENT:
-1. MULTI-LANGUAGE QUESTIONS: Every single question in the assignment MUST be generated with full content in all 4 languages: English, Urdu (اردو), Arabic (العربية), and Persian (فارسی).
-2. "question_text" FORMAT: In question_text, provide the question in all 4 languages separated by line breaks:
-   [English] <Question in English>
+1. MULTI-LANGUAGE QUESTIONS: Every single question in the assignment MUST be generated with full content in all 4 languages in this order: Urdu (اردو), English, Arabic (العربية), Persian (فارسی).
+2. "question_text" FORMAT: In question_text, provide the question in all 4 languages separated by line breaks (Urdu first):
    [اردو] <سوال اردو میں>
+   [English] <Question in English>
    [العربية] <السؤال بالعربية الفصحى>
    [فارسی] <سوال به زبان فارسی>
-3. "options" FORMAT: For multiple choice questions, every option MUST include all 4 translations:
-   "[EN] <Option text> | [UR] <اردو متن> | [AR] <النص العربي> | [FA] <متن فارسی>"
+3. "options" FORMAT: For multiple choice questions, every option MUST include all 4 translations (Urdu first):
+   "[UR] <اردو متن> | [EN] <Option text> | [AR] <النص العربي> | [FA] <متن فارسی>"
 4. "correct_answer" FORMAT: The correct answer matching the exact option string with all 4 languages.
 5. "translations" OBJECT: Each question item MUST include a structured "translations" object containing separated fields for each language:
    "translations": {
-     "en": { "question_text": "...", "options": [...], "correct_answer": "..." },
      "ur": { "question_text": "...", "options": [...], "correct_answer": "..." },
+     "en": { "question_text": "...", "options": [...], "correct_answer": "..." },
      "ar": { "question_text": "...", "options": [...], "correct_answer": "..." },
      "fa": { "question_text": "...", "options": [...], "correct_answer": "..." }
    }
@@ -704,7 +704,7 @@ export function buildUnifiedAssignmentPrompt(
 
   return `${baseInstruction}
 
-${normLang === "all" ? "Target Languages: All 4 Languages (English, Urdu / اردو, Arabic / العربية, Persian / فارسی).\nEvery question item, multiple choice option, and answer MUST be provided across all 4 languages." : normLang === "ur" ? "ہدف زبان: اردو (Urdu / ur)۔ تمام سوالات، آپشنز، ماڈل جوابات اور تفاصیل مکمل طور پر اردو میں ہوں گی۔" : normLang === "ar" ? "اللغة المستهدفة: العربية (Arabic / ar). يجب كتابة جميع الأسئلة والخيارات والإجابات باللغة العربية الفصحى." : normLang === "fa" ? "زبان هدف: فارسی (Persian / fa). تمامی صورت سوالات، گزینه‌ها و پاسخ‌ها منحصراً به زبان فارسی خواهند بود." : `Target Language: ${languageLabel} (${normLang}). All question text, options, and explanations MUST be written in ${languageLabel}.`}
+${normLang === "all" ? "Target Languages (in this order): 1) Urdu / اردو (ur), 2) English (en), 3) Arabic / العربية (ar), 4) Persian / فارسی (fa).\nProvide every question, option, correct answer, reference answer, and rubric point in this exact order: Urdu first, then English, then Arabic, then Persian. Follow this order consistently." : normLang === "ur" ? "ہدف زبان: اردو (Urdu / ur)۔ تمام سوالات، آپشنز، ماڈل جوابات اور تفاصیل مکمل طور پر اردو میں ہوں گے۔" : normLang === "ar" ? "اللغة المستهدفة: العربية (Arabic / ar). يجب كتابة جميع الأسئلة والخيارات والإجابات باللغة العربية الفصحى." : normLang === "fa" ? "زبان هدف: فارسی (Persian / fa). تمامی صورت سوالات، گزینه‌ها و پاسخ‌ها منحصراً به زبان فارسی خواهند بود." : `Target Language: ${languageLabel} (${normLang}). All question text, options, and explanations MUST be written in ${languageLabel}.`}
 
 ${langPack.directive}
 
@@ -726,15 +726,15 @@ ${langPack.schemaHeader}
       "referenceAnswer": ${langPack.schemaCorrectAnswer},
       "rubricPoints": ["<concise criterion with points, e.g. Mentions Y (1 pt)>", "<concise criterion with points>"]${normLang === "all" ? `,
       "translations": {
-        "en": {
-          "question_text": "Question text in English",
-          "options": ["Option A", "Option B", "Option C", "Option D"],
-          "correct_answer": "Option A"
-        },
         "ur": {
           "question_text": "سوال کا متن اردو میں",
           "options": ["آپشن الف", "آپشن ب", "آپشن ج", "آپشن د"],
           "correct_answer": "آپشن الف"
+        },
+        "en": {
+          "question_text": "Question text in English",
+          "options": ["Option A", "Option B", "Option C", "Option D"],
+          "correct_answer": "Option A"
         },
         "ar": {
           "question_text": "نص السؤال بالعربية",
