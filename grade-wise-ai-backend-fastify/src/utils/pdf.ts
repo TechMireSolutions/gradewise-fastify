@@ -311,13 +311,22 @@ export function generatePhysicalPaperPdf(
       fontLoaded = true;
     }
   } else {
-    // Register a fallback RTL font for mixed-script or "all" language papers
+    // Register a single Latin+RTL font for mixed-script ("all") papers so
+    // Urdu/Arabic/Persian text is never mojibaked by WinAnsi Helvetica.
     if (fs.existsSync(notoArabicFontPath)) {
       doc.registerFont("FallbackRtlFont", notoArabicFontPath);
       fallbackRtlFontLoaded = true;
+      if (langKey === "all") {
+        activeFontKey = "FallbackRtlFont";
+        fontLoaded = true;
+      }
     } else if (fs.existsSync(arabicFontPath)) {
       doc.registerFont("FallbackRtlFont", arabicFontPath);
       fallbackRtlFontLoaded = true;
+      if (langKey === "all") {
+        activeFontKey = "FallbackRtlFont";
+        fontLoaded = true;
+      }
     }
   }
 
@@ -506,6 +515,34 @@ export function generatePhysicalPaperPdf(
     return resultLines;
   };
 
+  // For "all" language papers, fontkit handles BiDi shaping per RTL run;
+  // wrap on whitespace without reversing words.
+  const formatMixedLtrParagraph = (text: string, maxWidth?: number): string[] => {
+    const resultLines: string[] = [];
+    for (const para of text.split("\n")) {
+      if (!para.trim()) {
+        resultLines.push("");
+        continue;
+      }
+      if (!maxWidth || maxWidth <= 0 || doc.widthOfString(para) <= maxWidth) {
+        resultLines.push(para);
+        continue;
+      }
+      let current = "";
+      for (const piece of para.split(/(\s+)/).filter(Boolean)) {
+        const candidate = current + piece;
+        if (current.trim() && doc.widthOfString(candidate) > maxWidth) {
+          resultLines.push(current.trimEnd());
+          current = /^\s+$/.test(piece) ? "" : piece;
+        } else {
+          current = candidate;
+        }
+      }
+      if (current.trim()) resultLines.push(current.trimEnd());
+    }
+    return resultLines;
+  };
+
   const applyFont = (isBold = false) => {
     if (fontLoaded && activeFontKey) {
       doc.font(activeFontKey);
@@ -515,7 +552,9 @@ export function generatePhysicalPaperPdf(
     }
   };
 
-  const useEnglish = (isBold = false) => { doc.font(isBold ? "Helvetica-Bold" : "Helvetica"); };
+  // For "all" language papers this resolves to the Latin+RTL combined font;
+  // for English-only papers it stays Helvetica.
+  const useEnglish = (isBold = false) => { applyFont(isBold); };
 
   const contentLeft = doc.page.margins.left;
   const contentWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
@@ -641,7 +680,9 @@ export function generatePhysicalPaperPdf(
       if (!isRTL && fallbackRtlFontLoaded) {
         doc.font("FallbackRtlFont");
       }
-      const formattedLines = formatRtlParagraph(cleanInput, targetWidth);
+      const formattedLines = !isRTL && fontLoaded
+        ? formatMixedLtrParagraph(cleanInput, targetWidth)
+        : formatRtlParagraph(cleanInput, targetWidth);
       if (finalY !== undefined) {
         doc.y = finalY;
       }
@@ -806,7 +847,8 @@ export function generatePhysicalPaperPdf(
       applyFont(false);
       printRTLText(`${lbl.instructions} ${notes}`, { align: "right" });
     } else {
-      doc.font("Helvetica-Oblique");
+      if (fontLoaded) applyFont(false);
+      else doc.font("Helvetica-Oblique");
       printRTLText(`${lbl.instructions} ${notes}`, { align: "left" });
     }
   }

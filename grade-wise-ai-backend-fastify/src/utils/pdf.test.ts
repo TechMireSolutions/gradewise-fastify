@@ -465,6 +465,48 @@ describe("PDF Utility & Validation", () => {
       expect(fallbackBaselinesChecked).toBeGreaterThan(0);
     });
 
+    it("renders all-languages mixed Urdu/English/Arabic/Persian text with a Unicode font", async () => {
+      const options: PhysicalPaperOptions = {
+        instituteName: "GradeWise Academy",
+        teacherName: "Dr. Tariq",
+        subjectName: "Multilingual Exam",
+        paperDate: "2026-10-16",
+        paperTime: "09:00 AM",
+        paperDuration: "2 hours",
+        totalMarks: 10,
+        pageSize: "A4",
+        headerFontSize: 16,
+        bodyFontSize: 11,
+        language: "all",
+        notes: "pH 7; CO2 20% - \u062A\u0645\u0627\u0645 \u0633\u0648\u0627\u0644\u0627\u062A \u06A9\u06D2 \u062C\u0648\u0627\u0628\u0627\u062A \u0644\u06A9\u06BE\u06CC\u06DA\u06D4",
+        questions: [
+          {
+            questionNumber: 1,
+            questionText: "[UR] \u067E\u0627\u06A9\u0633\u062A\u0627\u0646 | [EN] Capital of Pakistan | [AR] \u0627\u0644\u0631\u064A\u0627\u0636 | [FA] \u062A\u0647\u0631\u0627\u0646",
+            questionType: "short_answer",
+            correctAnswer: "Islamabad / \u0627\u0633\u0644\u0627\u0645 \u0622\u0628\u0627\u062F",
+            marks: 10,
+          },
+        ],
+        includeAnswerKey: true,
+        showPageNumbers: true,
+      };
+
+      const stream = new PassThrough();
+      const chunks: Buffer[] = [];
+      const streamPromise = new Promise<Buffer>((resolve, reject) => {
+        stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+        stream.on("end", () => resolve(Buffer.concat(chunks)));
+        stream.on("error", reject);
+      });
+
+      generatePhysicalPaperPdf(options, stream);
+      const pdfBuffer = await streamPromise;
+      expect(validateAndProcessPdf(pdfBuffer, options).isValid).toBe(true);
+      expect(pdfBuffer.toString("latin1")).toContain("NotoSansArabic");
+      expect(pdfBuffer.toString("latin1")).not.toContain("/BaseFont /Helvetica");
+    });
+
     it("does not append extra blank pages when showPageNumbers is enabled on a single-page Urdu exam", async () => {
       const options: PhysicalPaperOptions = {
         instituteName: "جامعہ علمیہ",
