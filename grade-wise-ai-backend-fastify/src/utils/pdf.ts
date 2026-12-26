@@ -270,6 +270,9 @@ export function generatePhysicalPaperPdf(
   let fontLoaded = false;
   let activeFontKey = "";
   let fallbackRtlFontLoaded = false;
+  // Latin-capable fallback for characters missing from the Nastaliq/Arabic font
+  // (English letters, %, _, ?, etc.) so they never render as tofu boxes.
+  let fallbackLatinFontKey = "Helvetica";
 
   if (isUrdu) {
     if (customUrduFontPath && fs.existsSync(customUrduFontPath)) {
@@ -318,6 +321,18 @@ export function generatePhysicalPaperPdf(
     }
   }
 
+  if (isRTL && fontLoaded) {
+    const latinFallbackPath = fs.existsSync(notoArabicFontPath)
+      ? notoArabicFontPath
+      : fs.existsSync(arabicFontPath)
+        ? arabicFontPath
+        : undefined;
+    if (latinFallbackPath) {
+      fallbackLatinFontKey = "FallbackLatinFont";
+      doc.registerFont(fallbackLatinFontKey, latinFallbackPath);
+    }
+  }
+
   const RTL_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
   const isRtlText = (str: string): boolean => RTL_REGEX.test(str);
@@ -336,18 +351,54 @@ export function generatePhysicalPaperPdf(
 
   const sanitizeTextForActiveFont = (input: string): string => {
     let text = input
-      .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
-      .replace(/[“”«»]/g, '"')
-      .replace(/[‘’]/g, "'");
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "");
 
     if (isRTL && fontLoaded) {
+      // Nastaliq/Arabic fonts have curly quotes and RTL punctuation, but not
+      // their straight ASCII counterparts; normalize before rendering.
+      text = text
+        .replace(/[“”«»]/g, (ch) => (ch === "«" ? "‹" : ch === "»" ? "›" : "”"))
+        .replace(/[‘’]/g, "’")
+        .replace(/\?/g, "؟")
+        .replace(/;/g, "؛");
+
       const internalFont = (doc as unknown as { _font?: { font?: { hasGlyphForCodePoint?: (cp: number) => boolean } } })._font?.font;
       const hasUnderscore = internalFont?.hasGlyphForCodePoint?.(0x005f) ?? true;
       if (!hasUnderscore) {
         text = text.replace(/_{2,}/g, "ــــــــــ");
       }
+    } else {
+      text = text
+        .replace(/[“”«»]/g, '"')
+        .replace(/[‘’]/g, "'");
     }
     return text;
+  };
+
+  // Cached glyph coverage check for any registered font (including PDFKit built-ins).
+  const glyphSupportCache = new Map<string, Map<number, boolean>>();
+  const fontSupports = (fontKey: string, cp: number): boolean => {
+    let cache = glyphSupportCache.get(fontKey);
+    if (!cache) {
+      cache = new Map<number, boolean>();
+      glyphSupportCache.set(fontKey, cache);
+    }
+    const cached = cache.get(cp);
+    if (cached !== undefined) return cached;
+
+    const docInternal = doc as unknown as {
+      _font?: { font?: { hasGlyphForCodePoint?: (cp: number) => boolean } };
+    };
+    const savedFont = docInternal._font;
+    doc.font(fontKey);
+    const internalFont = docInternal._font?.font;
+    docInternal._font = savedFont;
+
+    const supported = typeof internalFont?.hasGlyphForCodePoint === "function"
+      ? internalFont.hasGlyphForCodePoint(cp)
+      : true;
+    cache.set(cp, supported);
+    return supported;
   };
 
   // Pre-reverses native digit/date/time runs and flips brackets in place so fontkit
@@ -469,6 +520,85 @@ export function generatePhysicalPaperPdf(
   const contentLeft = doc.page.margins.left;
   const contentWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
 
+  // Renders one visual RTL line, using a Latin-capable fallback font for code
+  // points absent from the active Urdu/Arabic font (Latin letters, %, _, etc.).
+  // This prevents .notdef tofu boxes mid-sentence in mixed-script Urdu papers.
+  const renderMixedFontLine = (
+    line: string,
+    x: number,
+    y: number,
+    options: PDFKit.Mixins.TextOptions,
+    targetWidth: number
+  ): void => {
+    applyFont(false);
+    const primaryKey = activeFontKey || "Helvetica";
+    const fallbackKey = fallbackLatinFontKey;
+
+    // Drop only characters missing from BOTH fonts (e.g. emoji).
+    const usableLine = [...line]
+      .filter((ch) => {
+        const cp = ch.codePointAt(0) ?? 0;
+        return fontSupports(primaryKey, cp) || fontSupports(fallbackKey, cp);
+      })
+      .join("");
+
+    if (![...usableLine].some((ch) => !fontSupports(primaryKey, ch.codePointAt(0) ?? 0))) {
+      doc.text(usableLine, x, y, options);
+      return;
+    }
+
+    const runs: Array<{ text: string; fallback: boolean }> = [];
+    let lastFallback = false;
+    for (const ch of usableLine) {
+      const cp = ch.codePointAt(0) ?? 0;
+      const fallback: boolean = /\s/.test(ch)
+        ? lastFallback
+        : !fontSupports(primaryKey, cp) && fontSupports(fallbackKey, cp);
+      const last = runs[runs.length - 1];
+      if (last && last.fallback === fallback) {
+        last.text += ch;
+      } else {
+        runs.push({ text: ch, fallback });
+      }
+      lastFallback = fallback;
+    }
+
+    const measured = runs.map((run) => {
+      doc.font(run.fallback ? fallbackKey : primaryKey);
+      patchFontkitNullAnchorGuard(doc);
+      return { ...run, width: doc.widthOfString(run.text) };
+    });
+    applyFont(false);
+    const lineHeight = Math.max(doc.currentLineHeight(), (() => {
+      doc.font(fallbackKey);
+      const h = doc.currentLineHeight();
+      applyFont(false);
+      return h;
+    })());
+
+    const totalWidth = measured.reduce((sum, run) => sum + run.width, 0);
+    const align = options.align || "right";
+    let cursorX = x;
+    if (align === "right") cursorX = x + targetWidth - totalWidth;
+    else if (align === "center") cursorX = x + (targetWidth - totalWidth) / 2;
+    if (cursorX < x) cursorX = x;
+
+    const segmentOptions: PDFKit.Mixins.TextOptions = {
+      ...options,
+      width: undefined,
+      align: "left",
+      lineBreak: false,
+    };
+    for (const run of measured) {
+      doc.font(run.fallback ? fallbackKey : primaryKey);
+      patchFontkitNullAnchorGuard(doc);
+      doc.text(run.text, cursorX, y, segmentOptions);
+      cursorX += run.width;
+    }
+    doc.y = y + lineHeight;
+    applyFont(false);
+  };
+
   const printRTLText = (text: string, xOrOptions?: number | PDFKit.Mixins.TextOptions, y?: number, options?: PDFKit.Mixins.TextOptions) => {
     let x: number | undefined;
     let finalY: number | undefined;
@@ -507,7 +637,11 @@ export function generatePhysicalPaperPdf(
           doc.addPage();
         }
         try {
-          doc.text(line, startX, doc.y, mergedOptions);
+          if (isRTL && fontLoaded) {
+            renderMixedFontLine(line, startX, doc.y, mergedOptions, targetWidth);
+          } else {
+            doc.text(line, startX, doc.y, mergedOptions);
+          }
         } catch (err) {
           console.warn("[PDFKit] RTL text print warning:", err);
           try {
@@ -1015,11 +1149,9 @@ export function generatePhysicalPaperPdf(
       if (isRTL && fontLoaded) {
         applyFont(false);
         const pageStr = `${lbl.pageLabel} ${toNativeDigits(p + 1, langKey)} ${lbl.ofLabel} ${toNativeDigits(totalPages, langKey)}`;
-        const formattedFooter = formatRtlParagraph(pageStr, contentWidth).join(" ");
-        doc.text(formattedFooter, contentLeft, footerY, {
+        printRTLText(pageStr, contentLeft, footerY, {
           width: contentWidth,
           align: "center",
-          lineBreak: false,
         });
       } else {
         useEnglish(false);

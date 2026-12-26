@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { PassThrough } from "stream";
+import zlib from "zlib";
 import {
   generatePhysicalPaperPdf,
   validateAndProcessPdf,
@@ -373,6 +374,72 @@ describe("PDF Utility & Validation", () => {
         expect(validation.isValid).toBe(true);
         expect(pdfBuffer.length).toBeGreaterThan(2000);
       }
+    });
+
+    it("renders mixed Urdu/English text without .notdef tofu boxes", async () => {
+      const options: PhysicalPaperOptions = {
+        instituteName: "\u06AF\u0631\u0627\u062F\u0648\u0627\u0626\u0632 \u0627\u06A9\u06CC\u062F\u0645\u06CC",
+        teacherName: "Dr. Tariq",
+        subjectName: "General Science",
+        paperDate: "2026-10-16",
+        paperTime: "09:00 AM",
+        paperDuration: "2 \u06AF\u06BE\u0646\u0679\u06D2",
+        totalMarks: 10,
+        pageSize: "A4",
+        headerFontSize: 16,
+        bodyFontSize: 11,
+        language: "ur",
+        notes: "All questions; include pH and CO2 units (20%).",
+        questions: [
+          {
+            questionNumber: 1,
+            questionText: "pH \u06A9\u06CC\u0627 \u06C1\u0648\u062A\u0627 \u06C1\u06D2\u061F [A] 7 [B] CO2",
+            questionType: "multiple_choice",
+            options: ["A. \u0644\u0627\u06C1\u0648\u0631", "B. CO2 = 20%"],
+            correctAnswer: "A. \u0644\u0627\u06C1\u0648\u0631",
+            marks: 10,
+          },
+        ],
+        includeAnswerKey: true,
+        showPageNumbers: true,
+      };
+
+      const stream = new PassThrough();
+      const chunks: Buffer[] = [];
+      const streamPromise = new Promise<Buffer>((resolve, reject) => {
+        stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+        stream.on("end", () => resolve(Buffer.concat(chunks)));
+        stream.on("error", reject);
+      });
+
+      generatePhysicalPaperPdf(options, stream);
+      const pdfBuffer = await streamPromise;
+      expect(validateAndProcessPdf(pdfBuffer, options).isValid).toBe(true);
+
+      // PDFKit emits subset glyph IDs as 4-digit hex in content streams;
+      // glyph 0 is .notdef (the empty tofu box).
+      let glyphCount = 0;
+      let notdefCount = 0;
+      for (const raw of pdfBuffer.toString("latin1").match(/stream\r?\n[\s\S]*?\r?\nendstream/g) ?? []) {
+        const body = raw.replace(/^stream\r?\n/, "").replace(/\r?\nendstream$/, "");
+        let decompressed: string;
+        try {
+          decompressed = zlib.inflateSync(Buffer.from(body, "latin1")).toString("latin1");
+        } catch {
+          continue;
+        }
+        if (!decompressed.includes("BT")) continue;
+        for (const hex of decompressed.match(/<([0-9A-Fa-f]{4,})>/g) ?? []) {
+          const digits = hex.slice(1, -1);
+          if (digits.length % 4 !== 0) continue;
+          for (let i = 0; i < digits.length; i += 4) {
+            glyphCount += 1;
+            if (parseInt(digits.slice(i, i + 4), 16) === 0) notdefCount += 1;
+          }
+        }
+      }
+      expect(glyphCount).toBeGreaterThan(100);
+      expect(notdefCount).toBe(0);
     });
 
     it("does not append extra blank pages when showPageNumbers is enabled on a single-page Urdu exam", async () => {
