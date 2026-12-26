@@ -417,9 +417,11 @@ describe("PDF Utility & Validation", () => {
       expect(validateAndProcessPdf(pdfBuffer, options).isValid).toBe(true);
 
       // PDFKit emits subset glyph IDs as 4-digit hex in content streams;
-      // glyph 0 is .notdef (the empty tofu box).
+      // glyph 0 is .notdef (the empty tofu box). It also positions each glyph
+      // with a Tm baseline y, which should match across Urdu/Latin runs.
       let glyphCount = 0;
       let notdefCount = 0;
+      let fallbackBaselinesChecked = 0;
       for (const raw of pdfBuffer.toString("latin1").match(/stream\r?\n[\s\S]*?\r?\nendstream/g) ?? []) {
         const body = raw.replace(/^stream\r?\n/, "").replace(/\r?\nendstream$/, "");
         let decompressed: string;
@@ -437,9 +439,30 @@ describe("PDF Utility & Validation", () => {
             if (parseInt(digits.slice(i, i + 4), 16) === 0) notdefCount += 1;
           }
         }
+
+        const baselinesByFont = new Map<string, Set<number>>();
+        let currentFont = "";
+        for (const token of decompressed.matchAll(/\/(\w+) [\d.]+ Tf|1 0 0 1 [\d.]+ ([\d.]+) Tm/g)) {
+          if (token[1]) {
+            currentFont = token[1];
+          } else if (token[2]) {
+            if (!baselinesByFont.has(currentFont)) baselinesByFont.set(currentFont, new Set());
+            baselinesByFont.get(currentFont)!.add(Number(token[2]));
+          }
+        }
+        const primary = baselinesByFont.get("F2");
+        const fallback = baselinesByFont.get("F3");
+        if (primary && fallback) {
+          const primaryList = [...primary];
+          for (const y of fallback) {
+            fallbackBaselinesChecked += 1;
+            expect(primaryList.some((py) => Math.abs(py - y) < 0.3)).toBe(true);
+          }
+        }
       }
       expect(glyphCount).toBeGreaterThan(100);
       expect(notdefCount).toBe(0);
+      expect(fallbackBaselinesChecked).toBeGreaterThan(0);
     });
 
     it("does not append extra blank pages when showPageNumbers is enabled on a single-page Urdu exam", async () => {

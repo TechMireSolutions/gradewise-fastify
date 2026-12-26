@@ -564,11 +564,23 @@ export function generatePhysicalPaperPdf(
     }
 
     const measured = runs.map((run) => {
-      doc.font(run.fallback ? fallbackKey : primaryKey);
+      const fontKey = run.fallback ? fallbackKey : primaryKey;
+      doc.font(fontKey);
       patchFontkitNullAnchorGuard(doc);
-      return { ...run, width: doc.widthOfString(run.text) };
+      return {
+        ...run,
+        fontKey,
+        width: doc.widthOfString(run.text),
+        ascender: (doc as unknown as { _font?: { ascender?: number } })._font?.ascender ?? 800,
+      };
     });
     applyFont(false);
+    const primaryAscender = (doc as unknown as { _font?: { ascender?: number } })._font?.ascender ?? 800;
+    const fontSize = (doc as unknown as { _fontSize?: number })._fontSize ?? bodyFontSize;
+    // PDFKit places the baseline at y + ascender/1000*fontSize. Aligning every
+    // font run to one shared baseline keeps fallback English letters on the
+    // same visual line as Nastaliq instead of riding above it.
+    const sharedBaselineY = y + (primaryAscender / 1000) * fontSize;
     const lineHeight = Math.max(doc.currentLineHeight(), (() => {
       doc.font(fallbackKey);
       const h = doc.currentLineHeight();
@@ -590,9 +602,10 @@ export function generatePhysicalPaperPdf(
       lineBreak: false,
     };
     for (const run of measured) {
-      doc.font(run.fallback ? fallbackKey : primaryKey);
+      doc.font(run.fontKey);
       patchFontkitNullAnchorGuard(doc);
-      doc.text(run.text, cursorX, y, segmentOptions);
+      const segmentY = sharedBaselineY - (run.ascender / 1000) * fontSize;
+      doc.text(run.text, cursorX, segmentY, segmentOptions);
       cursorX += run.width;
     }
     doc.y = y + lineHeight;
