@@ -48,7 +48,7 @@ function normalizeOptions(rawOptions) {
   return [];
 }
 
-const BLANK_PATTERN = /(_{2,}|\[blank\]|\{\{blank\}\})/gi;
+const BLANK_PATTERN = /(\[_{2,}\]|_{2,}|\[blank\]|\{\{blank\}\})/gi;
 
 function splitBlankSegments(text) {
   if (!text) return { parts: [""], blankCount: 0 };
@@ -136,10 +136,10 @@ function QuestionCard({ question, index, selectedLanguage }) {
                     onChange={(e) =>
                       setBlankAnswers((prev) => ({ ...prev, [blankIdx]: e.target.value }))
                     }
-                    placeholder={missingWordPlaceholder}
+                    placeholder="________________"
                     aria-label={`${missingWordLabel} ${blankIdx + 1}`}
-                    style={{ width: `${Math.max(12, Math.min(28, val.length + 4))}ch` }}
-                    className="mx-1.5 inline-block rounded-lg border border-indigo-500/40 border-b-2 border-b-indigo-400 bg-input px-2.5 py-0.5 text-sm sm:text-base font-medium text-foreground placeholder:text-muted-foreground/60 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 align-baseline transition"
+                    style={{ width: `${Math.max(16, Math.min(30, val.length + 4))}ch` }}
+                    className="mx-1.5 inline-block border-0 border-b-2 border-indigo-400/80 bg-transparent px-2 py-0.5 text-center text-sm sm:text-base font-semibold text-indigo-300 placeholder:text-muted-foreground/75 placeholder:tracking-widest focus:border-indigo-300 focus:outline-none align-baseline transition"
                   />
                 );
               }
