@@ -3,18 +3,30 @@
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 
-export default function MultipleChoiceRenderer({ question, onAnswer }) {
-  let rawOptions = question?.options;
-  if (typeof rawOptions === "string") {
+function normalizeOptions(rawOptions) {
+  let parsed = rawOptions;
+  if (typeof parsed === "string") {
     try {
-      rawOptions = JSON.parse(rawOptions);
+      parsed = JSON.parse(parsed);
     } catch {
-      rawOptions = [];
+      return [];
     }
   }
-  if (!Array.isArray(rawOptions)) {
-    rawOptions = [];
+  if (!parsed) return [];
+  if (Array.isArray(parsed)) {
+    return parsed.map((opt, i) => [String.fromCharCode(65 + i), String(opt ?? "")]);
   }
+  if (typeof parsed === "object") {
+    return Object.entries(parsed).map(([key, val], i) => [
+      /^\d+$/.test(key) ? String.fromCharCode(65 + i) : key,
+      String(val ?? ""),
+    ]);
+  }
+  return [];
+}
+
+export default function MultipleChoiceRenderer({ question, onAnswer }) {
+  const options = normalizeOptions(question?.options);
 
   const optionBase =
     "rounded-xl border p-4 text-start text-sm font-medium transition duration-200 active:scale-[0.98] w-full cursor-pointer";
@@ -25,18 +37,18 @@ export default function MultipleChoiceRenderer({ question, onAnswer }) {
 
   return (
     <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4">
-      {rawOptions.map((opt, i) => {
-        const isSelected = question.answer === opt;
+      {options.map(([key, opt]) => {
+        const isSelected = question.answer === opt || question.answer === key;
         return (
           <button
-            key={i}
+            key={key}
             type="button"
             onClick={() => onAnswer(question.id, opt)}
             className={cn(optionBase, isSelected ? optionSelected : optionIdle, focusRing)}
             aria-pressed={isSelected}
           >
             <span className="font-bold inline-block me-2 text-indigo-500 dark:text-indigo-400">
-              {String.fromCharCode(65 + i)}.
+              {key}.
             </span>
             <span>{opt}</span>
           </button>
