@@ -81,6 +81,13 @@ function columnsFromSource(source, preferredLang) {
   return null;
 }
 
+/** Builds the canonical aligned correct_answer JSON for editing/saving pairs. */
+export function buildMatchingAnswerMap(leftItems, rightItems) {
+  return JSON.stringify(
+    Object.fromEntries(leftItems.map((left, i) => [left, rightItems[i] ?? ""]))
+  );
+}
+
 export function extractMatchingColumns(question, selectedLanguage = "en") {
   if (!question || typeof question !== "object") {
     return { leftItems: [], rightItems: [] };

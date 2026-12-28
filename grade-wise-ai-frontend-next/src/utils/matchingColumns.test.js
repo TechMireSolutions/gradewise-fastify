@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { extractMatchingColumns, alignMatchingRows } from "./matchingColumns.js";
+import { extractMatchingColumns, alignMatchingRows, buildMatchingAnswerMap } from "./matchingColumns.js";
 
 test("parses matching columns from the JSON string stored in options[0]", () => {
   const question = {
@@ -90,4 +90,17 @@ test("parses 1-A style answer keys and combined language-tagged items", () => {
   const { leftItems, rightItems } = alignMatchingRows(question, "ur");
   assert.deepEqual(leftItems, ["اصطلاح 1", "اصطلاح 2"]);
   assert.deepEqual(rightItems, ["تعریف 1", "تعریف 2"]);
+});
+
+test("buildMatchingAnswerMap stores the edited 1-to-1 pair mapping", () => {
+  const left = ["Alpha", "Beta"];
+  const right = ["Beta definition", "Alpha definition"];
+  const answer = buildMatchingAnswerMap(left, right);
+  assert.deepEqual(JSON.parse(answer), {
+    Alpha: "Beta definition",
+    Beta: "Alpha definition",
+  });
+  const aligned = alignMatchingRows({ leftItems: left, rightItems: right, correct_answer: answer }, "en");
+  assert.deepEqual(aligned.leftItems, left);
+  assert.deepEqual(aligned.rightItems, right);
 });

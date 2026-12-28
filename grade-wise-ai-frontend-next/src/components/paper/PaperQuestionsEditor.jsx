@@ -11,9 +11,12 @@ import {
   FaFileAlt,
 } from "react-icons/fa";
 import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
+import MatchingPairsEditor from "./MatchingPairsEditor.jsx";
+import { alignMatchingRows, buildMatchingAnswerMap } from "@/utils/matchingColumns.js";
 
 const QUESTION_TYPES = [
   { value: "multiple_choice", label: "Multiple Choice (MCQ)" },
+  { value: "matching", label: "Matching (1-to-1 Pairs)" },
   { value: "short_answer", label: "Short Answer" },
   { value: "true_false", label: "True / False" },
   { value: "fill_in_the_blank", label: "Fill in the Blank" },
@@ -64,15 +67,32 @@ export default function PaperQuestionsEditor({
     const current = next[idx];
     let options = current.options;
 
+    let matchingFields = {};
     if (type === "multiple_choice" && (!options || options.length < 2)) {
       options = ["Option A", "Option B", "Option C", "Option D"];
     } else if (type === "true_false") {
       options = ["True", "False"];
+    } else if (type === "matching") {
+      options = undefined;
+      const aligned = alignMatchingRows(current, language);
+      const leftItems = aligned.leftItems.length > 0 ? aligned.leftItems : ["", "", ""];
+      const rightItems = aligned.rightItems.length > 0 ? aligned.rightItems : ["", "", ""];
+      matchingFields = {
+        leftItems,
+        rightItems,
+        correctAnswer: buildMatchingAnswerMap(leftItems, rightItems),
+      };
     } else if (["short_answer", "fill_in_the_blank"].includes(type)) {
       options = undefined;
     }
 
-    next[idx] = { ...current, questionType: type, options };
+    next[idx] = { ...current, questionType: type, options, ...matchingFields };
+    handleUpdate(next);
+  };
+
+  const handleMatchingChange = (qIdx, updatedQuestion) => {
+    const next = [...localQuestions];
+    next[qIdx] = updatedQuestion;
     handleUpdate(next);
   };
 
@@ -140,15 +160,29 @@ export default function PaperQuestionsEditor({
 
   const handleSubmit = () => {
     // Sanitize question numbers and text
-    const sanitized = localQuestions.map((q, i) => ({
-      questionNumber: i + 1,
-      questionText: q.questionText?.trim() || `Question ${i + 1}`,
-      questionType: q.questionType || "multiple_choice",
-      options: q.questionType === "multiple_choice" || q.questionType === "true_false"
-        ? (q.options || []).map((o) => String(o).trim()).filter(Boolean)
-        : undefined,
-      marks: Number(q.marks) || 1,
-    }));
+    const sanitized = localQuestions.map((q, i) => {
+      if (q.questionType === "matching") {
+        const { leftItems, rightItems } = alignMatchingRows(q, language);
+        return {
+          questionNumber: i + 1,
+          questionText: q.questionText?.trim() || `Question ${i + 1}`,
+          questionType: "matching",
+          leftItems,
+          rightItems,
+          correctAnswer: buildMatchingAnswerMap(leftItems, rightItems),
+          marks: Number(q.marks) || 1,
+        };
+      }
+      return {
+        questionNumber: i + 1,
+        questionText: q.questionText?.trim() || `Question ${i + 1}`,
+        questionType: q.questionType || "multiple_choice",
+        options: q.questionType === "multiple_choice" || q.questionType === "true_false"
+          ? (q.options || []).map((o) => String(o).trim()).filter(Boolean)
+          : undefined,
+        marks: Number(q.marks) || 1,
+      };
+    });
 
     if (typeof onSaveAndDownload === "function") {
       onSaveAndDownload(sanitized);
@@ -264,6 +298,15 @@ export default function PaperQuestionsEditor({
                 )}
               />
             </div>
+
+            {/* Matching Pairs Editor */}
+            {q.questionType === "matching" && (
+              <MatchingPairsEditor
+                question={q}
+                language={language}
+                onChange={(updated) => handleMatchingChange(qIdx, updated)}
+              />
+            )}
 
             {/* MCQ Options Editor */}
             {q.questionType === "multiple_choice" && (

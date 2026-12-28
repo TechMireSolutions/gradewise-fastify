@@ -18,6 +18,7 @@ import {
   FaListUl,
 } from "react-icons/fa";
 import { sanitizeFileName } from "@/utils/paperUtils.js";
+import { alignMatchingRows, buildMatchingAnswerMap } from "@/utils/matchingColumns.js";
 import PaperFormFields from "./PaperFormFields.jsx";
 import FormattingOptions from "./FormattingOptions.jsx";
 import PaperQuestionsEditor from "./PaperQuestionsEditor.jsx";
@@ -313,6 +314,22 @@ const PhysicalPaperModal = ({
       if (Array.isArray(loaded) && loaded.length > 0) {
         setCustomQuestions(
           loaded.map((q, i) => {
+            const questionType = String(q.question_type || q.questionType || "multiple_choice");
+            if (questionType === "matching") {
+              const { leftItems, rightItems } = alignMatchingRows(q, selectedLanguage);
+              if (leftItems.length > 0 && rightItems.length > 0) {
+                return {
+                  questionNumber: i + 1,
+                  questionText: String(q.question_text || q.questionText || `Question ${i + 1}`),
+                  questionType,
+                  leftItems,
+                  rightItems,
+                  correctAnswer: buildMatchingAnswerMap(leftItems, rightItems),
+                  marks: Number(q.marks || targetAssessment?.question_blocks?.[0]?.positiveMarks || 1),
+                };
+              }
+            }
+
             let options = q.options;
             if (typeof options === "string") {
               try {
@@ -327,7 +344,7 @@ const PhysicalPaperModal = ({
             return {
               questionNumber: i + 1,
               questionText: String(q.question_text || q.questionText || `Question ${i + 1}`),
-              questionType: String(q.question_type || q.questionType || "multiple_choice"),
+              questionType,
               options: options || ["Option A", "Option B", "Option C", "Option D"],
               marks: Number(q.marks || targetAssessment?.question_blocks?.[0]?.positiveMarks || 1),
             };
@@ -346,7 +363,9 @@ const PhysicalPaperModal = ({
                 questionNumber: counter++,
                 questionText: `Question ${initialList.length + 1} (${(b.question_type || b.questionType || "").replace(/_/g, " ")})`,
                 questionType: b.question_type || b.questionType || "multiple_choice",
-                options: ["Option A", "Option B", "Option C", "Option D"],
+                ...((b.question_type || b.questionType) === "matching"
+                  ? { leftItems: ["", "", ""], rightItems: ["", "", ""], correctAnswer: "{}" }
+                  : { options: ["Option A", "Option B", "Option C", "Option D"] }),
                 marks: Number(b.positive_marks || b.positiveMarks || 1),
               });
             }
@@ -410,18 +429,20 @@ const PhysicalPaperModal = ({
             const text = String(q?.questionText || q?.question_text || "").trim();
             if (!text) return null;
             const questionType = String(q?.questionType || q?.question_type || "");
-            const leftItems = Array.isArray(q?.leftItems)
-              ? q.leftItems
-              : Array.isArray(q?.left_items)
-                ? q.left_items
-                : undefined;
-            const rightItems = Array.isArray(q?.rightItems)
-              ? q.rightItems
-              : Array.isArray(q?.right_items)
-                ? q.right_items
-                : undefined;
-            const isMatchingWithColumns =
-              questionType === "matching" && Boolean(leftItems?.length || rightItems?.length);
+            if (questionType === "matching") {
+              const { leftItems, rightItems } = alignMatchingRows(q, selectedLanguage);
+              if (leftItems.length > 0 && rightItems.length > 0) {
+                return {
+                  questionNumber: Number(q?.questionNumber) || i + 1,
+                  questionText: text,
+                  questionType,
+                  leftItems,
+                  rightItems,
+                  correctAnswer: q?.correctAnswer ?? q?.correct_answer ?? buildMatchingAnswerMap(leftItems, rightItems),
+                  marks: Math.max(0.5, Number(q?.marks) || 1),
+                };
+              }
+            }
             const opts = Array.isArray(q?.options)
               ? q.options.map((o) => (typeof o === "string" ? o : o?.text || String(o))).filter((o) => o !== "")
               : undefined;
@@ -429,14 +450,7 @@ const PhysicalPaperModal = ({
               questionNumber: Number(q?.questionNumber) || i + 1,
               questionText: text,
               ...(questionType ? { questionType } : {}),
-              ...(isMatchingWithColumns
-                ? {
-                    ...(leftItems ? { leftItems } : {}),
-                    ...(rightItems ? { rightItems } : {}),
-                  }
-                : opts && opts.length > 0
-                  ? { options: opts }
-                  : {}),
+              ...(opts && opts.length > 0 ? { options: opts } : {}),
               marks: Math.max(0.5, Number(q?.marks) || 1),
             };
           })

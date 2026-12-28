@@ -59,6 +59,9 @@ export const PhysicalPaperQuestionSchema = z.object({
   questionText: z.string().min(1),
   questionType: z.string().optional(),
   options: z.array(z.string()).optional(),
+  leftItems: z.array(z.string()).optional(),
+  rightItems: z.array(z.string()).optional(),
+  correctAnswer: z.string().optional(),
   marks: z.number().optional(),
 });
 

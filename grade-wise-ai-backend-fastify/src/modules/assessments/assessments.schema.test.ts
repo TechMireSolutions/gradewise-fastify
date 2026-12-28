@@ -185,5 +185,32 @@ describe("Assessments Module Schemas", () => {
 
       expect(PhysicalPaperSchema.safeParse(invalid).success).toBe(false);
     });
+
+    it("preserves instructor-edited matching columns and answer mapping", () => {
+      const result = PhysicalPaperSchema.safeParse({
+        instituteName: "Academy",
+        teacherName: "Teacher",
+        subjectName: "Subject",
+        paperDate: "2026-10-20",
+        paperTime: "10:00 AM",
+        paperDuration: "1 Hour",
+        totalMarks: 10,
+        questions: [
+          {
+            questionText: "Match the terms",
+            questionType: "matching",
+            leftItems: ["Term 1", "Term 2"],
+            rightItems: ["Definition 2", "Definition 1"],
+            correctAnswer: JSON.stringify({ "Term 1": "Definition 2", "Term 2": "Definition 1" }),
+          },
+        ],
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.questions?.[0]?.leftItems).toEqual(["Term 1", "Term 2"]);
+        expect(result.data.questions?.[0]?.rightItems).toEqual(["Definition 2", "Definition 1"]);
+        expect(result.data.questions?.[0]?.correctAnswer).toContain("Definition 2");
+      }
+    });
   });
 });
