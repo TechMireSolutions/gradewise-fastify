@@ -55,4 +55,12 @@ describe("matching-pairs", () => {
     expect(aligned.leftItems).toEqual(["Alpha", "Beta"]);
     expect(aligned.rightItems).toEqual(["One", "Two"]);
   });
+
+  it("parses '1-C, 2-A' answer keys and combined language-tagged strings", () => {
+    const left = ["[EN] Term 1 | [UR] اصطلاح 1", "[EN] Term 2 | [UR] اصطلاح 2"];
+    const right = ["[EN] Definition 2 | [UR] تعریف 2", "[EN] Definition 1 | [UR] تعریف 1"];
+    const aligned = alignMatchingColumns(left, right, "1-B, 2-A", "ur");
+    expect(aligned.leftItems).toEqual(["اصطلاح 1", "اصطلاح 2"]);
+    expect(aligned.rightItems).toEqual(["تعریف 1", "تعریف 2"]);
+  });
 });

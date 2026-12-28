@@ -7,17 +7,46 @@
  * question's `correct_answer` mapping when available.
  */
 
-function cleanStrings(value: unknown): string[] {
+const LANG_ORDER = ["ur", "en", "ar", "fa"] as const;
+const COMBINED_LANG_TAG = /\[(EN|UR|AR|FA)\]/gi;
+
+/** Picks one language from AI strings formatted as "[EN] ... | [UR] ... | [AR] ... | [FA] ...". */
+export function stripLanguageTags(value: string, preferredLang?: string): string {
+  if (!COMBINED_LANG_TAG.test(value)) return value.trim();
+  COMBINED_LANG_TAG.lastIndex = 0;
+
+  const matches = [
+    ...value.matchAll(/\[(EN|UR|AR|FA)\]\s*([\s\S]*?)(?=\s*\[(?:EN|UR|AR|FA)\]|$)/gi),
+  ];
+  if (matches.length === 0) return value.trim();
+
+  const byLang = new Map<string, string>();
+  for (const m of matches) {
+    byLang.set(m[1]!.toLowerCase(), m[2]!.trim());
+  }
+  const preferred = preferredLang?.toLowerCase();
+  const order = preferred && preferred !== "all"
+    ? [preferred, ...LANG_ORDER.filter((l) => l !== preferred)]
+    : LANG_ORDER;
+  for (const lang of order) {
+    const found = byLang.get(lang);
+    if (found) return found;
+  }
+  return matches[0]![2]!.trim();
+}
+
+function cleanStrings(value: unknown, preferredLang?: string): string[] {
   if (!Array.isArray(value)) return [];
   return value
     .map((item) => {
-      if (typeof item === "string" || typeof item === "number") return String(item).trim();
-      if (item && typeof item === "object") {
+      let text = "";
+      if (typeof item === "string" || typeof item === "number") text = String(item).trim();
+      else if (item && typeof item === "object") {
         const obj = item as Record<string, unknown>;
         const candidate = obj["text"] ?? obj["label"] ?? obj["value"] ?? obj["answer"];
-        return candidate == null ? "" : String(candidate).trim();
+        text = candidate == null ? "" : String(candidate).trim();
       }
-      return "";
+      return stripLanguageTags(text, preferredLang);
     })
     .filter(Boolean);
 }
@@ -35,7 +64,12 @@ function uniqueStrings(items: string[]): string[] {
 }
 
 /** Parses an AI `correct_answer` into a left -> right map (case-insensitive lookup). */
-export function parseMatchAnswerMap(raw: unknown): Map<string, string> | null {
+export function parseMatchAnswerMap(
+  raw: unknown,
+  leftItems: string[] = [],
+  rightItems: string[] = [],
+  preferredLang?: string
+): Map<string, string> | null {
   let parsed: unknown = raw;
   if (typeof raw === "string") {
     const trimmed = raw.trim();
@@ -43,29 +77,50 @@ export function parseMatchAnswerMap(raw: unknown): Map<string, string> | null {
     try {
       parsed = JSON.parse(trimmed);
     } catch {
-      return null;
+      parsed = trimmed;
     }
   }
-  if (!parsed || typeof parsed !== "object") return null;
 
   const map = new Map<string, string>();
+  const setPair = (left: unknown, right: unknown) => {
+    if (left == null || right == null) return;
+    const l = stripLanguageTags(String(left), preferredLang).trim().toLowerCase();
+    const r = stripLanguageTags(String(right), preferredLang).trim();
+    if (l && r) map.set(l, r);
+  };
+
   if (Array.isArray(parsed)) {
     for (const entry of parsed) {
       if (Array.isArray(entry) && entry.length >= 2) {
-        map.set(String(entry[0] ?? "").trim().toLowerCase(), String(entry[1] ?? "").trim());
+        setPair(entry[0], entry[1]);
       } else if (entry && typeof entry === "object") {
         const obj = entry as Record<string, unknown>;
         const left = obj["left"] ?? obj["left_items"] ?? obj["leftItems"] ?? obj["question"] ?? obj["term"];
         const right = obj["right"] ?? obj["right_items"] ?? obj["rightItems"] ?? obj["answer"] ?? obj["definition"];
-        if (left != null && right != null) {
-          map.set(String(left).trim().toLowerCase(), String(right).trim());
-        }
+        setPair(left, right);
       }
     }
-  } else {
+  } else if (parsed && typeof parsed === "object") {
     for (const [left, right] of Object.entries(parsed as Record<string, unknown>)) {
-      if (right != null && typeof right !== "object") {
-        map.set(left.trim().toLowerCase(), String(right).trim());
+      if (right != null && typeof right !== "object") setPair(left, right);
+    }
+  } else if (typeof parsed === "string") {
+    // Format "1-A, 2-C, 3-B, 4-D" or "1 -> A | 2 -> C"
+    const indexLetter = /([1-9]\d*)\s*(?:->|→|=>|=|:|-)\s*([A-J])(?=$|[\s,;|)])/g;
+    let sawIndexMapping = false;
+    for (const m of parsed.matchAll(indexLetter)) {
+      const left = leftItems[Number(m[1]) - 1];
+      const right = rightItems[m[2]!.toUpperCase().charCodeAt(0) - 65];
+      if (left && right) {
+        setPair(left, right);
+        sawIndexMapping = true;
+      }
+    }
+    // Format "Term -> Definition" (one pair per line or separated by ';')
+    if (!sawIndexMapping) {
+      for (const line of parsed.split(/[\r\n;]+/)) {
+        const arrow = line.match(/^\s*([^:=>-]{2,}?)\s*(?:->|→|=>|=|:)\s*(.+?)\s*$/);
+        if (arrow) setPair(arrow[1], arrow[2]);
       }
     }
   }
@@ -86,11 +141,12 @@ export interface AlignedMatchingColumns {
 export function alignMatchingColumns(
   left: unknown,
   right: unknown,
-  correctAnswer?: unknown
+  correctAnswer?: unknown,
+  preferredLang?: string
 ): AlignedMatchingColumns {
-  const leftItems = uniqueStrings(cleanStrings(left));
-  const rightItems = uniqueStrings(cleanStrings(right));
-  const answerMap = parseMatchAnswerMap(correctAnswer);
+  const leftItems = uniqueStrings(cleanStrings(left, preferredLang));
+  const rightItems = uniqueStrings(cleanStrings(right, preferredLang));
+  const answerMap = parseMatchAnswerMap(correctAnswer, leftItems, rightItems, preferredLang);
 
   if (leftItems.length === 0 || rightItems.length === 0) {
     return {

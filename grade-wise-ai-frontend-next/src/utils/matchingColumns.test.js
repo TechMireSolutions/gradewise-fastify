@@ -79,3 +79,15 @@ test("aligns right items to matched left items and drops excess rows", () => {
   assert.deepEqual(leftItems, ["Alpha", "Beta", "Gamma"]);
   assert.deepEqual(rightItems, ["Alpha definition", "Beta definition", "Gamma definition"]);
 });
+
+test("parses 1-A style answer keys and combined language-tagged items", () => {
+  const question = {
+    question_type: "matching",
+    left_items: ["[EN] Term 1 | [UR] اصطلاح 1", "[EN] Term 2 | [UR] اصطلاح 2"],
+    right_items: ["[EN] Definition 2 | [UR] تعریف 2", "[EN] Definition 1 | [UR] تعریف 1"],
+    correct_answer: "1-B, 2-A",
+  };
+  const { leftItems, rightItems } = alignMatchingRows(question, "ur");
+  assert.deepEqual(leftItems, ["اصطلاح 1", "اصطلاح 2"]);
+  assert.deepEqual(rightItems, ["تعریف 1", "تعریف 2"]);
+});
