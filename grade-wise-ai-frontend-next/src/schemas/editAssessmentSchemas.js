@@ -15,7 +15,7 @@ export const ASSESSMENT_CONSTANTS = {
   MAX_OPTIONS: 6,
   MIN_MARKS: 0,
   MAX_MARKS: 100,
-  QUESTION_TYPES: ['multiple_choice', 'short_answer', 'true_false', 'fill_in_the_blank'],
+  QUESTION_TYPES: ['multiple_choice', 'short_answer', 'true_false', 'matching', 'fill_in_the_blank'],
   MAX_EXTERNAL_LINKS: 10,
 };
 

@@ -24,6 +24,7 @@ test("ASSESSMENT_CONSTANTS", async (t) => {
       "multiple_choice",
       "short_answer",
       "true_false",
+      "matching",
       "fill_in_the_blank",
     ]);
   });
@@ -53,6 +54,18 @@ test("questionBlockSchema", async (t) => {
       negative_marks: 0,
     };
     const result = questionBlockSchema.safeParse(shortAnswerBlock);
+    assert.strictEqual(result.success, true);
+  });
+
+  await t.test("accepts matching block without num_options", () => {
+    const matchingBlock = {
+      question_type: "matching",
+      question_count: 2,
+      duration_per_question: 60,
+      positive_marks: 1,
+      negative_marks: 0,
+    };
+    const result = questionBlockSchema.safeParse(matchingBlock);
     assert.strictEqual(result.success, true);
   });
 
