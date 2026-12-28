@@ -108,17 +108,15 @@ export default function AssessmentActionButtons({
           <span>Enroll</span>
         </Link>
 
-        {/* Preview (Draft only) */}
-        {!assessment.is_executed && (
-          <Link
-            href={`/instructor/assessments/${assessment.id}/preview`}
-            className={cn(chip, chipTone.sky, buttonExtraClass, isGrid ? span2Class : "", focusRing)}
-            aria-label={`Preview ${assessment.title}`}
-          >
-            <FaBinoculars className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isGrid ? "Preview Assessment" : "Preview"}</span>
-          </Link>
-        )}
+        {/* Preview */}
+        <Link
+          href={`/instructor/assessments/${assessment.id}/preview`}
+          className={cn(chip, chipTone.sky, buttonExtraClass, isGrid ? span2Class : "", focusRing)}
+          aria-label={`Preview ${assessment.title}`}
+        >
+          <FaBinoculars className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{isGrid ? "Preview Assessment" : "Preview"}</span>
+        </Link>
 
         {/* Analytics (Executed only) */}
         {assessment.is_executed && (
