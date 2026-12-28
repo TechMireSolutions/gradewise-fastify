@@ -310,6 +310,76 @@ describe("PDF Utility & Validation", () => {
       expect(pageCountMatches?.length ?? 0).toBeGreaterThanOrEqual(2);
     });
 
+    it("renders two-column matching questions supplied as a JSON option string", async () => {
+      const pairs = {
+        left_items: ["Unit Testing", "Version Control", "Continuous Integration", "Debugging"],
+        right_items: [
+          "Testing individual components in isolation",
+          "Records changes to files over time",
+          "Merges working copies to a shared mainline",
+          "Identifies and removes errors",
+        ],
+      };
+      const options: PhysicalPaperOptions = {
+        instituteName: "GradeWise Academy",
+        teacherName: "Dr. Tariq",
+        subjectName: "Software Engineering",
+        paperDate: "2026-10-16",
+        paperTime: "09:00 AM",
+        paperDuration: "1 hour",
+        totalMarks: 10,
+        pageSize: "A4",
+        headerFontSize: 16,
+        bodyFontSize: 11,
+        language: "en",
+        questions: [
+          {
+            questionNumber: 1,
+            questionText: "Match the terms with their definitions.",
+            questionType: "matching",
+            options: [JSON.stringify(pairs)],
+            marks: 10,
+          },
+        ],
+      };
+
+      const stream = new PassThrough();
+      const chunks: Buffer[] = [];
+      const streamPromise = new Promise<Buffer>((resolve, reject) => {
+        stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+        stream.on("end", () => resolve(Buffer.concat(chunks)));
+        stream.on("error", reject);
+      });
+
+      generatePhysicalPaperPdf(options, stream);
+      const pdfBuffer = await streamPromise;
+      expect(validateAndProcessPdf(pdfBuffer, options).isValid).toBe(true);
+
+      // Two text blocks on the same baseline at different X positions prove
+      // the left and right columns are drawn side by side.
+      const streams = pdfBuffer.toString("latin1").match(/stream\r?\n[\s\S]*?\r?\nendstream/g) ?? [];
+      const hasSideBySideColumns = streams.some((raw) => {
+        const content = raw.replace(/^stream\r?\n/, "").replace(/\r?\nendstream$/, "");
+        let decoded = content;
+        try {
+          decoded = zlib.inflateSync(Buffer.from(content, "latin1")).toString("latin1");
+        } catch {
+          // Uncompressed stream
+        }
+        const positions = [...decoded.matchAll(/1 0 0 1 ([\d.]+) ([\d.]+) Tm/g)].map((m) => ({
+          x: Number(m[1]),
+          y: Number(m[2]),
+        }));
+        return positions.some(
+          (a) =>
+            positions.some(
+              (b) => Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 100
+            )
+        );
+      });
+      expect(hasSideBySideColumns).toBe(true);
+    });
+
     it("generates valid PDFs across Arabic (ar), Persian (fa), and mixed-script (all) languages", async () => {
       const cases: Array<{ language: string; subject: string; qText: string; answer: string }> = [
         {

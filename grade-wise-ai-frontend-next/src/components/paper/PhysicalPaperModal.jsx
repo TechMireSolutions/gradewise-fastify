@@ -409,14 +409,34 @@ const PhysicalPaperModal = ({
           .map((q, i) => {
             const text = String(q?.questionText || q?.question_text || "").trim();
             if (!text) return null;
+            const questionType = String(q?.questionType || q?.question_type || "");
+            const leftItems = Array.isArray(q?.leftItems)
+              ? q.leftItems
+              : Array.isArray(q?.left_items)
+                ? q.left_items
+                : undefined;
+            const rightItems = Array.isArray(q?.rightItems)
+              ? q.rightItems
+              : Array.isArray(q?.right_items)
+                ? q.right_items
+                : undefined;
+            const isMatchingWithColumns =
+              questionType === "matching" && Boolean(leftItems?.length || rightItems?.length);
             const opts = Array.isArray(q?.options)
               ? q.options.map((o) => (typeof o === "string" ? o : o?.text || String(o))).filter((o) => o !== "")
               : undefined;
             return {
               questionNumber: Number(q?.questionNumber) || i + 1,
               questionText: text,
-              ...(q?.questionType || q?.question_type ? { questionType: String(q.questionType || q.question_type) } : {}),
-              ...(opts && opts.length > 0 ? { options: opts } : {}),
+              ...(questionType ? { questionType } : {}),
+              ...(isMatchingWithColumns
+                ? {
+                    ...(leftItems ? { leftItems } : {}),
+                    ...(rightItems ? { rightItems } : {}),
+                  }
+                : opts && opts.length > 0
+                  ? { options: opts }
+                  : {}),
               marks: Math.max(0.5, Number(q?.marks) || 1),
             };
           })

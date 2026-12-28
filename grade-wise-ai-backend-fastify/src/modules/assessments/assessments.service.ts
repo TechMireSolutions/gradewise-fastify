@@ -431,10 +431,17 @@ export async function generatePhysicalPaperService(
 
     if (qType === "matching" && (!leftItems || !rightItems) && parsedOptions?.length === 1) {
       try {
-        const parsed = JSON.parse(parsedOptions[0] ?? "") as { leftItems?: unknown[]; rightItems?: unknown[] };
-        if (Array.isArray(parsed.leftItems)) leftItems = parsed.leftItems.map(String);
-        if (Array.isArray(parsed.rightItems)) rightItems = parsed.rightItems.map(String);
-        parsedOptions = undefined;
+        const parsed = JSON.parse(parsedOptions[0] ?? "") as {
+          leftItems?: unknown[];
+          rightItems?: unknown[];
+          left_items?: unknown[];
+          right_items?: unknown[];
+        };
+        const parsedLeft = parsed.leftItems ?? parsed.left_items;
+        const parsedRight = parsed.rightItems ?? parsed.right_items;
+        if (Array.isArray(parsedLeft)) leftItems = parsedLeft.map(String);
+        if (Array.isArray(parsedRight)) rightItems = parsedRight.map(String);
+        if (leftItems?.length || rightItems?.length) parsedOptions = undefined;
       } catch {
         // Keep options as-is if not JSON
       }

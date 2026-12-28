@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { isRTLLanguage, getExamTranslation } from "@/utils/translations.js";
+import MatchingPreview from "./MatchingPreview.jsx";
 // Question fields (text / options) may arrive as plain strings or as objects
 // (e.g. { text, is_correct }). Coerce any value into something React can render
 // so the view never crashes on unexpected AI output.
@@ -39,6 +40,7 @@ function getLocalizedQuestion(question, selectedLanguage) {
 
 function QuestionCard({ question, index, selectedLanguage }) {
   const { text: questionText, options: questionOptions } = getLocalizedQuestion(question, selectedLanguage);
+  const questionType = question?.question_type || question?.questionType;
   const isRTL = isRTLLanguage(selectedLanguage);
 
   const trueLabel =
@@ -61,7 +63,9 @@ function QuestionCard({ question, index, selectedLanguage }) {
         </p>
 
         {/* Options Display */}
-        {question.question_type === "true_false" ? (
+        {questionType === "matching" ? (
+          <MatchingPreview question={question} selectedLanguage={selectedLanguage} />
+        ) : questionType === "true_false" ? (
           <div className="space-y-3">
             <div
               dir={isRTL ? "rtl" : "ltr"}

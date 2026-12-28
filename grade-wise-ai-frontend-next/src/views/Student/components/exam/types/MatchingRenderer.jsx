@@ -3,23 +3,14 @@
 import { Select } from "@/components/ui";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import { getExamTranslation } from "@/utils/translations.js";
+import { extractMatchingColumns } from "@/utils/matchingColumns.js";
 
 export default function MatchingRenderer({ question, onAnswer }) {
   const language = useStudentAssessmentStore((s) => s.language) || "en";
   const unavailableMsg = getExamTranslation(language, "matchingUnavailable");
   const selectMatchMsg = getExamTranslation(language, "selectMatch");
 
-  let matchData = { leftItems: [], rightItems: [] };
-  try {
-    const raw = Array.isArray(question.options) ? question.options[0] : null;
-    if (typeof raw === "string") matchData = { ...matchData, ...JSON.parse(raw) };
-    else if (raw && typeof raw === "object") matchData = { ...matchData, ...raw };
-  } catch {
-    matchData = { leftItems: [], rightItems: [] };
-  }
-
-  const leftItems = Array.isArray(matchData.leftItems) ? matchData.leftItems : [];
-  const rightItems = Array.isArray(matchData.rightItems) ? matchData.rightItems : [];
+  const { leftItems, rightItems } = extractMatchingColumns(question, language);
 
   if (leftItems.length === 0 || rightItems.length === 0) {
     return <p className="text-muted-foreground text-sm">{unavailableMsg}</p>;

@@ -901,23 +901,27 @@ export function generatePhysicalPaperPdf(
   }
 
   const resolveMatchingColumns = (q: PaperQuestion): { leftItems: string[]; rightItems: string[] } => {
-    if (q.leftItems && q.rightItems && (q.leftItems.length > 0 || q.rightItems.length > 0)) {
-      return { leftItems: q.leftItems, rightItems: q.rightItems };
-    }
+    let leftItems = q.leftItems ?? [];
+    let rightItems = q.rightItems ?? [];
     if (q.options && q.options.length === 1) {
       try {
-        const parsed = JSON.parse(q.options[0] ?? "") as { leftItems?: unknown[]; rightItems?: unknown[] };
-        if (Array.isArray(parsed.leftItems) || Array.isArray(parsed.rightItems)) {
-          return {
-            leftItems: Array.isArray(parsed.leftItems) ? parsed.leftItems.map(String) : [],
-            rightItems: Array.isArray(parsed.rightItems) ? parsed.rightItems.map(String) : [],
-          };
+        const parsed = JSON.parse(q.options[0] ?? "") as {
+          leftItems?: unknown[];
+          rightItems?: unknown[];
+          left_items?: unknown[];
+          right_items?: unknown[];
+        };
+        const parsedLeft = parsed.leftItems ?? parsed.left_items;
+        const parsedRight = parsed.rightItems ?? parsed.right_items;
+        if (Array.isArray(parsedLeft) || Array.isArray(parsedRight)) {
+          if (leftItems.length === 0 && Array.isArray(parsedLeft)) leftItems = parsedLeft.map(String);
+          if (rightItems.length === 0 && Array.isArray(parsedRight)) rightItems = parsedRight.map(String);
         }
       } catch {
         // Ignore non-JSON option strings
       }
     }
-    return { leftItems: [], rightItems: [] };
+    return { leftItems, rightItems };
   };
 
   const formatUnknownTypeTitle = (typeKey: string): string =>
