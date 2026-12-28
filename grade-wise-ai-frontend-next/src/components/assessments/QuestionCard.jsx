@@ -1,7 +1,12 @@
+"use client";
+
+import { useState } from "react";
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
+import { Input, Label, Textarea } from "@/components/ui";
 import { isRTLLanguage, getExamTranslation } from "@/utils/translations.js";
 import MatchingPreview from "./MatchingPreview.jsx";
+
 // Question fields (text / options) may arrive as plain strings or as objects
 // (e.g. { text, is_correct }). Coerce any value into something React can render
 // so the view never crashes on unexpected AI output.
@@ -19,6 +24,28 @@ function displayText(value) {
     return JSON.stringify(value);
   }
   return String(value);
+}
+
+function normalizeOptions(rawOptions) {
+  let parsed = rawOptions;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return [];
+    }
+  }
+  if (!parsed) return [];
+  if (Array.isArray(parsed)) {
+    return parsed.map((text, i) => [String.fromCharCode(65 + i), text]);
+  }
+  if (typeof parsed === "object") {
+    return Object.entries(parsed).map(([key, text], i) => [
+      /^\d+$/.test(key) ? String.fromCharCode(65 + i) : key,
+      text,
+    ]);
+  }
+  return [];
 }
 
 function getLocalizedQuestion(question, selectedLanguage) {
@@ -40,17 +67,34 @@ function getLocalizedQuestion(question, selectedLanguage) {
 
 function QuestionCard({ question, index, selectedLanguage }) {
   const { text: questionText, options: questionOptions } = getLocalizedQuestion(question, selectedLanguage);
-  const questionType = question?.question_type || question?.questionType;
+  const rawType = (question?.question_type || question?.questionType || "").toLowerCase();
   const isRTL = isRTLLanguage(selectedLanguage);
+  const lang = selectedLanguage && selectedLanguage !== "all" ? selectedLanguage : "en";
 
-  const trueLabel =
-    selectedLanguage && selectedLanguage !== "all"
-      ? getExamTranslation(selectedLanguage, "trueVal")
-      : "True";
-  const falseLabel =
-    selectedLanguage && selectedLanguage !== "all"
-      ? getExamTranslation(selectedLanguage, "falseVal")
-      : "False";
+  const [previewAnswer, setPreviewAnswer] = useState("");
+
+  const trueLabel = getExamTranslation(lang, "trueVal");
+  const falseLabel = getExamTranslation(lang, "falseVal");
+  const yourAnswerLabel = getExamTranslation(lang, "yourAnswer");
+  const shortAnswerPlaceholder = getExamTranslation(lang, "placeholder");
+  const missingWordLabel = getExamTranslation(lang, "missingWord");
+  const missingWordPlaceholder = getExamTranslation(lang, "missingWordPlaceholder");
+
+  const isMatching = rawType === "matching";
+  const isTrueFalse = rawType === "true_false" || rawType === "true-false";
+  const isShortAnswer =
+    rawType === "short_answer" ||
+    rawType === "short-answer" ||
+    rawType === "essay" ||
+    rawType === "long_answer" ||
+    rawType === "long-answer";
+  const isFillInBlank =
+    rawType === "fill_in_the_blank" ||
+    rawType === "fill-in-the-blank" ||
+    rawType === "fill_in_blank" ||
+    rawType === "fill-in-blank";
+
+  const optionEntries = normalizeOptions(questionOptions);
 
   return (
     <div
@@ -62,44 +106,100 @@ function QuestionCard({ question, index, selectedLanguage }) {
           {displayText(questionText)}
         </p>
 
-        {/* Options Display */}
-        {questionType === "matching" ? (
+        {/* Options / Answer Input Display */}
+        {isMatching ? (
           <MatchingPreview question={question} selectedLanguage={selectedLanguage} />
-        ) : questionType === "true_false" ? (
-          <div className="space-y-3">
-            <div
-              dir={isRTL ? "rtl" : "ltr"}
-              className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition duration-150 cursor-pointer"
-            >
-              <div className={cn("w-8", "h-8", "border-2", "border-border", "group-hover:border-accent/50", "rounded-full", "flex", "items-center", "justify-center", "font-semibold", "text-secondary-foreground", "flex-shrink-0")}>
-                T
-              </div>
-              <span className={cn("text-secondary-foreground", "font-medium")}>{trueLabel}</span>
-            </div>
-            <div
-              dir={isRTL ? "rtl" : "ltr"}
-              className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition duration-150 cursor-pointer"
-            >
-              <div className={cn("w-8", "h-8", "border-2", "border-border", "group-hover:border-accent/50", "rounded-full", "flex", "items-center", "justify-center", "font-semibold", "text-secondary-foreground", "flex-shrink-0")}>
-                F
-              </div>
-              <span className={cn("text-secondary-foreground", "font-medium")}>{falseLabel}</span>
-            </div>
+        ) : isTrueFalse ? (
+          <div className="space-y-3" dir={isRTL ? "rtl" : "ltr"}>
+            {[
+              { key: "T", label: trueLabel },
+              { key: "F", label: falseLabel },
+            ].map((opt) => {
+              const isSelected = previewAnswer === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setPreviewAnswer(opt.key)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    "group w-full flex items-center gap-3 p-3 rounded-xl border transition duration-150 cursor-pointer text-start",
+                    isSelected
+                      ? "bg-indigo-500/15 border-indigo-500/60 shadow-md shadow-indigo-500/10"
+                      : "bg-input border-border hover:bg-surface-elevated hover:border-accent/30"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "w-8 h-8 border-2 rounded-full flex items-center justify-center font-semibold flex-shrink-0 transition",
+                      isSelected
+                        ? "border-indigo-400 bg-indigo-500 text-white"
+                        : "border-border group-hover:border-accent/50 text-secondary-foreground"
+                    )}
+                  >
+                    {opt.key}
+                  </div>
+                  <span className="text-secondary-foreground font-medium">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
-        ) : questionOptions ? (
-          <div className="space-y-2">
-            {Object.entries(questionOptions).map(([key, text]) => (
-              <div
-                key={key}
-                dir={isRTL ? "rtl" : "ltr"}
-                className="group flex items-center gap-3 p-3 bg-input rounded-xl border border-border hover:bg-surface-elevated hover:border-accent/30 transition duration-150 cursor-pointer"
-              >
-                <div className={cn("w-8", "h-8", "border-2", "border-border", "group-hover:border-accent/50", "rounded-full", "flex", "items-center", "justify-center", "font-semibold", "text-secondary-foreground", "flex-shrink-0")}>
-                  {key}
-                </div>
-                <span dir={isRTL ? "rtl" : "ltr"} className={cn("text-secondary-foreground", "break-words", "whitespace-pre-line")}>{displayText(text)}</span>
-              </div>
-            ))}
+        ) : isShortAnswer ? (
+          <div dir={isRTL ? "rtl" : "ltr"} className="space-y-1.5">
+            <Label htmlFor={`preview-short-answer-${index}`}>{yourAnswerLabel}</Label>
+            <Textarea
+              id={`preview-short-answer-${index}`}
+              value={previewAnswer}
+              onChange={(e) => setPreviewAnswer(e.target.value)}
+              placeholder={shortAnswerPlaceholder}
+              rows={4}
+            />
+          </div>
+        ) : isFillInBlank ? (
+          <div dir={isRTL ? "rtl" : "ltr"} className="space-y-1.5">
+            <Label htmlFor={`preview-fill-blank-${index}`}>{missingWordLabel}</Label>
+            <Input
+              id={`preview-fill-blank-${index}`}
+              type="text"
+              hasIcon={false}
+              value={previewAnswer}
+              onChange={(e) => setPreviewAnswer(e.target.value)}
+              placeholder={missingWordPlaceholder}
+            />
+          </div>
+        ) : optionEntries.length > 0 ? (
+          <div className="space-y-2" dir={isRTL ? "rtl" : "ltr"}>
+            {optionEntries.map(([key, text]) => {
+              const isSelected = previewAnswer === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setPreviewAnswer(key)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    "group w-full flex items-center gap-3 p-3 rounded-xl border transition duration-150 cursor-pointer text-start",
+                    isSelected
+                      ? "bg-indigo-500/15 border-indigo-500/60 shadow-md shadow-indigo-500/10"
+                      : "bg-input border-border hover:bg-surface-elevated hover:border-accent/30"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "w-8 h-8 border-2 rounded-full flex items-center justify-center font-semibold flex-shrink-0 transition",
+                      isSelected
+                        ? "border-indigo-400 bg-indigo-500 text-white"
+                        : "border-border group-hover:border-accent/50 text-secondary-foreground"
+                    )}
+                  >
+                    {key}
+                  </div>
+                  <span dir={isRTL ? "rtl" : "ltr"} className="text-secondary-foreground break-words whitespace-pre-line">
+                    {displayText(text)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         ) : null}
       </div>
