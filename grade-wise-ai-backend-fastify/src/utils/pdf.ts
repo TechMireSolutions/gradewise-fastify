@@ -1032,21 +1032,24 @@ export function generatePhysicalPaperPdf(
       // Type-specific body rendering
       if (typeKey === "matching" && matchingCols && (matchingCols.leftItems.length > 0 || matchingCols.rightItems.length > 0)) {
         doc.moveDown(0.3);
-        const colWidth = contentWidth / 2 - 10;
-        const leftColX = isRTL ? contentLeft + contentWidth / 2 + 10 : contentLeft;
-        const rightColX = isRTL ? contentLeft : contentLeft + contentWidth / 2 + 10;
+        // Full-width single-line pairs: narrow prompt column (~35%) and wide
+        // answer column (~65%) so long A/B/C/D entries reach the page edge.
+        const leftColWidth = contentWidth * 0.35 - 6;
+        const rightColWidth = contentWidth * 0.65 - 6;
+        const leftColX = isRTL ? contentLeft + contentWidth * 0.65 + 6 : contentLeft;
+        const rightColX = isRTL ? contentLeft : contentLeft + contentWidth * 0.35 + 6;
 
         applyFont(true);
         doc.fontSize(optionFontSizeFinal);
         const headerY = doc.y;
         if (isRTL && fontLoaded) {
-          printRTLText(lbl.columnA, leftColX, headerY, { width: colWidth, align: "right" });
-          printRTLText(lbl.columnB, rightColX, headerY, { width: colWidth, align: "right" });
+          printRTLText(lbl.columnA, leftColX, headerY, { width: leftColWidth, align: "right" });
+          printRTLText(lbl.columnB, rightColX, headerY, { width: rightColWidth, align: "right" });
           doc.y = Math.max(doc.y, headerY + doc.currentLineHeight() + 4);
         } else {
           useEnglish(true);
-          doc.text(lbl.columnA, leftColX, headerY, { width: colWidth, align: "left" });
-          doc.text(lbl.columnB, rightColX, headerY, { width: colWidth, align: "left" });
+          doc.text(lbl.columnA, leftColX, headerY, { width: leftColWidth, align: "left" });
+          doc.text(lbl.columnB, rightColX, headerY, { width: rightColWidth, align: "left" });
           doc.y = Math.max(doc.y, headerY + doc.currentLineHeight() + 4);
         }
 
@@ -1065,21 +1068,21 @@ export function generatePhysicalPaperPdf(
 
           if (isRTL && fontLoaded) {
             if (leftVal) {
-              printRTLText(`${toNativeDigits(i + 1, langKey)}. ${leftVal}`, leftColX, rowY, { width: colWidth, align: "right" });
+              printRTLText(`${toNativeDigits(i + 1, langKey)}. ${leftVal}`, leftColX, rowY, { width: leftColWidth, align: "right" });
             }
             const afterLeftY = doc.y;
             if (rightVal) {
-              printRTLText(`${optLetter}. ${rightVal}`, rightColX, rowY, { width: colWidth, align: "right" });
+              printRTLText(`${optLetter}. ${rightVal}`, rightColX, rowY, { width: rightColWidth, align: "right" });
             }
             doc.y = Math.max(afterLeftY, doc.y, rowY + doc.currentLineHeight() + 4);
           } else {
             useEnglish(false);
             if (leftVal) {
-              doc.text(`${i + 1}. ${leftVal}`, leftColX, rowY, { width: colWidth, align: "left" });
+              doc.text(`${i + 1}. ${leftVal}`, leftColX, rowY, { width: leftColWidth, align: "left" });
             }
             const afterLeftY = doc.y;
             if (rightVal) {
-              doc.text(`${optLetter}. ${rightVal}`, rightColX, rowY, { width: colWidth, align: "left" });
+              doc.text(`${optLetter}. ${rightVal}`, rightColX, rowY, { width: rightColWidth, align: "left" });
             }
             doc.y = Math.max(afterLeftY, doc.y, rowY + doc.currentLineHeight() + 4);
           }

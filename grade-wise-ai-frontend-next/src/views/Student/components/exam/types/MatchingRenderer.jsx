@@ -39,10 +39,10 @@ export default function MatchingRenderer({ question, onAnswer }) {
             key={i}
             className="flex flex-col @sm:flex-row @sm:items-center gap-3 p-3 bg-input rounded-xl border border-border"
           >
-            <span className="font-semibold text-secondary-foreground flex-1 break-words">
+            <span className="font-semibold text-secondary-foreground @sm:w-[35%] @sm:shrink-0 break-words">
               {left}
             </span>
-            <div className="@sm:w-72">
+            <div className="@sm:flex-1 min-w-0">
               <Select
                 value={pair ? pair[1] : ""}
                 onChange={(e) => handleMatchChange(left, e.target.value)}

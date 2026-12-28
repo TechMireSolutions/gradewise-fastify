@@ -2,8 +2,9 @@ import { getExamTranslation, isRTLLanguage } from "@/utils/translations.js";
 import { extractMatchingColumns } from "@/utils/matchingColumns.js";
 
 /**
- * Instructor-facing matching preview: renders the left/right columns side by
- * side instead of exposing the JSON string stored in `options[0]`.
+ * Instructor-facing matching preview: full-width single-line pairs with a
+ * narrow left column (~35%) and a wide right column (~65%) so answers reach
+ * the right edge instead of showing the raw JSON stored in `options[0]`.
  */
 export default function MatchingPreview({ question, selectedLanguage = "en" }) {
   const { leftItems, rightItems } = extractMatchingColumns(question, selectedLanguage);
@@ -20,23 +21,26 @@ export default function MatchingPreview({ question, selectedLanguage = "en" }) {
 
   return (
     <div dir={isRTL ? "rtl" : "ltr"} className="space-y-2" data-testid="matching-preview">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-start">
+      <div className="flex items-center gap-3 px-3">
+        <p className="w-[35%] shrink-0 text-xs font-bold uppercase tracking-wider text-muted-foreground text-start">
           {columnA}
         </p>
-        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-start">
+        <p className="min-w-0 flex-1 text-xs font-bold uppercase tracking-wider text-muted-foreground text-start">
           {columnB}
         </p>
       </div>
 
       <div className="space-y-2">
         {Array.from({ length: pairCount }, (_, i) => (
-          <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex items-start gap-2 rounded-xl border border-border bg-input p-3">
+          <div
+            key={i}
+            className="flex items-start gap-3 rounded-xl border border-border bg-input p-3"
+          >
+            <div className="flex w-[35%] shrink-0 items-start gap-2 min-w-0">
               <span className="font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
               <span className="text-sm text-secondary-foreground break-words">{leftItems[i] ?? ""}</span>
             </div>
-            <div className="flex items-start gap-2 rounded-xl border border-border bg-input p-3">
+            <div className="flex min-w-0 flex-1 items-start gap-2">
               <span className="font-semibold text-muted-foreground tabular-nums">
                 {String.fromCharCode(65 + i)}.
               </span>

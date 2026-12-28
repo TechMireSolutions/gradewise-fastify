@@ -355,10 +355,10 @@ describe("PDF Utility & Validation", () => {
       const pdfBuffer = await streamPromise;
       expect(validateAndProcessPdf(pdfBuffer, options).isValid).toBe(true);
 
-      // Two text blocks on the same baseline at different X positions prove
-      // the left and right columns are drawn side by side.
+      // Two text blocks on the same baseline with the right column starting
+      // ~35% across the content width prove full-width 35/65 single-line rows.
       const streams = pdfBuffer.toString("latin1").match(/stream\r?\n[\s\S]*?\r?\nendstream/g) ?? [];
-      const hasSideBySideColumns = streams.some((raw) => {
+      const hasFullWidthPairs = streams.some((raw) => {
         const content = raw.replace(/^stream\r?\n/, "").replace(/\r?\nendstream$/, "");
         let decoded = content;
         try {
@@ -373,11 +373,11 @@ describe("PDF Utility & Validation", () => {
         return positions.some(
           (a) =>
             positions.some(
-              (b) => Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 100
+              (b) => Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 150 && Math.abs(a.x - b.x) < 195
             )
         );
       });
-      expect(hasSideBySideColumns).toBe(true);
+      expect(hasFullWidthPairs).toBe(true);
     });
 
     it("generates valid PDFs across Arabic (ar), Persian (fa), and mixed-script (all) languages", async () => {
