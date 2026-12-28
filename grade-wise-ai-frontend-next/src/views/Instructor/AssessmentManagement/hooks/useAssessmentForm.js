@@ -104,11 +104,9 @@ export default function useAssessmentForm(initialData = null) {
         if (field === "numOptions" || field === "num_options") {
           return { ...block, numOptions: Math.max(Number.parseInt(value, 10) || 2, 2) };
         }
-        if (field === "leftCount" || field === "num_first_side") {
-          return { ...block, leftCount: Math.max(Number.parseInt(value, 10) || 2, 2) };
-        }
-        if (field === "rightCount" || field === "num_second_side") {
-          return { ...block, rightCount: Math.max(Number.parseInt(value, 10) || 2, 2) };
+        if (field === "leftCount" || field === "num_first_side" || field === "rightCount" || field === "num_second_side") {
+          const pairCount = Math.min(10, Math.max(Number.parseInt(value, 10) || 2, 2));
+          return { ...block, leftCount: pairCount, rightCount: pairCount };
         }
         if (field === "positiveMarks" || field === "positive_marks") {
           return {

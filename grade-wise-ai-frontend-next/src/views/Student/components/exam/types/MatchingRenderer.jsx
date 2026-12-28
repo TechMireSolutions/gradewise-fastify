@@ -3,14 +3,14 @@
 import { Select } from "@/components/ui";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import { getExamTranslation } from "@/utils/translations.js";
-import { extractMatchingColumns } from "@/utils/matchingColumns.js";
+import { alignMatchingRows } from "@/utils/matchingColumns.js";
 
 export default function MatchingRenderer({ question, onAnswer }) {
   const language = useStudentAssessmentStore((s) => s.language) || "en";
   const unavailableMsg = getExamTranslation(language, "matchingUnavailable");
   const selectMatchMsg = getExamTranslation(language, "selectMatch");
 
-  const { leftItems, rightItems } = extractMatchingColumns(question, language);
+  const { leftItems, rightItems } = alignMatchingRows(question, language);
 
   if (leftItems.length === 0 || rightItems.length === 0) {
     return <p className="text-muted-foreground text-sm">{unavailableMsg}</p>;

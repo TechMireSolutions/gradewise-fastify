@@ -79,8 +79,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "Matching Questions (matching)",
-        detail: (l, r) => `with ${l} left items and ${r} right options in all 4 languages`,
-        rule: "For matching, include 'left_items' and 'right_items' translated into all 4 languages.",
+        detail: (l) => `with exactly ${l} left items and exactly ${l} right options in the same order in all 4 languages (right_items[i] is the exact match for left_items[i])`,
+        rule: "For matching, 'left_items' and 'right_items' MUST be plain string arrays of the SAME length with right_items[i] paired to left_items[i]; correct_answer must be a JSON object mapping each left item to its right item; include the same aligned arrays per language in 'translations' (ur, en, ar, fa).",
       },
       fill_in_the_blank: {
         name: "Fill-in-the-Blank Questions (fill_in_the_blank)",
@@ -138,8 +138,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "جوڑے ملانے والے سوالات (matching)",
-        detail: (l, r) => `بائیں جانب ${l} اور دائیں جانب ${r} متبادل آئٹمز کے ساتھ`,
-        rule: 'جوڑے ملانے والے سوالات (matching) کے لیے "left_items" اور "right_items" اردو میں سٹرنگز کی ارے ہوں، اور correct_answer میں ان کے درست جوڑوں کی وضاحت ہو۔',
+        detail: (l) => `بائیں اور دائیں جانب بالکل ${l}-${l} ایک دوسرے کے مدمقابل جوڑے (right_items[i] ہمیشہ left_items[i] کا درست جواب)`,
+        rule: 'جوڑے ملانے والے سوالات (matching) کے لیے "left_items" اور "right_items" برابر تعداد میں اردو سٹرنگز کی ارے ہوں اور ایک ہی ترتیب میں جوڑے بنائے جائیں (right_items[i]، left_items[i] کا درست مطابقت رکھتا ہو)؛ correct_answer ان جوڑوں کا JSON نقشہ ہو۔',
       },
       fill_in_the_blank: {
         name: "خالی جگہیں پر کرنے والے سوالات (fill_in_the_blank)",
@@ -192,8 +192,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "أسئلة التوصيل والمطابقة (matching)",
-        detail: (l, r) => `مع ${l} عناصر في القائمة الأولى و ${r} خيارات في القائمة المقابلة`,
-        rule: 'لأسئلة المطابقة (matching)، يجب تضمين "left_items" و "right_items" باللغة العربية، والإجابة الصحيحة توضح التوافق الدقيق.',
+        detail: (l) => `مع ${l} عناصر في القائمة الأولى و ${l} إجابات مقابلة بنفس الترتيب (right_items[i] يطابق left_items[i])`,
+        rule: 'لأسئلة المطابقة (matching)، يجب أن يكون "left_items" و "right_items" مصفوفتين باللغة العربية من نفس الطول وبنفس الترتيب بحيث يطابق right_items[i] العنصر left_items[i]، وتكون الإجابة الصحيحة خريطة JSON لهذه الأزواج.',
       },
       fill_in_the_blank: {
         name: "أسئلة ملء الفراغات (fill_in_the_blank)",
@@ -246,8 +246,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "سوالات تطبیقی و جورکردنی (matching)",
-        detail: (l, r) => `شامل ${l} مورد در ستون اول و ${r} گزینه در ستون دوم`,
-        rule: 'برای سوالات تطبیقی و وصل‌کردنی (matching)، اقلام "left_items" و "right_items" به زبان فارسی درج شوند و پاسخ صحیح تطابق آنها باشد.',
+        detail: (l) => `شامل ${l} مورد در ستون اول و ${l} پاسخ متناظر به همان ترتیب (right_items[i] پاسخ left_items[i])`,
+        rule: 'برای سوالات تطبیقی و وصل‌کردنی (matching)، آرایه‌های "left_items" و "right_items" به زبان فارسی باید هم‌طول و هم‌ترتیب باشند به‌طوری‌که right_items[i] پاسخ دقیق left_items[i] باشد و correct_answer نگاشت JSON این جفت‌ها باشد.',
       },
       fill_in_the_blank: {
         name: "سوالات جای خالی (fill_in_the_blank)",
@@ -300,8 +300,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "Matching Questions (matching)",
-        detail: (l, r) => `with ${l} left items and ${r} right options`,
-        rule: 'For matching, include "left_items" (array of strings) and "right_items" (array of strings in English), and correct_answer as JSON match mapping.',
+        detail: (l) => `with exactly ${l} left items and exactly ${l} right options in the same order (right_items[i] matches left_items[i])`,
+        rule: 'For matching, "left_items" and "right_items" MUST be plain string arrays of the SAME length in English, ordered so right_items[i] is the exact match for left_items[i], and correct_answer must be a JSON object mapping each left item to its right item.',
       },
       fill_in_the_blank: {
         name: "Fill-in-the-Blank Questions (fill_in_the_blank)",

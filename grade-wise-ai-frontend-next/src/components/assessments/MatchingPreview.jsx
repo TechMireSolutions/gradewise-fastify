@@ -1,5 +1,5 @@
 import { getExamTranslation, isRTLLanguage } from "@/utils/translations.js";
-import { extractMatchingColumns } from "@/utils/matchingColumns.js";
+import { alignMatchingRows } from "@/utils/matchingColumns.js";
 
 /**
  * Instructor-facing matching preview: full-width single-line pairs with a
@@ -7,7 +7,7 @@ import { extractMatchingColumns } from "@/utils/matchingColumns.js";
  * the right edge instead of showing the raw JSON stored in `options[0]`.
  */
 export default function MatchingPreview({ question, selectedLanguage = "en" }) {
-  const { leftItems, rightItems } = extractMatchingColumns(question, selectedLanguage);
+  const { leftItems, rightItems } = alignMatchingRows(question, selectedLanguage);
   const isRTL = isRTLLanguage(selectedLanguage);
   const columnA = getExamTranslation(selectedLanguage, "columnA");
   const columnB = getExamTranslation(selectedLanguage, "columnB");

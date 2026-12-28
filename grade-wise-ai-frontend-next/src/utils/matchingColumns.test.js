@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { extractMatchingColumns } from "./matchingColumns.js";
+import { extractMatchingColumns, alignMatchingRows } from "./matchingColumns.js";
 
 test("parses matching columns from the JSON string stored in options[0]", () => {
   const question = {
@@ -61,4 +61,21 @@ test("returns empty columns for malformed or missing matching data", () => {
     rightItems: [],
   });
   assert.deepEqual(extractMatchingColumns(null, "en"), { leftItems: [], rightItems: [] });
+});
+
+test("aligns right items to matched left items and drops excess rows", () => {
+  const question = {
+    question_type: "matching",
+    left_items: ["Alpha", "Beta", "Gamma"],
+    right_items: ["Beta definition", "Extra definition", "Gamma definition", "Alpha definition"],
+    correct_answer: JSON.stringify({
+      Alpha: "Alpha definition",
+      Beta: "Beta definition",
+      Gamma: "Gamma definition",
+    }),
+  };
+
+  const { leftItems, rightItems } = alignMatchingRows(question, "en");
+  assert.deepEqual(leftItems, ["Alpha", "Beta", "Gamma"]);
+  assert.deepEqual(rightItems, ["Alpha definition", "Beta definition", "Gamma definition"]);
 });

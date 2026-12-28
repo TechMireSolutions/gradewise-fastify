@@ -314,10 +314,10 @@ describe("PDF Utility & Validation", () => {
       const pairs = {
         left_items: ["Unit Testing", "Version Control", "Continuous Integration", "Debugging"],
         right_items: [
-          "Testing individual components in isolation",
           "Records changes to files over time",
-          "Merges working copies to a shared mainline",
           "Identifies and removes errors",
+          "Testing individual components in isolation",
+          "Merges working copies to a shared mainline",
         ],
       };
       const options: PhysicalPaperOptions = {
@@ -338,6 +338,12 @@ describe("PDF Utility & Validation", () => {
             questionText: "Match the terms with their definitions.",
             questionType: "matching",
             options: [JSON.stringify(pairs)],
+            correctAnswer: JSON.stringify({
+              "Unit Testing": "Testing individual components in isolation",
+              "Version Control": "Records changes to files over time",
+              "Continuous Integration": "Merges working copies to a shared mainline",
+              Debugging: "Identifies and removes errors",
+            }),
             marks: 10,
           },
         ],

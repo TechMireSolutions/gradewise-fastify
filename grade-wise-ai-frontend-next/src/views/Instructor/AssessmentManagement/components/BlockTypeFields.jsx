@@ -27,38 +27,25 @@ export default function BlockTypeFields({ block, index, onChange, disabled }) {
   }
 
   if (questionType === "matching") {
+    const pairCount = leftCount ?? rightCount ?? 4;
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor={`left-count-${index}`}>Left Side Items (Prompts)</Label>
-          <Input
-            type="number"
-            id={`left-count-${index}`}
-            name={`leftCount-${index}`}
-            hasIcon={false}
-            min="2"
-            max="10"
-            value={leftCount ?? 3}
-            onChange={(e) => onChange(index, "leftCount", e.target.value)}
-            disabled={disabled}
-            required
-          />
-        </div>
-        <div>
-          <Label htmlFor={`right-count-${index}`}>Right Side Options</Label>
-          <Input
-            type="number"
-            id={`right-count-${index}`}
-            name={`rightCount-${index}`}
-            hasIcon={false}
-            min="2"
-            max="10"
-            value={rightCount ?? 4}
-            onChange={(e) => onChange(index, "rightCount", e.target.value)}
-            disabled={disabled}
-            required
-          />
-        </div>
+      <div>
+        <Label htmlFor={`left-count-${index}`}>Matching Pairs (Left ↔ Right)</Label>
+        <Input
+          type="number"
+          id={`left-count-${index}`}
+          name={`leftCount-${index}`}
+          hasIcon={false}
+          min="2"
+          max="10"
+          value={pairCount}
+          onChange={(e) => onChange(index, "leftCount", e.target.value)}
+          disabled={disabled}
+          required
+        />
+        <p className="mt-1 text-xs text-muted-foreground">
+          Dono taraf barabar items (1-to-1) banenge — har left item ka sath uska sahi match ek hi line par hoga.
+        </p>
       </div>
     );
   }
