@@ -227,9 +227,12 @@ Return ONLY valid JSON (no markdown, no commentary) in this exact shape:
       "question": "<question text>",
       "questionType": "<question type from the plan>",
       "options": ["<option 1>", "<option 2>", "<option 3>", "<option 4>"],
-      "correctAnswer": "<correct option text or model answer>",
+      "leftItems": ["<left item 1>", "<left item 2>", "<left item 3>", "<left item 4>"],
+      "rightItems": ["<match for left item 1>", "<match for left item 2>", "<match for left item 3>", "<match for left item 4>"],
+      "correctAnswer": "<correct option text, model answer, or JSON match mapping for matching>",
       "referenceAnswer": "<model answer for open-ended questions>",
-      "rubricPoints": ["<concise criterion with point value>", "<concise criterion with point value>"]
+      "rubricPoints": ["<concise criterion with point value>", "<concise criterion with point value>"],
+      "translations": { "ur": {}, "en": {}, "ar": {}, "fa": {} }
     }
   ]
 }
@@ -239,7 +242,7 @@ Rules:
 - questionType must match the type listed for that chunk in the CHUNK PLAN.
 - multiple_choice: include options and correctAnswer (the exact correct option text); rubricPoints are optional.
 - true_false: include options ["True", "False"] and correctAnswer.
-- matching: include leftItems and rightItems arrays and correctAnswer as the matched mapping.
+- matching: include leftItems and rightItems as plain string arrays of the SAME length, ordered so rightItems[i] is the exact match for leftItems[i]; correctAnswer must be a JSON object mapping each leftItem to its rightItem. For language "all", also include a translations object with ur, en, ar, fa keys, each containing aligned leftItems and rightItems arrays plus correctAnswer.
 - short_answer and fill_in_the_blank: include referenceAnswer and 2-5 concise rubricPoints, each with its point value (e.g. "Mentions Y (1 pt)").
 - rubricPoints must be grounded in the provided chunk text; for SYNTHESIS questions ground the rubric in both chunks.
 - Do not add marks, durations, or any text outside the JSON.`;

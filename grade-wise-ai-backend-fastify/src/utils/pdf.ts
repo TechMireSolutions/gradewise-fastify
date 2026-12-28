@@ -3,6 +3,7 @@ import type { Writable } from "stream";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
+import { alignMatchingColumns } from "../modules/assessments/matching-pairs.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -903,6 +904,7 @@ export function generatePhysicalPaperPdf(
   const resolveMatchingColumns = (q: PaperQuestion): { leftItems: string[]; rightItems: string[] } => {
     let leftItems = q.leftItems ?? [];
     let rightItems = q.rightItems ?? [];
+    let correctAnswer: string | undefined = q.correctAnswer;
     if (q.options && q.options.length === 1) {
       try {
         const parsed = JSON.parse(q.options[0] ?? "") as {
@@ -910,6 +912,8 @@ export function generatePhysicalPaperPdf(
           rightItems?: unknown[];
           left_items?: unknown[];
           right_items?: unknown[];
+          correctAnswer?: string;
+          correct_answer?: string;
         };
         const parsedLeft = parsed.leftItems ?? parsed.left_items;
         const parsedRight = parsed.rightItems ?? parsed.right_items;
@@ -917,11 +921,13 @@ export function generatePhysicalPaperPdf(
           if (leftItems.length === 0 && Array.isArray(parsedLeft)) leftItems = parsedLeft.map(String);
           if (rightItems.length === 0 && Array.isArray(parsedRight)) rightItems = parsedRight.map(String);
         }
+        correctAnswer = correctAnswer ?? parsed.correctAnswer ?? parsed.correct_answer;
       } catch {
         // Ignore non-JSON option strings
       }
     }
-    return { leftItems, rightItems };
+    const aligned = alignMatchingColumns(leftItems, rightItems, correctAnswer);
+    return { leftItems: aligned.leftItems, rightItems: aligned.rightItems };
   };
 
   const formatUnknownTypeTitle = (typeKey: string): string =>

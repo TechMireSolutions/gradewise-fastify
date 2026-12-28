@@ -5,7 +5,7 @@ export const DEFAULT_QUESTION_BLOCK = {
   questionCount: 1,
   durationPerQuestion: 120,
   numOptions: 4,
-  leftCount: 3,
+  leftCount: 4,
   rightCount: 4,
   positiveMarks: 1,
   negativeMarks: 0,

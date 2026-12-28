@@ -268,6 +268,20 @@ export function buildBlockPrompt(
     ? `تعداد ${block.questionCount} سوال از نوع "${typeName}" (${block.questionType}) به زبان فارسی تدوین نمایید.\nتمامی متون سوالات، گزینه‌ها و پاسخ‌ها باید منحصراً و کاملاً به زبان فارسی نگارش شوند. اگر منابع به زبان دیگری هستند، مفاهیم علمی را درک کرده و سوالات را به فارسی تدوین کنید. از درج کدهای وب یا برچسب‌های نامربوط خودداری نمایید.`
     : `Generate exactly ${block.questionCount} ${typeName} (${block.questionType}) ${detail} in ${langLabel}.\nAll question text, options, and answers MUST be composed strictly in ${langLabel}. If reference material or links are in another language, translate and adapt the concepts into ${langLabel}. Do not include raw URLs, tracking code, or HTML artifacts.`;
 
+  const matchingSchema = normLang === "all"
+    ? `    "left_items": ["Term 1", "Term 2", "Term 3", "Term 4"],
+    "right_items": ["Definition of Term 1", "Definition of Term 2", "Definition of Term 3", "Definition of Term 4"],
+    "correct_answer": "{\\"Term 1\\": \\"Definition of Term 1\\", ...}",
+    "translations": {
+      "ur": { "question_text": "...", "left_items": ["..."], "right_items": ["..."], "correct_answer": "..." },
+      "en": { "question_text": "...", "left_items": ["..."], "right_items": ["..."], "correct_answer": "..." },
+      "ar": { "question_text": "...", "left_items": ["..."], "right_items": ["..."], "correct_answer": "..." },
+      "fa": { "question_text": "...", "left_items": ["..."], "right_items": ["..."], "correct_answer": "..." }
+    },`
+    : `    "left_items": ["Term 1", "Term 2", "Term 3", "Term 4"],
+    "right_items": ["Definition of Term 1", "Definition of Term 2", "Definition of Term 3", "Definition of Term 4"],
+    "correct_answer": "{\\"Term 1\\": \\"Definition of Term 1\\", ...}",`;
+
   return `${localizedInstruction}
 
 ${instructorPrompt ? `${langPack.metadataLabels.instructions} "${instructorPrompt}"\n` : ""}${context ? `${langPack.metadataLabels.context}\n${context.substring(0, maxContextChars)}\n` : ""}
@@ -277,7 +291,7 @@ ${langPack.schemaHeader}
 ${[
   `    "question_text": "${langPack.schemaQuestion}",`,
   `    "question_type": "${block.questionType}",`,
-  `${block.questionType === "multiple_choice" ? `    "options": ${langPack.schemaOptions},\n    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "true_false" ? `    "options": ${normLang === "ur" ? '["درست", "غلط"]' : normLang === "ar" ? '["صواب", "خطأ"]' : normLang === "fa" ? '["صحیح", "غلط"]' : '["True", "False"]'},\n    "correct_answer": ${normLang === "ur" ? '"درست"' : normLang === "ar" ? '"صواب"' : normLang === "fa" ? '"صحیح"' : '"True"'},` : ""}${block.questionType === "short_answer" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},\n    "referenceAnswer": ${langPack.schemaCorrectAnswer},\n    "rubricPoints": ["<concise criterion with points, e.g. Mentions Y (1 pt)>", "<concise criterion with points>"],` : ""}${block.questionType === "fill_in_the_blank" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},\n    "referenceAnswer": ${langPack.schemaCorrectAnswer},\n    "rubricPoints": ["<concise criterion with points, e.g. Mentions Y (1 pt)>", "<concise criterion with points>"],` : ""}${block.questionType === "matching" ? `    "left_items": ${langPack.schemaOptions},\n    "right_items": ${langPack.schemaOptions},\n    "correct_answer": ${normLang === "ur" ? '"جملہ جوڑوں کا درست مطابقت والا JSON"' : normLang === "ar" ? '"مطابقة الأزواج بصيغة JSON"' : normLang === "fa" ? '"تطابق جفت‌ها در قالب JSON"' : '"JSON match pairs"'},` : ""}`,
+  `${block.questionType === "multiple_choice" ? `    "options": ${langPack.schemaOptions},\n    "correct_answer": ${langPack.schemaCorrectAnswer},` : ""}${block.questionType === "true_false" ? `    "options": ${normLang === "ur" ? '["درست", "غلط"]' : normLang === "ar" ? '["صواب", "خطأ"]' : normLang === "fa" ? '["صحیح", "غلط"]' : '["True", "False"]'},\n    "correct_answer": ${normLang === "ur" ? '"درست"' : normLang === "ar" ? '"صواب"' : normLang === "fa" ? '"صحیح"' : '"True"'},` : ""}${block.questionType === "short_answer" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},\n    "referenceAnswer": ${langPack.schemaCorrectAnswer},\n    "rubricPoints": ["<concise criterion with points, e.g. Mentions Y (1 pt)>", "<concise criterion with points>"],` : ""}${block.questionType === "fill_in_the_blank" ? `    "correct_answer": ${langPack.schemaCorrectAnswer},\n    "referenceAnswer": ${langPack.schemaCorrectAnswer},\n    "rubricPoints": ["<concise criterion with points, e.g. Mentions Y (1 pt)>", "<concise criterion with points>"],` : ""}${block.questionType === "matching" ? matchingSchema : ""}`,
 ].join("\n").replace(/,\s*$/, "")}
   }
 ]
@@ -414,8 +428,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "Matching Questions (matching)",
-        detail: (l: number, r: number) => `with ${l} left items and ${r} right options in all 4 languages`,
-        rule: "For matching, include 'left_items' and 'right_items' translated into all 4 languages.",
+        detail: (l: number, _r: number) => `with exactly ${l} left items and exactly ${l} right options in the same order in all 4 languages (right_items[i] is the exact match for left_items[i])`,
+        rule: 'For matching, "left_items" and "right_items" MUST be plain string arrays of the SAME length with right_items[i] paired to left_items[i]; correct_answer must be a JSON object mapping each left item to its right item; include the same aligned arrays per language in "translations" (ur, en, ar, fa).',
       },
       fill_in_the_blank: {
         name: "Fill-in-the-Blank Questions (fill_in_the_blank)",
@@ -472,8 +486,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "جوڑے ملانے والے سوالات (matching)",
-        detail: (l: number, r: number) => `بائیں جانب ${l} اور دائیں جانب ${r} متبادل آئٹمز کے ساتھ`,
-        rule: 'جوڑے ملانے والے سوالات (matching) کے لیے "left_items" اور "right_items" اردو میں سٹرنگز کی ارے ہوں، اور correct_answer میں ان کے درست جوڑوں کی وضاحت ہو۔',
+        detail: (l: number, _r: number) => `بائیں اور دائیں جانب بالکل ${l}-${l} ایک دوسرے کے مدمقابل جوڑے (right_items[i] ہمیشہ left_items[i] کا درست جواب)`,
+        rule: 'جوڑے ملانے والے سوالات (matching) کے لیے "left_items" اور "right_items" برابر تعداد میں اردو سٹرنگز کی ارے ہوں اور ایک ہی ترتیب میں جوڑے بنائے جائیں (right_items[i]، left_items[i] کا درست مطابقت رکھتا ہو)؛ correct_answer ان جوڑوں کا JSON نقشہ ہو۔',
       },
       fill_in_the_blank: {
         name: "خالی جگہیں پر کرنے والے سوالات (fill_in_the_blank)",
@@ -525,8 +539,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "أسئلة التوصيل والمطابقة (matching)",
-        detail: (l: number, r: number) => `مع ${l} عناصر في القائمة الأولى و ${r} خيارات في القائمة المقابلة`,
-        rule: 'لأسئلة المطابقة (matching)، يجب تضمين "left_items" و "right_items" باللغة العربية، والإجابة الصحيحة توضح التوافق الدقيق.',
+        detail: (l: number, _r: number) => `مع ${l} عناصر في القائمة الأولى و ${l} إجابات مقابلة بنفس الترتيب (right_items[i] يطابق left_items[i])`,
+        rule: 'لأسئلة المطابقة (matching)، يجب أن يكون "left_items" و "right_items" مصفوفتين باللغة العربية من نفس الطول وبنفس الترتيب بحيث يطابق right_items[i] العنصر left_items[i]، وتكون الإجابة الصحيحة خريطة JSON لهذه الأزواج.',
       },
       fill_in_the_blank: {
         name: "أسئلة ملء الفراغات (fill_in_the_blank)",
@@ -578,8 +592,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "سوالات تطبیقی و جورکردنی (matching)",
-        detail: (l: number, r: number) => `شامل ${l} مورد در ستون اول و ${r} گزینه در ستون دوم`,
-        rule: 'برای سوالات تطبیقی و وصل‌کردنی (matching)، اقلام "left_items" و "right_items" به زبان فارسی درج شوند و پاسخ صحیح تطابق آنها باشد.',
+        detail: (l: number, _r: number) => `شامل ${l} مورد در ستون اول و ${l} پاسخ متناظر به همان ترتیب (right_items[i] پاسخ left_items[i])`,
+        rule: 'برای سوالات تطبیقی و وصل‌کردنی (matching)، آرایه‌های "left_items" و "right_items" به زبان فارسی باید هم‌طول و هم‌ترتیب باشند به‌طوری‌که right_items[i] پاسخ دقیق left_items[i] باشد و correct_answer نگاشت JSON این جفت‌ها باشد.',
       },
       fill_in_the_blank: {
         name: "سوالات جای خالی (fill_in_the_blank)",
@@ -631,8 +645,8 @@ export const PROMPT_LANG_PACKS = {
       },
       matching: {
         name: "Matching Questions (matching)",
-        detail: (l: number, r: number) => `with ${l} left items and ${r} right options`,
-        rule: 'For matching, include "left_items" (array of strings) and "right_items" (array of strings in English), and correct_answer as JSON match mapping.',
+        detail: (l: number, _r: number) => `with exactly ${l} left items and exactly ${l} right options in the same order (right_items[i] matches left_items[i])`,
+        rule: 'For matching, "left_items" and "right_items" MUST be plain string arrays of the SAME length in English, ordered so right_items[i] is the exact match for left_items[i], and correct_answer must be a JSON object mapping each left item to its right item.',
       },
       fill_in_the_blank: {
         name: "Fill-in-the-Blank Questions (fill_in_the_blank)",
@@ -812,16 +826,15 @@ export function normalizeQuestionsForBlocks(
       }
 
       const isMatching = block.questionType === "matching";
-      const leftItems = Array.isArray(q["left_items"])
-        ? (q["left_items"] as unknown[]).map(String)
-        : Array.isArray(q["leftItems"])
-          ? (q["leftItems"] as unknown[]).map(String)
-          : [];
-      const rightItems = Array.isArray(q["right_items"])
-        ? (q["right_items"] as unknown[]).map(String)
-        : Array.isArray(q["rightItems"])
-          ? (q["rightItems"] as unknown[]).map(String)
-          : [];
+      const rawCorrectAnswer = q["correct_answer"] ?? q["correctAnswer"];
+      const rawLeft = q["left_items"] ?? q["leftItems"];
+      const rawRight = q["right_items"] ?? q["rightItems"];
+      const aligned = isMatching
+        ? alignMatchingColumns(rawLeft, rawRight, rawCorrectAnswer)
+        : null;
+      const leftItems = aligned?.leftItems ?? [];
+      const rightItems = aligned?.rightItems ?? [];
+      const correctAnswerValue = aligned?.correctAnswer ?? rawCorrectAnswer;
 
       const referenceAnswer =
         typeof q["referenceAnswer"] === "string"
@@ -836,6 +849,34 @@ export function normalizeQuestionsForBlocks(
         q["question_text"] ?? q["questionText"] ?? q["question"] ?? `Question ${finalQuestions.length + 1}`
       );
 
+      const translations =
+        q["translations"] && typeof q["translations"] === "object"
+          ? isMatching
+            ? Object.fromEntries(
+                Object.entries(q["translations"] as Record<string, unknown>).map(([lang, value]) => {
+                  if (!value || typeof value !== "object") return [lang, value];
+                  const entry = value as Record<string, unknown>;
+                  const alignedTranslation = alignMatchingColumns(
+                    entry["left_items"] ?? entry["leftItems"] ?? leftItems,
+                    entry["right_items"] ?? entry["rightItems"] ?? rightItems,
+                    entry["correct_answer"] ?? entry["correctAnswer"]
+                  );
+                  return [
+                    lang,
+                    {
+                      ...entry,
+                      left_items: alignedTranslation.leftItems,
+                      right_items: alignedTranslation.rightItems,
+                      ...(alignedTranslation.correctAnswer
+                        ? { correct_answer: alignedTranslation.correctAnswer }
+                        : {}),
+                    },
+                  ];
+                })
+              )
+            : (q["translations"] as Record<string, unknown>)
+          : undefined;
+
       finalQuestions.push({
         question_order: finalQuestions.length + 1,
         question_type: block.questionType,
@@ -847,11 +888,11 @@ export function normalizeQuestionsForBlocks(
             : undefined,
         left_items: leftItems.length > 0 ? leftItems : undefined,
         right_items: rightItems.length > 0 ? rightItems : undefined,
-        correct_answer: String(q["correct_answer"] ?? q["correctAnswer"] ?? referenceAnswer ?? ""),
+        correct_answer: String(correctAnswerValue ?? referenceAnswer ?? ""),
         ...(referenceAnswer !== undefined ? { referenceAnswer } : {}),
         ...(rubricPoints ? { rubricPoints } : {}),
         ...(chunkId ? { chunkId } : {}),
-        translations: (q["translations"] && typeof q["translations"] === "object") ? (q["translations"] as Record<string, unknown>) : undefined,
+        translations,
         positive_marks: block.positiveMarks ?? 1,
         negative_marks: block.negativeMarks ?? 0.25,
         duration_per_question: block.durationPerQuestion ?? 60,

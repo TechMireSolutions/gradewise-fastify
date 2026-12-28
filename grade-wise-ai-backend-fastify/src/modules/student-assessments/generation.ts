@@ -18,6 +18,7 @@ import {
   parseUnifiedAssignmentQuestionsFromAI,
   normalizeRubricPoints,
 } from "../assessments/question-generation.js";
+import { alignMatchingColumns } from "../assessments/matching-pairs.js";
 import {
   buildPageQuestionPrompts,
   generateQuestionsPerPage,
@@ -165,16 +166,16 @@ export async function generateQuestionsForAttempt(input: {
       }
 
       const isMatching = block.questionType === "matching";
-      const leftItems = Array.isArray(q["left_items"])
-        ? (q["left_items"] as unknown[]).map(String)
-        : Array.isArray(q["leftItems"])
-          ? (q["leftItems"] as unknown[]).map(String)
-          : [];
-      const rightItems = Array.isArray(q["right_items"])
-        ? (q["right_items"] as unknown[]).map(String)
-        : Array.isArray(q["rightItems"])
-          ? (q["rightItems"] as unknown[]).map(String)
-          : [];
+      const rawCorrectAnswer = q["correct_answer"] ?? q["correctAnswer"];
+      const aligned = isMatching
+        ? alignMatchingColumns(
+            q["left_items"] ?? q["leftItems"],
+            q["right_items"] ?? q["rightItems"],
+            rawCorrectAnswer
+          )
+        : null;
+      const leftItems = aligned?.leftItems ?? [];
+      const rightItems = aligned?.rightItems ?? [];
 
       const rubricPoints =
         normalizeRubricPoints(q["rubricPoints"] ?? q["rubric_points"]) ?? null;
@@ -193,8 +194,8 @@ export async function generateQuestionsForAttempt(input: {
               ? (q["options"] as string[])
               : null,
         correctAnswer: String(
-          q["correct_answer"] ??
-            q["correctAnswer"] ??
+          aligned?.correctAnswer ??
+            rawCorrectAnswer ??
             q["referenceAnswer"] ??
             q["reference_answer"] ??
             ""

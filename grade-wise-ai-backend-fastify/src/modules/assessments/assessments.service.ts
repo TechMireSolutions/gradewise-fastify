@@ -14,6 +14,7 @@ import type { CreateAssessmentInput, UpdateAssessmentInput, PhysicalPaperInput }
 import { generatePhysicalPaperPdf, validateAndProcessPdf } from "../../utils/pdf.js";
 import { PassThrough } from "stream";
 import { assertCanManageAssessment, loadAssessmentForManagement } from "./assessments-common.js";
+import { alignMatchingColumns } from "./matching-pairs.js";
 import {
   generatePreviewQuestions,
   generatePreviewQuestionsWithCoverage,
@@ -456,12 +457,22 @@ export async function generatePhysicalPaperService(
       1;
 
     const rawAnswer = q["correct_answer"] ?? q["correctAnswer"];
-    const correctAnswer =
+    let correctAnswer =
       rawAnswer === undefined || rawAnswer === null
         ? undefined
         : typeof rawAnswer === "string"
           ? rawAnswer
           : JSON.stringify(rawAnswer);
+
+    if (qType === "matching" && (leftItems?.length || rightItems?.length)) {
+      const aligned = alignMatchingColumns(leftItems, rightItems, correctAnswer);
+      leftItems = aligned.leftItems;
+      rightItems = aligned.rightItems;
+      correctAnswer = aligned.correctAnswer ?? correctAnswer;
+      if (aligned.leftItems.length > 0 && aligned.rightItems.length > 0) {
+        parsedOptions = undefined;
+      }
+    }
 
     if (options.shuffleOptions && qType === "multiple_choice" && parsedOptions && parsedOptions.length > 1) {
       parsedOptions = [...parsedOptions];
