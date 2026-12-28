@@ -11,6 +11,7 @@ import {
   type SourcePage,
 } from "./source-pages.js";
 import { getExternalBookIdentity } from "./book-identity.service.js";
+import { alignMatchingColumns } from "./matching-pairs.js";
 import { safeFetchText } from "../../utils/safe-url.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 
@@ -218,7 +219,8 @@ export function getQuestionTypeDetail(
   }
   if (qType === "matching") {
     const t = langPack.questionTypes.matching;
-    return { name: t.name, detail: t.detail(left ?? 3, right ?? 4), rule: t.rule };
+    const pairCount = Math.max(2, left ?? right ?? 4);
+    return { name: t.name, detail: t.detail(pairCount, pairCount), rule: t.rule };
   }
   if (qType === "true_false") {
     const t = langPack.questionTypes.true_false;
