@@ -48,6 +48,18 @@ function normalizeOptions(rawOptions) {
   return [];
 }
 
+const BLANK_PATTERN = /(_{2,}|\[blank\]|\{\{blank\}\})/gi;
+
+function splitBlankSegments(text) {
+  if (!text) return { parts: [""], blankCount: 0 };
+  const parts = String(text).split(BLANK_PATTERN);
+  let blankCount = 0;
+  for (let i = 1; i < parts.length; i += 2) {
+    blankCount += 1;
+  }
+  return { parts, blankCount };
+}
+
 function getLocalizedQuestion(question, selectedLanguage) {
   if (!question) return { text: "", options: null };
 
@@ -72,6 +84,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
   const lang = selectedLanguage && selectedLanguage !== "all" ? selectedLanguage : "en";
 
   const [previewAnswer, setPreviewAnswer] = useState("");
+  const [blankAnswers, setBlankAnswers] = useState({});
 
   const trueLabel = getExamTranslation(lang, "trueVal");
   const falseLabel = getExamTranslation(lang, "falseVal");
@@ -95,6 +108,10 @@ function QuestionCard({ question, index, selectedLanguage }) {
     rawType === "fill-in-blank";
 
   const optionEntries = normalizeOptions(questionOptions);
+  const rawQuestionStr = displayText(questionText);
+  const { parts: blankParts, blankCount } = isFillInBlank
+    ? splitBlankSegments(rawQuestionStr)
+    : { parts: [rawQuestionStr], blankCount: 0 };
 
   return (
     <div
@@ -102,9 +119,42 @@ function QuestionCard({ question, index, selectedLanguage }) {
       style={{ animationDelay: `${index * 0.1}s` }}
     >
       <div className="min-w-0">
-        <p dir={isRTL ? "rtl" : "ltr"} className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-relaxed whitespace-pre-line text-start")}>
-          {displayText(questionText)}
-        </p>
+        {isFillInBlank && blankCount > 0 ? (
+          <div
+            dir={isRTL ? "rtl" : "ltr"}
+            className="text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-loose text-start"
+          >
+            {blankParts.map((part, partIdx) => {
+              if (partIdx % 2 === 1) {
+                const blankIdx = (partIdx - 1) / 2;
+                const val = blankAnswers[blankIdx] ?? "";
+                return (
+                  <input
+                    key={partIdx}
+                    type="text"
+                    value={val}
+                    onChange={(e) =>
+                      setBlankAnswers((prev) => ({ ...prev, [blankIdx]: e.target.value }))
+                    }
+                    placeholder={missingWordPlaceholder}
+                    aria-label={`${missingWordLabel} ${blankIdx + 1}`}
+                    style={{ width: `${Math.max(12, Math.min(28, val.length + 4))}ch` }}
+                    className="mx-1.5 inline-block rounded-lg border border-indigo-500/40 border-b-2 border-b-indigo-400 bg-input px-2.5 py-0.5 text-sm sm:text-base font-medium text-foreground placeholder:text-muted-foreground/60 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 align-baseline transition"
+                  />
+                );
+              }
+              return (
+                <span key={partIdx} className="whitespace-pre-line">
+                  {part}
+                </span>
+              );
+            })}
+          </div>
+        ) : (
+          <p dir={isRTL ? "rtl" : "ltr"} className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-relaxed whitespace-pre-line text-start")}>
+            {rawQuestionStr}
+          </p>
+        )}
 
         {/* Options / Answer Input Display */}
         {isMatching ? (
@@ -156,17 +206,19 @@ function QuestionCard({ question, index, selectedLanguage }) {
             />
           </div>
         ) : isFillInBlank ? (
-          <div dir={isRTL ? "rtl" : "ltr"} className="space-y-1.5">
-            <Label htmlFor={`preview-fill-blank-${index}`}>{missingWordLabel}</Label>
-            <Input
-              id={`preview-fill-blank-${index}`}
-              type="text"
-              hasIcon={false}
-              value={previewAnswer}
-              onChange={(e) => setPreviewAnswer(e.target.value)}
-              placeholder={missingWordPlaceholder}
-            />
-          </div>
+          blankCount === 0 ? (
+            <div dir={isRTL ? "rtl" : "ltr"} className="space-y-1.5">
+              <Label htmlFor={`preview-fill-blank-${index}`}>{missingWordLabel}</Label>
+              <Input
+                id={`preview-fill-blank-${index}`}
+                type="text"
+                hasIcon={false}
+                value={previewAnswer}
+                onChange={(e) => setPreviewAnswer(e.target.value)}
+                placeholder={missingWordPlaceholder}
+              />
+            </div>
+          ) : null
         ) : optionEntries.length > 0 ? (
           <div className="space-y-2" dir={isRTL ? "rtl" : "ltr"}>
             {optionEntries.map(([key, text]) => {
