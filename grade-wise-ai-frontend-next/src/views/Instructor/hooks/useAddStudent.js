@@ -13,14 +13,22 @@ import {
 
 export default function useAddStudent({ assessmentId, onStudentAdded }) {
   const router = useRouter();
-  const { enrollStudent, assessments, getInstructorAssessments, loading: enrollLoading } =
-    useAssessmentStore();
+  const {
+    enrollStudent,
+    unenrollStudent,
+    getEnrolledStudents,
+    enrolledStudents,
+    assessments,
+    getInstructorAssessments,
+    loading: enrollLoading,
+  } = useAssessmentStore();
   const { registerStudent, user: currentUser } = useAuthStore();
 
   const [mode, setMode] = useState(assessmentId ? "enroll" : "register");
   const [selectedAssessmentId, setSelectedAssessmentId] = useState(
     assessmentId ? String(assessmentId) : ""
   );
+  const [studentsLoading, setStudentsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -36,6 +44,28 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
       getInstructorAssessments().catch(() => {});
     }
   }, [assessmentId, assessments.length, getInstructorAssessments]);
+
+  useEffect(() => {
+    if (!assessmentId && !selectedAssessmentId && assessments.length > 0) {
+      setSelectedAssessmentId(String(assessments[0].id));
+    }
+  }, [assessmentId, selectedAssessmentId, assessments]);
+
+  const activeAssessmentId = assessmentId || (selectedAssessmentId ? Number(selectedAssessmentId) : null);
+
+  useEffect(() => {
+    if (!activeAssessmentId) return;
+    let cancelled = false;
+    setStudentsLoading(true);
+    getEnrolledStudents(activeAssessmentId)
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setStudentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeAssessmentId, getEnrolledStudents]);
 
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
@@ -106,6 +136,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
           assessmentId || (selectedAssessmentId ? Number(selectedAssessmentId) : null);
         if (targetAssId) {
           await enrollStudent(targetAssId, formData.email.trim());
+          await getEnrolledStudents(targetAssId).catch(() => {});
           onStudentAdded?.();
           resetForm();
           showModal("success", "Success", "Student registered and enrolled successfully!");
@@ -121,7 +152,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
         setIsLoading(false);
       }
     },
-    [formData, assessmentId, selectedAssessmentId, registerStudent, enrollStudent, onStudentAdded, resetForm, showModal]
+    [formData, assessmentId, selectedAssessmentId, registerStudent, enrollStudent, getEnrolledStudents, onStudentAdded, resetForm, showModal]
   );
 
   const handleEnroll = useCallback(
@@ -151,6 +182,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
 
       try {
         await enrollStudent(targetAssId, formData.email.trim());
+        await getEnrolledStudents(targetAssId).catch(() => {});
         onStudentAdded?.();
         resetForm();
         showModal("success", "Success", "Student enrolled successfully!");
@@ -160,7 +192,22 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
         showModal("error", "Enrollment Failed", errorMessage);
       }
     },
-    [formData.email, assessmentId, selectedAssessmentId, enrollStudent, onStudentAdded, resetForm, showModal]
+    [formData.email, assessmentId, selectedAssessmentId, enrollStudent, getEnrolledStudents, onStudentAdded, resetForm, showModal]
+  );
+
+  const handleUnenroll = useCallback(
+    async (studentId) => {
+      if (!activeAssessmentId) return;
+      try {
+        await unenrollStudent(activeAssessmentId, studentId);
+        await getEnrolledStudents(activeAssessmentId).catch(() => {});
+      } catch (err) {
+        const errorMessage =
+          err.response?.data?.message || err.message || "Failed to remove student.";
+        showModal("error", "Error", errorMessage);
+      }
+    },
+    [activeAssessmentId, unenrollStudent, getEnrolledStudents, showModal]
   );
 
   return {
@@ -168,6 +215,9 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     setMode,
     selectedAssessmentId,
     setSelectedAssessmentId,
+    activeAssessmentId,
+    enrolledStudents,
+    studentsLoading,
     formData,
     errors,
     isLoading,
@@ -177,6 +227,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     handleChange,
     handleRegister,
     handleEnroll,
+    handleUnenroll,
     modal,
     closeModal,
   };
