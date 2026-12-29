@@ -204,7 +204,10 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
 
       try {
         await enrollStudent(targetAssId, formData.email.trim());
-        await getEnrolledStudents(targetAssId).catch(() => {});
+        await Promise.all([
+          getEnrolledStudents(targetAssId).catch(() => {}),
+          loadRegisteredStudents(),
+        ]);
         onStudentAdded?.();
         resetForm();
         showModal("success", "Success", "Student enrolled successfully!");
@@ -214,7 +217,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
         showModal("error", "Enrollment Failed", errorMessage);
       }
     },
-    [formData.email, assessmentId, selectedAssessmentId, enrollStudent, getEnrolledStudents, onStudentAdded, resetForm, showModal]
+    [formData.email, assessmentId, selectedAssessmentId, enrollStudent, getEnrolledStudents, loadRegisteredStudents, onStudentAdded, resetForm, showModal]
   );
 
   const handleUnenroll = useCallback(

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
-import { db, users, questionBlocks } from "../../db/index.js";
-import { eq, or, and, desc } from "drizzle-orm";
+import { db, users, questionBlocks, assessments, enrollments } from "../../db/index.js";
+import { eq, or, and, desc, exists } from "drizzle-orm";
 import type { NewUser, User } from "../../db/schema.js";
 import {
   AppError,
@@ -58,9 +58,24 @@ export async function getAllUsers(): Promise<Omit<User, "password" | "verificati
 
 export async function getRegisteredStudentsService(requesterId: number, requesterRole: string) {
   const isAdmin = ["admin", "super_admin"].includes(requesterRole);
+  const enrolledInInstructorAssessment = exists(
+    db
+      .select({ id: enrollments.id })
+      .from(enrollments)
+      .innerJoin(assessments, eq(enrollments.assessmentId, assessments.id))
+      .where(
+        and(
+          eq(enrollments.studentId, users.id),
+          eq(assessments.instructorId, requesterId)
+        )
+      )
+  );
   const whereClause = isAdmin
     ? eq(users.role, "student")
-    : and(eq(users.role, "student"), eq(users.createdBy, requesterId));
+    : and(
+        eq(users.role, "student"),
+        or(eq(users.createdBy, requesterId), enrolledInInstructorAssessment)
+      );
 
   return db
     .select({
