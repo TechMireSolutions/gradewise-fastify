@@ -57,27 +57,63 @@ export async function getStudentOverview(studentId: number) {
 }
 
 export async function getStudentAssessments(studentId: number) {
-  return db
+  const enrolled = await db
     .select({
       id: assessments.id,
       title: assessments.title,
+      maxAttempts: assessments.maxAttempts,
       enrolledAt: enrollments.enrolledAt,
-      status: assessmentAttempts.status,
-      score: assessmentAttempts.score,
-      completedAt: assessmentAttempts.completedAt,
-      attemptId: assessmentAttempts.id,
     })
     .from(enrollments)
     .innerJoin(assessments, eq(enrollments.assessmentId, assessments.id))
-    .leftJoin(
-      assessmentAttempts,
-      and(
-        eq(assessmentAttempts.assessmentId, assessments.id),
-        eq(assessmentAttempts.studentId, studentId)
-      )
-    )
     .where(eq(enrollments.studentId, studentId))
     .orderBy(desc(enrollments.enrolledAt));
+
+  if (enrolled.length === 0) return [];
+
+  const attempts = await db
+    .select({
+      id: assessmentAttempts.id,
+      assessmentId: assessmentAttempts.assessmentId,
+      status: assessmentAttempts.status,
+      score: assessmentAttempts.score,
+      completedAt: assessmentAttempts.completedAt,
+      startedAt: assessmentAttempts.startedAt,
+    })
+    .from(assessmentAttempts)
+    .where(eq(assessmentAttempts.studentId, studentId))
+    .orderBy(desc(assessmentAttempts.startedAt), desc(assessmentAttempts.id));
+
+  const attemptsByAssessment = new Map<number, typeof attempts>();
+  for (const attempt of attempts) {
+    const list = attemptsByAssessment.get(attempt.assessmentId) ?? [];
+    list.push(attempt);
+    attemptsByAssessment.set(attempt.assessmentId, list);
+  }
+
+  return enrolled.map((row) => {
+    const list = attemptsByAssessment.get(row.id) ?? [];
+    const maxAttempts = row.maxAttempts ?? 1;
+    const attemptsUsed = list.length;
+    const pending = list.find((a) => a.status === "pending");
+    const latestCompleted = list.find((a) => a.status === "completed");
+    const hasPendingAttempt = Boolean(pending);
+    const isLocked = !hasPendingAttempt && attemptsUsed >= maxAttempts;
+
+    return {
+      id: row.id,
+      title: row.title,
+      enrolledAt: row.enrolledAt,
+      maxAttempts,
+      attemptsUsed,
+      hasPendingAttempt,
+      isLocked,
+      status: hasPendingAttempt ? "pending" : (latestCompleted?.status ?? null),
+      score: latestCompleted?.score ?? null,
+      completedAt: latestCompleted?.completedAt ?? null,
+      attemptId: latestCompleted?.id ?? pending?.id ?? null,
+    };
+  });
 }
 
 export async function getStudentPerformance(studentId: number, timeRange = "30d") {
