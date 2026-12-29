@@ -3,14 +3,17 @@
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader, focusRing, page } from "@/lib/ui.js";
 import { useRouter } from "next/navigation";
-import { Modal, StatusBadge } from "@/components/ui/index.js";
+import { Modal, Select, StatusBadge } from "@/components/ui/index.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import WelcomeBanner from "@/components/layout/WelcomeBanner.jsx";
 import {
+  FaEnvelope,
+  FaTrash,
   FaUser,
   FaUserPlus,
   FaUserGraduate,
+  FaUsers,
 } from "react-icons/fa";
 import useAddStudent from "./hooks/useAddStudent.js";
 import RegisterStudentForm from "./components/RegisterStudentForm.jsx";
@@ -23,6 +26,9 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
     setMode,
     selectedAssessmentId,
     setSelectedAssessmentId,
+    activeAssessmentId,
+    enrolledStudents,
+    studentsLoading,
     formData,
     errors,
     isLoading,
@@ -31,6 +37,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
     handleChange,
     handleRegister,
     handleEnroll,
+    handleUnenroll,
     modal,
     closeModal,
   } = useAddStudent({ assessmentId, onStudentAdded });
@@ -139,6 +146,101 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
             </div>
 
             <div className="p-6 sm:p-8">{formContent}</div>
+          </div>
+
+          {/* Enrolled Students List */}
+          <div className={cn(card, "shadow-2xl overflow-hidden mt-6")}>
+            <div className={cardHeader}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <FaUsers className="text-indigo-400" aria-hidden="true" />
+                  <h2 className="text-lg font-bold text-foreground">Enrolled Students</h2>
+                </div>
+                <StatusBadge variant="primary">
+                  <span>{enrolledStudents.length} Enrolled</span>
+                </StatusBadge>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {assessments.length > 0 && (
+                <div>
+                  <label
+                    htmlFor="enrolled-assessment-filter"
+                    className="block text-xs font-medium text-muted-foreground mb-1.5"
+                  >
+                    Viewing enrolled students for
+                  </label>
+                  <Select
+                    id="enrolled-assessment-filter"
+                    value={selectedAssessmentId}
+                    onChange={(e) => setSelectedAssessmentId(e.target.value)}
+                  >
+                    {assessments.map((a) => (
+                      <option key={a.id} value={String(a.id)}>
+                        {a.title}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+
+              {!activeAssessmentId ? (
+                <p className="text-sm text-muted-foreground text-center py-6">
+                  Create an assessment first to view enrolled students.
+                </p>
+              ) : studentsLoading ? (
+                <p className="text-sm text-muted-foreground text-center py-6">
+                  Loading enrolled students...
+                </p>
+              ) : enrolledStudents.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-6">
+                  No students enrolled in this assessment yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-border rounded-xl border border-border bg-input/50">
+                  {enrolledStudents.map((student) => (
+                    <div
+                      key={student.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-400 font-semibold text-sm">
+                          {(student.name || "S").charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">
+                            {student.name}
+                          </p>
+                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
+                            <FaEnvelope className="shrink-0 text-[10px]" aria-hidden="true" />
+                            <span className="truncate">{student.email}</span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        {student.enrolledAt && (
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {new Date(student.enrolledAt).toLocaleDateString()}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleUnenroll(student.id)}
+                          title="Remove from assessment"
+                          aria-label={`Remove ${student.name}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/20 transition cursor-pointer"
+                        >
+                          <FaTrash className="text-[10px]" aria-hidden="true" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </MainLandmark>
 
