@@ -55,6 +55,46 @@ function extractMatchingFromOptions(rawOptions: unknown): {
   return null;
 }
 
+function extractMatchingFromCorrectAnswer(rawAnswer: unknown): {
+  leftItems: string[];
+  rightItems: string[];
+} | null {
+  if (!rawAnswer) return null;
+  let parsed: unknown = rawAnswer;
+  if (typeof rawAnswer === "string") {
+    const trimmed = rawAnswer.trim();
+    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return null;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  if (Array.isArray(parsed)) {
+    const leftItems: string[] = [];
+    const rightItems: string[] = [];
+    for (const entry of parsed) {
+      if (Array.isArray(entry) && entry.length >= 2) {
+        leftItems.push(String(entry[0]));
+        rightItems.push(String(entry[1]));
+      }
+    }
+    return leftItems.length > 0 ? { leftItems, rightItems } : null;
+  }
+  if (parsed && typeof parsed === "object") {
+    const entries = Object.entries(parsed as Record<string, unknown>).filter(
+      ([k, v]) => k.trim() && v != null && typeof v !== "object"
+    );
+    if (entries.length > 0) {
+      return {
+        leftItems: entries.map(([k]) => k.trim()),
+        rightItems: entries.map(([, v]) => String(v).trim()),
+      };
+    }
+  }
+  return null;
+}
+
 export function createFallbackQuestion(questionType: string, index: number) {
   return {
     question_text: `Question ${index} (generation failed)`,
@@ -68,12 +108,19 @@ export function createFallbackQuestion(questionType: string, index: number) {
 }
 
 export function sanitizeQuestion(q: GeneratedQuestion) {
+  let options = q.options;
+  if (q.questionType === "matching" && !extractMatchingFromOptions(options)) {
+    const fromAnswer = extractMatchingFromCorrectAnswer(q.correctAnswer);
+    if (fromAnswer) {
+      options = [JSON.stringify(fromAnswer)];
+    }
+  }
   return {
     id: q.id,
     questionOrder: q.questionOrder,
     questionType: q.questionType,
     questionText: q.questionText,
-    options: q.options,
+    options,
     durationPerQuestion: q.durationPerQuestion,
     positiveMarks: q.positiveMarks,
     negativeMarks: q.negativeMarks,
@@ -198,10 +245,12 @@ export async function generateQuestionsForAttempt(input: {
       const isMatching = block.questionType === "matching";
       const rawCorrectAnswer = q["correct_answer"] ?? q["correctAnswer"];
       const fromOptions = isMatching ? extractMatchingFromOptions(q["options"]) : null;
+      const fromAnswer =
+        isMatching && !fromOptions ? extractMatchingFromCorrectAnswer(rawCorrectAnswer) : null;
       const aligned = isMatching
         ? alignMatchingColumns(
-            q["left_items"] ?? q["leftItems"] ?? fromOptions?.leftItems,
-            q["right_items"] ?? q["rightItems"] ?? fromOptions?.rightItems,
+            q["left_items"] ?? q["leftItems"] ?? q["columnA"] ?? q["left"] ?? fromOptions?.leftItems ?? fromAnswer?.leftItems,
+            q["right_items"] ?? q["rightItems"] ?? q["columnB"] ?? q["right"] ?? fromOptions?.rightItems ?? fromAnswer?.rightItems,
             rawCorrectAnswer
           )
         : null;
