@@ -40,7 +40,7 @@ export async function createAssessmentService(
   input: CreateAssessmentInput,
   instructorId: number
 ): Promise<Assessment> {
-  const { title, prompt, externalLinks, questionBlocks: blocks, language } = input;
+  const { title, prompt, externalLinks, questionBlocks: blocks, language, maxAttempts } = input;
 
   const hasLinks = externalLinks && externalLinks.length > 0;
   if (!prompt?.trim() && !hasLinks) {
@@ -61,6 +61,7 @@ export async function createAssessmentService(
         instructorId,
         isExecuted: false,
         language: language ?? "en",
+        maxAttempts: maxAttempts ?? 1,
       } satisfies Omit<NewAssessment, "id" | "createdAt" | "updatedAt">)
       .returning();
 
@@ -119,6 +120,7 @@ export async function cloneAssessmentService(
         instructorId: userId,
         isExecuted: false,
         language: source.language ?? "en",
+        maxAttempts: source.maxAttempts ?? 1,
       } satisfies Omit<NewAssessment, "id" | "createdAt" | "updatedAt">)
       .returning();
 
@@ -176,6 +178,7 @@ function mapAssessment(a: Assessment) {
     instructor_id: a.instructorId,
     is_executed: a.isExecuted,
     language: a.language ?? "en",
+    max_attempts: a.maxAttempts ?? 1,
     created_at: a.createdAt,
     updated_at: a.updatedAt,
   };
@@ -250,6 +253,7 @@ export async function updateAssessmentService(
   if (input.prompt !== undefined) updateData.prompt = input.prompt?.trim() ?? null;
   if (input.externalLinks !== undefined) updateData.externalLinks = input.externalLinks;
   if (input.language !== undefined) updateData.language = input.language;
+  if (input.maxAttempts !== undefined) updateData.maxAttempts = input.maxAttempts;
 
   await db.transaction(async (trx) => {
     const [existing] = await trx

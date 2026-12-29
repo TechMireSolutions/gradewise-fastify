@@ -29,12 +29,19 @@ export const QuestionBlockSchema = z
 
 export const AssessmentLanguageSchema = z.enum(["en", "ur", "ar", "fa"]).default("en");
 
+export const MaxAttemptsSchema = z.coerce
+  .number()
+  .int("Number of attempts must be a whole number")
+  .min(1, "Number of attempts must be at least 1")
+  .max(20, "Number of attempts cannot exceed 20");
+
 export const CreateAssessmentSchema = z.object({
   title: z.string().min(1).max(255).trim(),
   prompt: z.string().max(5000).optional(),
   externalLinks: z.array(z.string().url()).optional().default([]),
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10),
   language: AssessmentLanguageSchema,
+  maxAttempts: MaxAttemptsSchema.default(1),
 });
 
 export const UpdateAssessmentSchema = z.object({
@@ -43,6 +50,7 @@ export const UpdateAssessmentSchema = z.object({
   externalLinks: z.array(z.string().url()).optional(),
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10).optional(),
   language: AssessmentLanguageSchema.optional(),
+  maxAttempts: MaxAttemptsSchema.optional(),
 });
 
 export const GenerateAssessmentSchema = z.object({

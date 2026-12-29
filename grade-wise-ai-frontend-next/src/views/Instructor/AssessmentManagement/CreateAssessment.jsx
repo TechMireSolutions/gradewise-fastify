@@ -44,6 +44,7 @@ export default function CreateAssessment() {
       title: formData.title,
       prompt: formData.prompt,
       language: "en",
+      maxAttempts: formData.maxAttempts,
       externalLinks: formData.externalLinks.filter((l) => l.trim() !== ""),
       questionBlocks: sanitizedBlocks,
     });
@@ -63,6 +64,7 @@ export default function CreateAssessment() {
       title: formData.title.trim(),
       prompt: formData.prompt.trim(),
       language: "en",
+      maxAttempts: Number(formData.maxAttempts) || 1,
       externalLinks: formData.externalLinks.filter((link) => link.trim()),
       questionBlocks: sanitizedBlocks.map((block) => ({
         questionType: block.questionType,
@@ -123,6 +125,7 @@ export default function CreateAssessment() {
           <AssessmentMetadataCard
             title={formData.title}
             language={formData.language}
+            maxAttempts={formData.maxAttempts}
             prompt={formData.prompt}
             onChange={handleInputChange}
             disabled={isProcessing}

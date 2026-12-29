@@ -6,7 +6,7 @@ import {
   studentAnswers,
   enrollments,
 } from "../../db/schema.js";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import { enqueueAssessmentGeneration } from "../../queue/index.js";
 import {
@@ -66,11 +66,27 @@ export async function startAssessmentService(
     if (pending) return pending.id;
 
     const [assessment] = await trx
-      .select({ id: assessments.id })
+      .select({ id: assessments.id, maxAttempts: assessments.maxAttempts })
       .from(assessments)
       .where(eq(assessments.id, assessmentId))
       .limit(1);
     if (!assessment) throw new NotFoundError("Assessment");
+
+    const maxAttempts = assessment.maxAttempts ?? 1;
+    const [usage] = await trx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(assessmentAttempts)
+      .where(
+        and(
+          eq(assessmentAttempts.assessmentId, assessmentId),
+          eq(assessmentAttempts.studentId, studentId)
+        )
+      );
+    if ((usage?.count ?? 0) >= maxAttempts) {
+      throw new ForbiddenError(
+        `You have reached the maximum number of attempts (${maxAttempts}) for this assessment.`
+      );
+    }
 
     const [attempt] = await trx
       .insert(assessmentAttempts)

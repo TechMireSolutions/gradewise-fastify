@@ -17,6 +17,8 @@ export const ASSESSMENT_CONSTANTS = {
   MAX_MARKS: 100,
   QUESTION_TYPES: ['multiple_choice', 'short_answer', 'true_false', 'matching', 'fill_in_the_blank'],
   MAX_EXTERNAL_LINKS: 10,
+  MIN_ATTEMPTS: 1,
+  MAX_ATTEMPTS: 20,
 };
 
 // Question block schema
@@ -89,6 +91,11 @@ export const assessmentFormSchema = z.object({
     .max(ASSESSMENT_CONSTANTS.MAX_EXTERNAL_LINKS, `Maximum ${ASSESSMENT_CONSTANTS.MAX_EXTERNAL_LINKS} external links allowed`)
     .optional()
     .default([]),
+  max_attempts: z.coerce.number()
+    .int("Number of attempts must be a whole number")
+    .min(ASSESSMENT_CONSTANTS.MIN_ATTEMPTS, `Minimum ${ASSESSMENT_CONSTANTS.MIN_ATTEMPTS} attempt required`)
+    .max(ASSESSMENT_CONSTANTS.MAX_ATTEMPTS, `Maximum ${ASSESSMENT_CONSTANTS.MAX_ATTEMPTS} attempts allowed`)
+    .optional(),
   questionBlocks: z.array(questionBlockSchema)
     .min(1, "At least one question block is required")
     .max(20, "Maximum 20 question blocks allowed")

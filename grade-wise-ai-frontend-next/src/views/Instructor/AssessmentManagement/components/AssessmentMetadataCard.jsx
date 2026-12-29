@@ -9,6 +9,7 @@ import { FaFileAlt } from "react-icons/fa";
 export default function AssessmentMetadataCard({
   title = "",
   language = "en",
+  maxAttempts = 1,
   prompt = "",
   onChange,
   disabled = false,
@@ -26,7 +27,7 @@ export default function AssessmentMetadataCard({
 
       <div className="p-6 sm:p-8 space-y-6">
         <div className={cn("grid gap-4", showLanguage ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1")}>
-          <div className={showLanguage ? "sm:col-span-2" : "col-span-1"}>
+          <div className={showLanguage ? "sm:col-span-3" : "col-span-1"}>
             <Label htmlFor="title">
               Assessment Title <span className="text-red-500 dark:text-red-400">*</span>
             </Label>
@@ -44,7 +45,7 @@ export default function AssessmentMetadataCard({
           </div>
 
           {showLanguage && (
-            <div>
+            <div className="sm:col-span-2">
               <Label htmlFor="language">Assessment Language</Label>
               <Select
                 id="language"
@@ -61,6 +62,24 @@ export default function AssessmentMetadataCard({
               </Select>
             </div>
           )}
+
+          <div className={showLanguage ? "sm:col-span-1" : "col-span-1"}>
+            <Label htmlFor="maxAttempts">Number of Attempts</Label>
+            <Input
+              type="number"
+              name="maxAttempts"
+              id="maxAttempts"
+              hasIcon={false}
+              min="1"
+              max="20"
+              step="1"
+              value={maxAttempts}
+              onChange={onChange}
+              required
+              disabled={disabled}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">Allowed attempts per student (1–20)</p>
+          </div>
         </div>
 
         <div>

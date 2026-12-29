@@ -106,6 +106,7 @@ export default function EditAssessment() {
       title: formData.title,
       prompt: formData.prompt,
       externalLinks: formData.externalLinks,
+      max_attempts: formData.maxAttempts,
       questionBlocks: validationBlocks,
     });
 
@@ -120,6 +121,7 @@ export default function EditAssessment() {
       title: formData.title.trim(),
       prompt: formData.prompt !== undefined ? formData.prompt.trim() : "",
       language: formData.language || "en",
+      maxAttempts: Number(formData.maxAttempts) || 1,
       externalLinks: (formData.externalLinks || []).filter((l) => l && l.trim()),
       questionBlocks: sanitizedBlocks.map((b) => ({
         questionType: b.questionType,
@@ -246,6 +248,7 @@ export default function EditAssessment() {
           <AssessmentMetadataCard
             title={formData.title}
             language={formData.language}
+            maxAttempts={formData.maxAttempts}
             prompt={formData.prompt}
             onChange={handleInputChange}
             disabled={isProcessing}

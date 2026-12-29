@@ -30,6 +30,23 @@ test("createAssessmentSchema", async (t) => {
     };
     const result = createAssessmentSchema.safeParse(valid);
     assert.strictEqual(result.success, true);
+    assert.strictEqual(result.data.maxAttempts, 1);
+  });
+
+  await t.test("validates number of attempts between 1 and 20", () => {
+    const base = {
+      title: "Retryable Assessment",
+      prompt: "Focus on core concepts",
+      language: "en",
+      questionBlocks: [validBaseBlock],
+    };
+    const valid = createAssessmentSchema.safeParse({ ...base, maxAttempts: 3 });
+    assert.strictEqual(valid.success, true);
+    assert.strictEqual(valid.data.maxAttempts, 3);
+
+    assert.strictEqual(createAssessmentSchema.safeParse({ ...base, maxAttempts: 0 }).success, false);
+    assert.strictEqual(createAssessmentSchema.safeParse({ ...base, maxAttempts: 21 }).success, false);
+    assert.strictEqual(createAssessmentSchema.safeParse({ ...base, maxAttempts: 1.5 }).success, false);
   });
 
   await t.test("rejects resources-only payloads now that file uploads are removed", () => {

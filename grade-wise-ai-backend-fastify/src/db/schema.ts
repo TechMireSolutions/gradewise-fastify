@@ -95,6 +95,7 @@ export const assessments = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     isExecuted: boolean("is_executed").notNull().default(false),
     language: text("language").notNull().default("en"),
+    maxAttempts: integer("max_attempts").notNull().default(1),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

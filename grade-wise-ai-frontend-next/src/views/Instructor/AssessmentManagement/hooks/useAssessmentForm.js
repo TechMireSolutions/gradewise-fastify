@@ -50,6 +50,7 @@ export default function useAssessmentForm(initialData = null) {
     title: initialData?.title || "",
     prompt: initialData?.prompt || "",
     language: initialData?.language || "en",
+    maxAttempts: Number(initialData?.maxAttempts ?? initialData?.max_attempts) || 1,
     externalLinks: Array.isArray(initialData?.externalLinks) && initialData.externalLinks.length > 0
       ? initialData.externalLinks
       : [""],
@@ -65,7 +66,12 @@ export default function useAssessmentForm(initialData = null) {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]:
+        name === "maxAttempts"
+          ? value === ""
+            ? ""
+            : Math.min(20, Math.max(1, Number.parseInt(value, 10) || 1))
+          : value,
     }));
   }, []);
 
@@ -173,6 +179,7 @@ export default function useAssessmentForm(initialData = null) {
       title: assessment.title || "",
       prompt: assessment.prompt || "",
       language: assessment.language || "en",
+      maxAttempts: Number(assessment.max_attempts ?? assessment.maxAttempts) || 1,
       externalLinks:
         Array.isArray(assessment.external_links) && assessment.external_links.length > 0
           ? assessment.external_links

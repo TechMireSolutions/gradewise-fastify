@@ -100,7 +100,24 @@ describe("Assessments Module Schemas", () => {
       expect(result.success).toBe(true);
       if (result.success) {
         expect(result.data.title).toBe("Midterm Exam on World History");
+        expect(result.data.maxAttempts).toBe(1);
       }
+    });
+
+    it("accepts a configured number of attempts and rejects out-of-range values", () => {
+      const payload = {
+        title: "Retryable Quiz",
+        questionBlocks: [{ questionType: "multiple_choice", questionCount: 3 }],
+        language: "en",
+        maxAttempts: 3,
+      };
+      const result = CreateAssessmentSchema.safeParse(payload);
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data.maxAttempts).toBe(3);
+
+      expect(CreateAssessmentSchema.safeParse({ ...payload, maxAttempts: 0 }).success).toBe(false);
+      expect(CreateAssessmentSchema.safeParse({ ...payload, maxAttempts: 21 }).success).toBe(false);
+      expect(CreateAssessmentSchema.safeParse({ ...payload, maxAttempts: 1.5 }).success).toBe(false);
     });
 
     it("requires at least 1 question block and at most 10", () => {

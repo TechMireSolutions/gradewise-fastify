@@ -139,6 +139,20 @@ test("assessmentFormSchema", async (t) => {
     assert.strictEqual(assessmentFormSchema.safeParse(validForm).success, true);
   });
 
+  await t.test("validates max_attempts between 1 and 20", () => {
+    const baseForm = {
+      title: "Midterm Exam on Machine Learning",
+      prompt: "Generate challenging questions focusing on neural networks and backpropagation",
+      questionBlocks: [baseBlock],
+    };
+    const valid = assessmentFormSchema.safeParse({ ...baseForm, max_attempts: 2 });
+    assert.strictEqual(valid.success, true);
+    assert.strictEqual(valid.data.max_attempts, 2);
+
+    assert.strictEqual(assessmentFormSchema.safeParse({ ...baseForm, max_attempts: 0 }).success, false);
+    assert.strictEqual(assessmentFormSchema.safeParse({ ...baseForm, max_attempts: 21 }).success, false);
+  });
+
   await t.test("rejects resources-only payloads now that file uploads are removed", () => {
     const validForm = {
       title: "Chemistry Chapter 4 Quiz",

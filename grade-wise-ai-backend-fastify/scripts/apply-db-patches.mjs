@@ -23,6 +23,11 @@ const sql = postgres(url, { max: 1 });
 
 const patches = [
   {
+    name: "0011_add-assessments-max-attempts",
+    run: () =>
+      sql`ALTER TABLE assessments ADD COLUMN IF NOT EXISTS max_attempts integer NOT NULL DEFAULT 1`,
+  },
+  {
     // Store only SHA-256 hashes of email-verification and password-reset
     // tokens. Idempotent: rows already prefixed with "sha256:" are skipped.
     name: "0005_hash-one-time-tokens",

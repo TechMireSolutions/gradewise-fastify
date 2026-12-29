@@ -13,6 +13,12 @@ export const createAssessmentSchema = z
     title: z.string().min(3, "Title is required"),
     prompt: z.string().optional(),
     language: z.enum(["en", "ur", "ar", "fa"]).default("en"),
+    maxAttempts: z.coerce
+      .number()
+      .int("Number of attempts must be a whole number")
+      .min(1, "Number of attempts must be at least 1")
+      .max(20, "Number of attempts cannot exceed 20")
+      .default(1),
     externalLinks: z.array(z.string().url("Invalid URL")).optional(),
 
     questionBlocks: z
