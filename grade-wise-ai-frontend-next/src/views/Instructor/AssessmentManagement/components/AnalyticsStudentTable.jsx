@@ -50,38 +50,43 @@ export default function AnalyticsStudentTable({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {students.map((s) => (
-                    <tr key={s.student_id} className={cn(tableRowHover, "transition-colors duration-150")}>
+                  {students.map((s, idx) => {
+                    const studentId = s.studentId ?? s.student_id ?? s.id;
+                    const rowKey = s.attemptId ?? s.attempt_id ?? `${studentId ?? idx}-${idx}`;
+                    return (
+                    <tr key={rowKey} className={cn(tableRowHover, "transition-colors duration-150")}>
                       <td className="px-6 py-4 font-semibold text-foreground text-sm">
-                        {s.name || `Student ${s.student_id}`}
+                        {s.name || `Student ${studentId ?? ""}`}
                       </td>
                       <td className="px-6 py-4 text-secondary-foreground font-medium text-sm">
-                        {s.total_questions || 0}
+                        {s.total_questions ?? s.totalQuestions ?? 0}
                       </td>
                       <td className="px-6 py-4">
                         <StatusBadge variant="success">
-                          {s.correct_answers || 0}
+                          {s.correct_answers ?? s.correctAnswers ?? 0}
                         </StatusBadge>
                       </td>
                       <td className="px-6 py-4">
                         <StatusBadge variant="info">
-                          {s.percentage}%
+                          {s.percentage != null ? `${s.percentage}%` : s.score != null ? s.score : "—"}
                         </StatusBadge>
                       </td>
                       <td className="px-6 py-4 text-secondary-foreground text-sm">
-                        {s.time_used}
+                        {s.time_used ?? s.timeUsed ?? "—"}
                       </td>
                       <td className="px-6 py-4">
                         <button
                           type="button"
-                          onClick={() => onViewStudentAnswers(s.student_id)}
-                          className={cn(btn.primary, "px-5 py-2.5 min-h-11 inline-flex items-center gap-2 cursor-pointer")}
+                          disabled={!studentId}
+                          onClick={() => studentId && onViewStudentAnswers(studentId)}
+                          className={cn(btn.primary, "px-5 py-2.5 min-h-11 inline-flex items-center gap-2 cursor-pointer disabled:opacity-50")}
                         >
                           <FaEye /> View Answers
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -98,15 +103,18 @@ export default function AnalyticsStudentTable({
       {/* Mobile Cards */}
       <div className="lg:hidden space-y-4 mb-10">
         {students.length > 0 ? (
-          students.map((s) => (
+          students.map((s, idx) => {
+            const studentId = s.studentId ?? s.student_id ?? s.id;
+            const rowKey = s.attemptId ?? s.attempt_id ?? `${studentId ?? idx}-${idx}`;
+            return (
             <div
-              key={s.student_id}
+              key={rowKey}
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 240px" }}
               className={cn(card, cardInteractive, "shadow-2xl p-5")}
             >
               <div className={cn(accentPanel, "rounded-xl p-4 mb-4")}>
                 <h4 className="font-bold text-lg text-white">
-                  {s.name || `Student ${s.student_id}`}
+                  {s.name || `Student ${studentId ?? ""}`}
                 </h4>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm mb-4">
@@ -114,36 +122,38 @@ export default function AnalyticsStudentTable({
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
                     Questions
                   </span>
-                  <span className="text-xl font-bold text-foreground">{s.total_questions}</span>
+                  <span className="text-xl font-bold text-foreground">{s.total_questions ?? s.totalQuestions ?? 0}</span>
                 </div>
                 <div className={cn(statSurface.emerald, "p-3")}>
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
                     Correct
                   </span>
-                  <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">{s.correct_answers}</span>
+                  <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">{s.correct_answers ?? s.correctAnswers ?? 0}</span>
                 </div>
                 <div className={cn(statSurface.indigo, "p-3")}>
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
                     Score
                   </span>
-                  <span className="text-xl font-bold text-indigo-700 dark:text-indigo-400">{s.percentage}%</span>
+                  <span className="text-xl font-bold text-indigo-700 dark:text-indigo-400">{s.percentage != null ? `${s.percentage}%` : s.score ?? "—"}</span>
                 </div>
                 <div className="bg-input rounded-xl border border-border p-3">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
                     Time
                   </span>
-                  <span className="text-xl font-bold text-foreground">{s.time_used}</span>
+                  <span className="text-xl font-bold text-foreground">{s.time_used ?? s.timeUsed ?? "—"}</span>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => onViewStudentAnswers(s.student_id)}
-                className={cn(btn.primary, "w-full py-3 px-5 min-h-11 flex items-center justify-center gap-2 cursor-pointer")}
+                disabled={!studentId}
+                onClick={() => studentId && onViewStudentAnswers(studentId)}
+                className={cn(btn.primary, "w-full py-3 px-5 min-h-11 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50")}
               >
                 <FaEye /> View Detailed Answers
               </button>
             </div>
-          ))
+            );
+          })
         ) : (
           <EmptyState
             icon={FaUsers}

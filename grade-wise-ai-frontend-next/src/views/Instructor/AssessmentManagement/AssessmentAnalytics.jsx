@@ -86,7 +86,7 @@ export default function AssessmentAnalytics() {
   };
 
   const handleViewStudentAnswers = (studentId) => {
-    if (assessmentId) {
+    if (assessmentId && studentId) {
       fetchStudentQuestions(assessmentId, studentId);
     }
   };
