@@ -53,7 +53,19 @@ function AssessmentHeader({ assessmentId, isExecuted = false, onClone, isCloning
                 </button>
               )}
 
-              {isExecuted ? (
+              <Link
+                href={`/instructor/assessments/${assessmentId}/edit`}
+                className={cn(
+                  isExecuted ? btn.secondary : btn.primary,
+                  "px-5 py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer text-sm font-medium",
+                  focusRing
+                )}
+              >
+                <FaEdit className="text-sm" />
+                <span>Edit Assessment</span>
+              </Link>
+
+              {isExecuted && (
                 <Link
                   href={`/instructor/assessments/${assessmentId}/analytics`}
                   className={cn(
@@ -64,18 +76,6 @@ function AssessmentHeader({ assessmentId, isExecuted = false, onClone, isCloning
                 >
                   <FaChartBar className="text-sm" />
                   <span>View Analytics</span>
-                </Link>
-              ) : (
-                <Link
-                  href={`/instructor/assessments/${assessmentId}/edit`}
-                  className={cn(
-                    btn.primary,
-                    "px-5 py-2.5 inline-flex items-center justify-center gap-2 cursor-pointer text-sm font-medium",
-                    focusRing
-                  )}
-                >
-                  <FaEdit className="text-sm" />
-                  <span>Edit Assessment</span>
                 </Link>
               )}
             </div>
