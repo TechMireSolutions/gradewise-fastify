@@ -68,4 +68,5 @@ test("required policy reports a missing key and optional policy does not", () =>
   assert.match(getByokRequirementError({ apiKey: "" }, "required"), /required/i);
   assert.equal(getByokRequirementError({ apiKey: "" }, "optional"), null);
   assert.equal(getByokRequirementError({ apiKey: GEMINI_KEY }, "required"), null);
+  assert.equal(getByokRequirementError({ apiKey: "" }, "required", true), null);
 });

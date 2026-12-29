@@ -14,8 +14,12 @@ import {
   getByokPolicy,
   getInstructorEphemeralProvider,
   getInstructorGeminiKeyStatus,
+  getUserGeminiKeyStatus,
+  getUserSavedGeminiProvider,
   removeInstructorGeminiKey,
+  removeUserGeminiKey,
   saveInstructorGeminiKey,
+  saveUserGeminiKey,
   setByokPolicy,
   testGeminiApiKey,
   testSavedInstructorGeminiKey,
@@ -127,6 +131,24 @@ describe("BYOK policy service", () => {
     };
     await expect(enforceStudentByokPolicy(byok)).resolves.toEqual(byok);
   });
+
+  it("falls back to the student's saved encrypted key when none is supplied", async () => {
+    const encrypted = encryptSecret(GEMINI_KEY);
+    mockSelect(
+      [{ configKey: "BYOK_STUDENT_MODE", configValue: "required" }],
+      [{ encryptedApiKey: encrypted, model: "gemini-3.5-flash-lite" }]
+    );
+    await expect(enforceStudentByokPolicy(undefined, 42)).resolves.toEqual({
+      provider: "gemini",
+      apiKey: GEMINI_KEY,
+      model: "gemini-3.5-flash-lite",
+    });
+  });
+
+  it("ignores the saved key when student policy is disabled", async () => {
+    mockSelect([{ configKey: "BYOK_STUDENT_MODE", configValue: "disabled" }]);
+    await expect(enforceStudentByokPolicy(undefined, 42)).resolves.toBeUndefined();
+  });
 });
 
 describe("instructor Gemini key service", () => {
@@ -210,6 +232,40 @@ describe("instructor Gemini key service", () => {
   it("uses platform providers when instructor policy is disabled", async () => {
     mockSelect([{ configKey: "BYOK_INSTRUCTOR_MODE", configValue: "disabled" }]);
     await expect(getInstructorEphemeralProvider(7)).resolves.toBeNull();
+  });
+});
+
+describe("student saved Gemini key service", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("exposes only a boolean status for saved keys", async () => {
+    mockSelect([{ id: 3 }]);
+    await expect(getUserGeminiKeyStatus(42)).resolves.toEqual({ hasGeminiApiKey: true });
+
+    mockSelect([]);
+    await expect(getUserGeminiKeyStatus(42)).resolves.toEqual({ hasGeminiApiKey: false });
+  });
+
+  it("saves and removes a student key encrypted at rest", async () => {
+    mockSelect([]);
+    const insertValues = vi.fn().mockResolvedValue(undefined);
+    vi.spyOn(db, "insert").mockReturnValue({ values: insertValues } as never);
+
+    await expect(saveUserGeminiKey(42, GEMINI_KEY)).resolves.toEqual({ hasGeminiApiKey: true });
+    const inserted = insertValues.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(inserted["userId"]).toBe(42);
+    expect(String(inserted["encryptedApiKey"])).toMatch(/^enc:/);
+
+    const where = vi.fn().mockResolvedValue(undefined);
+    vi.spyOn(db, "delete").mockReturnValue({ where } as never);
+    await expect(removeUserGeminiKey(42)).resolves.toEqual({ hasGeminiApiKey: false });
+  });
+
+  it("returns null when no student key is saved", async () => {
+    mockSelect([]);
+    await expect(getUserSavedGeminiProvider(42)).resolves.toBeNull();
   });
 });
 

@@ -12,6 +12,7 @@ import {
   SubmitAssessmentSchema,
   AttemptStatusParamSchema,
   TestGeminiKeySchema,
+  SaveStudentGeminiKeySchema,
 } from "./student-assessments.schema.js";
 import {
   startAssessmentService,
@@ -19,7 +20,12 @@ import {
   getSubmissionDetailsService,
   getAssessmentGenerationStatusService,
 } from "./student-assessments.service.js";
-import { testGeminiApiKey } from "../config/byok.service.js";
+import {
+  testGeminiApiKey,
+  getUserGeminiKeyStatus,
+  saveUserGeminiKey,
+  removeUserGeminiKey,
+} from "../config/byok.service.js";
 
 export default async function studentAssessmentsModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
@@ -55,6 +61,51 @@ export default async function studentAssessmentsModule(app: FastifyInstance) {
     try {
       const result = await testGeminiApiKey(request.body.apiKey, request.body.model);
       return reply.send({ success: true, data: result });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // GET /api/taking/byok/key — boolean status of the student's saved Gemini key.
+  f.get("/byok/key", {
+    preHandler: [authenticate, authorize("student")],
+  }, async (request, reply) => {
+    try {
+      const user = request.user as { id: number };
+      const data = await getUserGeminiKeyStatus(user.id);
+      return reply.send({ success: true, data });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // PUT /api/taking/byok/key — encrypt and save the student's Gemini key for
+  // future submissions. Only { hasGeminiApiKey } is returned; never plaintext.
+  f.put("/byok/key", {
+    preHandler: [authenticate, authorize("student")],
+    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
+    schema: { body: SaveStudentGeminiKeySchema },
+  }, async (request, reply) => {
+    try {
+      const user = request.user as { id: number };
+      const data = await saveUserGeminiKey(user.id, request.body.apiKey);
+      return reply.send({ success: true, message: "Gemini API key saved.", data });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  // DELETE /api/taking/byok/key — remove the student's saved Gemini key.
+  f.delete("/byok/key", {
+    preHandler: [authenticate, authorize("student")],
+  }, async (request, reply) => {
+    try {
+      const user = request.user as { id: number };
+      const data = await removeUserGeminiKey(user.id);
+      return reply.send({ success: true, data });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });

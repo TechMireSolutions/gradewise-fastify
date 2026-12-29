@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { LoadingSpinner } from "@/components/ui";
 import { getExamTranslation } from "@/utils/translations.js";
+import { createDefaultByok } from "@/utils/gradingProviders.js";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useTakeAssessment from "./hooks/useTakeAssessment.js";
 import ExamLanguageSelector from "./components/exam/ExamLanguageSelector.jsx";
@@ -27,6 +28,7 @@ export default function TakeAssessment() {
     setSelectedLanguage,
     gradingByok,
     setGradingByok,
+    hasSavedGeminiKey,
     byokError,
     byokPolicy,
     byokPolicyLoading,
@@ -70,6 +72,8 @@ export default function TakeAssessment() {
             onChange={setGradingByok}
             error={byokError}
             mode={byokPolicyLoading ? null : byokPolicy?.student ?? "optional"}
+            hasSavedKey={hasSavedGeminiKey}
+            onSavedKeyCleared={() => setGradingByok(createDefaultByok())}
           />
         </ExamLanguageSelector>
       )}

@@ -257,16 +257,55 @@ export async function getInstructorEphemeralProvider(
 }
 
 /**
+ * Role-agnostic accessors for a user's saved Gemini key. Plaintext is never
+ * returned; used by instructor Profile and student exam setup.
+ */
+export function getUserGeminiKeyStatus(userId: number) {
+  return getInstructorGeminiKeyStatus(userId);
+}
+
+export function saveUserGeminiKey(userId: number, apiKey: string) {
+  return saveInstructorGeminiKey(userId, apiKey);
+}
+
+export function removeUserGeminiKey(userId: number) {
+  return removeInstructorGeminiKey(userId);
+}
+
+/** Resolves a user's saved Gemini key for ephemeral use at grading time. */
+export async function getUserSavedGeminiProvider(
+  userId: number
+): Promise<EphemeralProviderConfig | null> {
+  const [row] = await db
+    .select({ encryptedApiKey: userAiKeys.encryptedApiKey, model: userAiKeys.model })
+    .from(userAiKeys)
+    .where(and(eq(userAiKeys.userId, userId), eq(userAiKeys.provider, GEMINI_PROVIDER)))
+    .limit(1);
+  if (!row) return null;
+  return {
+    provider: GEMINI_PROVIDER,
+    apiKey: decryptSecret(row.encryptedApiKey),
+    model: row.model || GEMINI_MODEL,
+  };
+}
+
+/**
  * Applies the dynamic student policy at submission time.
  * - disabled: ignore any supplied BYOK and use platform grading
  * - optional: use supplied BYOK when present
  * - required: fail clearly when missing
  */
 export async function enforceStudentByokPolicy(
-  byok?: EphemeralProviderConfig
+  byok?: EphemeralProviderConfig,
+  userId?: number
 ): Promise<EphemeralProviderConfig | undefined> {
   const policy = await getByokPolicy();
   if (policy.student === "disabled") return undefined;
+  // A saved encrypted key for this student is used when no ephemeral key was
+  // supplied at submit time (e.g. returning student or timer auto-submit).
+  if (!byok && userId !== undefined) {
+    byok = (await getUserSavedGeminiProvider(userId)) ?? undefined;
+  }
   if (!byok) {
     if (policy.student === "required") {
       throw new AppError(

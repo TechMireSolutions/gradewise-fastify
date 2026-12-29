@@ -38,9 +38,9 @@ export function validateByok(value = {}) {
  * Returns a required-field error for the current Super Admin policy, otherwise
  * the normal validation result.
  */
-export function getByokRequirementError(value = {}, mode = "optional") {
+export function getByokRequirementError(value = {}, mode = "optional", hasSavedKey = false) {
   const apiKey = typeof value.apiKey === "string" ? value.apiKey.trim() : "";
-  if (mode === "required" && !apiKey) {
+  if (mode === "required" && !apiKey && !hasSavedKey) {
     return "A Gemini API key is required by Super Admin before you can continue.";
   }
   return validateByok(value);

@@ -33,6 +33,11 @@ export const TestGeminiKeySchema = z.object({
 });
 export type TestGeminiKeyInput = z.infer<typeof TestGeminiKeySchema>;
 
+export const SaveStudentGeminiKeySchema = z.object({
+  apiKey: z.string().trim().min(1, "Enter a Gemini API key.").max(4096),
+});
+export type SaveStudentGeminiKeyInput = z.infer<typeof SaveStudentGeminiKeySchema>;
+
 export const AttemptStatusParamSchema = AssessmentIdParamSchema.extend({
   attemptId: z.coerce.number().int().positive(),
 });

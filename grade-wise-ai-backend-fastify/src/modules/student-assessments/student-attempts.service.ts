@@ -235,7 +235,7 @@ export async function submitAssessmentService(
   // is not locked while the AI provider is being called. Objective questions
   // are graded locally; only ungraded open-ended answers are sent in one
   // batched LLM call. Missing grades fall back to deterministic grading.
-  const effectiveByok = await enforceStudentByokPolicy(byok);
+  const effectiveByok = await enforceStudentByokPolicy(byok, studentId);
   const grades = await gradeAnswers(questions, dedupedAnswers, {
     ephemeralProvider: effectiveByok,
   });

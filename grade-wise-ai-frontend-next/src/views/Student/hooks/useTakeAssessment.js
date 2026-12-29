@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
+import { getStudentGeminiKeyStatusApi } from "@/features/student-assessment/api.js";
 import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
 import toast from "react-hot-toast";
 import useModal from "@/hooks/useModal.js";
@@ -57,6 +58,16 @@ export default function useTakeAssessment() {
     (byokPolicyError ? { instructor: "optional", student: "optional" } : null);
   const studentByokMode = byokPolicy?.student ?? "optional";
 
+  const { data: savedKeyStatusData } = useQuery({
+    queryKey: ["student-gemini-key-status"],
+    queryFn: async () => {
+      const response = await getStudentGeminiKeyStatusApi();
+      return response.data?.data ?? { hasGeminiApiKey: false };
+    },
+    staleTime: 60_000,
+  });
+  const hasSavedGeminiKey = Boolean(savedKeyStatusData?.hasGeminiApiKey);
+
   const isQuranic = ["ar", "fa"].includes(selectedLanguage);
 
   const setGradingByok = useCallback((next) => {
@@ -76,7 +87,11 @@ export default function useTakeAssessment() {
       return;
     }
     if (studentByokMode !== "disabled") {
-      const requirementError = getByokRequirementError(gradingByok, studentByokMode);
+      const requirementError = getByokRequirementError(
+        gradingByok,
+        studentByokMode,
+        hasSavedGeminiKey
+      );
       if (requirementError) {
         setByokError(requirementError);
         toast.error(requirementError);
@@ -99,7 +114,7 @@ export default function useTakeAssessment() {
     const validationError =
       studentByokMode === "disabled"
         ? null
-        : getByokRequirementError(gradingByok, studentByokMode);
+        : getByokRequirementError(gradingByok, studentByokMode, hasSavedGeminiKey);
     if (validationError && !isAutoSubmit) {
       setByokError(validationError);
       toast.error(validationError);
@@ -129,6 +144,7 @@ export default function useTakeAssessment() {
     isSubmitted,
     gradingByok,
     studentByokMode,
+    hasSavedGeminiKey,
     submitAssessment,
     assessmentId,
     router,
@@ -224,6 +240,7 @@ export default function useTakeAssessment() {
     setSelectedLanguage,
     gradingByok,
     setGradingByok,
+    hasSavedGeminiKey,
     byokError,
     byokPolicy,
     byokPolicyLoading,

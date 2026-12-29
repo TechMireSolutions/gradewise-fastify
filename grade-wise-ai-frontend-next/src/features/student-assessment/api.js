@@ -21,3 +21,10 @@ export const testGeminiKeyApi = (apiKey, model) =>
     apiKey,
     ...(model ? { model } : {}),
   });
+
+export const getStudentGeminiKeyStatusApi = () => apiClient.get("/taking/byok/key");
+
+export const saveStudentGeminiKeyApi = (apiKey) =>
+  apiClient.put("/taking/byok/key", { apiKey });
+
+export const deleteStudentGeminiKeyApi = () => apiClient.delete("/taking/byok/key");
