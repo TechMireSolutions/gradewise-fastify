@@ -117,8 +117,8 @@ export default function useTakeAssessment() {
       await submitAssessment(assessmentId, byok);
       setGradingByokState((prev) => ({ ...prev, apiKey: "" }));
       setByokError(null);
-      showModal("success", "Submitted!", "Your assessment has been submitted successfully.");
       toast.success("Submitted successfully!");
+      router.replace("/student/dashboard");
     } catch (err) {
       toast.error(err.message || "Submission failed");
     } finally {
@@ -131,7 +131,7 @@ export default function useTakeAssessment() {
     studentByokMode,
     submitAssessment,
     assessmentId,
-    showModal,
+    router,
   ]);
 
   // Overall Exam Timer
@@ -205,15 +205,6 @@ export default function useTakeAssessment() {
       clearError();
     }
   }, [error, clearError, showModal]);
-
-  useEffect(() => {
-    if (isSubmitted) {
-      const timer = setTimeout(() => {
-        router.push("/student/dashboard");
-      }, 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [isSubmitted, router]);
 
   const formatTime = (s) =>
     `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
