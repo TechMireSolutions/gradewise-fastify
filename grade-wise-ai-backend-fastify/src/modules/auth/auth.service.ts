@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { db, users, questionBlocks } from "../../db/index.js";
-import { eq, or } from "drizzle-orm";
+import { eq, or, desc } from "drizzle-orm";
 import type { NewUser, User } from "../../db/schema.js";
 import {
   AppError,
@@ -53,6 +53,20 @@ export async function getAllUsers(): Promise<Omit<User, "password" | "verificati
     })
     .from(users)
     .orderBy(users.createdAt);
+}
+
+export async function getRegisteredStudentsService() {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: users.role,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .where(eq(users.role, "student"))
+    .orderBy(desc(users.createdAt));
 }
 
 // ─── Signup ───────────────────────────────────────────────────────────────────

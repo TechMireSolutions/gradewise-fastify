@@ -29,6 +29,8 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
     activeAssessmentId,
     enrolledStudents,
     studentsLoading,
+    registeredStudents,
+    registeredLoading,
     formData,
     errors,
     isLoading,
@@ -148,8 +150,65 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
             <div className="p-6 sm:p-8">{formContent}</div>
           </div>
 
-          {/* Enrolled Students List */}
-          <div className={cn(card, "shadow-2xl overflow-hidden mt-6")}>
+          {/* Registered Students List (Register tab) or Enrolled Students List (Enroll tab) */}
+          {mode === "register" ? (
+            <div className={cn(card, "shadow-2xl overflow-hidden mt-6")}>
+              <div className={cardHeader}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <FaUsers className="text-indigo-400" aria-hidden="true" />
+                    <h2 className="text-lg font-bold text-foreground">Registered Students</h2>
+                  </div>
+                  <StatusBadge variant="primary">
+                    <span>{registeredStudents.length} Registered</span>
+                  </StatusBadge>
+                </div>
+              </div>
+
+              <div className="p-6">
+                {registeredLoading ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Loading registered students...
+                  </p>
+                ) : registeredStudents.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    No registered students yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-border rounded-xl border border-border bg-input/50">
+                    {registeredStudents.map((student) => (
+                      <div
+                        key={student.id}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-400 font-semibold text-sm">
+                            {(student.name || "S").charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-foreground truncate">
+                              {student.name}
+                            </p>
+                            <p className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
+                              <FaEnvelope className="shrink-0 text-[10px]" aria-hidden="true" />
+                              <span className="truncate">{student.email}</span>
+                            </p>
+                          </div>
+                        </div>
+
+                        {student.createdAt && (
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {new Date(student.createdAt).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className={cn(card, "shadow-2xl overflow-hidden mt-6")}>
             <div className={cardHeader}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -242,6 +301,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
               )}
             </div>
           </div>
+          )}
         </MainLandmark>
 
         <Modal

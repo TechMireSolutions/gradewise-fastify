@@ -39,6 +39,7 @@ import {
   forgotPasswordService,
   changePasswordService,
   registerStudentService,
+  getRegisteredStudentsService,
   changeRoleService,
   removeUserService,
   getAllUsers,
@@ -239,6 +240,18 @@ export default async function authModule(app: FastifyInstance) {
         message: "Student registered successfully.",
         user: { id: student.id, name: student.name, email: student.email, role: student.role },
       });
+    } catch (err) {
+      const { statusCode, message } = toHttpError(err);
+      return reply.code(statusCode).send({ success: false, message });
+    }
+  });
+
+  f.get("/students", {
+    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+  }, async (_request, reply) => {
+    try {
+      const students = await getRegisteredStudentsService();
+      return reply.send({ success: true, students });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);
       return reply.code(statusCode).send({ success: false, message });

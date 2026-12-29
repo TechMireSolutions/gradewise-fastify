@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useAuthStore from "@/features/auth/store.js";
+import { fetchStudentsApi } from "@/features/auth/api.js";
 import useModal from "@/hooks/useModal.js";
 import { parseZodFieldErrors } from "@/utils/parseZodFieldErrors.js";
 import {
@@ -29,6 +30,8 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     assessmentId ? String(assessmentId) : ""
   );
   const [studentsLoading, setStudentsLoading] = useState(false);
+  const [registeredStudents, setRegisteredStudents] = useState([]);
+  const [registeredLoading, setRegisteredLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -38,6 +41,24 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const { modal, showModal: openModal, closeModal } = useModal();
+
+  const loadRegisteredStudents = useCallback(async () => {
+    if (assessmentId) return;
+    setRegisteredLoading(true);
+    try {
+      const res = await fetchStudentsApi();
+      const list = res.data?.students;
+      setRegisteredStudents(Array.isArray(list) ? list : []);
+    } catch {
+      // ignore fetch error
+    } finally {
+      setRegisteredLoading(false);
+    }
+  }, [assessmentId]);
+
+  useEffect(() => {
+    loadRegisteredStudents();
+  }, [loadRegisteredStudents]);
 
   useEffect(() => {
     if (!assessmentId && assessments.length === 0) {
@@ -131,6 +152,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
           email: formData.email.trim(),
           password: formData.password,
         });
+        await loadRegisteredStudents();
 
         const targetAssId =
           assessmentId || (selectedAssessmentId ? Number(selectedAssessmentId) : null);
@@ -152,7 +174,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
         setIsLoading(false);
       }
     },
-    [formData, assessmentId, selectedAssessmentId, registerStudent, enrollStudent, getEnrolledStudents, onStudentAdded, resetForm, showModal]
+    [formData, assessmentId, selectedAssessmentId, registerStudent, loadRegisteredStudents, enrollStudent, getEnrolledStudents, onStudentAdded, resetForm, showModal]
   );
 
   const handleEnroll = useCallback(
@@ -218,6 +240,8 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     activeAssessmentId,
     enrolledStudents,
     studentsLoading,
+    registeredStudents,
+    registeredLoading,
     formData,
     errors,
     isLoading,

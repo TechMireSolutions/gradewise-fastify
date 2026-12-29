@@ -33,6 +33,9 @@ export const changePasswordApi = (data) =>
 export const registerStudentApi = (data) =>
   apiClient.post("/auth/register-student", data);
 
+export const fetchStudentsApi = () =>
+  apiClient.get("/auth/students");
+
 export const fetchUsersApi = () =>
   apiClient.get("/auth/users");
 
