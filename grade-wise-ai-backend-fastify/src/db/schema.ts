@@ -54,6 +54,7 @@ export const users = pgTable(
     uid: text("uid"),
     resetToken: text("reset_token"),
     resetTokenExpires: timestamp("reset_token_expires"),
+    createdBy: integer("created_by"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -61,6 +62,7 @@ export const users = pgTable(
     uniqueIndex("users_email_idx").on(t.email),
     uniqueIndex("users_uid_idx").on(t.uid),
     index("users_role_idx").on(t.role),
+    index("users_created_by_idx").on(t.createdBy),
     index("users_verification_token_idx").on(t.verificationToken),
     index("users_reset_token_idx").on(t.resetToken),
   ]

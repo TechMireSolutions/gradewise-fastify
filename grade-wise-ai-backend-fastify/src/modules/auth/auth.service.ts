@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { db, users, questionBlocks } from "../../db/index.js";
-import { eq, or, desc } from "drizzle-orm";
+import { eq, or, and, desc } from "drizzle-orm";
 import type { NewUser, User } from "../../db/schema.js";
 import {
   AppError,
@@ -48,6 +48,7 @@ export async function getAllUsers(): Promise<Omit<User, "password" | "verificati
       provider: users.provider,
       uid: users.uid,
       resetTokenExpires: users.resetTokenExpires,
+      createdBy: users.createdBy,
       createdAt: users.createdAt,
       updatedAt: users.updatedAt,
     })
@@ -55,7 +56,12 @@ export async function getAllUsers(): Promise<Omit<User, "password" | "verificati
     .orderBy(users.createdAt);
 }
 
-export async function getRegisteredStudentsService() {
+export async function getRegisteredStudentsService(requesterId: number, requesterRole: string) {
+  const isAdmin = ["admin", "super_admin"].includes(requesterRole);
+  const whereClause = isAdmin
+    ? eq(users.role, "student")
+    : and(eq(users.role, "student"), eq(users.createdBy, requesterId));
+
   return db
     .select({
       id: users.id,
@@ -65,7 +71,7 @@ export async function getRegisteredStudentsService() {
       createdAt: users.createdAt,
     })
     .from(users)
-    .where(eq(users.role, "student"))
+    .where(whereClause)
     .orderBy(desc(users.createdAt));
 }
 
@@ -290,6 +296,7 @@ export async function registerStudentService(input: {
   name: string;
   email: string;
   password: string;
+  createdBy?: number;
 }): Promise<User> {
   const existing = await findUserByEmail(input.email);
   if (existing) throw new ConflictError("USER_EXISTS");
@@ -304,6 +311,7 @@ export async function registerStudentService(input: {
       role: "student",
       verified: true,
       provider: "manual",
+      createdBy: input.createdBy ?? null,
     })
     .returning();
 

@@ -22,6 +22,7 @@ function makeUser(verified: boolean): User {
     uid: null,
     resetToken: null,
     resetTokenExpires: null,
+    createdBy: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };

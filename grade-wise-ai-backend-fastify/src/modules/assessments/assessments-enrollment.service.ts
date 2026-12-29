@@ -13,12 +13,21 @@ export async function enrollStudentService(
   await loadAssessmentForManagement(assessmentId, userId, role);
 
   const student = await db
-    .select({ id: users.id, role: users.role })
+    .select({ id: users.id, role: users.role, createdBy: users.createdBy })
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
   if (!student[0] || student[0].role !== "student") {
     throw new AppError("INVALID_STUDENT", "User is not a student or not found", 400);
+  }
+
+  const isAdmin = ["admin", "super_admin"].includes(role);
+  if (!isAdmin && student[0].createdBy !== null && student[0].createdBy !== userId) {
+    throw new AppError(
+      "FORBIDDEN_STUDENT",
+      "You can only enroll students registered by you.",
+      403
+    );
   }
 
   const studentId = student[0].id;

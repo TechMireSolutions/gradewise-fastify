@@ -234,7 +234,11 @@ export default async function authModule(app: FastifyInstance) {
     schema: { body: RegisterStudentSchema },
   }, async (request, reply) => {
     try {
-      const student = await registerStudentService(request.body);
+      const requester = request.user as { id: number; role: string };
+      const student = await registerStudentService({
+        ...request.body,
+        createdBy: requester.id,
+      });
       return reply.code(201).send({
         success: true,
         message: "Student registered successfully.",
@@ -248,9 +252,10 @@ export default async function authModule(app: FastifyInstance) {
 
   f.get("/students", {
     preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
-  }, async (_request, reply) => {
+  }, async (request, reply) => {
     try {
-      const students = await getRegisteredStudentsService();
+      const requester = request.user as { id: number; role: string };
+      const students = await getRegisteredStudentsService(requester.id, requester.role);
       return reply.send({ success: true, students });
     } catch (err) {
       const { statusCode, message } = toHttpError(err);

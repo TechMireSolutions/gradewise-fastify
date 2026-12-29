@@ -95,6 +95,7 @@ export async function getAdminUsersService(query?: AdminUsersQuery): Promise<{
       provider: users.provider,
       uid: users.uid,
       resetTokenExpires: users.resetTokenExpires,
+      createdBy: users.createdBy,
       createdAt: users.createdAt,
       updatedAt: users.updatedAt,
     })
@@ -156,6 +157,7 @@ export async function changeUserRoleService(
       provider: users.provider,
       uid: users.uid,
       resetTokenExpires: users.resetTokenExpires,
+      createdBy: users.createdBy,
       createdAt: users.createdAt,
       updatedAt: users.updatedAt,
     });
@@ -216,6 +218,7 @@ export async function createAdminUserService(input: {
       provider: users.provider,
       uid: users.uid,
       resetTokenExpires: users.resetTokenExpires,
+      createdBy: users.createdBy,
       createdAt: users.createdAt,
       updatedAt: users.updatedAt,
     });

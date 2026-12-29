@@ -23,6 +23,13 @@ const sql = postgres(url, { max: 1 });
 
 const patches = [
   {
+    name: "0012_add-users-created-by",
+    run: async () => {
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS created_by integer REFERENCES users(id) ON DELETE SET NULL`;
+      await sql`CREATE INDEX IF NOT EXISTS users_created_by_idx ON users (created_by)`;
+    },
+  },
+  {
     name: "0011_add-assessments-max-attempts",
     run: () =>
       sql`ALTER TABLE assessments ADD COLUMN IF NOT EXISTS max_attempts integer NOT NULL DEFAULT 1`,
