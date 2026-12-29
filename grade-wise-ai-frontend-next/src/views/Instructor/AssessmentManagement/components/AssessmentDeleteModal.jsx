@@ -16,7 +16,7 @@ export default function AssessmentDeleteModal({
       onClose={onClose}
       title="Delete Assessment"
       type="warning"
-      message={`Are you sure you want to permanently delete "${title}"? This action cannot be undone.`}
+      message={`Are you sure you want to permanently delete "${title}"? All enrolled students, attempts, generated questions and results will also be removed. This action cannot be undone.`}
       actions={
         <div className="flex gap-3 justify-end">
           <Button variant="secondary" onClick={onClose} disabled={isDeleting}>

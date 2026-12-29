@@ -19,7 +19,7 @@ export default function SuperAdminAnalyticsLifecycleCard({
       </div>
 
       <p className="text-xs text-muted-foreground mb-6 leading-relaxed">
-        Executed assessments have recorded student attempts and are locked from destructive modifications to preserve institutional audit integrity.
+        Executed assessments have recorded student attempts; instructors can still edit or delete them, which also removes their attempts and results.
       </p>
 
       <div className="space-y-4">

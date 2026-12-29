@@ -89,15 +89,13 @@ export default function AssessmentDetailHeader({
               <FaCopy aria-hidden="true" />
               <span>{isCloning ? "Cloning..." : "Clone"}</span>
             </button>
-            {!assessment.is_executed && (
-              <Link
-                href={`/instructor/assessments/${assessment.id}/edit`}
-                className={cn(btn.secondary, "min-h-11 px-4 text-sm", focusRing)}
-              >
-                <FaEdit aria-hidden="true" />
-                <span>Edit</span>
-              </Link>
-            )}
+            <Link
+              href={`/instructor/assessments/${assessment.id}/edit`}
+              className={cn(btn.secondary, "min-h-11 px-4 text-sm", focusRing)}
+            >
+              <FaEdit aria-hidden="true" />
+              <span>Edit</span>
+            </Link>
             <Link
               href={`/instructor/assessments/${assessment.id}/enroll`}
               className={cn(btn.secondary, "min-h-11 px-4 text-sm", focusRing)}

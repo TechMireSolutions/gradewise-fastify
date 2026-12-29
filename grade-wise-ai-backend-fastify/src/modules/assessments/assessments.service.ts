@@ -4,11 +4,13 @@ import {
   questionBlocks,
   enrollments,
   assessmentAttempts,
+  generatedQuestions,
+  studentAnswers,
   type Assessment,
   type QuestionBlock,
   type NewAssessment,
 } from "../../db/schema.js";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, inArray, sql } from "drizzle-orm";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput, PhysicalPaperInput } from "./assessments.schema.js";
 import { generatePhysicalPaperPdf, validateAndProcessPdf } from "../../utils/pdf.js";
@@ -266,20 +268,6 @@ export async function updateAssessmentService(
     if (!existing) throw new NotFoundError("Assessment");
     assertCanManageAssessment(existing, userId, role ?? "instructor");
 
-    const hasAttempt = await trx
-      .select({ id: assessmentAttempts.id })
-      .from(assessmentAttempts)
-      .where(eq(assessmentAttempts.assessmentId, assessmentId))
-      .limit(1);
-
-    if (existing.isExecuted || hasAttempt.length > 0) {
-      throw new AppError(
-        "EDIT_LOCKED",
-        "Cannot edit an assessment that students have already started.",
-        409
-      );
-    }
-
     const [updated] = await trx
       .update(assessments)
       .set(updateData)
@@ -332,21 +320,20 @@ export async function deleteAssessmentService(
       throw new ForbiddenError("Access denied");
     }
 
-    const hasAttempt = await trx
+    // Remove attempts and their graded data first so executed assessments can
+    // be deleted cleanly along with all dependent rows.
+    const attempts = await trx
       .select({ id: assessmentAttempts.id })
       .from(assessmentAttempts)
-      .where(eq(assessmentAttempts.assessmentId, assessmentId))
-      .limit(1);
-
-    if (existing.isExecuted || hasAttempt.length > 0) {
-      throw new AppError(
-        "DELETE_LOCKED",
-        "Cannot delete an assessment that students have attempted.",
-        409
-      );
+      .where(eq(assessmentAttempts.assessmentId, assessmentId));
+    const attemptIds = attempts.map((a) => a.id);
+    if (attemptIds.length > 0) {
+      await trx.delete(studentAnswers).where(inArray(studentAnswers.attemptId, attemptIds));
+      await trx.delete(generatedQuestions).where(inArray(generatedQuestions.attemptId, attemptIds));
+      await trx.delete(assessmentAttempts).where(eq(assessmentAttempts.assessmentId, assessmentId));
     }
 
-    // Cascade: delete in dependency order
+    // Cascade: delete remaining dependents before the assessment itself
     await trx.delete(enrollments).where(eq(enrollments.assessmentId, assessmentId));
     await trx.delete(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId));
     await trx.delete(assessments).where(eq(assessments.id, assessmentId));

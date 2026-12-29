@@ -18,7 +18,6 @@ import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentMetadataCard from "./components/AssessmentMetadataCard.jsx";
-import AssessmentLockedNotice from "./components/AssessmentLockedNotice.jsx";
 import QuestionBlockList from "./components/QuestionBlockList.jsx";
 import AssessmentExternalLinks from "./components/AssessmentExternalLinks.jsx";
 
@@ -189,16 +188,6 @@ export default function EditAssessment() {
           message={modal.message}
         />
       </div>
-    );
-  }
-
-  if (currentAssessment.is_executed) {
-    return (
-      <AssessmentLockedNotice
-        assessment={currentAssessment}
-        isCloning={isCloning}
-        onClone={handleClone}
-      />
     );
   }
 

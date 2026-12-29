@@ -45,6 +45,7 @@ export default function InstructorModals({
       >
         Are you sure you want to delete{" "}
         <strong className="text-foreground">{deleteConfirm.title}</strong>?
+        All enrolled students, attempts, generated questions and results will also be removed.
         This action cannot be undone.
       </Modal>
     </>

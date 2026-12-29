@@ -29,9 +29,9 @@ export default function AssessmentActionButtons({
   const buttonExtraClass = isGrid ? "min-h-11 justify-center" : "";
   const span2Class = isGrid ? "col-span-2" : "";
 
-  // 1. Primary Management Actions (Edit, Delete) - available in draft mode
-  const canEdit = !assessment.is_executed;
-  const canDelete = !assessment.is_executed && Boolean(onRequestDelete);
+  // 1. Primary Management Actions (Edit, Delete) - available in draft and executed modes
+  const canEdit = true;
+  const canDelete = Boolean(onRequestDelete);
   const hasPrimaryGroup = canEdit || canDelete;
 
   // 2. Post-Publish / Live Course Actions (View, Enroll, Preview / Analytics)
@@ -54,7 +54,7 @@ export default function AssessmentActionButtons({
       {/* ── 1. PRIMARY MANAGEMENT (Edit, Delete) ── */}
       {hasPrimaryGroup && (
         <div className={cn(isGrid ? "contents" : "flex items-center gap-1.5")}>
-          {/* Edit (Draft only) */}
+          {/* Edit */}
           {canEdit && (
             <Link
               href={`/instructor/assessments/${assessment.id}/edit`}
@@ -66,7 +66,7 @@ export default function AssessmentActionButtons({
             </Link>
           )}
 
-          {/* Delete (Draft only) */}
+          {/* Delete */}
           {canDelete && (
             <button
               type="button"
