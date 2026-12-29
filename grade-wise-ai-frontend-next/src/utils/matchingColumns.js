@@ -40,43 +40,49 @@ function toStringArray(value, preferredLang) {
 }
 
 function parsePairsJson(raw, preferredLang) {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("{")) return null;
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const left = parsed.leftItems ?? parsed.left_items ?? parsed.left;
-    const right = parsed.rightItems ?? parsed.right_items ?? parsed.right;
-    if (Array.isArray(left) || Array.isArray(right)) {
-      return {
-        leftItems: toStringArray(left, preferredLang),
-        rightItems: toStringArray(right, preferredLang),
-      };
+  let parsed = raw;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith("{")) return null;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return null;
     }
-  } catch {
-    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const left = parsed.leftItems ?? parsed.left_items ?? parsed.left;
+  const right = parsed.rightItems ?? parsed.right_items ?? parsed.right;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return {
+      leftItems: toStringArray(left, preferredLang),
+      rightItems: toStringArray(right, preferredLang),
+    };
   }
   return null;
 }
 
 function columnsFromSource(source, preferredLang) {
-  const leftItems = toStringArray(source.leftItems ?? source.left_items, preferredLang);
-  const rightItems = toStringArray(source.rightItems ?? source.right_items, preferredLang);
+  const leftItems = toStringArray(source.leftItems ?? source.left_items ?? source.left, preferredLang);
+  const rightItems = toStringArray(source.rightItems ?? source.right_items ?? source.right, preferredLang);
   if (leftItems.length > 0 || rightItems.length > 0) {
     return { leftItems, rightItems };
   }
 
   const options = Array.isArray(source.options)
     ? source.options
-    : typeof source.options === "string"
+    : source.options && typeof source.options === "object"
       ? [source.options]
-      : [];
+      : typeof source.options === "string"
+        ? [source.options]
+        : [];
   for (const option of options) {
+    const parsed = parsePairsJson(option, preferredLang);
+    if (parsed) return parsed;
     const candidate =
       typeof option === "string" ? option : option?.text ?? option?.label ?? option?.value;
-    const parsed = parsePairsJson(candidate, preferredLang);
-    if (parsed) return parsed;
+    const parsedCandidate = parsePairsJson(candidate, preferredLang);
+    if (parsedCandidate) return parsedCandidate;
   }
   return null;
 }

@@ -3,7 +3,9 @@ export function parseQuestionOptions(options) {
 
   try {
     const parsed = typeof options === "string" ? JSON.parse(options) : options;
-    return Array.isArray(parsed) ? parsed : null;
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && typeof parsed === "object") return parsed;
+    return null;
   } catch {
     return null;
   }

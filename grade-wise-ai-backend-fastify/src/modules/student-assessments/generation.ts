@@ -25,6 +25,36 @@ import {
 } from "../assessments/page-question-generation.js";
 import { getInstructorEphemeralProvider } from "../config/byok.service.js";
 
+function extractMatchingFromOptions(rawOptions: unknown): {
+  leftItems?: unknown;
+  rightItems?: unknown;
+} | null {
+  const candidates = Array.isArray(rawOptions)
+    ? rawOptions
+    : rawOptions != null
+      ? [rawOptions]
+      : [];
+  for (const item of candidates) {
+    let parsed: unknown = item;
+    if (typeof item === "string") {
+      try {
+        parsed = JSON.parse(item);
+      } catch {
+        continue;
+      }
+    }
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const obj = parsed as Record<string, unknown>;
+      const leftItems = obj["leftItems"] ?? obj["left_items"] ?? obj["left"];
+      const rightItems = obj["rightItems"] ?? obj["right_items"] ?? obj["right"];
+      if (Array.isArray(leftItems) || Array.isArray(rightItems)) {
+        return { leftItems, rightItems };
+      }
+    }
+  }
+  return null;
+}
+
 export function createFallbackQuestion(questionType: string, index: number) {
   return {
     question_text: `Question ${index} (generation failed)`,
@@ -167,10 +197,11 @@ export async function generateQuestionsForAttempt(input: {
 
       const isMatching = block.questionType === "matching";
       const rawCorrectAnswer = q["correct_answer"] ?? q["correctAnswer"];
+      const fromOptions = isMatching ? extractMatchingFromOptions(q["options"]) : null;
       const aligned = isMatching
         ? alignMatchingColumns(
-            q["left_items"] ?? q["leftItems"],
-            q["right_items"] ?? q["rightItems"],
+            q["left_items"] ?? q["leftItems"] ?? fromOptions?.leftItems,
+            q["right_items"] ?? q["rightItems"] ?? fromOptions?.rightItems,
             rawCorrectAnswer
           )
         : null;
