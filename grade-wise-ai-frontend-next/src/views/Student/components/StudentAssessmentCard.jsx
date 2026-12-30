@@ -15,10 +15,28 @@ export default function StudentAssessmentCard({ assessment }) {
     assessment.isLocked ?? (!hasPending && attemptsUsed >= maxAttempts);
 
   const actionLabel = hasPending
-    ? "Resume Assessment"
+    ? maxAttempts > 1
+      ? `Resume Attempt ${attemptsUsed + 1}/${maxAttempts}`
+      : "Resume Assessment"
     : attemptsUsed > 0
-      ? "Retake Assessment"
+      ? `Start Attempt ${attemptsUsed + 1}/${maxAttempts}`
       : "Start Assessment";
+
+  const badgeVariant = isLocked
+    ? "danger"
+    : hasPending
+      ? "warning"
+      : isCompleted
+        ? "success"
+        : "info";
+
+  const badgeLabel = isLocked
+    ? "Locked"
+    : hasPending
+      ? "In Progress"
+      : isCompleted
+        ? "Completed"
+        : "Available";
 
   return (
     <div
@@ -36,9 +54,7 @@ export default function StudentAssessmentCard({ assessment }) {
         </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
-        <StatusBadge variant={isLocked ? "danger" : isCompleted ? "success" : "info"}>
-          {isLocked ? "Locked" : isCompleted ? "Completed" : "Available"}
-        </StatusBadge>
+        <StatusBadge variant={badgeVariant}>{badgeLabel}</StatusBadge>
         {isLocked ? (
           <span
             className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background/60 px-4 py-2.5 text-xs font-semibold text-muted-foreground cursor-not-allowed min-h-[44px]"

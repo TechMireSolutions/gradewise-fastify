@@ -94,9 +94,10 @@ export async function getStudentAssessments(studentId: number) {
   return enrolled.map((row) => {
     const list = attemptsByAssessment.get(row.id) ?? [];
     const maxAttempts = row.maxAttempts ?? 1;
-    const attemptsUsed = list.length;
+    const completedList = list.filter((a) => a.status === "completed");
+    const attemptsUsed = completedList.length;
     const pending = list.find((a) => a.status === "pending");
-    const latestCompleted = list.find((a) => a.status === "completed");
+    const latestCompleted = completedList[0];
     const hasPendingAttempt = Boolean(pending);
     const isLocked = !hasPendingAttempt && attemptsUsed >= maxAttempts;
 
