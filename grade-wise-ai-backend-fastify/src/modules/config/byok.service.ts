@@ -241,7 +241,7 @@ export async function enforceStudentByokPolicy(
     if (policy.student === "required") {
       throw new AppError(
         "STUDENT_GEMINI_KEY_REQUIRED",
-        "Super Admin requires students to provide a Gemini API key before submitting. Add it in the exam setup screen.",
+        "Super Admin requires students to provide a Gemini API key before submitting. Add it in Profile → Gemini API key or on the exam setup screen.",
         400
       );
     }

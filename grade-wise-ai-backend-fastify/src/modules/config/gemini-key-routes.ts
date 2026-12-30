@@ -3,7 +3,12 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { requireInstructor } from "../../hooks/guards.js";
 import { perIpRateLimit } from "../../plugins/rate-limit.js";
 import { SaveGeminiKeySchema } from "../../schemas/common.js";
-import { getUserGeminiKeyStatus, removeUserGeminiKey, saveUserGeminiKey } from "./byok.service.js";
+import {
+  getUserGeminiKeyStatus,
+  removeUserGeminiKey,
+  saveUserGeminiKey,
+  testSavedUserGeminiKey,
+} from "./byok.service.js";
 
 interface GeminiKeyRouteOptions {
   path: string;
@@ -13,7 +18,7 @@ interface GeminiKeyRouteOptions {
 }
 
 /**
- * Status, save and remove routes for the signed-in user's own Gemini key.
+ * Status, save, remove and test routes for the signed-in user's own Gemini key.
  * Keys are stored encrypted, and replies only say whether one is saved.
  */
 export function registerGeminiKeyRoutes(
@@ -43,5 +48,13 @@ export function registerGeminiKeyRoutes(
       ...(removedMessage ? { message: removedMessage } : {}),
       data,
     });
+  });
+
+  f.post(`${path}/test`, {
+    preHandler: guard(),
+    config: { rateLimit: perIpRateLimit(20) },
+  }, async (request, reply) => {
+    const data = await testSavedUserGeminiKey(request.user.id);
+    return reply.send({ success: true, data });
   });
 }
