@@ -23,7 +23,11 @@ export default function StudentQuestionReview({ results = [] }) {
     >
       <div className="space-y-4">
         {questions.map((question, index) => {
-          const outcome = getAnswerOutcome(question.isCorrect, question.score);
+          const outcome = getAnswerOutcome(
+            question.isCorrect,
+            question.score,
+            question.isPendingGrading
+          );
           return (
             <article
             key={question.questionId ?? index}

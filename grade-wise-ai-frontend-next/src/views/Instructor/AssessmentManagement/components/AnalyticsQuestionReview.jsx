@@ -54,7 +54,11 @@ export default function AnalyticsQuestionReview({
 
         <div className="p-6 sm:p-8 space-y-6">
           {questions.map((question, index) => {
-            const outcome = getAnswerOutcome(question.isCorrect, question.score);
+            const outcome = getAnswerOutcome(
+              question.isCorrect,
+              question.score,
+              question.isPendingGrading
+            );
 
             return (
               <article
@@ -123,7 +127,9 @@ export default function AnalyticsQuestionReview({
                   <div
                     className={cn(
                       "border rounded-xl p-4 backdrop-blur-sm",
-                      question.isCorrect
+                      question.isPendingGrading
+                        ? "bg-input border-border"
+                        : question.isCorrect
                         ? "bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border-emerald-500/30"
                         : "bg-gradient-to-br from-red-500/20 to-rose-500/20 border-red-500/30"
                     )}
@@ -134,7 +140,9 @@ export default function AnalyticsQuestionReview({
                     <p
                       className={cn(
                         "font-bold text-base break-words",
-                        question.isCorrect
+                        question.isPendingGrading
+                          ? "text-foreground"
+                          : question.isCorrect
                           ? "text-emerald-700 dark:text-emerald-400"
                           : "text-red-700 dark:text-red-400"
                       )}

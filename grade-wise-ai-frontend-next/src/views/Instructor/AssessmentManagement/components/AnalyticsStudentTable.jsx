@@ -6,6 +6,15 @@ import EmptyState from "@/components/ui/EmptyState";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { FaUsers, FaEye } from "react-icons/fa";
 
+function PendingGradingNote({ count }) {
+  if (!count) return null;
+  return (
+    <p className="mt-1 text-xs text-muted-foreground">
+      Provisional: {count} awaiting grading
+    </p>
+  );
+}
+
 export default function AnalyticsStudentTable({
   students = [],
   assessmentTitle = "",
@@ -70,6 +79,7 @@ export default function AnalyticsStudentTable({
                         <StatusBadge variant="info">
                           {s.percentage != null ? `${s.percentage}%` : s.score != null ? s.score : "—"}
                         </StatusBadge>
+                        <PendingGradingNote count={s.pendingGrading} />
                       </td>
                       <td className="px-6 py-4 text-secondary-foreground text-sm">
                         {s.time_used ?? s.timeUsed ?? "—"}
@@ -135,6 +145,7 @@ export default function AnalyticsStudentTable({
                     Score
                   </span>
                   <span className="text-xl font-bold text-indigo-700 dark:text-indigo-400">{s.percentage != null ? `${s.percentage}%` : s.score ?? "—"}</span>
+                  <PendingGradingNote count={s.pendingGrading} />
                 </div>
                 <div className="bg-input rounded-xl border border-border p-3">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">

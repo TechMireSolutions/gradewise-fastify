@@ -141,7 +141,7 @@ export async function getAssessmentStudents(
 
   const attemptIds = [...attemptByStudent.values()].map((a) => a.id);
   const questionStatsMap = new Map<number, { totalQuestions: number; totalMarks: number }>();
-  const answerStatsMap = new Map<number, { correctAnswers: number }>();
+  const answerStatsMap = new Map<number, { correctAnswers: number; pendingGrading: number }>();
 
   if (attemptIds.length > 0) {
     const qRows = await db
@@ -165,6 +165,7 @@ export async function getAssessmentStudents(
       .select({
         attemptId: studentAnswers.attemptId,
         correctAnswers: sql<number>`count(case when ${studentAnswers.isCorrect} = true then 1 end)::int`,
+        pendingGrading: sql<number>`count(case when ${studentAnswers.isCorrect} is null then 1 end)::int`,
       })
       .from(studentAnswers)
       .where(inArray(studentAnswers.attemptId, attemptIds))
@@ -173,6 +174,7 @@ export async function getAssessmentStudents(
     for (const row of aRows) {
       answerStatsMap.set(row.attemptId, {
         correctAnswers: Number(row.correctAnswers ?? 0),
+        pendingGrading: Number(row.pendingGrading ?? 0),
       });
     }
   }
@@ -209,6 +211,7 @@ export async function getAssessmentStudents(
       attemptId: attempt?.id ?? null,
       totalQuestions,
       correctAnswers,
+      pendingGrading: aStats?.pendingGrading ?? 0,
       percentage,
       timeUsed: formatDuration(
         attempt?.startedAt ?? null,

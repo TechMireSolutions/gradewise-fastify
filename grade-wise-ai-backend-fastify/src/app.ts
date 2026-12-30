@@ -28,7 +28,9 @@ export function buildApp() {
           ? { target: "pino-pretty", options: { colorize: true } }
           : undefined,
     },
-    trustProxy: true,
+    // Only the reverse proxy on this server may report client IPs. Trusting
+    // everyone lets a forged X-Forwarded-For header bypass rate limits.
+    trustProxy: process.env["TRUSTED_PROXIES"] || "loopback",
     bodyLimit: 2 * 1024 * 1024,
   });
 

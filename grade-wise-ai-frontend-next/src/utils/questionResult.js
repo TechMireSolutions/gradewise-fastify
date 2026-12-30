@@ -19,8 +19,12 @@ function normalizeAnswerText(value) {
     .toLowerCase();
 }
 
-const TRUE_SYNONYMS = new Set(["true", "yes", "correct", "right", "ا"]);
-const FALSE_SYNONYMS = new Set(["false", "no", "incorrect", "wrong", "ب"]);
+const TRUE_SYNONYMS = new Set([
+  "true", "yes", "correct", "right", "ا", "درست", "صحیح", "صحيح", "صواب",
+]);
+const FALSE_SYNONYMS = new Set([
+  "false", "no", "incorrect", "wrong", "ب", "غلط", "نادرست", "خطأ", "خاطئ",
+]);
 
 function answersMatch(correctAnswer, studentAnswer) {
   const correct = normalizeAnswerText(correctAnswer);
@@ -101,7 +105,8 @@ export function formatQuestionType(rawType) {
   return String(rawType || "").replace(/_/g, " ").trim();
 }
 
-export function getAnswerOutcome(isCorrect, score) {
+export function getAnswerOutcome(isCorrect, score, isPendingGrading = false) {
+  if (isPendingGrading) return { label: "Awaiting grading", variant: "neutral" };
   if (isCorrect) return { label: "Correct", variant: "success" };
   if (Number(score) > 0) return { label: "Partial", variant: "warning" };
   return { label: "Incorrect", variant: "danger" };
@@ -148,6 +153,10 @@ export function normalizeQuestionResult(raw = {}) {
       typeof rawIsCorrect === "boolean"
         ? rawIsCorrect
         : answersMatch(correctAnswer, studentAnswer),
+    // The backend stores null (not false) when AI grading has not finished.
+    isPendingGrading:
+      (raw.isCorrect === null || raw.is_correct === null) &&
+      String(studentAnswer ?? "").trim() !== "",
     score: Number.isFinite(score) ? score : 0,
     maxScore: Number.isFinite(maxScore) && maxScore > 0 ? maxScore : 1,
     rubricPoints,

@@ -2,12 +2,18 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import bcrypt from "bcryptjs";
 import { db } from "../../db/index.js";
 import type { User } from "../../db/schema.js";
+import { verifyGoogleIdToken } from "../../utils/crypto.js";
 import { sendVerificationEmail } from "../../utils/email.js";
-import { loginService, signupService } from "./auth.service.js";
+import { googleAuthService, loginService, signupService } from "./auth.service.js";
 
 vi.mock("../../utils/email.js", () => ({
   sendVerificationEmail: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
+}));
+
+vi.mock("../../utils/crypto.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../utils/crypto.js")>()),
+  verifyGoogleIdToken: vi.fn(),
 }));
 
 function makeUser(overrides: Partial<User> = {}): User {
@@ -107,6 +113,42 @@ describe("loginService", () => {
     });
 
     expect(user.role).toBe("super_admin");
+  });
+});
+
+describe("googleAuthService", () => {
+  it("drops the password of an unverified signup so its creator cannot sign in later", async () => {
+    vi.mocked(verifyGoogleIdToken).mockResolvedValue({
+      uid: "google-uid",
+      email: "test@example.com",
+      name: "Real Owner",
+    } as never);
+    const squatted = makeUser({
+      name: "Attacker",
+      verified: false,
+      password: bcrypt.hashSync("AttackerPassword1!", 4),
+      verificationToken: "sha256:x",
+    });
+    const limit = vi.fn().mockResolvedValueOnce([squatted]).mockResolvedValueOnce([]);
+    vi.spyOn(db, "select").mockReturnValue({ from: () => ({ where: () => ({ limit }) }) } as never);
+    const set = vi.fn((values: Partial<User>) => ({
+      where: () => ({ returning: async () => [{ ...squatted, ...values }] }),
+    }));
+    vi.spyOn(db, "update").mockReturnValue({ set } as never);
+
+    const user = await googleAuthService({ idToken: "token" });
+
+    expect(user).toMatchObject({
+      name: "Real Owner",
+      verified: true,
+      password: null,
+      verificationToken: null,
+      uid: "google-uid",
+    });
+    mockSelectUsers([user]);
+    await expect(
+      loginService({ email: "test@example.com", password: "AttackerPassword1!" })
+    ).rejects.toThrow("INVALID_CREDENTIALS");
   });
 });
 

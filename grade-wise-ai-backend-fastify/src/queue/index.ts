@@ -38,11 +38,15 @@ export async function enqueueAssessmentGeneration(
   const q = getAssessmentQueue();
   if (!q) return false;
 
+  // One job per attempt: pressing Start again while questions are generating
+  // must not queue a second paid run. Failed jobs are removed so the same
+  // attempt can be queued again.
   await q.add("generate", data, {
+    jobId: `attempt-${data.attemptId}`,
     attempts: 3,
     backoff: { type: "exponential", delay: 5000 },
     removeOnComplete: 100,
-    removeOnFail: 50,
+    removeOnFail: true,
   });
   return true;
 }
