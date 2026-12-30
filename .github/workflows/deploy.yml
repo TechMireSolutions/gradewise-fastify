@@ -107,7 +107,8 @@ jobs:
             sleep 1
             # Recreate instead of restart: PM2 keeps the old Node on a restart.
             run_pm2 delete gradewise-api 2>/dev/null || true
-            PORT=8000 NODE_ENV=production run_pm2 start dist/index.js --name "gradewise-api" --interpreter "$NODE_DIR/bin/node"
+            # Only the local reverse proxy and Next.js need to reach it.
+            PORT=8000 HOST=127.0.0.1 NODE_ENV=production run_pm2 start dist/index.js --name "gradewise-api" --interpreter "$NODE_DIR/bin/node"
             # Only run the worker when async jobs are actually configured;
             # worker.ts exits immediately without REDIS_URL and PM2 would loop.
             redis_enabled=false
