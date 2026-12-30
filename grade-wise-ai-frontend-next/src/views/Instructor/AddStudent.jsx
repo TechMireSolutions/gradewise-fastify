@@ -179,27 +179,27 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                   </p>
                 ) : (
                   <div className="divide-y divide-border rounded-xl border border-border bg-input/50">
-                    {registeredStudents.map((student) => (
+                    {registeredStudents.filter(Boolean).map((student, idx) => (
                       <div
-                        key={student.id}
+                        key={student.id ?? idx}
                         className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 font-semibold text-sm">
-                            {(student.name || "S").charAt(0).toUpperCase()}
+                            {(student?.name || "S").charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-foreground truncate">
-                              {student.name}
+                              {student?.name || "Student"}
                             </p>
                             <p className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
                               <FaEnvelope className="shrink-0 text-[10px]" aria-hidden="true" />
-                              <span className="truncate">{student.email}</span>
+                              <span className="truncate">{student?.email || ""}</span>
                             </p>
                           </div>
                         </div>
 
-                        {student.createdAt && (
+                        {student?.createdAt && (
                           <span className="text-xs text-muted-foreground tabular-nums">
                             {formatDate(student.createdAt)}
                           </span>
@@ -261,28 +261,28 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                 </p>
               ) : (
                 <div className="divide-y divide-border rounded-xl border border-border bg-input/50">
-                  {enrolledStudents.map((student) => (
+                  {enrolledStudents.filter(Boolean).map((student, idx) => (
                     <div
-                      key={student.id}
+                      key={student.id ?? idx}
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 font-semibold text-sm">
-                          {(student.name || "S").charAt(0).toUpperCase()}
+                          {(student?.name || "S").charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">
-                            {student.name}
+                            {student?.name || "Student"}
                           </p>
                           <p className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
                             <FaEnvelope className="shrink-0 text-[10px]" aria-hidden="true" />
-                            <span className="truncate">{student.email}</span>
+                            <span className="truncate">{student?.email || ""}</span>
                           </p>
                         </div>
                       </div>
 
                       <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-3">
-                        {student.enrolledAt && (
+                        {student?.enrolledAt && (
                           <span className="text-xs text-muted-foreground tabular-nums">
                             {formatDate(student.enrolledAt)}
                           </span>
@@ -291,7 +291,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                           type="button"
                           onClick={() => handleUnenroll(student.id)}
                           title="Remove from assessment"
-                          aria-label={`Remove ${student.name}`}
+                          aria-label={`Remove ${student?.name || "student"}`}
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 min-h-11 text-xs font-medium text-red-700 dark:text-red-400 hover:bg-red-500/20 transition cursor-pointer",
                             focusRing

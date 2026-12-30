@@ -28,7 +28,10 @@ export default function EnrollStudentForm({
   onCancel,
 }) {
   const enrolledEmailSet = new Set(
-    enrolledStudents.map((s) => (s.email || "").toLowerCase()).filter(Boolean)
+    enrolledStudents
+      .filter(Boolean)
+      .map((s) => (s?.email || "").toLowerCase())
+      .filter(Boolean)
   );
   return (
     <form onSubmit={onSubmit} className={compact ? "space-y-4" : "space-y-5"} noValidate>
@@ -74,9 +77,9 @@ export default function EnrollStudentForm({
               }
             >
               <option value="">-- Choose a registered student --</option>
-              {registeredStudents.map((student) => {
+              {registeredStudents.filter(Boolean).map((student) => {
                 const alreadyEnrolled = enrolledEmailSet.has(
-                  (student.email || "").toLowerCase()
+                  (student?.email || "").toLowerCase()
                 );
                 return (
                   <option
@@ -84,7 +87,7 @@ export default function EnrollStudentForm({
                     value={student.email}
                     disabled={alreadyEnrolled}
                   >
-                    {student.name} ({student.email})
+                    {student?.name || "Student"} ({student?.email || ""})
                     {alreadyEnrolled ? " — Already Enrolled" : ""}
                   </option>
                 );

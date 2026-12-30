@@ -217,8 +217,11 @@ const useAssessmentStore = create((set) => ({
     set({ loading: true, error: null });
     try {
       const response = await fetchEnrolledStudentsApi(assessmentId);
-      set({ enrolledStudents: response.data.data, loading: false });
-      return response.data.data;
+      const list = Array.isArray(response.data?.data)
+        ? response.data.data.filter(Boolean)
+        : [];
+      set({ enrolledStudents: list, loading: false });
+      return list;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to fetch enrolled students";
       set({ error: message, loading: false });
@@ -230,11 +233,14 @@ const useAssessmentStore = create((set) => ({
     set({ loading: true, error: null });
     try {
       const response = await enrollStudentApi(assessmentId, email);
+      const created = response.data?.data;
       set((state) => ({
-        enrolledStudents: [...state.enrolledStudents, response.data.data],
+        enrolledStudents: created
+          ? [...state.enrolledStudents.filter(Boolean), created]
+          : state.enrolledStudents.filter(Boolean),
         loading: false,
       }));
-      return response.data.data;
+      return created;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to enroll student";
       set({ error: message, loading: false });
@@ -247,7 +253,7 @@ const useAssessmentStore = create((set) => ({
     try {
       await unenrollStudentApi(assessmentId, studentId);
       set((state) => ({
-        enrolledStudents: state.enrolledStudents.filter((s) => s.id !== studentId),
+        enrolledStudents: state.enrolledStudents.filter((s) => s && s.id !== studentId),
         loading: false,
       }));
     } catch (error) {
