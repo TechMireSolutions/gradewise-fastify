@@ -26,6 +26,7 @@ vi.mock("../utils/auth-cookie.js", () => ({
 }));
 
 import { authenticate } from "./authenticate.js";
+import { credentialFingerprint } from "../utils/remember-token.js";
 
 describe("authenticate hook", () => {
   beforeEach(() => {
@@ -152,6 +153,7 @@ describe("authenticate hook", () => {
       id: 7,
       email: "admin@gradewise.ai",
       role: "super_admin",
+      cv: expect.any(String),
     });
     expect(mockSetAuthCookie).toHaveBeenCalledWith(mockReply, "refreshed-jwt-token");
   });
@@ -177,6 +179,27 @@ describe("authenticate hook", () => {
 
     expect(mockRequest.user.role).toBe("student");
     expect(mockSign).not.toHaveBeenCalled();
+  });
+
+  it("ends sessions opened before the password was changed", async () => {
+    const session = (cv?: string) =>
+      ({
+        jwtVerify: vi.fn().mockResolvedValue(undefined),
+        user: { id: 3, email: "a@gradewise.ai", role: "student", ...(cv ? { cv } : {}) },
+      }) as unknown as FastifyRequest;
+    const run = async (request: FastifyRequest) => {
+      mockLimit.mockResolvedValueOnce([
+        { id: 3, email: "a@gradewise.ai", role: "student", verified: true, password: "new", uid: null },
+      ]);
+      const reply = { code: vi.fn().mockReturnThis(), send: vi.fn().mockReturnThis() };
+      await authenticate(request, reply as unknown as FastifyReply);
+      return reply.code.mock.calls[0]?.[0];
+    };
+
+    expect(await run(session(credentialFingerprint({ password: "old", uid: null })))).toBe(401);
+    expect(await run(session(credentialFingerprint({ password: "new", uid: null })))).toBeUndefined();
+    // Sessions from before this check existed keep working until they expire.
+    expect(await run(session())).toBeUndefined();
   });
 
   it("rejects a user whose email is not verified", async () => {

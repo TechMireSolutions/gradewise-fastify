@@ -15,7 +15,7 @@ export async function enrollStudentService(
   const student = await db
     .select({ id: users.id, role: users.role, createdBy: users.createdBy })
     .from(users)
-    .where(eq(users.email, email))
+    .where(eq(users.email, email.trim().toLowerCase()))
     .limit(1);
   if (!student[0] || student[0].role !== "student") {
     throw new AppError("INVALID_STUDENT", "User is not a student or not found", 400);

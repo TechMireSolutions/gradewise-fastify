@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
+
+const mocks = vi.hoisted(() => ({ select: vi.fn(), insertValues: vi.fn() }));
+vi.mock("../../db/index.js", async () => ({
+  ...(await import("../../db/schema.js")),
+  db: { select: mocks.select, insert: () => ({ values: mocks.insertValues }) },
+}));
+vi.mock("./assessments-common.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./assessments-common.js")>()),
+  loadAssessmentForManagement: vi.fn(),
+}));
+
+import { enrollStudentService } from "./assessments-enrollment.service.js";
+import { getAssessmentService } from "./assessments.service.js";
+
+/** Query result usable both directly and with .limit(). */
+function rows(result: unknown[], onWhere?: (condition: SQL) => void) {
+  return {
+    from: () => ({
+      where: (condition: SQL) => {
+        onWhere?.(condition);
+        return Object.assign(Promise.resolve(result), { limit: async () => result });
+      },
+    }),
+  };
+}
+
+const assessment = {
+  id: 7,
+  title: "Biology",
+  prompt: "Ask about mitosis",
+  externalLinks: ["https://example.com/source"],
+  instructorId: 2,
+};
+
+describe("getAssessmentService", () => {
+  beforeEach(() => mocks.select.mockReset());
+
+  it("hides the prompt and source links from students", async () => {
+    mocks.select
+      .mockReturnValueOnce(rows([assessment]))
+      .mockReturnValueOnce(rows([{ id: 1 }]))
+      .mockReturnValueOnce(rows([]))
+      .mockReturnValueOnce(rows([{ count: 1 }]));
+    const result = await getAssessmentService(7, 1, "student");
+    expect(result).toMatchObject({ title: "Biology", prompt: null, external_links: [] });
+  });
+
+  it("still shows them to the instructor who owns the assessment", async () => {
+    mocks.select
+      .mockReturnValueOnce(rows([assessment]))
+      .mockReturnValueOnce(rows([]))
+      .mockReturnValueOnce(rows([{ count: 1 }]));
+    const result = await getAssessmentService(7, 2, "instructor");
+    expect(result).toMatchObject({
+      prompt: "Ask about mitosis",
+      external_links: ["https://example.com/source"],
+    });
+  });
+});
+
+describe("enrollStudentService", () => {
+  it("finds the student whatever capitals the instructor typed", async () => {
+    let condition: SQL | undefined;
+    mocks.select
+      .mockReturnValueOnce(rows([{ id: 5, role: "student", createdBy: null }], (c) => (condition = c)))
+      .mockReturnValueOnce(rows([]));
+    await enrollStudentService(7, " Ayesha@Example.COM ", 2, "instructor");
+    expect(new PgDialect().sqlToQuery(condition!).params).toEqual(["ayesha@example.com"]);
+    expect(mocks.insertValues).toHaveBeenCalledWith({ assessmentId: 7, studentId: 5 });
+  });
+});

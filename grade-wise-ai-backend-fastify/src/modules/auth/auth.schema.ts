@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { PasswordSchema } from "../../schemas/common.js";
 
 const email = z.string().email();
-const password = z.string().min(8).max(128);
+const password = PasswordSchema;
 const personName = z.string().min(2).max(100);
 
 export const SignupSchema = z.object({

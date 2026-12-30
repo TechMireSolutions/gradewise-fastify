@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PasswordSchema } from "../../schemas/common.js";
 
 export const AdminOverviewResponseSchema = z.object({
   users: z.object({
@@ -38,7 +39,7 @@ export const ChangeRoleBodySchema = z.object({
 export const CreateAdminUserBodySchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email(),
-  password: z.string().min(8).max(128),
+  password: PasswordSchema,
   role: z.enum(["admin", "instructor", "student"]).default("student"),
 });
 
