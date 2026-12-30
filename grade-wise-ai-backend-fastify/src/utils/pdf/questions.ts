@@ -1,8 +1,5 @@
 import { ensureRoom, drawLine } from "./layout.js";
-import {
-  extractMatchingFromOptions,
-  alignMatchingColumns,
-} from "../../modules/assessments/matching-pairs.js";
+import { getPrintedMatchingColumns, optionLetter } from "./matching-columns.js";
 import type { PaperQuestion, LangLabels, PhysicalPaperOptions } from "./types.js";
 import type { PdfTextContext } from "./text-context.js";
 import { toNativeDigits } from "./rtl-text.js";
@@ -20,18 +17,6 @@ interface SectionGroup {
   typeKey: string;
   questions: PaperQuestion[];
   showHeader: boolean;
-}
-
-function resolveMatchingColumns(
-  q: PaperQuestion
-): { leftItems: string[]; rightItems: string[] } {
-  const embedded = q.options?.length === 1 ? extractMatchingFromOptions(q.options) : null;
-  const aligned = alignMatchingColumns(
-    q.leftItems?.length ? q.leftItems : embedded?.leftItems,
-    q.rightItems?.length ? q.rightItems : embedded?.rightItems,
-    q.correctAnswer
-  );
-  return { leftItems: aligned.leftItems, rightItems: aligned.rightItems };
 }
 
 function formatUnknownTypeTitle(typeKey: string): string {
@@ -138,10 +123,9 @@ export function renderQuestionSections(
     for (const q of sectionQuestions) {
       const qNum = sequentialNumber++;
       const typeKey = (q.questionType || "multiple_choice").toLowerCase();
-      if (q.correctAnswer && q.correctAnswer.trim()) {
-        answerKeyEntries.push({ num: qNum, answer: q.correctAnswer.trim() });
-      }
-      const matchingCols = typeKey === "matching" ? resolveMatchingColumns(q) : null;
+      const matchingCols = typeKey === "matching" ? getPrintedMatchingColumns(q, lbl) : null;
+      const answer = matchingCols ? matchingCols.answer : q.correctAnswer?.trim();
+      if (answer) answerKeyEntries.push({ num: qNum, answer });
       const optionList =
         typeKey === "true_false" && (!q.options || q.options.length === 0)
           ? lbl.trueFalseOptions
@@ -224,7 +208,7 @@ export function renderQuestionSections(
           const rowY = doc.y;
           const leftVal = matchingCols.leftItems[i];
           const rightVal = matchingCols.rightItems[i];
-          const optLetter = lbl.options[i] ?? String.fromCharCode(65 + i);
+          const optLetter = optionLetter(lbl, i);
 
           if (isRTL && fontLoaded) {
             if (leftVal) {
@@ -264,7 +248,7 @@ export function renderQuestionSections(
         applyFont(false);
         doc.fontSize(optionFontSizeFinal);
         for (let i = 0; i < optionList.length; i++) {
-          const optLabel = lbl.options[i] ?? String.fromCharCode(65 + i);
+          const optLabel = optionLetter(lbl, i);
           const optionVal = optionList[i] || "";
           if (isRTL && fontLoaded) {
             printRTLText(`${optLabel}.  ${optionVal}`, { align: "right" });

@@ -7,3 +7,10 @@ export function shuffled<T>(items: readonly T[]): T[] {
   }
   return result;
 }
+
+/** A shuffled copy that is never in the original order, for lists of two or more different items. */
+export function shuffledOutOfOrder<T>(items: readonly T[]): T[] {
+  const result = shuffled(items);
+  const isUnchanged = result.every((item, index) => item === items[index]);
+  return isUnchanged ? [...result.slice(1), ...result.slice(0, 1)] : result;
+}
