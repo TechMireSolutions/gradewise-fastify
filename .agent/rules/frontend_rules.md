@@ -86,7 +86,7 @@ src/
 - `apiClient` uses `withCredentials: true`.
 - Auth store persists **`user` only** (not token): `partialize: (state) => ({ user: state.user })`.
 - Login/signup/google → backend sets cookie → frontend stores `user` from response.
-- Google: Firebase redirect (`signInWithRedirect` on click + `getRedirectResult` in Login/Signup `useEffect`) → `getIdToken()` → `POST /auth/google-auth { idToken }` → instant role redirect. Use `GoogleAuthButton` for all Google sign-in/up triggers.
+- Google: Firebase popup (`signInWithPopup` on click, with `getRedirectResult` support in Login/Signup `useEffect`) → `getIdToken()` → `POST /auth/google-auth { idToken }` → instant role redirect. Use `GoogleAuthButton` for all Google sign-in/up triggers.
 - Forms: Use `useLoginForm` for login and `useSignupForm` for registration (encapsulating validation, captcha, redirect listeners).
 - Logout: `POST /auth/logout` + clear Zustand user.
 - 401 → clear `auth-storage` + redirect `/login`.
@@ -216,7 +216,7 @@ Per `modern-web-guidance`:
 | Theme toggle | `ThemeToggle` + `features/theme/store.js` |
 | Class merge | `cn()` from `lib/cn.js` only |
 
-- **No** custom CSS classes · **No** shadcn/ui · **No** hardcoded `slate-*` palettes
+- **No** custom CSS classes · Custom primitives in `src/components/ui/` (with Radix Dialog/Slot + `cva`) styled strictly with Gradewise semantic tokens · **No** hardcoded `slate-*` palettes
 - `globals.css` = tokens + animations only
 - New repeated patterns → add to `lib/ui.js`, not inline in views
 

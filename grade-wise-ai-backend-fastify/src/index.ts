@@ -49,7 +49,7 @@ async function start() {
 
   try {
     const address = await app.listen({ port: PORT, host: HOST });
-    console.log(`\n  GradeWise AI Backend v2.0`);
+    console.log(`\n  GradeWise AI Backend v2.1.0`);
     console.log(`  Environment : ${NODE_ENV}`);
     console.log(`  Listening   : ${address}`);
     console.log(`  Health      : ${address}/api/health\n`);

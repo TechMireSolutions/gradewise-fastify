@@ -1,4 +1,6 @@
 import { Queue, Worker, type Job } from "bullmq";
+import { and, eq } from "drizzle-orm";
+import { db, assessmentAttempts } from "../db/index.js";
 import { isRedisEnabled } from "../lib/redis.js";
 import { generateQuestionsForAttempt } from "../modules/student-assessments/generation.js";
 
@@ -59,8 +61,27 @@ export function startAssessmentWorker(): Worker | null {
     { connection, concurrency: 2 }
   );
 
-  worker.on("failed", (job, err) => {
+  worker.on("failed", async (job, err) => {
     console.error(`[Worker] Job ${job?.id} failed:`, err.message);
+    const maxAttempts = job?.opts?.attempts ?? 1;
+    if (job?.data?.attemptId && job.attemptsMade >= maxAttempts) {
+      try {
+        await db
+          .update(assessmentAttempts)
+          .set({ status: "abandoned" })
+          .where(
+            and(
+              eq(assessmentAttempts.id, job.data.attemptId),
+              eq(assessmentAttempts.status, "pending")
+            )
+          );
+      } catch (dbErr) {
+        console.error(
+          `[Worker] Failed to mark attempt ${job.data.attemptId} as abandoned:`,
+          dbErr
+        );
+      }
+    }
   });
 
   return worker;

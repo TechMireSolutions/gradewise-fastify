@@ -95,5 +95,51 @@ describe("BullMQ Assessment Generation Queue", () => {
       expect(worker).not.toBeNull();
       expect(mockOn).toHaveBeenCalledWith("failed", expect.any(Function));
     });
+
+    it("marks attempt abandoned only when retries are exhausted", async () => {
+      const mockWhere = vi.fn().mockResolvedValue(undefined);
+      const mockSet = vi.fn().mockReturnValue({ where: mockWhere });
+      const mockUpdate = vi.fn().mockReturnValue({ set: mockSet });
+      const listeners = new Map<string, (...args: unknown[]) => unknown>();
+
+      vi.doMock("../db/index.js", () => ({
+        db: { update: mockUpdate },
+        assessmentAttempts: { id: "id", status: "status" },
+      }));
+
+      vi.doMock("bullmq", () => ({
+        Queue: class {
+          add = vi.fn();
+        },
+        Worker: class {
+          on = (event: string, fn: (...args: unknown[]) => unknown) => {
+            listeners.set(event, fn);
+          };
+        },
+      }));
+
+      process.env["REDIS_URL"] = "redis://127.0.0.1:6379";
+      const { startAssessmentWorker } = await import("./index.js");
+      startAssessmentWorker();
+
+      const failedHandler = listeners.get("failed");
+      expect(failedHandler).toBeDefined();
+
+      // Intermediate retry failure — must NOT mark abandoned
+      await failedHandler?.(
+        { id: "job-1", data: { attemptId: 42 }, attemptsMade: 1, opts: { attempts: 3 } },
+        new Error("Transient error")
+      );
+      expect(mockUpdate).not.toHaveBeenCalled();
+
+      // Final retry exhausted — MUST mark abandoned
+      await failedHandler?.(
+        { id: "job-1", data: { attemptId: 42 }, attemptsMade: 3, opts: { attempts: 3 } },
+        new Error("Fatal error")
+      );
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+      expect(mockSet).toHaveBeenCalledWith({ status: "abandoned" });
+      expect(mockWhere).toHaveBeenCalledTimes(1);
+    });
   });
 });

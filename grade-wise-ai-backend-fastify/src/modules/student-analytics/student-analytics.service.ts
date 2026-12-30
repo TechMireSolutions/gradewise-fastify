@@ -181,27 +181,60 @@ export async function getStudentReport(studentId: number) {
   };
 }
 
+export function computeAttemptPercentage(
+  score: number,
+  totalPossibleMarks: number
+): number | null {
+  if (!Number.isFinite(totalPossibleMarks) || totalPossibleMarks <= 0) {
+    return null;
+  }
+  const numericScore = Number.isFinite(score) ? score : 0;
+  return Number(((numericScore / totalPossibleMarks) * 100).toFixed(2));
+}
+
 export async function getStudentRecommendations(studentId: number) {
-  const weakTopics = await db
+  const attempts = await db
     .select({
+      attemptId: assessmentAttempts.id,
       title: assessments.title,
       score: assessmentAttempts.score,
+      totalPossibleMarks: sql<number>`coalesce(sum(cast(${generatedQuestions.positiveMarks} as float)), 0)`,
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
+    .innerJoin(generatedQuestions, eq(generatedQuestions.attemptId, assessmentAttempts.id))
     .where(
       and(
         eq(assessmentAttempts.studentId, studentId),
-        eq(assessmentAttempts.status, "completed"),
-        sql`cast(${assessmentAttempts.score} as float) < 60`
+        eq(assessmentAttempts.status, "completed")
       )
     )
-    .orderBy(assessmentAttempts.score)
-    .limit(5);
+    .groupBy(assessmentAttempts.id, assessments.title, assessmentAttempts.score);
+
+  const weakTopics = attempts
+    .map((t) => {
+      const totalPossibleMarks = Number(t.totalPossibleMarks ?? 0);
+      const numericScore = Number(t.score ?? 0);
+      const scorePercentage = computeAttemptPercentage(numericScore, totalPossibleMarks);
+      return {
+        title: t.title,
+        score: t.score,
+        totalPossibleMarks,
+        scorePercentage,
+      };
+    })
+    .filter(
+      (t): t is typeof t & { scorePercentage: number } =>
+        t.scorePercentage !== null && t.scorePercentage < 60
+    )
+    .sort((a, b) => a.scorePercentage - b.scorePercentage)
+    .slice(0, 5);
 
   return weakTopics.map((t) => ({
     assessmentTitle: t.title,
     score: t.score,
-    recommendation: `Review the material for "${t.title}" — your score was below passing threshold.`,
+    totalPossibleMarks: t.totalPossibleMarks,
+    scorePercentage: t.scorePercentage,
+    recommendation: `Review the material for "${t.title}" — your score (${t.scorePercentage}%) was below the passing threshold.`,
   }));
 }

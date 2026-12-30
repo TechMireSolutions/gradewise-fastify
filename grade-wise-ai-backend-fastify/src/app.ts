@@ -29,7 +29,7 @@ export function buildApp() {
           : undefined,
     },
     trustProxy: true,
-    bodyLimit: 50 * 1024 * 1024,
+    bodyLimit: 2 * 1024 * 1024,
   });
 
   // Zod type provider

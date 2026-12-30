@@ -151,8 +151,8 @@ const safeLookup = ((
   });
 }) as unknown as LookupFunction;
 
-const safeHttpAgent = new HttpAgent({ lookup: safeLookup });
-const safeHttpsAgent = new HttpsAgent({ lookup: safeLookup });
+export const safeHttpAgent = new HttpAgent({ lookup: safeLookup });
+export const safeHttpsAgent = new HttpsAgent({ lookup: safeLookup });
 
 export interface SafeFetchResult {
   url: string;

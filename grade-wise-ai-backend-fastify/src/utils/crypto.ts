@@ -43,10 +43,22 @@ export function decryptSecret(value: string): string {
   if (!isEncryptedSecret(value)) return value;
 
   const key = getEncryptionKey();
-  if (!key) return value;
+  if (!key) {
+    throw new AppError(
+      "ENCRYPTION_KEY_MISSING",
+      "ENCRYPTION_KEY is not set on the server, so stored encrypted API keys cannot be decrypted.",
+      500
+    );
+  }
 
   const [, ivB64, tagB64, dataB64] = value.split(":");
-  if (!ivB64 || !tagB64 || !dataB64) return value;
+  if (!ivB64 || !tagB64 || !dataB64) {
+    throw new AppError(
+      "INVALID_ENCRYPTED_SECRET",
+      "Stored encrypted secret is malformed.",
+      500
+    );
+  }
 
   const iv = Buffer.from(ivB64, "base64url");
   const tag = Buffer.from(tagB64, "base64url");

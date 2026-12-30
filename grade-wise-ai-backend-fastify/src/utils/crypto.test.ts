@@ -27,6 +27,19 @@ describe("crypto utils", () => {
     delete process.env["ENCRYPTION_KEY"];
     expect(decryptSecret("plain")).toBe("plain");
   });
+
+  it("throws when decrypting an encrypted secret without ENCRYPTION_KEY", () => {
+    process.env["ENCRYPTION_KEY"] = "test-key-for-vitest-only";
+    const encrypted = encryptSecret("sk-secret");
+    delete process.env["ENCRYPTION_KEY"];
+    expect(() => decryptSecret(encrypted)).toThrow(/ENCRYPTION_KEY/);
+  });
+
+  it("throws when decrypting a malformed encrypted secret", () => {
+    process.env["ENCRYPTION_KEY"] = "test-key-for-vitest-only";
+    expect(() => decryptSecret("enc:only-two-parts")).toThrow(/malformed/i);
+    delete process.env["ENCRYPTION_KEY"];
+  });
 });
 
 describe("one-time tokens", () => {

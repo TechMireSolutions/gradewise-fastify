@@ -72,7 +72,7 @@ pm2 stop all
 | Dev worker | `npm run dev:worker` (when `USE_ASYNC_JOBS=true`) |
 | Typecheck | `npm run typecheck` |
 | Build | `npm run build` |
-| Unit tests | `npm test` (157 Vitest tests) |
+| Unit tests | `npm test` (340+ Vitest tests) |
 | DB push (local) | `npm run db:push` |
 | DB migrate (prod) | `npm run db:migrate` |
 | DB seed | `npm run db:seed` |
@@ -128,7 +128,7 @@ pm2 stop all
 ## Quick Pointers
 
 - **Backend:** cookie auth · async AI via BullMQ · encrypted AI keys · thin routes · fat services · decomposed services with facade pattern · default port 5005.
-- **Frontend:** httpOnly cookie session · `proxy.js` + `ProtectedRoute` · TanStack Query provider · `schemas/` for Zod · Next.js 16.4.2 · shared dashboard primitives (`DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`) · modular views (<200 lines).
+- **Frontend:** httpOnly cookie session · `proxy.js` + `ProtectedRoute` · TanStack Query provider · `schemas/` for Zod · Next.js 16.5.3 · shared dashboard primitives (`DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`) · modular views (<200 lines).
 - **UI Primitives:** standardized `Button`, `Input`, `PasswordInput`, `Select`, `Textarea`, `Label`, `SearchField`, `EmptyState` · zero raw grayscale classes.
 - **Styling & Layout:** `ui.md` + semantic palette (`statSurface`, `btn.*`, `card`, `input`) · CSS logical properties (`text-start`/`text-end`) with dynamic `dir` attribute for multilingual/RTL support.
 - **PM2:** reload via `npx pm2 restart all` after `npm run build`.

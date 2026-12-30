@@ -1,6 +1,7 @@
 import axios from "axios";
 import { PDFParse } from "pdf-parse";
 import { ValidationError } from "./errors.js";
+import { safeHttpAgent, safeHttpsAgent } from "./safe-url.js";
 
 const ALLOWED_GOOGLE_DRIVE_HOSTS = new Set([
   "drive.google.com",
@@ -201,6 +202,8 @@ export async function fetchGoogleDrivePdf(
       timeout: REQUEST_TIMEOUT_MS,
       maxContentLength: MAX_PDF_BYTES,
       maxBodyLength: MAX_PDF_BYTES,
+      httpAgent: safeHttpAgent,
+      httpsAgent: safeHttpsAgent,
       headers: REQUEST_HEADERS,
     });
   } catch {
@@ -235,6 +238,8 @@ export async function fetchGoogleDrivePdf(
           timeout: REQUEST_TIMEOUT_MS,
           maxContentLength: MAX_PDF_BYTES,
           maxBodyLength: MAX_PDF_BYTES,
+          httpAgent: safeHttpAgent,
+          httpsAgent: safeHttpsAgent,
           headers: REQUEST_HEADERS,
         });
         buffer = Buffer.isBuffer(followUp.data)

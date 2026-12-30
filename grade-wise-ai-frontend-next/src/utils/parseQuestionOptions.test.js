@@ -19,9 +19,17 @@ test("parseQuestionOptions", async (t) => {
     assert.deepStrictEqual(parseQuestionOptions(raw), ["Option A", "Option B"]);
   });
 
-  await t.test("returns null if parsed JSON is not an array", () => {
-    const raw = JSON.stringify({ key: "val" });
-    assert.strictEqual(parseQuestionOptions(raw), null);
+  await t.test("parses JSON string object correctly (e.g. matching pairs)", () => {
+    const raw = JSON.stringify({ leftItems: ["A"], rightItems: ["1"] });
+    assert.deepStrictEqual(parseQuestionOptions(raw), {
+      leftItems: ["A"],
+      rightItems: ["1"],
+    });
+  });
+
+  await t.test("returns null if parsed JSON is a primitive", () => {
+    assert.strictEqual(parseQuestionOptions("42"), null);
+    assert.strictEqual(parseQuestionOptions('"text"'), null);
   });
 
   await t.test("returns null on malformed JSON string", () => {

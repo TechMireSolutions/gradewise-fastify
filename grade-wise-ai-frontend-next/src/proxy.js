@@ -14,7 +14,7 @@ const PUBLIC_PATHS = [
 
 function isPublicPath(pathname) {
   return PUBLIC_PATHS.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`)
+    (path) => pathname === path || (path !== "/" && pathname.startsWith(`${path}/`))
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
@@ -39,6 +39,7 @@ export default function useTakeAssessment() {
   const [isRTL, setIsRTL] = useState(false);
   const [gradingByok, setGradingByokState] = useState(() => createDefaultByok());
   const [byokError, setByokError] = useState(null);
+  const hasAutoSubmittedRef = useRef(false);
   const {
     data: byokPolicyData,
     isLoading: byokPolicyLoading,
@@ -77,6 +78,7 @@ export default function useTakeAssessment() {
 
   useEffect(() => {
     if (hasStarted) {
+      hasAutoSubmittedRef.current = false;
       setIsRTL(["ur", "ar", "fa"].includes(selectedLanguage));
     }
   }, [hasStarted, selectedLanguage]);
@@ -102,6 +104,7 @@ export default function useTakeAssessment() {
       await startAssessment(assessmentId, selectedLanguage);
       toast.success("Assessment started!");
     } catch (err) {
+      clearError();
       toast.error(err.message || "Failed to start assessment");
     }
   };
@@ -135,6 +138,7 @@ export default function useTakeAssessment() {
       toast.success("Submitted successfully!");
       router.replace("/student/dashboard");
     } catch (err) {
+      clearError();
       toast.error(err.message || "Submission failed");
     } finally {
       setIsSubmitting(false);
@@ -148,25 +152,28 @@ export default function useTakeAssessment() {
     submitAssessment,
     assessmentId,
     router,
+    clearError,
   ]);
 
-  // Overall Exam Timer
+  // Overall Exam Timer — single interval per exam session, pure state updater
   useEffect(() => {
-    if (timeRemaining > 0 && hasStarted && !isSubmitted) {
-      const timer = setInterval(() => {
-        useStudentAssessmentStore.setState((prev) => {
-          if (prev.timeRemaining <= 1) {
-            handleSubmit({ auto: true });
-            return { timeRemaining: 0 };
-          }
-          return { timeRemaining: prev.timeRemaining - 1 };
-        });
-      }, 1000);
-      return () => clearInterval(timer);
-    } else if (timeRemaining <= 0 && hasStarted && !isSubmitted) {
-      handleSubmit({ auto: true });
+    if (!hasStarted || isSubmitted) return;
+    const timer = setInterval(() => {
+      useStudentAssessmentStore.setState((prev) =>
+        prev.timeRemaining > 0 ? { timeRemaining: prev.timeRemaining - 1 } : prev
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [hasStarted, isSubmitted]);
+
+  // Auto-submit once when the overall timer reaches 0
+  useEffect(() => {
+    if (!hasStarted || isSubmitted || timeRemaining > 0 || hasAutoSubmittedRef.current) {
+      return;
     }
-  }, [timeRemaining, hasStarted, isSubmitted, handleSubmit]);
+    hasAutoSubmittedRef.current = true;
+    handleSubmit({ auto: true });
+  }, [hasStarted, isSubmitted, timeRemaining, handleSubmit]);
 
   const currentQuestion = assessmentQuestions[currentQuestionIndex];
   const perQuestionTime =
@@ -177,26 +184,32 @@ export default function useTakeAssessment() {
     setQuestionTimeLeft(perQuestionTime);
   }, [currentQuestionIndex, perQuestionTime]);
 
-  // Question Timer with Auto-advance
+  // Question Timer — single interval per active question, pure state updater
   useEffect(() => {
-    if (!hasStarted || isSubmitted || questionTimeLeft <= 0) return;
+    if (!hasStarted || isSubmitted) return;
     const timer = setInterval(() => {
-      setQuestionTimeLeft((prev) => {
-        if (prev <= 1 && currentQuestionIndex < assessmentQuestions.length - 1) {
-          setCurrentQuestionIndex((i) => i + 1);
-          return perQuestionTime;
-        }
-        return prev - 1;
-      });
+      setQuestionTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
+  }, [hasStarted, isSubmitted, currentQuestionIndex]);
+
+  // Auto-advance when the active question timer reaches 0
+  useEffect(() => {
+    if (
+      !hasStarted ||
+      isSubmitted ||
+      questionTimeLeft !== 0 ||
+      currentQuestionIndex >= assessmentQuestions.length - 1
+    ) {
+      return;
+    }
+    setCurrentQuestionIndex((i) => i + 1);
   }, [
-    questionTimeLeft,
     hasStarted,
     isSubmitted,
+    questionTimeLeft,
     currentQuestionIndex,
     assessmentQuestions.length,
-    perQuestionTime,
   ]);
 
   const goPrevious = () => {
