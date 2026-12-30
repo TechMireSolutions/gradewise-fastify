@@ -1,7 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 
+const select = vi.hoisted(() => vi.fn());
+vi.mock("../analytics/shared.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../analytics/shared.js")>()),
+  getCompletedAttempt: async () => ({ id: 9 }),
+}));
 vi.mock("../../db/index.js", () => ({
-  db: {},
+  db: { select },
   assessments: {},
   assessmentAttempts: {},
   enrollments: {},
@@ -11,8 +16,18 @@ vi.mock("../../db/index.js", () => ({
 
 import {
   computeAttemptPercentage,
+  getStudentAssessmentDetail,
   summarizeAssessmentAttempts,
 } from "./student-analytics.service.js";
+
+describe("getStudentAssessmentDetail", () => {
+  it("never reads the prompt or source links", async () => {
+    const chain = { from: () => chain, where: () => chain, limit: async () => [{ id: 3 }] };
+    select.mockReturnValue(chain);
+    expect(await getStudentAssessmentDetail(1, 3)).toEqual({ assessment: { id: 3 }, attempt: { id: 9 } });
+    expect(Object.keys(select.mock.calls[0]?.[0] ?? {})).toEqual(["id", "title", "language", "maxAttempts"]);
+  });
+});
 
 describe("computeAttemptPercentage", () => {
   it("computes percentage correctly for small-scale assessments", () => {

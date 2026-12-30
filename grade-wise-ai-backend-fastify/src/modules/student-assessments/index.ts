@@ -1,3 +1,4 @@
+import { perUserRateLimit } from "../../plugins/rate-limit.js";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { authenticate } from "../../hooks/authenticate.js";
@@ -33,6 +34,8 @@ export default async function studentAssessmentsModule(app: FastifyInstance) {
   // POST /api/taking/assessments/:assessmentId/start
   f.post("/assessments/:assessmentId/start", {
     preHandler: [authenticate, authorize("student")],
+    // Each start can begin a paid AI run; reopening an exam also counts.
+    config: { rateLimit: perUserRateLimit(20, "15 minutes") },
     schema: {
       params: AssessmentIdParamSchema,
       body: StartAssessmentSchema,

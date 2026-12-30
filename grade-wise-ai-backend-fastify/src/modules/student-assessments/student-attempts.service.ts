@@ -59,6 +59,33 @@ async function abandonAttempt(attemptId: number): Promise<void> {
 
 // ─── Start Assessment ────────────────────────────────────────────────────────
 
+/** Generation running in this process, by attempt. */
+const runningGenerations = new Map<number, { language: string; done: Promise<void> }>();
+
+/**
+ * Generates the questions, or waits for the run already doing so: pressing
+ * Start twice must not pay for the same exam twice. Returns the exam language.
+ */
+async function generateOnce(input: {
+  attemptId: number;
+  assessmentId: number;
+  language: string;
+}): Promise<string> {
+  const running = runningGenerations.get(input.attemptId);
+  if (running) {
+    await running.done;
+    return running.language;
+  }
+  const done = generateQuestionsForAttempt(input);
+  runningGenerations.set(input.attemptId, { language: input.language, done });
+  try {
+    await done;
+    return input.language;
+  } finally {
+    runningGenerations.delete(input.attemptId);
+  }
+}
+
 export async function startAssessmentService(
   studentId: number,
   assessmentId: number,
@@ -180,17 +207,13 @@ export async function startAssessmentService(
     }
   }
 
-  await generateQuestionsForAttempt({
-    attemptId,
-    assessmentId,
-    language,
-  });
+  const examLanguage = await generateOnce({ attemptId, assessmentId, language });
 
   return {
     attemptId,
     ...buildExamSession(attempt.startedAt, await loadAttemptQuestions(attemptId)),
     status: "pending",
-    language,
+    language: examLanguage,
   };
 }
 
