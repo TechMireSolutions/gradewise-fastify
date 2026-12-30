@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   useByokPolicy,
@@ -8,6 +8,7 @@ import {
 } from "@/hooks/useByokPolicy.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import toast from "react-hot-toast";
+import { autoSubmitDelayMs, canRetrySubmit } from "@/utils/examSession.js";
 import useModal from "@/hooks/useModal.js";
 import { isRTLLanguage, isQuranicLanguage } from "@/utils/translations.js";
 import {
@@ -16,6 +17,9 @@ import {
   getByokRequirementError,
   validateByok,
 } from "@/utils/gradingProviders.js";
+
+const AUTO_SUBMIT_READY = { failedTries: 0, stopped: false };
+const AUTO_SUBMIT_TOAST = { id: "exam-auto-submit" };
 
 export default function useTakeAssessment() {
   const { assessmentId } = useParams();
@@ -33,6 +37,7 @@ export default function useTakeAssessment() {
     isSubmitted,
     hasStarted,
     clearError,
+    reset,
   } = useStudentAssessmentStore();
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -42,7 +47,7 @@ export default function useTakeAssessment() {
   const [isRTL, setIsRTL] = useState(false);
   const [gradingByok, setGradingByokState] = useState(() => createDefaultByok());
   const [byokError, setByokError] = useState(null);
-  const hasAutoSubmittedRef = useRef(false);
+  const [autoSubmit, setAutoSubmit] = useState(AUTO_SUBMIT_READY);
   const {
     data: byokPolicyData,
     isLoading: byokPolicyLoading,
@@ -65,9 +70,13 @@ export default function useTakeAssessment() {
     setByokError(validateByok(next));
   }, []);
 
+  // The store outlives this page, so clear it on leaving or the next exam would
+  // open on this one's questions. Unsent answers stay in the saved draft.
+  useEffect(() => reset, [assessmentId, reset]);
+
   useEffect(() => {
     if (hasStarted) {
-      hasAutoSubmittedRef.current = false;
+      setAutoSubmit(AUTO_SUBMIT_READY);
       setIsRTL(isRTLLanguage(selectedLanguage));
     }
   }, [hasStarted, selectedLanguage]);
@@ -90,7 +99,8 @@ export default function useTakeAssessment() {
       }
     }
     try {
-      await startAssessment(assessmentId, selectedLanguage);
+      const started = await startAssessment(assessmentId, selectedLanguage);
+      if (!started) return;
       setSelectedLanguage(useStudentAssessmentStore.getState().language);
       toast.success("Assessment started!");
     } catch (err) {
@@ -122,7 +132,12 @@ export default function useTakeAssessment() {
         : buildByokPayload(gradingByok);
     setIsSubmitting(true);
     try {
-      await submitAssessment(assessmentId, byok);
+      const stillOnExam = await submitAssessment(assessmentId, byok);
+      if (!stillOnExam) {
+        toast.success("Your exam was submitted.");
+        return;
+      }
+      toast.dismiss(AUTO_SUBMIT_TOAST.id);
       setGradingByokState((prev) => ({ ...prev, apiKey: "" }));
       setByokError(null);
       const pendingCount =
@@ -134,8 +149,16 @@ export default function useTakeAssessment() {
       );
       router.replace("/student/dashboard");
     } catch (err) {
-      clearError();
-      toast.error(err.message || "Submission failed");
+      const willRetry = isAutoSubmit && canRetrySubmit(err);
+      if (isAutoSubmit) {
+        setAutoSubmit((prev) => ({ failedTries: prev.failedTries + 1, stopped: !willRetry }));
+      }
+      toast.error(
+        willRetry
+          ? "Time is up, but your exam could not be sent yet. Keep this page open; we are trying again."
+          : err.message || "Submission failed",
+        isAutoSubmit ? { ...AUTO_SUBMIT_TOAST, duration: willRetry ? 15_000 : undefined } : undefined
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -148,7 +171,6 @@ export default function useTakeAssessment() {
     submitAssessment,
     assessmentId,
     router,
-    clearError,
   ]);
 
   // Overall Exam Timer — counts down to the server deadline
@@ -158,14 +180,18 @@ export default function useTakeAssessment() {
     return () => clearInterval(timer);
   }, [hasStarted, isSubmitted, tickTimer]);
 
-  // Auto-submit once when the overall timer reaches 0
+  // Auto-submit when the overall timer reaches 0, and keep trying until the
+  // server accepts or refuses the exam.
   useEffect(() => {
-    if (!hasStarted || isSubmitted || timeRemaining > 0 || hasAutoSubmittedRef.current) {
+    if (!hasStarted || isSubmitted || isSubmitting || timeRemaining > 0 || autoSubmit.stopped) {
       return;
     }
-    hasAutoSubmittedRef.current = true;
-    handleSubmit({ auto: true });
-  }, [hasStarted, isSubmitted, timeRemaining, handleSubmit]);
+    const timer = setTimeout(
+      () => handleSubmit({ auto: true }),
+      autoSubmitDelayMs(autoSubmit.failedTries)
+    );
+    return () => clearTimeout(timer);
+  }, [hasStarted, isSubmitted, isSubmitting, timeRemaining, autoSubmit, handleSubmit]);
 
   const currentQuestion = assessmentQuestions[currentQuestionIndex];
   const perQuestionTime =

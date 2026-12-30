@@ -158,3 +158,11 @@ test("public routes have single main landmark and no horizontal overflow at 375p
     expect(hasOverflow, `${route} horizontal overflow`).toBe(false);
   }
 });
+
+test("pages cannot be framed by other sites", async ({ request }) => {
+  for (const path of ["/", "/login"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"]).toBe("frame-ancestors 'self'");
+    expect(headers["x-frame-options"]).toBe("SAMEORIGIN");
+  }
+});

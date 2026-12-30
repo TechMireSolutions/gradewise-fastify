@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getLoginPath } from "../utils/redirectByRole.js";
 
 const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL || ""}/api`;
 
@@ -142,7 +143,9 @@ apiClient.interceptors.response.use(
       if (typeof window !== "undefined") {
         localStorage.removeItem("auth-storage");
         if (window.location.pathname !== "/login") {
-          window.location.replace("/login");
+          window.location.replace(
+            getLoginPath(window.location.pathname + window.location.search)
+          );
         }
       }
     }

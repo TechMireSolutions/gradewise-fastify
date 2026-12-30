@@ -7,7 +7,7 @@ import useRecaptchaInit from "./useRecaptchaInit.js";
 import useModal from "./useModal.js";
 import { getCaptchaToken } from "../config/captcha.js";
 import { loginSchema } from "../schemas/authSchemas.js";
-import { redirectByRole } from "../utils/redirectByRole.js";
+import { getPostLoginRoute } from "../utils/redirectByRole.js";
 import { saveRememberedAccount } from "@/features/auth/rememberedAccounts.js";
 
 export default function useLoginForm({
@@ -48,7 +48,8 @@ export default function useLoginForm({
       saveRememberedAccount(response);
 
       showModal("success", successTitle, successMessage(response.name));
-      setTimeout(() => redirectByRole(response.role, (to) => router.push(to)), redirectDelay);
+      const destination = getPostLoginRoute(response.role);
+      setTimeout(() => router.push(destination), redirectDelay);
     } catch (error) {
       const errorMessage = error.response?.data?.message || "Login failed. Please try again.";
       showModal("error", "Login Failed", errorMessage);

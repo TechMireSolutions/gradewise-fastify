@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "react-hot-toast";
 import useAuthStore from "@/features/auth/store.js";
+import { getLoginPath } from "@/utils/redirectByRole.js";
 
 const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
 const RESET_THROTTLE_MS = 30 * 1000;
@@ -39,7 +40,7 @@ export default function AutoLogout() {
           // logout() clears local state in a finally block
         }
         toast("You were logged out due to inactivity", { icon: "⏰" });
-        router.replace("/login");
+        router.replace(getLoginPath(pathname));
       })();
     };
 

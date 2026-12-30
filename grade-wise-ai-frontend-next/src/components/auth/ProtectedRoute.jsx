@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
+import { getLoginPath } from "@/utils/redirectByRole.js";
 import useHydrated from "@/hooks/useHydrated.js";
 
 function ProtectedRoute({ requiredRole, children }) {
@@ -34,7 +35,7 @@ function ProtectedRoute({ requiredRole, children }) {
         if (cancelled) return;
 
         if (!currentUser?.role) {
-          router.replace("/login");
+          router.replace(getLoginPath(window.location.pathname));
           return;
         }
 
@@ -42,7 +43,7 @@ function ProtectedRoute({ requiredRole, children }) {
           router.replace("/");
         }
       } catch {
-        if (!cancelled) router.replace("/login");
+        if (!cancelled) router.replace(getLoginPath(window.location.pathname));
       } finally {
         if (!cancelled) setChecking(false);
       }
