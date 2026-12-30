@@ -23,8 +23,13 @@ export default function EnrollStudentForm({
   selectedAssessmentId = "",
   onSelectAssessment,
   assessments = [],
+  registeredStudents = [],
+  enrolledStudents = [],
   onCancel,
 }) {
+  const enrolledEmailSet = new Set(
+    enrolledStudents.map((s) => (s.email || "").toLowerCase()).filter(Boolean)
+  );
   return (
     <form onSubmit={onSubmit} className={compact ? "space-y-4" : "space-y-5"} noValidate>
       {/* Target Assessment (when in standalone mode) */}
@@ -50,9 +55,46 @@ export default function EnrollStudentForm({
         </div>
       )}
 
-      {/* Enroll by Email */}
-      <div>
-        <Label htmlFor="enroll-email">Student Email Address</Label>
+      {/* Select from Registered Students + Email Input */}
+      <div className="space-y-3">
+        {registeredStudents.length > 0 && (
+          <div>
+            <Label htmlFor="enroll-student-select">Select Registered Student</Label>
+            <Select
+              id="enroll-student-select"
+              value={
+                registeredStudents.some(
+                  (s) => s.email?.toLowerCase() === (formData.email || "").toLowerCase()
+                )
+                  ? formData.email
+                  : ""
+              }
+              onChange={(e) =>
+                onChange({ target: { name: "email", value: e.target.value } })
+              }
+            >
+              <option value="">-- Choose a registered student --</option>
+              {registeredStudents.map((student) => {
+                const alreadyEnrolled = enrolledEmailSet.has(
+                  (student.email || "").toLowerCase()
+                );
+                return (
+                  <option
+                    key={student.id}
+                    value={student.email}
+                    disabled={alreadyEnrolled}
+                  >
+                    {student.name} ({student.email})
+                    {alreadyEnrolled ? " — Already Enrolled" : ""}
+                  </option>
+                );
+              })}
+            </Select>
+          </div>
+        )}
+
+        <div>
+          <Label htmlFor="enroll-email">Student Email Address</Label>
         <div className="relative">
           <FaEnvelope className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
           <Input
@@ -74,6 +116,7 @@ export default function EnrollStudentForm({
             <span>{errors.email}</span>
           </p>
         )}
+      </div>
       </div>
 
       {/* Action Buttons */}

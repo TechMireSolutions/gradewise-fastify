@@ -43,7 +43,6 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
   const { modal, showModal: openModal, closeModal } = useModal();
 
   const loadRegisteredStudents = useCallback(async () => {
-    if (assessmentId) return;
     setRegisteredLoading(true);
     try {
       const res = await fetchStudentsApi();
@@ -54,7 +53,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     } finally {
       setRegisteredLoading(false);
     }
-  }, [assessmentId]);
+  }, []);
 
   useEffect(() => {
     loadRegisteredStudents();

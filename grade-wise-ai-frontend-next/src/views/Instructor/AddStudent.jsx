@@ -67,6 +67,8 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
         selectedAssessmentId={selectedAssessmentId}
         onSelectAssessment={setSelectedAssessmentId}
         assessments={assessments}
+        registeredStudents={registeredStudents}
+        enrolledStudents={enrolledStudents}
         onCancel={() => router.back()}
       />
     );
