@@ -172,4 +172,33 @@ test("createAssessmentSchema", async (t) => {
     assert.strictEqual(result.success, false);
     assert.match(result.error.issues[0].message, /cannot exceed 100/);
   });
+
+  await t.test("enforces backend-aligned max question count (50) and max blocks (10)", () => {
+    const tooManyQuestions = createAssessmentSchema.safeParse({
+      title: "Large Block Exam",
+      prompt: "Valid prompt text",
+      questionBlocks: [{ ...validBaseBlock, questionCount: 51 }],
+    });
+    assert.strictEqual(tooManyQuestions.success, false);
+
+    const tooManyBlocks = createAssessmentSchema.safeParse({
+      title: "Too Many Blocks Exam",
+      prompt: "Valid prompt text",
+      questionBlocks: Array.from({ length: 11 }, () => validBaseBlock),
+    });
+    assert.strictEqual(tooManyBlocks.success, false);
+  });
+
+  await t.test("accepts RTL assessment languages (ur, ar, fa)", () => {
+    for (const language of ["ur", "ar", "fa"]) {
+      const result = createAssessmentSchema.safeParse({
+        title: `Exam (${language})`,
+        prompt: "Test prompt",
+        language,
+        questionBlocks: [validBaseBlock],
+      });
+      assert.strictEqual(result.success, true);
+      assert.strictEqual(result.data.language, language);
+    }
+  });
 });

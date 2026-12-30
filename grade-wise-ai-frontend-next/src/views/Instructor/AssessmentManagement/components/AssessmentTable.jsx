@@ -16,7 +16,7 @@ export default function AssessmentTable({
 }) {
   return (
     <div className={cn(card, "overflow-hidden shadow-xl")}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Assessments table">
         <table className="w-full text-start border-collapse min-w-[700px]">
           <thead>
             <tr className={tableHead}>

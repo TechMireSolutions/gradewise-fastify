@@ -3,6 +3,7 @@ import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import RubricBreakdown from "@/components/assessments/RubricBreakdown.jsx";
 import {
+  formatQuestionType,
   formatScore,
   getAnswerOutcome,
   normalizeQuestionResult,
@@ -26,7 +27,8 @@ export default function StudentQuestionReview({ results = [] }) {
           return (
             <article
             key={question.questionId ?? index}
-            className="rounded-2xl border border-border bg-card p-4 sm:p-5"
+            style={{ contentVisibility: "auto", containIntrinsicSize: "auto 180px" }}
+            className="@container rounded-2xl border border-border bg-card p-4 sm:p-5"
             aria-label={`Question ${question.questionOrder || index + 1}`}
           >
             <header className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -35,7 +37,7 @@ export default function StudentQuestionReview({ results = [] }) {
                   Question {question.questionOrder || index + 1}
                 </StatusBadge>
                 <span className="text-xs text-muted-foreground capitalize">
-                  {question.questionType?.replace(/_/g, " ")}
+                  {formatQuestionType(question.questionType)}
                 </span>
               </div>
               <div className="flex items-center gap-2 flex-wrap">

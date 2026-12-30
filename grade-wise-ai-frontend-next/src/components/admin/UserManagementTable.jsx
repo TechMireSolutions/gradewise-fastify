@@ -137,77 +137,128 @@ export default function UserManagementTable({
 
   if (compact) {
     return (
-      <div className="overflow-x-auto">
-        <table className="w-full text-start text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-border bg-input/40 text-muted-foreground uppercase tracking-wider text-xs">
-              <th scope="col" className="py-3 px-4 text-start font-semibold">User</th>
-              <th scope="col" className="py-3 px-4 text-start font-semibold">Role</th>
-              <th scope="col" className="py-3 px-4 text-start font-semibold hidden sm:table-cell">Joined</th>
-              <th scope="col" className="py-3 px-4 text-end font-semibold">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {users.map((userData) => (
-              <tr
-                key={userData.id}
-                className="hover:bg-surface-elevated/50 transition-colors"
-                style={{ contentVisibility: "auto", containIntrinsicSize: "auto 60px" }}
-              >
-                <td className="py-3 px-4">
-                  <div className="flex items-center gap-3">
+      <>
+        <div
+          className="hidden sm:block overflow-x-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Recent users"
+        >
+          <table className="w-full text-start text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-border bg-input/40 text-muted-foreground uppercase tracking-wider text-xs">
+                <th scope="col" className="py-3 px-4 text-start font-semibold">User</th>
+                <th scope="col" className="py-3 px-4 text-start font-semibold">Role</th>
+                <th scope="col" className="py-3 px-4 text-start font-semibold hidden md:table-cell">Joined</th>
+                <th scope="col" className="py-3 px-4 text-end font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {users.map((userData) => (
+                <tr
+                  key={userData.id}
+                  className="hover:bg-surface-elevated/50 transition-colors"
+                  style={{ contentVisibility: "auto", containIntrinsicSize: "auto 60px" }}
+                >
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          "w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 bg-gradient-to-br",
+                          getRoleAvatarBg(userData.role)
+                        )}
+                      >
+                        {userData.name ? userData.name.charAt(0).toUpperCase() : "?"}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-foreground truncate">{userData.name}</p>
+                        <p className="text-muted-foreground text-xs truncate">{userData.email}</p>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td className="py-3 px-4">
                     <span
                       className={cn(
-                        "w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 bg-gradient-to-br",
-                        getRoleAvatarBg(userData.role)
+                        "inline-flex items-center px-2 py-0.5 rounded-xl text-xs font-semibold border",
+                        getRoleBadgeColor(userData.role)
                       )}
                     >
-                      {userData.name ? userData.name.charAt(0).toUpperCase() : "?"}
+                      {formatRole(userData.role)}
                     </span>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-foreground truncate">{userData.name}</p>
-                      <p className="text-muted-foreground text-xs truncate">{userData.email}</p>
-                    </div>
+                  </td>
+
+                  <td className="py-3 px-4 text-muted-foreground hidden md:table-cell">
+                    {formatDate(userData.createdAt || userData.created_at)}
+                  </td>
+
+                  <td className="py-3 px-4 text-end">
+                    <RoleActions
+                      userData={userData}
+                      currentUserId={currentUserId}
+                      actionLoading={actionLoading}
+                      onRoleChange={onRoleChange}
+                      onOpenRoleModal={onOpenRoleModal}
+                      onDelete={onDelete}
+                      canDelete={canDelete}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Cards for compact mode */}
+        <div className="sm:hidden divide-y divide-border/60">
+          {users.map((userData) => (
+            <div key={`compact-m-${userData.id}`} className="p-4 space-y-3">
+              <div className="flex items-start gap-3">
+                <span
+                  className={cn(
+                    "w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white shrink-0 bg-gradient-to-br",
+                    getRoleAvatarBg(userData.role)
+                  )}
+                >
+                  {userData.name ? userData.name.charAt(0).toUpperCase() : "?"}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-sm text-foreground truncate">{userData.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{userData.email}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                    <span
+                      className={cn(
+                        "inline-flex items-center px-2 py-0.5 rounded-xl text-xs font-semibold border",
+                        getRoleBadgeColor(userData.role)
+                      )}
+                    >
+                      {formatRole(userData.role)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(userData.createdAt || userData.created_at)}
+                    </span>
                   </div>
-                </td>
-
-                <td className="py-3 px-4">
-                  <span
-                    className={cn(
-                      "inline-flex items-center px-2 py-0.5 rounded-xl text-xs font-semibold border",
-                      getRoleBadgeColor(userData.role)
-                    )}
-                  >
-                    {formatRole(userData.role)}
-                  </span>
-                </td>
-
-                <td className="py-3 px-4 text-muted-foreground hidden sm:table-cell">
-                  {formatDate(userData.createdAt || userData.created_at)}
-                </td>
-
-                <td className="py-3 px-4 text-end">
-                  <RoleActions
-                    userData={userData}
-                    currentUserId={currentUserId}
-                    actionLoading={actionLoading}
-                    onRoleChange={onRoleChange}
-                    onOpenRoleModal={onOpenRoleModal}
-                    onDelete={onDelete}
-                    canDelete={canDelete}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </div>
+              </div>
+              <RoleActions
+                userData={userData}
+                currentUserId={currentUserId}
+                actionLoading={actionLoading}
+                onRoleChange={onRoleChange}
+                onOpenRoleModal={onOpenRoleModal}
+                onDelete={onDelete}
+                canDelete={canDelete}
+              />
+            </div>
+          ))}
+        </div>
+      </>
     );
   }
 
   return (
     <>
-      <div className="overflow-x-auto hidden lg:block">
+      <div className="overflow-x-auto hidden lg:block" tabIndex={0} role="region" aria-label="Platform users">
         <table className="min-w-full">
           <thead>
             <tr className={tableHead}>

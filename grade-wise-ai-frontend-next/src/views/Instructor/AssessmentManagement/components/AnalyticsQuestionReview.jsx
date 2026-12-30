@@ -2,9 +2,11 @@
 
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
+import { Button } from "@/components/ui";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import RubricBreakdown from "@/components/assessments/RubricBreakdown.jsx";
 import {
+  formatQuestionType,
   formatScore,
   getAnswerOutcome,
   normalizeQuestionResult,
@@ -29,31 +31,25 @@ export default function AnalyticsQuestionReview({
 
   return (
     <div className="animate-fade-in relative">
-      {/* Floating Back Arrow */}
-      <button
-        type="button"
-        onClick={onScrollToAssessments}
-        className="fixed left-1/2 -translate-x-1/2 top-24 z-40 group animate-fade-in cursor-pointer"
-        aria-label="Back to assessments"
-      >
-        <div className="relative">
-          <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-violet-600 rounded-full blur-xl opacity-40 group-hover:opacity-60 transition-opacity" />
-          <div className="relative bg-gradient-to-r from-indigo-500 to-violet-600 p-4 rounded-full shadow-2xl shadow-indigo-500/30 transform transition duration-300 group-hover:scale-110 group-hover:-translate-y-1">
-            <FaArrowUp className="text-white text-2xl" />
-          </div>
-        </div>
-        <div className="absolute top-full mt-3 left-1/2 -translate-x-1/2 bg-surface-elevated border border-border text-secondary-foreground px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none transform group-hover:translate-y-1 shadow-2xl">
-          Back to Assessments
-          <div className="absolute bottom-full left-1/2 -translate-x-1/2 border-8 border-transparent border-b-border" />
-        </div>
-      </button>
-
       <div className={cn(card, "shadow-2xl mt-10 overflow-hidden")}>
-        <div className="px-6 py-4 border-b border-border bg-input flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20">
-            <FaTable className="text-violet-500 dark:text-violet-400 text-sm" />
+        <div className="px-6 py-4 border-b border-border bg-input flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20">
+              <FaTable className="text-violet-700 dark:text-violet-400 text-sm" aria-hidden="true" />
+            </div>
+            <h3 className="text-xl font-bold text-foreground">Student Answer Details</h3>
           </div>
-          <h3 className="text-xl font-bold text-foreground">Student Answer Details</h3>
+          {onScrollToAssessments && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onScrollToAssessments}
+              className="min-h-11 px-4 py-2 text-xs font-semibold"
+            >
+              <FaArrowUp className="w-3 h-3" aria-hidden="true" />
+              <span>Back to Assessments</span>
+            </Button>
+          )}
         </div>
 
         <div className="p-6 sm:p-8 space-y-6">
@@ -73,7 +69,7 @@ export default function AnalyticsQuestionReview({
                       Question {question.questionOrder || index + 1}
                     </StatusBadge>
                     <span className="text-sm font-normal text-muted-foreground capitalize">
-                      ({question.questionType?.replace(/_/g, " ")})
+                      ({formatQuestionType(question.questionType)})
                     </span>
                   </h4>
                   <StatusBadge variant={outcome.variant}>{outcome.label}</StatusBadge>

@@ -1,11 +1,10 @@
 import bcrypt from "bcryptjs";
-import { db, users, questionBlocks, assessments, enrollments } from "../../db/index.js";
+import { db, users, assessments, enrollments } from "../../db/index.js";
 import { eq, or, and, desc, exists } from "drizzle-orm";
 import type { NewUser, User } from "../../db/schema.js";
 import {
   AppError,
   ConflictError,
-  ForbiddenError,
   NotFoundError,
   ServiceUnavailableError,
   UnauthorizedError,
@@ -17,7 +16,6 @@ import {
   hashOneTimeToken,
   verifyGoogleIdToken,
 } from "../../utils/crypto.js";
-import { canChangeUserRole } from "../../constants/roles.js";
 
 const isDev = process.env["NODE_ENV"] === "development";
 
@@ -334,48 +332,7 @@ export async function registerStudentService(input: {
   return newUser;
 }
 
-export async function changeRoleService(
-  userId: number,
-  newRole: string,
-  requesterId: number,
-  requesterRole: string
-): Promise<User> {
-  if (userId === requesterId) {
-    throw new AppError("SELF_ROLE_CHANGE", "Cannot change your own role", 400);
-  }
-
-  const [target] = await db
-    .select({ id: users.id, role: users.role })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  if (!target) throw new NotFoundError("User");
-  if (!canChangeUserRole(requesterRole, target.role, newRole)) {
-    throw new ForbiddenError("You do not have permission to change this user's role");
-  }
-
-  const [updated] = await db
-    .update(users)
-    .set({ role: newRole as User["role"], updatedAt: new Date() })
-    .where(eq(users.id, userId))
-    .returning();
-
-  if (!updated) throw new NotFoundError("User");
-  return updated;
-}
-
-export async function removeUserService(userId: number, requesterId: number): Promise<void> {
-  if (userId === requesterId) {
-    throw new AppError("SELF_DELETE", "Cannot delete your own account", 400);
-  }
-  // Detach question blocks created by this user before delete so the
-  // question_blocks_created_by FK cannot block removal (blocks stay with
-  // their assessment; only creator attribution is cleared).
-  await db
-    .update(questionBlocks)
-    .set({ createdBy: null })
-    .where(eq(questionBlocks.createdBy, userId));
-
-  const result = await db.delete(users).where(eq(users.id, userId)).returning();
-  if (result.length === 0) throw new NotFoundError("User");
-}
+export {
+  changeUserRoleService as changeRoleService,
+  removeUserService,
+} from "../admin/admin.service.js";

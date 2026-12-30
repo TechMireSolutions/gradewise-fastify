@@ -3,7 +3,7 @@
 import { cn } from "@/lib/cn.js";
 import { btn, card, page, pageInner } from "@/lib/ui.js";
 import Link from "next/link";
-import { LoadingSpinner, Modal } from "@/components/ui/index.js";
+import { PageLoader, Modal } from "@/components/ui/index.js";
 import { FaExclamationCircle, FaArrowLeft } from "react-icons/fa";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -28,17 +28,7 @@ export default function AssessmentDetail() {
   } = useAssessmentDetail();
 
   if (isLoading) {
-    return (
-      <div className={page}>
-        <AmbientBackground />
-        <div className="relative flex flex-col items-center justify-center py-32 gap-4">
-          <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-            <LoadingSpinner size="lg" type="spinner" color="blue" />
-          </div>
-          <p className="text-muted-foreground text-sm">Loading assessment...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader message="Loading assessment..." />;
   }
 
   if (error || !currentAssessment) {

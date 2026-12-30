@@ -4,10 +4,10 @@ import { focusRing } from "@/lib/ui.js";
 
 export default function DashboardQuickActions({ actions = [], columns = 5, className }) {
   const colClassMap = {
-    2: "grid-cols-1 sm:grid-cols-2",
-    3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-    4: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4",
-    5: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-5",
+    2: "grid-cols-2",
+    3: "grid-cols-2 lg:grid-cols-3",
+    4: "grid-cols-2 lg:grid-cols-4",
+    5: "grid-cols-2 lg:grid-cols-5",
   };
 
   const gridClass = colClassMap[columns] || colClassMap[5];
@@ -26,14 +26,14 @@ export default function DashboardQuickActions({ actions = [], columns = 5, class
             key={action.link || index}
             {...extraProps}
             className={cn(
-              "flex flex-col items-center justify-center text-center p-5 sm:p-6 rounded-2xl text-white",
+              "flex flex-col items-center justify-center text-center p-4 sm:p-6 rounded-2xl text-white",
               "bg-gradient-to-br",
               action.gradient,
               "shadow-md hover:shadow-xl transition duration-200 active:scale-[0.98] motion-reduce:active:scale-100 group",
               focusRing
             )}
           >
-            <div className="flex justify-center mb-3 transform group-hover:scale-110 transition-transform duration-200">
+            <div className="flex justify-center mb-2 sm:mb-3 transform group-hover:scale-110 transition-transform duration-200">
               {typeof action.icon === "function" ? (
                 <action.icon className="w-6 h-6" aria-hidden="true" />
               ) : (

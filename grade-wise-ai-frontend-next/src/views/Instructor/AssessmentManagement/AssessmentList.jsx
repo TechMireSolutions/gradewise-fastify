@@ -11,7 +11,7 @@ import {
   pageDesc,
 } from "@/lib/ui.js";
 import Link from "next/link";
-import { EmptyState, LoadingSpinner, Button, Modal } from "@/components/ui/index.js";
+import { EmptyState, PageLoader, Button, Modal } from "@/components/ui/index.js";
 import { FaPlus, FaClipboardList } from "react-icons/fa";
 import { PhysicalPaperModal } from "@/components/paper/index.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
@@ -46,17 +46,7 @@ export default function AssessmentList() {
   } = useAssessmentList();
 
   if (loading && assessments.length === 0) {
-    return (
-      <div className={cn(page, "flex items-center justify-center")}>
-        <AmbientBackground />
-        <div className="relative flex flex-col items-center justify-center py-32 gap-4">
-          <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-            <LoadingSpinner size="lg" type="spinner" color="blue" />
-          </div>
-          <p className="text-muted-foreground text-sm">Loading assessments...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader message="Loading assessments..." />;
   }
 
   return (
@@ -119,22 +109,40 @@ export default function AssessmentList() {
               )
             }
           />
-        ) : viewMode === "table" ? (
-          <AssessmentTable
-            assessments={filteredAssessments}
-            cloningId={cloningId}
-            onClone={handleCloneAssessment}
-            onOpenPaper={openPaperModal}
-            onRequestDelete={requestDelete}
-          />
         ) : (
-          <AssessmentGrid
-            assessments={filteredAssessments}
-            cloningId={cloningId}
-            onClone={handleCloneAssessment}
-            onOpenPaper={openPaperModal}
-            onRequestDelete={requestDelete}
-          />
+          <>
+            {/* Mobile & Tablet always show cards so actions stay accessible without horizontal scrolling */}
+            <div className="lg:hidden">
+              <AssessmentGrid
+                assessments={filteredAssessments}
+                cloningId={cloningId}
+                onClone={handleCloneAssessment}
+                onOpenPaper={openPaperModal}
+                onRequestDelete={requestDelete}
+              />
+            </div>
+
+            {/* Desktop honors the Table / Grid switcher */}
+            <div className="hidden lg:block">
+              {viewMode === "table" ? (
+                <AssessmentTable
+                  assessments={filteredAssessments}
+                  cloningId={cloningId}
+                  onClone={handleCloneAssessment}
+                  onOpenPaper={openPaperModal}
+                  onRequestDelete={requestDelete}
+                />
+              ) : (
+                <AssessmentGrid
+                  assessments={filteredAssessments}
+                  cloningId={cloningId}
+                  onClone={handleCloneAssessment}
+                  onOpenPaper={openPaperModal}
+                  onRequestDelete={requestDelete}
+                />
+              )}
+            </div>
+          </>
         )}
       </MainLandmark>
 

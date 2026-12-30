@@ -59,6 +59,7 @@ const FormattingOptions = ({ form, onChange, onSetField, language = "en" }) => {
             <Input
               id="headerFontSize"
               type="number"
+              inputMode="numeric"
               name="headerFontSize"
               hasIcon={false}
               min={10}
@@ -76,6 +77,7 @@ const FormattingOptions = ({ form, onChange, onSetField, language = "en" }) => {
             <Input
               id="questionFontSize"
               type="number"
+              inputMode="numeric"
               name="questionFontSize"
               hasIcon={false}
               min={8}
@@ -93,6 +95,7 @@ const FormattingOptions = ({ form, onChange, onSetField, language = "en" }) => {
             <Input
               id="optionFontSize"
               type="number"
+              inputMode="numeric"
               name="optionFontSize"
               hasIcon={false}
               min={8}
@@ -143,13 +146,14 @@ const FormattingOptions = ({ form, onChange, onSetField, language = "en" }) => {
             <Input
               id="shortAnswerLines"
               type="number"
+              inputMode="numeric"
               name="shortAnswerLines"
               hasIcon={false}
               min={0}
               max={8}
               value={form.shortAnswerLines ?? 2}
               onChange={onChange}
-              className="w-20 h-9 text-center"
+              className="w-20 py-2 min-h-11 text-center"
             />
           </div>
         </div>

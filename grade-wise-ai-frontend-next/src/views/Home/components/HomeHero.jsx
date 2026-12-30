@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { btn, card, cardInteractive, eyebrowPill, headingGradient, heroTitle, iconBadgeTeal } from "@/lib/ui.js";
+import { btn, card, eyebrowPill, headingGradient, heroTitle, iconBadgeTeal } from "@/lib/ui.js";
 import Link from "next/link";
 import {
   FaRocket,
@@ -11,27 +11,25 @@ import {
   FaGraduationCap,
   FaBook,
 } from "react-icons/fa";
-import {
-  BENEFITS,
-  ROLE_LABELS,
-  ROLE_ICON_MAP,
-  DASHBOARD_MAP,
-} from "../constants/homeContent.js";
+import { BENEFITS } from "../constants/homeContent.js";
+import { ROLE_LABELS } from "@/utils/roleDisplay.js";
+import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
+import { getDestinationRoute } from "@/utils/redirectByRole.js";
 
 export default function HomeHero({ user }) {
-  const UserIcon = user ? (ROLE_ICON_MAP[user.role] ?? FaUserCircle) : FaUserCircle;
-  const dashboardLink = user ? (DASHBOARD_MAP[user.role] ?? "/") : "/login";
+  const UserIcon = ROLE_ICON_MAP[user?.role] ?? FaUserCircle;
+  const dashboardLink = user ? getDestinationRoute(user.role) : "/login";
 
   return (
     <section className="relative" aria-labelledby="home-hero-heading">
-      <div className="absolute top-10 sm:top-20 right-4 sm:right-10 opacity-[0.07] dark:opacity-[0.05] animate-float pointer-events-none" aria-hidden="true">
+      <div className="absolute top-10 sm:top-20 end-4 sm:end-10 opacity-[0.07] dark:opacity-[0.05] animate-float pointer-events-none" aria-hidden="true">
         <FaGraduationCap className="text-6xl sm:text-8xl lg:text-9xl text-violet-500" />
       </div>
-      <div className="absolute bottom-10 sm:bottom-20 left-4 sm:left-10 opacity-[0.07] dark:opacity-[0.05] animate-float animation-delay-2000 pointer-events-none" aria-hidden="true">
+      <div className="absolute bottom-10 sm:bottom-20 start-4 sm:start-10 opacity-[0.07] dark:opacity-[0.05] animate-float animation-delay-2000 pointer-events-none" aria-hidden="true">
         <FaBook className="text-6xl sm:text-8xl lg:text-9xl text-indigo-500" />
       </div>
 
-      <div className="relative w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-28">
+      <div className="relative w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-20 lg:py-28">
         <div className="text-center max-w-5xl mx-auto">
           <div className={cn(eyebrowPill, "mb-6")}>
             <FaGraduationCap className="text-teal-500 dark:text-teal-400 text-xs" />
@@ -47,25 +45,13 @@ export default function HomeHero({ user }) {
 
           <p className={cn("text-base", "sm:text-lg", "md:text-xl", "text-secondary-foreground", "mb-8", "sm:mb-10", "max-w-3xl", "mx-auto", "leading-relaxed", "px-4")}>
             Gradewise AI helps educators create assessments, grade with confidence, and give students{" "}
-            <span className="font-semibold text-teal-600 dark:text-teal-300">clear, explainable feedback</span>
+            <span className="font-semibold text-teal-700 dark:text-teal-300">clear, explainable feedback</span>
             {" "}in one place.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto mb-10 sm:mb-12 px-4">
-            {BENEFITS.map((text) => (
-              <div
-                key={text}
-                className={cn("flex", "items-center", "gap-3", card, "px-4", "py-3", cardInteractive, "text-start")}
-              >
-                <FaCheckCircle className="text-emerald-500 dark:text-emerald-400 text-lg shrink-0" />
-                <span className={cn("text-sm", "text-secondary-foreground", "font-medium")}>{text}</span>
-              </div>
-            ))}
-          </div>
-
           {user ? (
-            <div className="animate-fade-in max-w-md mx-auto">
-              <div className={cn(card, cardInteractive, "shadow-2xl", "p-8", "sm:p-10")}>
+            <div className="animate-fade-in max-w-md mx-auto mb-10 sm:mb-12">
+              <div className={cn(card, "shadow-2xl", "p-8", "sm:p-10")}>
                 <div className={cn(iconBadgeTeal, "w-fit", "mx-auto", "mb-6", "p-4")}>
                   <UserIcon className="text-3xl sm:text-4xl" />
                 </div>
@@ -92,7 +78,7 @@ export default function HomeHero({ user }) {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center items-stretch sm:items-center px-4 animate-fade-in max-w-lg mx-auto sm:max-w-none">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-6 justify-center items-stretch sm:items-center px-4 mb-10 sm:mb-12 animate-fade-in max-w-lg mx-auto sm:max-w-none">
               <Link href="/login" className={cn(btn.primary, "px-8", "py-4", "text-base", "w-full", "sm:w-auto")}>
                 <FaRocket />
                 Get Started
@@ -104,6 +90,18 @@ export default function HomeHero({ user }) {
               </Link>
             </div>
           )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto px-4">
+            {BENEFITS.map((text) => (
+              <div
+                key={text}
+                className={cn("flex", "items-center", "gap-3", card, "px-4", "py-3", "text-start")}
+              >
+                <FaCheckCircle className="text-emerald-500 dark:text-emerald-400 text-lg shrink-0" />
+                <span className={cn("text-sm", "text-secondary-foreground", "font-medium")}>{text}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

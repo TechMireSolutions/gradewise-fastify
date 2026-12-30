@@ -2,34 +2,15 @@
 
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
-
-function normalizeOptions(rawOptions) {
-  let parsed = rawOptions;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed);
-    } catch {
-      return [];
-    }
-  }
-  if (!parsed) return [];
-  if (Array.isArray(parsed)) {
-    return parsed.map((opt, i) => [String.fromCharCode(65 + i), String(opt ?? "")]);
-  }
-  if (typeof parsed === "object") {
-    return Object.entries(parsed).map(([key, val], i) => [
-      /^\d+$/.test(key) ? String.fromCharCode(65 + i) : key,
-      String(val ?? ""),
-    ]);
-  }
-  return [];
-}
+import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
 
 export default function MultipleChoiceRenderer({ question, onAnswer }) {
-  const options = normalizeOptions(question?.options);
+  const options = normalizeQuestionOptionEntries(question?.options, {
+    coerceToString: true,
+  });
 
   const optionBase =
-    "rounded-xl border p-4 text-start text-sm font-medium transition duration-200 active:scale-[0.98] w-full cursor-pointer";
+    "min-h-11 rounded-xl border p-4 text-start text-sm font-medium transition duration-200 active:scale-[0.98] motion-reduce:active:scale-100 w-full cursor-pointer";
   const optionIdle =
     "border-border bg-input text-secondary-foreground hover:border-accent/40 hover:bg-surface-elevated";
   const optionSelected =
@@ -47,7 +28,7 @@ export default function MultipleChoiceRenderer({ question, onAnswer }) {
             className={cn(optionBase, isSelected ? optionSelected : optionIdle, focusRing)}
             aria-pressed={isSelected}
           >
-            <span className="font-bold inline-block me-2 text-indigo-500 dark:text-indigo-400">
+            <span className="font-bold inline-block me-2 text-indigo-700 dark:text-indigo-400">
               {key}.
             </span>
             <span>{opt}</span>

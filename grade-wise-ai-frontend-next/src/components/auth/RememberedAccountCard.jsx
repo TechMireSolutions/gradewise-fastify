@@ -96,7 +96,7 @@ export default function RememberedAccountCard({
               onRemove(account.email);
             }}
             className={cn(
-              "p-1.5 rounded-lg text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/15 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 cursor-pointer min-h-8 min-w-8 flex items-center justify-center",
+              "p-1.5 rounded-xl text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/15 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 cursor-pointer min-h-11 min-w-11 flex items-center justify-center",
               focusRing
             )}
           >

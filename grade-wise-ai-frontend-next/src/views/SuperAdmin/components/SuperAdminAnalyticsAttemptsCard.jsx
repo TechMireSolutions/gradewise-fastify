@@ -8,8 +8,8 @@ export default function SuperAdminAnalyticsAttemptsCard({
   completionRate,
 }) {
   return (
-    <div className={cn(card, "@container shadow-2xl p-6 sm:p-8")}>
-      <div className="flex items-center justify-between gap-4 mb-4">
+    <div className={cn(card, "@container shadow-2xl p-5 sm:p-8")}>
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4">
         <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
           <FaAward className="text-emerald-500 dark:text-emerald-400" />
           Exam Attempt Completion
@@ -44,7 +44,7 @@ export default function SuperAdminAnalyticsAttemptsCard({
           </div>
           <div className="bg-input p-3.5 rounded-xl border border-border text-center">
             <span className="text-xl font-bold text-foreground block">{attempts.averageScore}%</span>
-            <span className="text-xs text-indigo-600 dark:text-indigo-400 font-medium">Mean Score</span>
+            <span className="text-xs text-indigo-700 dark:text-indigo-400 font-medium">Mean Score</span>
           </div>
         </div>
       </div>

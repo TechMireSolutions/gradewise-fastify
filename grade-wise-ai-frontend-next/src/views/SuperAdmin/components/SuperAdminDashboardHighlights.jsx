@@ -103,7 +103,7 @@ export default function SuperAdminDashboardHighlights({
               {attempts.total} attempts submitted ({attempts.completed} completed)
             </p>
           </div>
-          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-emerald-600 dark:text-emerald-400">
+          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-emerald-700 dark:text-emerald-400">
             <span>View Full Telemetry</span>
             <FaArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
           </div>
@@ -140,7 +140,7 @@ export default function SuperAdminDashboardHighlights({
               PostgreSQL, Redis & BullMQ Workers
             </p>
           </div>
-          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-amber-600 dark:text-amber-400">
+          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-amber-700 dark:text-amber-400">
             <span>Diagnostics & Probes</span>
             <FaArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
           </div>

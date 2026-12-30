@@ -4,9 +4,12 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { FaKey } from "react-icons/fa";
-import { Button, Label, PasswordInput } from "@/components/ui";
+import { Button, FormFieldError, Label, PasswordInput } from "@/components/ui";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import GeminiApiKeyGuide from "@/components/assessments/GeminiApiKeyGuide.jsx";
+import { STUDENT_GEMINI_KEY_STATUS_QUERY_KEY } from "@/hooks/useByokPolicy.js";
+import { cn } from "@/lib/cn.js";
+import { focusRing } from "@/lib/ui.js";
 import {
   deleteStudentGeminiKeyApi,
   saveStudentGeminiKeyApi,
@@ -28,7 +31,7 @@ export default function ByokGradingSettings({
   const required = mode === "required";
 
   const refreshSavedStatus = () =>
-    queryClient.invalidateQueries({ queryKey: ["student-gemini-key-status"] });
+    queryClient.invalidateQueries({ queryKey: STUDENT_GEMINI_KEY_STATUS_QUERY_KEY });
 
   const testMutation = useMutation({
     mutationFn: ({ key, model }) => testGeminiKeyApi(key, model),
@@ -80,7 +83,12 @@ export default function ByokGradingSettings({
 
   return (
     <details className="rounded-xl border border-border bg-input text-start">
-      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground">
+      <summary
+        className={cn(
+          "cursor-pointer px-4 py-3 min-h-11 flex items-center text-sm font-semibold text-foreground rounded-xl",
+          focusRing
+        )}
+      >
         Gemini API key for grading ({required ? "required" : "optional"})
       </summary>
 
@@ -101,10 +109,10 @@ export default function ByokGradingSettings({
             </span>
             <Button
               type="button"
-              variant="ghost"
+              variant="danger"
               onClick={() => deleteMutation.mutate()}
               disabled={deleteMutation.isPending}
-              className="px-2 py-1 text-xs min-h-8"
+              className="px-3 py-2 text-xs min-h-11"
             >
               {deleteMutation.isPending ? "Removing…" : "Remove saved key"}
             </Button>
@@ -129,11 +137,7 @@ export default function ByokGradingSettings({
             aria-describedby="byok-help"
             aria-errormessage={keyError ? "byok-error" : undefined}
           />
-          {keyError && (
-            <p id="byok-error" role="alert" className="mt-1.5 text-xs text-red-700 dark:text-red-400">
-              {keyError}
-            </p>
-          )}
+          <FormFieldError id="byok-error" message={keyError} />
           <p className="mt-1.5 text-xs text-muted-foreground">
             Model: <span className="font-mono">{GEMINI_MODEL}</span>
           </p>
@@ -184,11 +188,7 @@ export default function ByokGradingSettings({
               </>
             )}
           </div>
-          {testError && (
-            <p role="alert" className="mt-1.5 text-xs text-red-700 dark:text-red-400">
-              {testError}
-            </p>
-          )}
+          <FormFieldError message={testError} />
         </div>
 
         <GeminiApiKeyGuide />

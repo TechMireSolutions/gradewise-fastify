@@ -8,7 +8,7 @@ export default function NotFound() {
   return (
     <div className={cn(page, "relative", "flex", "min-h-dvh", "flex-col", "items-center", "justify-center", "px-4", "text-center")}>
       <AmbientBackground />
-      <MainLandmark className={cn("relative", "z-10", card, "max-w-md", "p-10", "shadow-2xl")}>
+      <MainLandmark className={cn("relative", "z-10", card, "max-w-md", "p-6 sm:p-10", "shadow-2xl")}>
         <p className={cn(eyebrowPill, "mb-6")}>Page not found</p>
         <h1 className={cn("text-6xl", "font-bold", headingGradient, "mb-2")}>404</h1>
         <p className={cn(pageDesc, "mx-auto", "mb-8")}>This page could not be found. It may have moved or no longer exists.</p>

@@ -22,7 +22,7 @@ export default function AssessmentSearchControls({
           className="w-full sm:w-80"
         />
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <div className="hidden lg:flex items-center gap-2 justify-end">
           <button
             type="button"
             onClick={() => onViewModeChange("table")}

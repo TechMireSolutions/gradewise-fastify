@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import {
+  useByokPolicy,
+  useStudentGeminiKeyStatus,
+} from "@/hooks/useByokPolicy.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
-import { getStudentGeminiKeyStatusApi } from "@/features/student-assessment/api.js";
-import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
 import toast from "react-hot-toast";
 import useModal from "@/hooks/useModal.js";
+import { isRTLLanguage, isQuranicLanguage } from "@/utils/translations.js";
 import {
   buildByokPayload,
   createDefaultByok,
@@ -33,24 +35,18 @@ export default function useTakeAssessment() {
   } = useStudentAssessmentStore();
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const { showModal } = useModal();
+  const { modal, showModal, closeModal } = useModal();
   const [selectedLanguage, setSelectedLanguage] = useState("en");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRTL, setIsRTL] = useState(false);
   const [gradingByok, setGradingByokState] = useState(() => createDefaultByok());
   const [byokError, setByokError] = useState(null);
+  const hasAutoSubmittedRef = useRef(false);
   const {
     data: byokPolicyData,
     isLoading: byokPolicyLoading,
     isError: byokPolicyError,
-  } = useQuery({
-    queryKey: ["byok-policy"],
-    queryFn: async () => {
-      const response = await fetchByokPolicyApi();
-      return response.data?.data ?? null;
-    },
-    staleTime: 30_000,
-  });
+  } = useByokPolicy();
   // If the policy lookup itself fails, keep the exam usable; the server still
   // enforces the policy on submission.
   const byokPolicy =
@@ -58,17 +54,10 @@ export default function useTakeAssessment() {
     (byokPolicyError ? { instructor: "optional", student: "optional" } : null);
   const studentByokMode = byokPolicy?.student ?? "optional";
 
-  const { data: savedKeyStatusData } = useQuery({
-    queryKey: ["student-gemini-key-status"],
-    queryFn: async () => {
-      const response = await getStudentGeminiKeyStatusApi();
-      return response.data?.data ?? { hasGeminiApiKey: false };
-    },
-    staleTime: 60_000,
-  });
+  const { data: savedKeyStatusData } = useStudentGeminiKeyStatus();
   const hasSavedGeminiKey = Boolean(savedKeyStatusData?.hasGeminiApiKey);
 
-  const isQuranic = ["ar", "fa"].includes(selectedLanguage);
+  const isQuranic = isQuranicLanguage(selectedLanguage);
 
   const setGradingByok = useCallback((next) => {
     setGradingByokState(next);
@@ -77,7 +66,8 @@ export default function useTakeAssessment() {
 
   useEffect(() => {
     if (hasStarted) {
-      setIsRTL(["ur", "ar", "fa"].includes(selectedLanguage));
+      hasAutoSubmittedRef.current = false;
+      setIsRTL(isRTLLanguage(selectedLanguage));
     }
   }, [hasStarted, selectedLanguage]);
 
@@ -102,6 +92,7 @@ export default function useTakeAssessment() {
       await startAssessment(assessmentId, selectedLanguage);
       toast.success("Assessment started!");
     } catch (err) {
+      clearError();
       toast.error(err.message || "Failed to start assessment");
     }
   };
@@ -135,6 +126,7 @@ export default function useTakeAssessment() {
       toast.success("Submitted successfully!");
       router.replace("/student/dashboard");
     } catch (err) {
+      clearError();
       toast.error(err.message || "Submission failed");
     } finally {
       setIsSubmitting(false);
@@ -148,25 +140,28 @@ export default function useTakeAssessment() {
     submitAssessment,
     assessmentId,
     router,
+    clearError,
   ]);
 
-  // Overall Exam Timer
+  // Overall Exam Timer — single interval per exam session, pure state updater
   useEffect(() => {
-    if (timeRemaining > 0 && hasStarted && !isSubmitted) {
-      const timer = setInterval(() => {
-        useStudentAssessmentStore.setState((prev) => {
-          if (prev.timeRemaining <= 1) {
-            handleSubmit({ auto: true });
-            return { timeRemaining: 0 };
-          }
-          return { timeRemaining: prev.timeRemaining - 1 };
-        });
-      }, 1000);
-      return () => clearInterval(timer);
-    } else if (timeRemaining <= 0 && hasStarted && !isSubmitted) {
-      handleSubmit({ auto: true });
+    if (!hasStarted || isSubmitted) return;
+    const timer = setInterval(() => {
+      useStudentAssessmentStore.setState((prev) =>
+        prev.timeRemaining > 0 ? { timeRemaining: prev.timeRemaining - 1 } : prev
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [hasStarted, isSubmitted]);
+
+  // Auto-submit once when the overall timer reaches 0
+  useEffect(() => {
+    if (!hasStarted || isSubmitted || timeRemaining > 0 || hasAutoSubmittedRef.current) {
+      return;
     }
-  }, [timeRemaining, hasStarted, isSubmitted, handleSubmit]);
+    hasAutoSubmittedRef.current = true;
+    handleSubmit({ auto: true });
+  }, [hasStarted, isSubmitted, timeRemaining, handleSubmit]);
 
   const currentQuestion = assessmentQuestions[currentQuestionIndex];
   const perQuestionTime =
@@ -177,27 +172,67 @@ export default function useTakeAssessment() {
     setQuestionTimeLeft(perQuestionTime);
   }, [currentQuestionIndex, perQuestionTime]);
 
-  // Question Timer with Auto-advance
+  // Question Timer — single interval per active question, pure state updater
   useEffect(() => {
-    if (!hasStarted || isSubmitted || questionTimeLeft <= 0) return;
+    if (!hasStarted || isSubmitted) return;
     const timer = setInterval(() => {
-      setQuestionTimeLeft((prev) => {
-        if (prev <= 1 && currentQuestionIndex < assessmentQuestions.length - 1) {
-          setCurrentQuestionIndex((i) => i + 1);
-          return perQuestionTime;
-        }
-        return prev - 1;
-      });
+      setQuestionTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
+  }, [hasStarted, isSubmitted, currentQuestionIndex]);
+
+  // Auto-advance when the active question timer reaches 0
+  useEffect(() => {
+    if (
+      !hasStarted ||
+      isSubmitted ||
+      questionTimeLeft !== 0 ||
+      currentQuestionIndex >= assessmentQuestions.length - 1
+    ) {
+      return;
+    }
+    setCurrentQuestionIndex((i) => i + 1);
   }, [
-    questionTimeLeft,
     hasStarted,
     isSubmitted,
+    questionTimeLeft,
     currentQuestionIndex,
     assessmentQuestions.length,
-    perQuestionTime,
   ]);
+
+  const goToQuestion = useCallback(
+    (index) => {
+      if (assessmentQuestions.length === 0) return;
+      const clamped = Math.max(0, Math.min(index, assessmentQuestions.length - 1));
+      setCurrentQuestionIndex(clamped);
+    },
+    [assessmentQuestions.length]
+  );
+
+  const isQuestionAnswered = useCallback((question) => {
+    if (!question) return false;
+    const raw = question.answer;
+    if (raw === null || raw === undefined) return false;
+    const str = String(raw).trim();
+    if (!str) return false;
+    const rawType = String(question.question_type || question.questionType || "").toLowerCase();
+    if (rawType === "matching") {
+      try {
+        const parsed = JSON.parse(str);
+        if (Array.isArray(parsed)) return parsed.length > 0;
+        if (parsed && typeof parsed === "object") return Object.keys(parsed).length > 0;
+      } catch {
+        return true;
+      }
+    }
+    return true;
+  }, []);
+
+  const answeredCount = assessmentQuestions.reduce(
+    (count, q) => count + (isQuestionAnswered(q) ? 1 : 0),
+    0
+  );
+  const unansweredCount = Math.max(0, assessmentQuestions.length - answeredCount);
 
   const goPrevious = () => {
     if (currentQuestionIndex > 0) {
@@ -252,5 +287,11 @@ export default function useTakeAssessment() {
     handleAnswer,
     goPrevious,
     goNext,
+    goToQuestion,
+    isQuestionAnswered,
+    answeredCount,
+    unansweredCount,
+    modal,
+    closeModal,
   };
 }

@@ -7,7 +7,7 @@ function AssessmentInfoCard({ assessment }) {
     <div className={cn("mb-6", card, "shadow-2xl", "p-4", "sm:p-6")}>
       <div className="flex items-start gap-4">
         <div className={cn("p-2.5", "rounded-xl", iconBadge, "flex-shrink-0")}>
-          <FaFileAlt className="text-foreground text-xl" />
+          <FaFileAlt className="text-white text-xl" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0">
           <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2 break-words">

@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { FaUserShield } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader } from "@/lib/ui.js";
 import { Button, Label, Select } from "@/components/ui";
-import {
-  fetchByokPolicyApi,
-  updateByokPolicyApi,
-} from "@/features/ai-config/api.js";
+import { updateByokPolicyApi } from "@/features/ai-config/api.js";
+import { BYOK_POLICY_QUERY_KEY, useByokPolicy } from "@/hooks/useByokPolicy.js";
 
 const MODES = [
   { value: "disabled", label: "Disabled — always use platform keys" },
@@ -22,14 +20,7 @@ export default function ByokPolicyCard() {
   const queryClient = useQueryClient();
   const [policy, setPolicy] = useState({ instructor: "optional", student: "optional" });
 
-  const policyQuery = useQuery({
-    queryKey: ["byok-policy"],
-    queryFn: async () => {
-      const response = await fetchByokPolicyApi();
-      return response.data?.data ?? null;
-    },
-    staleTime: 30_000,
-  });
+  const policyQuery = useByokPolicy();
 
   useEffect(() => {
     if (policyQuery.data) setPolicy(policyQuery.data);
@@ -43,7 +34,7 @@ export default function ByokPolicyCard() {
         return;
       }
       if (response.data?.data) setPolicy(response.data.data);
-      queryClient.invalidateQueries({ queryKey: ["byok-policy"] });
+      queryClient.invalidateQueries({ queryKey: BYOK_POLICY_QUERY_KEY });
       toast.success("BYOK policy updated.");
     },
     onError: (err) => {
@@ -122,6 +113,7 @@ export default function ByokPolicyCard() {
                 variant="primary"
                 onClick={handleSave}
                 disabled={saveMutation.isPending || policyQuery.isLoading}
+                className="w-full sm:w-auto"
               >
                 {saveMutation.isPending ? "Saving…" : "Save BYOK policy"}
               </Button>

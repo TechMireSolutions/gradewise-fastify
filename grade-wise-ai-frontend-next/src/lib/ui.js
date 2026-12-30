@@ -59,10 +59,10 @@ export const gradient = {
 
 // Inputs use 16px text on phones (prevents iOS zoom-on-focus) and 14px from `sm` up.
 const fieldBase =
-  "w-full rounded-xl border border-border bg-input text-base text-foreground transition-[border-color,box-shadow] duration-200 placeholder:text-subtle-foreground hover:border-accent/30 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 sm:text-sm";
+  "min-h-11 w-full rounded-xl border border-border bg-input text-base text-foreground transition-[border-color,box-shadow] duration-200 placeholder:text-subtle-foreground hover:border-accent/30 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 sm:text-sm";
 
 export const page =
-  "relative min-h-dvh bg-gradient-to-br from-sky-50 via-slate-50 to-indigo-100 text-foreground dark:from-brand-navy dark:via-slate-950 dark:to-indigo-950";
+  "relative min-h-dvh bg-gradient-to-br from-sky-50 via-background to-indigo-100 text-foreground dark:from-brand-navy dark:via-background dark:to-indigo-950";
 
 export const pageInner =
   "relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8";
@@ -203,7 +203,7 @@ export const chipTone = {
 };
 
 export const fab =
-  "fixed bottom-8 end-8 z-50 flex size-12 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-2xl shadow-indigo-500/30 transition duration-300 hover:scale-110 motion-reduce:transform-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400";
+  "fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] end-4 lg:bottom-8 lg:end-8 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-2xl shadow-indigo-500/30 transition duration-300 hover:scale-110 motion-reduce:transform-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-teal-400";
 
 export const dividerLine = "border-t border-border";
 

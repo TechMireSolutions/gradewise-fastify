@@ -3,7 +3,8 @@ import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
-import { ROLE_THEME, DEFAULT_THEME, DASHBOARD_MAP } from "./Profile/constants.js";
+import { ROLE_THEME, DEFAULT_THEME } from "./Profile/constants.js";
+import { getDestinationRoute } from "@/utils/redirectByRole.js";
 import ProfileHeader from "./Profile/components/ProfileHeader.jsx";
 import ProfileCard from "./Profile/components/ProfileCard.jsx";
 import AccountDetailsCard from "./Profile/components/AccountDetailsCard.jsx";
@@ -16,7 +17,7 @@ function Profile() {
 
   const theme = user ? (ROLE_THEME[user.role] ?? DEFAULT_THEME) : DEFAULT_THEME;
   const RoleIcon = theme.Icon;
-  const dashboardLink = user ? (DASHBOARD_MAP[user.role] ?? "/") : "/";
+  const dashboardLink = user ? getDestinationRoute(user.role) : "/";
 
   const handleChangePassword = () => {
     if (user) router.push("/forgot-password");

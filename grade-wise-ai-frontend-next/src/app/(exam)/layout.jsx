@@ -5,8 +5,7 @@ import { page } from "@/lib/ui.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import useHydrated from "@/hooks/useHydrated";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
-
-import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import { isRTLLanguage } from "@/utils/translations.js";
 
 export default function ExamLayout({ children }) {
   const { language } = useStudentAssessmentStore();
@@ -20,11 +19,11 @@ export default function ExamLayout({ children }) {
     );
   }
 
-  const isRTL = ["ur", "ar", "fa"].includes(language);
+  const isRTL = isRTLLanguage(language);
 
   return (
-    <MainLandmark className={cn(page, "min-h-dvh")} dir={isRTL ? "rtl" : "ltr"}>
+    <div className={cn(page, "min-h-dvh")} dir={isRTL ? "rtl" : "ltr"}>
       {children}
-    </MainLandmark>
+    </div>
   );
 }

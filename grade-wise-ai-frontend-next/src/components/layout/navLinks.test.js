@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  getBrandHref,
+  getNavItems,
+  getBottomNavItems,
+  isActiveNavPath,
+} from "./navLinks.js";
+
+test("getBrandHref routes signed-in users to their dashboard", () => {
+  assert.strictEqual(getBrandHref(null), "/");
+  assert.strictEqual(getBrandHref({ role: "student" }), "/student/dashboard");
+  assert.strictEqual(getBrandHref({ role: "instructor" }), "/instructor/dashboard");
+  assert.strictEqual(getBrandHref({ role: "admin" }), "/admin/dashboard");
+  assert.strictEqual(getBrandHref({ role: "super_admin" }), "/super-admin/dashboard");
+});
+
+test("getNavItems returns concise role-appropriate links", () => {
+  const guest = getNavItems(null);
+  assert.deepStrictEqual(guest.map((i) => i.href), ["/", "/login", "/signup"]);
+
+  const instructor = getNavItems({ role: "instructor" });
+  assert.deepStrictEqual(
+    instructor.map((i) => i.name),
+    ["Dashboard", "Assessments", "Create", "Students", "Profile"]
+  );
+
+  const superAdmin = getNavItems({ role: "super_admin" });
+  assert.strictEqual(superAdmin.length, 6);
+  assert.strictEqual(superAdmin[0].href, "/super-admin/dashboard");
+
+  const student = getNavItems({ role: "student" });
+  assert.deepStrictEqual(
+    student.map((i) => i.href),
+    ["/student/dashboard", "/student/analytics", "/profile"]
+  );
+});
+
+test("getBottomNavItems returns empty for guests and at most 5 items for signed-in roles", () => {
+  assert.deepStrictEqual(getBottomNavItems(null), []);
+  for (const role of ["student", "instructor", "admin", "super_admin"]) {
+    const items = getBottomNavItems({ role });
+    assert.ok(items.length >= 2 && items.length <= 5, `Unexpected count for ${role}: ${items.length}`);
+  }
+  const instructorBottom = getBottomNavItems({ role: "instructor" });
+  assert.deepStrictEqual(
+    instructorBottom.map((i) => i.id),
+    ["dashboard", "assessments", "create", "students"]
+  );
+});
+
+test("isActiveNavPath matches exact and nested paths without matching create under assessments", () => {
+  assert.strictEqual(isActiveNavPath("/", "/"), true);
+  assert.strictEqual(isActiveNavPath("/login", "/"), false);
+  assert.strictEqual(isActiveNavPath("/instructor/assessments", "/instructor/assessments"), true);
+  assert.strictEqual(isActiveNavPath("/instructor/assessments/12/edit", "/instructor/assessments"), true);
+  assert.strictEqual(isActiveNavPath("/instructor/assessments/create", "/instructor/assessments"), false);
+  assert.strictEqual(isActiveNavPath("/instructor/assessments/create", "/instructor/assessments/create"), true);
+});

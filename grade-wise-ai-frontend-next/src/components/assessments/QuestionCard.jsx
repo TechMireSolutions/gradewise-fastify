@@ -5,6 +5,8 @@ import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { Input, Label, Textarea } from "@/components/ui";
 import { isRTLLanguage, getExamTranslation } from "@/utils/translations.js";
+import { splitBlankSegments } from "@/utils/blankSegments.js";
+import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
 import MatchingPreview from "./MatchingPreview.jsx";
 
 // Question fields (text / options) may arrive as plain strings or as objects
@@ -24,40 +26,6 @@ function displayText(value) {
     return JSON.stringify(value);
   }
   return String(value);
-}
-
-function normalizeOptions(rawOptions) {
-  let parsed = rawOptions;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed);
-    } catch {
-      return [];
-    }
-  }
-  if (!parsed) return [];
-  if (Array.isArray(parsed)) {
-    return parsed.map((text, i) => [String.fromCharCode(65 + i), text]);
-  }
-  if (typeof parsed === "object") {
-    return Object.entries(parsed).map(([key, text], i) => [
-      /^\d+$/.test(key) ? String.fromCharCode(65 + i) : key,
-      text,
-    ]);
-  }
-  return [];
-}
-
-const BLANK_PATTERN = /(\[_{2,}\]|_{2,}|\[blank\]|\{\{blank\}\})/gi;
-
-function splitBlankSegments(text) {
-  if (!text) return { parts: [""], blankCount: 0 };
-  const parts = String(text).split(BLANK_PATTERN);
-  let blankCount = 0;
-  for (let i = 1; i < parts.length; i += 2) {
-    blankCount += 1;
-  }
-  return { parts, blankCount };
 }
 
 function getLocalizedQuestion(question, selectedLanguage) {
@@ -107,7 +75,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
     rawType === "fill_in_blank" ||
     rawType === "fill-in-blank";
 
-  const optionEntries = normalizeOptions(questionOptions);
+  const optionEntries = normalizeQuestionOptionEntries(questionOptions);
   const rawQuestionStr = displayText(questionText);
   const { parts: blankParts, blankCount } = isFillInBlank
     ? splitBlankSegments(rawQuestionStr)
@@ -132,6 +100,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
                   <input
                     key={partIdx}
                     type="text"
+                    autoComplete="off"
                     value={val}
                     onChange={(e) =>
                       setBlankAnswers((prev) => ({ ...prev, [blankIdx]: e.target.value }))
@@ -139,7 +108,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
                     placeholder="________________"
                     aria-label={`${missingWordLabel} ${blankIdx + 1}`}
                     style={{ width: `${Math.max(16, Math.min(30, val.length + 4))}ch` }}
-                    className="mx-1.5 inline-block max-w-full border-0 border-b-2 border-indigo-400/80 bg-transparent px-2 py-0.5 text-center text-sm sm:text-base font-semibold text-indigo-300 placeholder:text-muted-foreground/75 placeholder:tracking-widest focus:border-indigo-300 focus:outline-none align-baseline transition"
+                    className="mx-1.5 inline-block max-w-full min-h-11 border-0 border-b-2 border-indigo-600/80 dark:border-indigo-400/80 bg-transparent px-2 py-1.5 text-center text-base sm:text-lg font-semibold text-indigo-700 dark:text-indigo-300 placeholder:text-muted-foreground/75 placeholder:tracking-widest focus:border-indigo-600 dark:focus:border-indigo-300 focus:outline-none align-baseline transition"
                   />
                 );
               }

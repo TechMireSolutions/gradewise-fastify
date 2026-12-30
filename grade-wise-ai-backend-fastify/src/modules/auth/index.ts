@@ -109,6 +109,7 @@ export default async function authModule(app: FastifyInstance) {
   });
 
   f.post("/google-auth", {
+    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
     schema: { body: GoogleAuthSchema },
   }, async (request, reply) => {
     try {
@@ -198,6 +199,7 @@ export default async function authModule(app: FastifyInstance) {
   });
 
   f.get("/verify/:token", {
+    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
     schema: { params: VerifyTokenParamSchema },
   }, async (request, reply) => {
     try {
@@ -218,6 +220,7 @@ export default async function authModule(app: FastifyInstance) {
   });
 
   f.post("/change-password", {
+    config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
     schema: { body: ChangePasswordSchema },
   }, async (request, reply) => {
     try {

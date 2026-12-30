@@ -1,0 +1,89 @@
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("../../db/index.js", () => ({
+  db: {},
+}));
+
+import {
+  SUBMISSION_GRACE_SECONDS,
+  computeTotalDurationSeconds,
+  resolveEffectiveStartTime,
+  isAttemptExpired,
+} from "./student-attempts.service.js";
+
+describe("student-attempts duration and deadline helpers", () => {
+  describe("computeTotalDurationSeconds", () => {
+    it("sums positive per-question durations", () => {
+      expect(
+        computeTotalDurationSeconds([
+          { durationPerQuestion: 45 },
+          { durationPerQuestion: 90 },
+          { durationPerQuestion: 60 },
+        ])
+      ).toBe(195);
+    });
+
+    it("falls back to 60s for missing, zero, or invalid values", () => {
+      expect(
+        computeTotalDurationSeconds([
+          { durationPerQuestion: null },
+          { durationPerQuestion: 0 },
+          { durationPerQuestion: -10 },
+          { durationPerQuestion: 30 },
+        ])
+      ).toBe(210);
+    });
+
+    it("returns 0 for empty question list", () => {
+      expect(computeTotalDurationSeconds([])).toBe(0);
+    });
+  });
+
+  describe("resolveEffectiveStartTime", () => {
+    it("returns the latest timestamp across attempt start and question creation", () => {
+      const attemptStart = new Date("2026-12-30T10:00:00.000Z");
+      const q1 = new Date("2026-12-30T10:01:00.000Z");
+      const q2 = new Date("2026-12-30T10:02:30.000Z");
+
+      const effective = resolveEffectiveStartTime(attemptStart, [
+        { createdAt: q1 },
+        { createdAt: q2 },
+      ]);
+      expect(effective.toISOString()).toBe(q2.toISOString());
+    });
+
+    it("falls back to attempt startedAt when questions have no createdAt", () => {
+      const attemptStart = new Date("2026-12-30T10:00:00.000Z");
+      const effective = resolveEffectiveStartTime(attemptStart, [
+        { createdAt: null },
+        {},
+      ]);
+      expect(effective.toISOString()).toBe(attemptStart.toISOString());
+    });
+  });
+
+  describe("isAttemptExpired", () => {
+    const start = new Date("2026-12-30T10:00:00.000Z");
+
+    it("returns false while within allotted duration", () => {
+      const now = new Date(start.getTime() + 500 * 1000);
+      expect(isAttemptExpired(start, 600, now)).toBe(false);
+    });
+
+    it("returns false within the grace window after duration ends", () => {
+      const now = new Date(start.getTime() + (600 + SUBMISSION_GRACE_SECONDS - 1) * 1000);
+      expect(isAttemptExpired(start, 600, now)).toBe(false);
+    });
+
+    it("returns true after duration plus grace window", () => {
+      const now = new Date(start.getTime() + (600 + SUBMISSION_GRACE_SECONDS + 1) * 1000);
+      expect(isAttemptExpired(start, 600, now)).toBe(true);
+    });
+
+    it("returns false when totalDurationSeconds is zero or negative", () => {
+      const wayLater = new Date(start.getTime() + 999_999 * 1000);
+      expect(isAttemptExpired(start, 0, wayLater)).toBe(false);
+      expect(isAttemptExpired(start, -60, wayLater)).toBe(false);
+    });
+  });
+});

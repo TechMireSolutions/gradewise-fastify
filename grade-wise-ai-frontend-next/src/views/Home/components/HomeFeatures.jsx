@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { card, cardInteractive, eyebrowPill, headingGradient } from "@/lib/ui.js";
+import { card, eyebrowPill, headingGradient } from "@/lib/ui.js";
 import { FaStar } from "react-icons/fa";
 import { FEATURES } from "../constants/homeContent.js";
 
@@ -27,7 +27,7 @@ export default function HomeFeatures() {
             return (
               <article
                 key={feature.title}
-                className={cn("group", card, cardInteractive, "shadow-xl", "p-6", "sm:p-8", "text-center", "hover:-translate-y-1")}
+                className={cn("group", card, "shadow-xl", "p-6", "sm:p-8", "text-center")}
               >
                 <div className={`bg-gradient-to-br ${feature.iconBg} w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg ${feature.shadowColor} group-hover:scale-110 transition-transform duration-200`}>
                   <Icon className="text-2xl sm:text-3xl text-white" />

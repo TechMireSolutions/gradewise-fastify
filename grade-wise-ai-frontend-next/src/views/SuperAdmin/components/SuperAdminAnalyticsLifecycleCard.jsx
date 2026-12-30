@@ -7,8 +7,8 @@ export default function SuperAdminAnalyticsLifecycleCard({
   executionRate,
 }) {
   return (
-    <div className={cn(card, "@container shadow-2xl p-6 sm:p-8")}>
-      <div className="flex items-center justify-between gap-4 mb-4">
+    <div className={cn(card, "@container shadow-2xl p-5 sm:p-8")}>
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4">
         <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
           <FaClipboardList className="text-indigo-500 dark:text-indigo-400" />
           Assessment Lifecycle

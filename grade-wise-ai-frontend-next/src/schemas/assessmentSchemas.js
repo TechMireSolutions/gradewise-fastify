@@ -10,8 +10,8 @@ export const assessmentLanguages = [
 
 export const createAssessmentSchema = z
   .object({
-    title: z.string().min(3, "Title is required"),
-    prompt: z.string().optional(),
+    title: z.string().trim().min(3, "Title is required").max(200, "Title cannot exceed 200 characters"),
+    prompt: z.string().max(5000, "Prompt cannot exceed 5000 characters").optional(),
     language: z.enum(["en", "ur", "ar", "fa"]).default("en"),
     maxAttempts: z.coerce
       .number()
@@ -19,16 +19,29 @@ export const createAssessmentSchema = z
       .min(1, "Number of attempts must be at least 1")
       .max(20, "Number of attempts cannot exceed 20")
       .default(1),
-    externalLinks: z.array(z.string().url("Invalid URL")).optional(),
+    externalLinks: z
+      .array(z.string().url("Invalid URL"))
+      .max(10, "Maximum 10 resource links allowed")
+      .optional(),
 
     questionBlocks: z
       .array(
         z
           .object({
             questionType: z.enum(["multiple_choice", "short_answer", "true_false", "matching", "fill_in_the_blank"]),
-            questionCount: z.coerce.number().min(1, "Question count must be at least 1"),
-            durationPerQuestion: z.coerce.number().min(30, "Duration must be at least 30 seconds").max(600),
-            numOptions: z.coerce.number().min(2).optional(),
+            questionCount: z.coerce
+              .number()
+              .int("Question count must be a whole number")
+              .min(1, "Question count must be at least 1")
+              .max(50, "Question count cannot exceed 50"),
+            durationPerQuestion: z.coerce
+              .number()
+              .int("Duration must be a whole number")
+              .min(30, "Duration must be at least 30 seconds")
+              .max(600, "Duration cannot exceed 600 seconds"),
+            numOptions: z.coerce.number().int().min(2).max(6).optional(),
+            leftCount: z.coerce.number().int().min(2).max(10).optional(),
+            rightCount: z.coerce.number().int().min(2).max(10).optional(),
             positiveMarks: z.coerce
               .number()
               .transform((v) => Math.abs(v))
@@ -48,7 +61,8 @@ export const createAssessmentSchema = z
             }
           )
       )
-      .min(1, "At least one question block is required"),
+      .min(1, "At least one question block is required")
+      .max(10, "Maximum 10 question blocks allowed"),
   })
   .superRefine((data, ctx) => {
     const hasPrompt = data.prompt?.trim();

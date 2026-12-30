@@ -1,5 +1,12 @@
 import { statusTone } from "../lib/ui.js";
 
+export const ROLE_LABELS = {
+  super_admin: "Super Admin",
+  admin: "Admin",
+  instructor: "Instructor",
+  student: "Student",
+};
+
 export function getRoleBadgeColor(role) {
   const colors = {
     super_admin: statusTone.purple,
@@ -22,6 +29,7 @@ export function getRoleAvatarBg(role) {
 
 export function formatRole(role) {
   if (!role) return "Unknown";
+  if (ROLE_LABELS[role]) return ROLE_LABELS[role];
   return role
     .split("_")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))

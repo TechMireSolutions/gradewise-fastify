@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { btn, card, gradient, iconBadge, page, shape, statusTone } from "@/lib/ui.js";
+import { btn, card, gradient, headingGradient, iconBadge, page, shape, statusTone } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -7,6 +7,7 @@ import useAuthStore from "@/features/auth/store.js";
 import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
 import { FaCheckCircle, FaTimesCircle, FaEnvelope, FaArrowRight } from "react-icons/fa";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
+import MainLandmark from "@/components/layout/MainLandmark.jsx";
 
 function VerifyEmail() {
   const searchParams = useSearchParams();
@@ -59,13 +60,13 @@ function VerifyEmail() {
       <div className={cn(page, "flex", "items-center", "justify-center", "px-4", "py-12")}>
         <AmbientBackground />
 
-        <div className={cn("relative", "w-full", "max-w-md", card, "p-8", "shadow-2xl", "text-center")}>
+        <MainLandmark className={cn("relative", "w-full", "max-w-md", card, "p-5 sm:p-8", "shadow-2xl", "text-center")}>
           <div className="mb-8 text-center">
             <div className={cn("inline-flex", "items-center", "justify-center", "w-16", "h-16", "rounded-2xl", iconBadge, "mb-4", "mx-auto")}>
               <FaEnvelope className="text-white text-2xl" />
             </div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
+              <span className={headingGradient}>
                 Email Verification
               </span>
             </h1>
@@ -80,7 +81,7 @@ function VerifyEmail() {
               <p className={cn("text-muted-foreground", "text-sm")}>Please wait a moment</p>
             </div>
           </div>
-        </div>
+        </MainLandmark>
       </div>
     );
   }
@@ -89,13 +90,13 @@ function VerifyEmail() {
     <div className={cn(page, "flex", "items-center", "justify-center", "px-4", "py-12")}>
       <AmbientBackground />
 
-      <div className={cn("relative", "w-full", "max-w-md", card, "p-8", "shadow-2xl", "text-center")}>
+      <MainLandmark className={cn("relative", "w-full", "max-w-md", card, "p-5 sm:p-8", "shadow-2xl", "text-center")}>
         <div className="mb-8 text-center">
           <div className={cn("inline-flex", "items-center", "justify-center", "w-16", "h-16", "rounded-2xl", iconBadge, "mb-4", "mx-auto")}>
             <FaEnvelope className="text-white text-2xl" />
           </div>
           <h1 className="text-2xl font-bold text-foreground tracking-tight">
-            <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
+            <span className={headingGradient}>
               Email Verification
             </span>
           </h1>
@@ -191,7 +192,7 @@ function VerifyEmail() {
             </div>
           </div>
         )}
-      </div>
+      </MainLandmark>
     </div>
   );
 }

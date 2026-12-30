@@ -39,6 +39,25 @@ describe("Student Assessments Module Schemas", () => {
       expect(SubmitAssessmentSchema.safeParse(payload).success).toBe(true);
     });
 
+    it("coerces null and omitted answers to empty strings", () => {
+      const nullResult = SubmitAnswerItemSchema.safeParse({
+        questionId: 101,
+        answer: null,
+      });
+      expect(nullResult.success).toBe(true);
+      if (nullResult.success) {
+        expect(nullResult.data.answer).toBe("");
+      }
+
+      const omittedResult = SubmitAnswerItemSchema.safeParse({
+        questionId: 102,
+      });
+      expect(omittedResult.success).toBe(true);
+      if (omittedResult.success) {
+        expect(omittedResult.data.answer).toBe("");
+      }
+    });
+
     it("rejects non-positive attemptId or questionId", () => {
       expect(
         SubmitAssessmentSchema.safeParse({

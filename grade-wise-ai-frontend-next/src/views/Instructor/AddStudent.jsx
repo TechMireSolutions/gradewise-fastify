@@ -16,6 +16,7 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import useAddStudent from "./hooks/useAddStudent.js";
+import { formatDate } from "@/utils/formatDate.js";
 import RegisterStudentForm from "./components/RegisterStudentForm.jsx";
 import EnrollStudentForm from "./components/EnrollStudentForm.jsx";
 
@@ -133,7 +134,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                 <h2 className="text-xl font-bold text-foreground">
                   {mode === "register" ? "Register Student" : "Enroll Existing Student"}
                 </h2>
-                <StatusBadge variant={mode === "register" ? "primary" : "success"}>
+                <StatusBadge variant={mode === "register" ? "info" : "success"}>
                   {mode === "register" ? (
                     <>
                       <FaUser className="text-xs" aria-hidden="true" />
@@ -158,10 +159,10 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
               <div className={cardHeader}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <FaUsers className="text-indigo-400" aria-hidden="true" />
+                    <FaUsers className="text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
                     <h2 className="text-lg font-bold text-foreground">Registered Students</h2>
                   </div>
-                  <StatusBadge variant="primary">
+                  <StatusBadge variant="info">
                     <span>{registeredStudents.length} Registered</span>
                   </StatusBadge>
                 </div>
@@ -184,7 +185,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                         className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-400 font-semibold text-sm">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 font-semibold text-sm">
                             {(student.name || "S").charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
@@ -200,7 +201,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
 
                         {student.createdAt && (
                           <span className="text-xs text-muted-foreground tabular-nums">
-                            {new Date(student.createdAt).toLocaleDateString()}
+                            {formatDate(student.createdAt)}
                           </span>
                         )}
                       </div>
@@ -214,10 +215,10 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
             <div className={cardHeader}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <FaUsers className="text-indigo-400" aria-hidden="true" />
+                  <FaUsers className="text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
                   <h2 className="text-lg font-bold text-foreground">Enrolled Students</h2>
                 </div>
-                <StatusBadge variant="primary">
+                <StatusBadge variant="info">
                   <span>{enrolledStudents.length} Enrolled</span>
                 </StatusBadge>
               </div>
@@ -266,7 +267,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-400 font-semibold text-sm">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 font-semibold text-sm">
                           {(student.name || "S").charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
@@ -283,7 +284,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                       <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-3">
                         {student.enrolledAt && (
                           <span className="text-xs text-muted-foreground tabular-nums">
-                            {new Date(student.enrolledAt).toLocaleDateString()}
+                            {formatDate(student.enrolledAt)}
                           </span>
                         )}
                         <button
@@ -291,7 +292,10 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                           onClick={() => handleUnenroll(student.id)}
                           title="Remove from assessment"
                           aria-label={`Remove ${student.name}`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 min-h-9 text-xs font-medium text-red-400 hover:bg-red-500/20 transition cursor-pointer"
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 min-h-11 text-xs font-medium text-red-700 dark:text-red-400 hover:bg-red-500/20 transition cursor-pointer",
+                            focusRing
+                          )}
                         >
                           <FaTrash className="text-[10px]" aria-hidden="true" />
                           <span>Remove</span>
@@ -326,7 +330,10 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
           <button
             type="button"
             onClick={() => setMode((m) => (m === "enroll" ? "register" : "enroll"))}
-            className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 font-medium text-sm transition-colors duration-150 cursor-pointer"
+            className={cn(
+              "min-h-11 py-2 px-1 -ms-1 rounded-lg inline-flex items-center text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 font-medium text-sm transition-colors duration-150 cursor-pointer",
+              focusRing
+            )}
           >
             {mode === "enroll"
               ? "→ Register new student instead"

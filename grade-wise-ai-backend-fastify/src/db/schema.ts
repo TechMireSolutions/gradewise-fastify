@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   index,
   pgEnum,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -54,7 +55,9 @@ export const users = pgTable(
     uid: text("uid"),
     resetToken: text("reset_token"),
     resetTokenExpires: timestamp("reset_token_expires"),
-    createdBy: integer("created_by"),
+    createdBy: integer("created_by").references((): AnyPgColumn => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

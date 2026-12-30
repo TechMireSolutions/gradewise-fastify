@@ -4,6 +4,7 @@ import { buildLanguageModel } from "./build-model.js";
 import {
   AI_DEFAULT_MODELS,
   buildConfigKey,
+  detectProviderFromKey,
   normalizeProviderModel,
   PROVIDER_TYPES,
   type ProviderType,
@@ -92,10 +93,8 @@ async function buildProviders(purpose: PurposeType): Promise<ProviderInstance[]>
   const instances: ProviderInstance[] = [];
 
   for (const providerType of SUPPORTED_PROVIDERS) {
-    const providerKey = providerType.toUpperCase();
     const keysRaw = decryptCommaSeparatedKeys(
       configs[buildConfigKey(purpose, providerType, "KEYS")] ??
-      configs[`${purposeKey}_AI_KEYS`] ??
       process.env[buildConfigKey(purpose, providerType, "KEYS")] ??
       ""
     );
@@ -124,6 +123,47 @@ async function buildProviders(purpose: PurposeType): Promise<ProviderInstance[]>
         });
       } catch (err) {
         console.warn(`[AI] Failed to init provider ${providerType} key ${i}:`, err);
+      }
+    }
+  }
+
+  // Legacy fallback: only used when no per-provider keys are configured.
+  // Route each key strictly to its detected provider instead of leaking across all providers.
+  if (instances.length === 0) {
+    const legacyRaw = configs[`${purposeKey}_AI_KEYS`];
+    if (legacyRaw) {
+      const legacyKeys = decryptCommaSeparatedKeys(legacyRaw)
+        .split(",")
+        .map((k) => k.trim())
+        .filter(Boolean);
+      const countByProvider = new Map<ProviderType, number>();
+
+      for (const rawKey of legacyKeys) {
+        const key = decryptSecret(rawKey);
+        const detected = detectProviderFromKey(key);
+        if (!detected) {
+          console.warn(`[AI] Skipping unrecognized legacy ${purposeKey}_AI_KEYS entry`);
+          continue;
+        }
+        const modelName = normalizeProviderModel(
+          detected,
+          configs[buildConfigKey(purpose, detected, "MODEL")] ??
+            process.env[buildConfigKey(purpose, detected, "MODEL")] ??
+            DEFAULT_MODELS[detected]
+        );
+        const idx = countByProvider.get(detected) ?? 0;
+        countByProvider.set(detected, idx + 1);
+        try {
+          instances.push({
+            id: `${purpose}-${detected}-${idx}`,
+            type: detected,
+            model: buildModel(detected, key, modelName),
+            modelName,
+            keySnippet: `${key.substring(0, 6)}••••${key.substring(key.length - 4)}`,
+          });
+        } catch (err) {
+          console.warn(`[AI] Failed to init legacy provider ${detected} key ${idx}:`, err);
+        }
       }
     }
   }

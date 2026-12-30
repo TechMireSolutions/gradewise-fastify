@@ -4,6 +4,7 @@ import { FaFileAlt, FaLanguage, FaCopy } from "react-icons/fa";
 import React from "react";
 import { generateAIPrompt } from "@/utils/promptGenerator.js";
 import { LANGUAGE_OPTIONS, isRTLLanguage } from "@/utils/translations.js";
+import { formatQuestionType } from "@/utils/questionResult.js";
 import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
 import LanguageFlag from "@/components/ui/LanguageFlag.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
@@ -18,7 +19,7 @@ const QUESTION_TYPE_LABELS = {
 };
 
 function getSectionTypeLabel(qType, lang = "en") {
-  return QUESTION_TYPE_LABELS[qType]?.[lang] || QUESTION_TYPE_LABELS[qType]?.en || (qType || "").replace(/_/g, " ");
+  return QUESTION_TYPE_LABELS[qType]?.[lang] || QUESTION_TYPE_LABELS[qType]?.en || formatQuestionType(qType);
 }
 
 export default function PromptTab({
@@ -42,7 +43,7 @@ export default function PromptTab({
       <div className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
                 <FaFileAlt className="text-indigo-500 dark:text-indigo-400 text-sm" />
               </div>
@@ -67,9 +68,10 @@ export default function PromptTab({
                 <button
                   key={lang.value}
                   type="button"
+                  aria-pressed={selectedLanguage === lang.value}
                   onClick={() => onLanguageChange?.(lang.value)}
                   className={cn(
-                    "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer min-h-9",
+                    "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer min-h-11",
                     focusRing,
                     selectedLanguage === lang.value
                       ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25"
@@ -87,7 +89,7 @@ export default function PromptTab({
               onClick={onCopy}
               disabled={!assessment || aiPromptLoading}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 bg-btn-secondary hover:bg-indigo-500/20 border border-border hover:border-indigo-500/40 text-secondary-foreground hover:text-indigo-700 dark:hover:text-indigo-300 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-9",
+                "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 bg-btn-secondary hover:bg-indigo-500/20 border border-border hover:border-indigo-500/40 text-secondary-foreground hover:text-indigo-700 dark:hover:text-indigo-300 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                 focusRing
               )}
             >

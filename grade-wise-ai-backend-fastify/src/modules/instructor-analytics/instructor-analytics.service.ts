@@ -9,7 +9,7 @@ import {
 } from "../../db/schema.js";
 import { eq, and, sql, desc, inArray } from "drizzle-orm";
 import { ForbiddenError, NotFoundError } from "../../utils/errors.js";
-import { getCompletedAttempt, getAttemptQuestionsWithAnswers, roundScore } from "../analytics/shared.js";
+import { getCompletedAttempt, getAttemptQuestionsWithAnswers, roundScore, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
 
 async function assertCanViewAssessment(
   assessmentId: number,
@@ -45,7 +45,7 @@ export async function getInstructorOverview(instructorId: number) {
   const [attemptMetrics] = await db
     .select({
       completed: sql<number>`count(*)`,
-      avgScore: sql<number>`avg(cast(${assessmentAttempts.score} as float))`,
+      avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
@@ -74,7 +74,7 @@ export async function getInstructorExecutedAssessments(instructorId: number) {
       createdAt: assessments.createdAt,
       attemptCount: sql<number>`count(distinct ${assessmentAttempts.id})`,
       completedCount: sql<number>`count(distinct case when ${assessmentAttempts.status} = 'completed' then ${assessmentAttempts.id} end)`,
-      avgScore: sql<number>`avg(cast(${assessmentAttempts.score} as float))`,
+      avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessments)
     .leftJoin(assessmentAttempts, eq(assessmentAttempts.assessmentId, assessments.id))

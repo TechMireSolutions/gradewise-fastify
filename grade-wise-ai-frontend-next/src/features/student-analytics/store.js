@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import jsPDF from "jspdf";
 import useAuthStore from "@/features/auth/store.js";
+import { formatDate } from "@/utils/formatDate.js";
 
 const useStudentAnalyticsStore = create((set) => ({
   assessments: [],
@@ -145,7 +146,7 @@ const useStudentAnalyticsStore = create((set) => ({
       doc.setFontSize(11);
       doc.setTextColor(100, 100, 100);
       doc.text("Student: " + (user?.name || "Student") + " (" + (user?.email || "") + ")", 15, 65);
-      doc.text("Date: " + new Date().toLocaleDateString(), 15, 72);
+      doc.text("Date: " + formatDate(new Date()), 15, 72);
 
       // Overview Matrix Table
       autoTable(doc, {

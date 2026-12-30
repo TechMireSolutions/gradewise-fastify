@@ -23,7 +23,7 @@ export default function HomeCta({ user }) {
           Join educators using Gradewise AI to enhance teaching and save valuable time.
         </p>
         {!user && (
-          <Link href="/signup" className={cn(btn.primary, "px-8", "sm:px-12", "py-4", "text-base")}>
+          <Link href="/signup" className={cn(btn.primary, "w-full sm:w-auto px-6 sm:px-12 py-4 text-base")}>
             <FaRocket />
             Start Your Free Trial
             <FaArrowRight />

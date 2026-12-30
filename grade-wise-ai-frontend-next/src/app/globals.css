@@ -107,9 +107,16 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
   background-color: var(--app-bg);
   color: var(--app-text);
   transition: background-color 200ms ease-out, color 200ms ease-out;
+}
+
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 body {

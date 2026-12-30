@@ -1,21 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { FaKey, FaTrash } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader } from "@/lib/ui.js";
-import { Button, Label, Modal, PasswordInput } from "@/components/ui";
+import { Button, FormFieldError, Label, Modal, PasswordInput } from "@/components/ui";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import GeminiApiKeyGuide from "@/components/assessments/GeminiApiKeyGuide.jsx";
 import {
   deleteGeminiKeyApi,
-  getGeminiKeyStatusApi,
   saveGeminiKeyApi,
   testSavedGeminiKeyApi,
 } from "@/features/auth/api.js";
-import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
+import {
+  GEMINI_KEY_STATUS_QUERY_KEY,
+  useByokPolicy,
+  useGeminiKeyStatus,
+} from "@/hooks/useByokPolicy.js";
 import { GEMINI_MODEL, validateByok } from "@/utils/gradingProviders.js";
 
 export default function GeminiApiKeyCard() {
@@ -24,22 +27,8 @@ export default function GeminiApiKeyCard() {
   const [error, setError] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
-  const statusQuery = useQuery({
-    queryKey: ["gemini-key-status"],
-    queryFn: async () => {
-      const response = await getGeminiKeyStatusApi();
-      return response.data?.data ?? { hasGeminiApiKey: false };
-    },
-    staleTime: 30_000,
-  });
-  const policyQuery = useQuery({
-    queryKey: ["byok-policy"],
-    queryFn: async () => {
-      const response = await fetchByokPolicyApi();
-      return response.data?.data ?? null;
-    },
-    staleTime: 30_000,
-  });
+  const statusQuery = useGeminiKeyStatus();
+  const policyQuery = useByokPolicy();
 
   const hasKey = Boolean(statusQuery.data?.hasGeminiApiKey);
   const mode = policyQuery.data?.instructor ?? "optional";
@@ -54,7 +43,7 @@ export default function GeminiApiKeyCard() {
       }
       setApiKey("");
       setError(null);
-      queryClient.invalidateQueries({ queryKey: ["gemini-key-status"] });
+      queryClient.invalidateQueries({ queryKey: GEMINI_KEY_STATUS_QUERY_KEY });
       toast.success("Gemini API key saved.");
     },
     onError: (err) => {
@@ -71,7 +60,7 @@ export default function GeminiApiKeyCard() {
         toast.error(response.data?.message || "Could not remove the Gemini API key.");
         return;
       }
-      queryClient.invalidateQueries({ queryKey: ["gemini-key-status"] });
+      queryClient.invalidateQueries({ queryKey: GEMINI_KEY_STATUS_QUERY_KEY });
       toast.success("Gemini API key removed.");
       setConfirmRemove(false);
     },
@@ -169,15 +158,7 @@ export default function GeminiApiKeyCard() {
                 aria-describedby="profile-gemini-key-help"
                 aria-errormessage={error ? "profile-gemini-key-error" : undefined}
               />
-              {error && (
-                <p
-                  id="profile-gemini-key-error"
-                  role="alert"
-                  className="mt-1.5 text-xs text-red-700 dark:text-red-400"
-                >
-                  {error}
-                </p>
-              )}
+              <FormFieldError id="profile-gemini-key-error" message={error} />
               <p id="profile-gemini-key-help" className="mt-1.5 text-xs text-muted-foreground">
                 Your key is encrypted at rest, never returned to the browser, and never logged.
               </p>
@@ -224,11 +205,7 @@ export default function GeminiApiKeyCard() {
                 </span>
               </div>
             )}
-            {testError && (
-              <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-                {testError}
-              </p>
-            )}
+            <FormFieldError message={testError} />
 
             <GeminiApiKeyGuide />
           </>

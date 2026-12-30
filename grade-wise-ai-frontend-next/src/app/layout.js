@@ -40,11 +40,12 @@ export default function RootLayout({ children }) {
       <head>
         <ThemeScript />
       </head>
-      <body className="min-h-full flex flex-col bg-background text-foreground font-sans safe-area-x" suppressHydrationWarning>
+      <body className="min-h-full flex flex-col bg-background text-foreground font-sans" suppressHydrationWarning>
         <SkipLink />
         <Providers>{children}</Providers>
         <Toaster
           position="top-right"
+          containerStyle={{ top: "4.5rem" }}
           toastOptions={{
             duration: 4000,
             // Errors stay on screen longer so they can be read before they disappear

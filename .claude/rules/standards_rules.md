@@ -21,7 +21,7 @@ Five mandatory policies for every change. Agents must apply all five before subm
 | Area | Location | Current stack |
 |------|----------|---------------|
 | Backend | `grade-wise-ai-backend-fastify/` | Node ≥24 · Fastify 5 · TS 6 · Drizzle · PostgreSQL · Redis · BullMQ · Vercel AI SDK 7 (`ai ^7.0`) · Nodemailer ^10.1.7 · Zod 4 · Vitest |
-| Frontend | `grade-wise-ai-frontend-next/` | Next.js 16.4.2 · React 19 · Tailwind 4 · Zustand 5 · TanStack Query 5 · ESLint 10 · Zod 4 · Playwright |
+| Frontend | `grade-wise-ai-frontend-next/` | Next.js 16.5.3 · React 19 · Tailwind 4 · Zustand 5 · TanStack Query 5 · ESLint 10 · Zod 4 · Playwright |
 
 ### Upgrade cadence
 
@@ -48,7 +48,7 @@ npm install && npm run build && npm run lint
 
 | Package | Rule |
 |---------|------|
-| `next` + `@next/eslint-plugin-next` | Pin **same exact version** (`16.4.2` — eliminates SSRF & Turbopack proxy bypass CVEs) |
+| `next` + `@next/eslint-plugin-next` | Pin **same exact version** (`16.5.3` — eliminates SSRF & Turbopack proxy bypass CVEs) |
 | `nodemailer` | Keep at **`^10.1.7`** or higher (eliminates DNS cache TLS reuse vulnerability) |
 | `engines.node` | `>=24.0.0` in both `package.json` files |
 | `@types/node` | Match active Node runtime major |
@@ -94,7 +94,7 @@ index.ts                  # Bootstrap + env validation
 worker.ts                 # BullMQ worker entry (assessment generation)
 db/                       # Client + schema.ts
 ai/                       # generate.ts, providers.ts, build-model.ts, constants.ts
-plugins/                  # cookie, cors, helmet, jwt, rate-limit, multipart
+plugins/                  # cookie, cors, helmet, jwt, rate-limit
 hooks/                    # authenticate.ts, authorize.ts
 lib/                      # redis.ts
 queue/                    # BullMQ queue + worker setup
@@ -112,7 +112,7 @@ modules/<domain>/
 drizzle/                  # Drizzle migrations + meta journal
 ```
 
-**Module domains:** `auth`, `admin`, `assessments`, `resources`, `config`, `student-assessments`, `instructor-analytics`, `student-analytics` (+ `analytics` shared query module)
+**Module domains:** `auth`, `admin`, `assessments`, `config`, `student-assessments`, `instructor-analytics`, `student-analytics` (+ `analytics` shared query module)
 
 **Rules:**
 
@@ -282,7 +282,6 @@ e2e/                      # Playwright smoke tests
 | `components/dashboard/shared/DashboardQuickActions.jsx` | Action tile grid with $\ge 44\text{px}$ touch targets |
 | `views/Instructor/AssessmentManagement/components/AssessmentActionButtons.jsx` | Table chips & card grid action buttons |
 | `views/Instructor/AssessmentManagement/components/AssessmentMetadataCard.jsx` | Unified assessment title, language, prompt card |
-| `views/Instructor/AssessmentManagement/components/AssessmentLockedNotice.jsx` | Warning banner on executed assessments |
 | `utils/parseZodFieldErrors.js` | Zod → field errors |
 | `utils/formatDate.js` | Date formatting |
 | `utils/roleDisplay.js` | Role badges/avatars |
@@ -341,7 +340,7 @@ e2e/                      # Playwright smoke tests
 | Concern | Rule |
 |---------|------|
 | Session | httpOnly cookie `gradewise_token` — **never** return JWT in JSON or store in `localStorage` |
-| Google OAuth | Frontend sends `{ idToken }`; backend verifies via `google-auth-library` + `FIREBASE_PROJECT_ID` |
+| Google OAuth | Frontend sends `{ idToken }`; backend verifies via Node `crypto` + Google x509 certs (`verifyGoogleIdToken` + `FIREBASE_PROJECT_ID`) |
 | AI keys | Encrypt at rest (requires `ENCRYPTION_KEY`) (`utils/crypto.ts`) |
 | CORS | Strict allowlist in production (`FRONTEND_URL`); no `origin: true` fallback |
 | Rate limit | Redis-backed when `REDIS_URL` set |
@@ -375,7 +374,7 @@ npx pm2 restart all                 # restart all services after Next.js build
 
 | Check | Command | When |
 |-------|---------|------|
-| Backend unit tests | `npm test` (157 Vitest tests) | Every backend change |
+| Backend unit tests | `npm test` (340+ Vitest tests) | Every backend change |
 | Backend typecheck | `npm run typecheck` | Every backend change |
 | Backend build | `npm run build` | Every backend change |
 | Frontend unit tests | `npm run test:unit` | Every frontend change |
@@ -396,7 +395,7 @@ npx pm2 restart all                 # restart all services after Next.js build
 - Production: `npm run db:generate` + commit `drizzle/*.sql` and `drizzle/meta/_journal.json` + `npm run db:migrate`.
 - Never create unjournaled or manual migration files outside `drizzle-kit`.
 - `db:push` acceptable for local dev experimentation only.
-- No pgvector or embeddings: resource text is stored as plain text in `resource_chunks` (one row per page for Google Drive PDFs).
+- No pgvector, embeddings, or file storage: public links are stored on `assessments.external_links` and fetched/processed at generation time.
 
 ---
 
@@ -404,7 +403,7 @@ npx pm2 restart all                 # restart all services after Next.js build
 
 Before marking work complete:
 
-- [ ] Dependencies still latest stable (Next.js `16.4.2`, Nodemailer `^10.1.7`)
+- [ ] Dependencies still latest stable (Next.js `16.5.3`, Nodemailer `^10.1.7`)
 - [ ] New code in correct folder per Policy 2
 - [ ] Names follow Policy 3 tables
 - [ ] No duplicate logic when shared module exists (Policy 4)
@@ -414,7 +413,7 @@ Before marking work complete:
 - [ ] Modern web standards verified (`ui.md` & `frontend_rules.md`: text-wrap balance/pretty, :user-invalid, CSS dialog overscroll containment, accessible errors)
 - [ ] UI stability verified: `cardInteractive` strictly on leaf cards (no container scale jitter), FOES avoided via skeleton placeholders (`loading && !hasLoaded`), decoupled modal states
 - [ ] Route parameters safely normalized (`params?.id || params?.assessmentId`)
-- [ ] Assessment integrity verified: executed assessments immutable; cloning workflow available via `POST /api/assessments/:id/clone`
+- [ ] Assessment lifecycle verified: cloning available via `POST /api/assessments/:id/clone`, and delete confirmation warns instructors when removing attempts and results
 - [ ] Form UX verified: accessible password show/hide, password checklist (`PasswordRequirements`), confirm match feedback, IME-safe submit (`if (event.nativeEvent?.isComposing) return;`), and $\ge 44\text{px}$ touch targets
 - [ ] Exam & timer accessibility verified (`role="timer"`, `aria-live="polite"`, `font-mono tabular-nums`, dynamic RTL/LTR directionality in exam and preview)
 - [ ] `npm run test:unit` + `npm run build` + `npm run lint` (frontend) pass

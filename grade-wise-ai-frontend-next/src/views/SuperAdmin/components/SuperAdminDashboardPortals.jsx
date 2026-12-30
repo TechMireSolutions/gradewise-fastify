@@ -32,7 +32,7 @@ export default function SuperAdminDashboardPortals({
               <FaUsers className="w-6 h-6" />
             </span>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-foreground">
                   User Directory & Role Governance
                 </h3>
@@ -46,7 +46,7 @@ export default function SuperAdminDashboardPortals({
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
+          <div className="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground font-mono">
               {totalUsers} registered users
             </span>
@@ -70,7 +70,7 @@ export default function SuperAdminDashboardPortals({
               <FaKey className="w-6 h-6" />
             </span>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-foreground">
                   AI Engine & Key Management Vault
                 </h3>
@@ -84,14 +84,14 @@ export default function SuperAdminDashboardPortals({
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
+          <div className="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground font-mono">
               {configuredKeyCount} active providers
             </span>
             <Link
               href="/super-admin/api-config"
               className={cn(
-                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
+                "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
                 focusRing
               )}
             >
@@ -108,7 +108,7 @@ export default function SuperAdminDashboardPortals({
               <FaChartBar className="w-6 h-6" />
             </span>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-foreground">
                   Platform & Assessment Analytics
                 </h3>
@@ -122,14 +122,14 @@ export default function SuperAdminDashboardPortals({
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
+          <div className="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground font-mono">
               {assessments.total} assessments tracked
             </span>
             <Link
               href="/super-admin/analytics"
               className={cn(
-                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
+                "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
                 focusRing
               )}
             >
@@ -146,7 +146,7 @@ export default function SuperAdminDashboardPortals({
               <FaServer className="w-6 h-6" />
             </span>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-foreground">
                   Infrastructure & System Diagnostics
                 </h3>
@@ -166,14 +166,14 @@ export default function SuperAdminDashboardPortals({
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-border flex items-center justify-between">
+          <div className="mt-5 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground font-mono">
               Status: {healthStatus === "ok" ? "All Operational" : "Degraded"}
             </span>
             <Link
               href="/super-admin/system"
               className={cn(
-                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
+                "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border transition",
                 focusRing
               )}
             >

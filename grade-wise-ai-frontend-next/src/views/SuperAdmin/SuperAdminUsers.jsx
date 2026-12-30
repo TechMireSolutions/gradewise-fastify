@@ -5,7 +5,7 @@ import PageLoader from "@/components/ui/PageLoader.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import { UserStatsGrid } from "@/components/admin/UserManagementTable.jsx";
-import useSuperAdminUsers from "./hooks/useSuperAdminUsers.js";
+import useUserDirectory from "@/hooks/useUserDirectory.js";
 import SuperAdminUsersHeader from "./components/SuperAdminUsersHeader.jsx";
 import SuperAdminUsersSection from "./components/SuperAdminUsersSection.jsx";
 import SuperAdminUsersModals from "./components/SuperAdminUsersModals.jsx";
@@ -19,7 +19,6 @@ export default function SuperAdminUsers() {
     actionLoading,
     modal,
     closeModal,
-    fetchUsers,
     handleRoleChange,
     handleCreateUser,
     handleDeleteUser,
@@ -34,8 +33,9 @@ export default function SuperAdminUsers() {
     closeActiveModal,
     handleSearchChange,
     handleRoleFilterChange,
+    handleRefresh,
     handleExportCsv,
-  } = useSuperAdminUsers();
+  } = useUserDirectory();
 
   if (loading && users.length === 0) {
     return <PageLoader message="Loading users..." />;
@@ -62,7 +62,7 @@ export default function SuperAdminUsers() {
           users={users}
           currentUserId={user?.id}
           actionLoading={actionLoading}
-          onRefresh={() => fetchUsers()}
+          onRefresh={handleRefresh}
           onOpenCreateModal={openCreateModal}
           onOpenRoleModal={openRoleModal}
           onDelete={handleDeleteUser}

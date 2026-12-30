@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { card } from "@/lib/ui.js";
+import { card, focusRing } from "@/lib/ui.js";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,7 +15,7 @@ import { forgetAccountApi, rememberedLoginApi } from "@/features/auth/api.js";
 import { googleProvider } from "@/config/firebase.js";
 import { getDestinationRoute } from "@/utils/redirectByRole.js";
 import RememberedAccountCard from "@/components/auth/RememberedAccountCard.jsx";
-import { GoogleAuthButton } from "@/components/auth/index.js";
+import { GoogleAuthButton, AuthDivider } from "@/components/auth/index.js";
 import {
   getRememberedAccounts,
   saveRememberedAccount,
@@ -111,7 +111,7 @@ function Login() {
 
   return (
     <AuthPageLayout backLabel="Back to Home">
-      <div className={cn(card, "p-8", "shadow-2xl")}>
+      <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
         <AuthCardHeader
           icon={FaUserCircle}
           title="Welcome Back"
@@ -134,7 +134,10 @@ function Login() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={googleLoading || loading || accountSigningIn}
-              className="w-full text-center text-xs font-medium text-muted-foreground hover:text-indigo-700 dark:hover:text-indigo-400 py-1 transition-colors cursor-pointer disabled:opacity-50"
+              className={cn(
+                "w-full min-h-11 inline-flex items-center justify-center rounded-xl text-xs font-medium text-muted-foreground hover:text-indigo-700 dark:hover:text-indigo-400 py-2 transition-colors cursor-pointer disabled:opacity-50",
+                focusRing
+              )}
             >
               Use another account
             </button>
@@ -148,16 +151,7 @@ function Login() {
           />
         )}
 
-        <div className="relative mb-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-border" />
-          </div>
-          <div className="relative flex justify-center text-xs">
-            <span className={cn("px-4", "bg-card", "text-muted-foreground", "font-semibold", "uppercase", "tracking-widest")}>
-              Or continue with email
-            </span>
-          </div>
-        </div>
+        <AuthDivider />
 
         <form onSubmit={handleLogin} className="space-y-5">
           <LoginFormFields register={register} errors={errors} />
@@ -174,7 +168,13 @@ function Login() {
             </p>
           </div>
           <div className="text-center pt-4 border-t border-border">
-            <Link href="/forgot-password" className="text-teal-700 hover:text-teal-600 dark:text-teal-400 dark:hover:text-teal-300 font-medium text-sm transition-colors duration-150 cursor-pointer">
+            <Link
+              href="/forgot-password"
+              className={cn(
+                "inline-flex min-h-11 items-center px-2 rounded-lg text-teal-700 hover:text-teal-600 dark:text-teal-400 dark:hover:text-teal-300 font-medium text-sm transition-colors duration-150 cursor-pointer",
+                focusRing
+              )}
+            >
               Forgot your password?
             </Link>
           </div>

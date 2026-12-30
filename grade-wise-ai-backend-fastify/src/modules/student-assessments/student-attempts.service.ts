@@ -25,6 +25,55 @@ import {
 const useAsyncJobs = () =>
   process.env["USE_ASYNC_JOBS"] === "true" && Boolean(process.env["REDIS_URL"]);
 
+export const SUBMISSION_GRACE_SECONDS = 120;
+
+export function computeTotalDurationSeconds(
+  questions: Array<{ durationPerQuestion?: number | null }>
+): number {
+  if (questions.length === 0) return 0;
+  return questions.reduce((sum, q) => {
+    const perQuestion = Number(q.durationPerQuestion);
+    return sum + (Number.isFinite(perQuestion) && perQuestion > 0 ? perQuestion : 60);
+  }, 0);
+}
+
+/**
+ * Resolves the effective exam start timestamp as the latest of attempt creation
+ * and generated question creation so async BullMQ generation time does not eat
+ * into the student's allotted exam duration.
+ */
+export function resolveEffectiveStartTime(
+  attemptStartedAt: Date | string,
+  questions: Array<{ createdAt?: Date | string | null }>
+): Date {
+  let latestMs = new Date(attemptStartedAt).getTime();
+  for (const q of questions) {
+    if (!q.createdAt) continue;
+    const ms = new Date(q.createdAt).getTime();
+    if (Number.isFinite(ms) && ms > latestMs) {
+      latestMs = ms;
+    }
+  }
+  return new Date(latestMs);
+}
+
+export function isAttemptExpired(
+  startedAt: Date | string,
+  totalDurationSeconds: number,
+  now: Date = new Date(),
+  graceSeconds: number = SUBMISSION_GRACE_SECONDS
+): boolean {
+  if (!Number.isFinite(totalDurationSeconds) || totalDurationSeconds <= 0) {
+    return false;
+  }
+  const startedMs = new Date(startedAt).getTime();
+  const nowMs = now.getTime();
+  if (!Number.isFinite(startedMs) || !Number.isFinite(nowMs)) {
+    return false;
+  }
+  return nowMs > startedMs + (totalDurationSeconds + graceSeconds) * 1000;
+}
+
 // ─── Start Assessment ────────────────────────────────────────────────────────
 
 export async function startAssessmentService(
@@ -79,7 +128,8 @@ export async function startAssessmentService(
       .where(
         and(
           eq(assessmentAttempts.assessmentId, assessmentId),
-          eq(assessmentAttempts.studentId, studentId)
+          eq(assessmentAttempts.studentId, studentId),
+          sql`(${assessmentAttempts.status} <> 'abandoned' OR EXISTS (SELECT 1 FROM generated_questions gq WHERE gq.attempt_id = ${assessmentAttempts.id}))`
         )
       );
     if ((usage?.count ?? 0) >= maxAttempts) {
@@ -99,9 +149,13 @@ export async function startAssessmentService(
 
   const questionCount = await countAttemptQuestions(attemptId);
   if (questionCount > 0) {
+    const questions = await getAttemptQuestions(attemptId);
+    const durationSeconds = computeTotalDurationSeconds(questions);
     return {
       attemptId,
-      questions: await getAttemptQuestions(attemptId),
+      questions,
+      durationSeconds,
+      duration: Math.max(1, Math.ceil(durationSeconds / 60)),
       status: "pending",
       language,
     };
@@ -142,9 +196,14 @@ export async function startAssessmentService(
     language,
   });
 
+  const questions = await getAttemptQuestions(attemptId);
+  const durationSeconds = computeTotalDurationSeconds(questions);
+
   return {
     attemptId,
-    questions: await getAttemptQuestions(attemptId),
+    questions,
+    durationSeconds,
+    duration: Math.max(1, Math.ceil(durationSeconds / 60)),
     status: "pending",
     language,
   };
@@ -171,15 +230,28 @@ export async function getAssessmentGenerationStatusService(
 
   if (!attempt[0]) throw new NotFoundError("Attempt");
 
+  if (attempt[0].status === "abandoned") {
+    return {
+      attemptId,
+      status: "failed",
+      questions: [] as ReturnType<typeof sanitizeQuestion>[],
+    };
+  }
+
   const questionCount = await countAttemptQuestions(attemptId);
   if (questionCount === 0) {
     return { attemptId, status: "generating", questions: [] as ReturnType<typeof sanitizeQuestion>[] };
   }
 
+  const questions = await getAttemptQuestions(attemptId);
+  const durationSeconds = computeTotalDurationSeconds(questions);
+
   return {
     attemptId,
     status: "ready",
-    questions: await getAttemptQuestions(attemptId),
+    questions,
+    durationSeconds,
+    duration: Math.max(1, Math.ceil(durationSeconds / 60)),
   };
 }
 
@@ -220,6 +292,20 @@ export async function submitAssessmentService(
 
   if (questions.length === 0) {
     throw new AppError("NO_QUESTIONS", "No questions found for this attempt", 400);
+  }
+
+  const totalDurationSeconds = computeTotalDurationSeconds(questions);
+  const effectiveStart = resolveEffectiveStartTime(attempt.startedAt, questions);
+  if (isAttemptExpired(effectiveStart, totalDurationSeconds)) {
+    await db
+      .update(assessmentAttempts)
+      .set({ status: "abandoned" })
+      .where(and(eq(assessmentAttempts.id, attemptId), eq(assessmentAttempts.status, "pending")));
+    throw new AppError(
+      "ATTEMPT_EXPIRED",
+      "Submission rejected because the exam time limit has expired.",
+      400
+    );
   }
 
   // De-duplicate answers by question so a malformed payload cannot violate

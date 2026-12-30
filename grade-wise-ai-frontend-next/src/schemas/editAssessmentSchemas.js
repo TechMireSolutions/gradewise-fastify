@@ -8,7 +8,7 @@ export const ASSESSMENT_CONSTANTS = {
   MIN_PROMPT_LENGTH: 10,
   MAX_PROMPT_LENGTH: 5000,
   MIN_QUESTION_COUNT: 1,
-  MAX_QUESTION_COUNT: 100,
+  MAX_QUESTION_COUNT: 50,
   MIN_DURATION: 30,
   MAX_DURATION: 600,
   MIN_OPTIONS: 2,
@@ -98,7 +98,7 @@ export const assessmentFormSchema = z.object({
     .optional(),
   questionBlocks: z.array(questionBlockSchema)
     .min(1, "At least one question block is required")
-    .max(20, "Maximum 20 question blocks allowed")
+    .max(10, "Maximum 10 question blocks allowed")
 }).refine(
   (data) => {
     // At least one of: prompt or external resource links must be provided.

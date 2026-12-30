@@ -97,6 +97,10 @@ export function formatScore(awarded, max) {
   return safeMax > 0 ? `${format(safeAwarded)} / ${format(safeMax)}` : format(safeAwarded);
 }
 
+export function formatQuestionType(rawType) {
+  return String(rawType || "").replace(/_/g, " ").trim();
+}
+
 export function getAnswerOutcome(isCorrect, score) {
   if (isCorrect) return { label: "Correct", variant: "success" };
   if (Number(score) > 0) return { label: "Partial", variant: "warning" };
