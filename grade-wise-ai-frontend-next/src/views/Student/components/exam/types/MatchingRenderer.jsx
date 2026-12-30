@@ -283,7 +283,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-10 sm:gap-16 px-1">
+      <div className="grid grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-5 sm:gap-12 md:gap-16 px-1">
         <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-start">
           {columnA}
         </p>
@@ -340,7 +340,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
           )}
         </svg>
 
-        <div className="grid grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-10 sm:gap-16 items-stretch">
+        <div className="grid grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-5 sm:gap-12 md:gap-16 items-stretch">
           <div className="flex flex-col justify-between gap-2.5">
             {leftItems.map((leftText, leftIdx) => {
               const isMatched = matches[leftIdx] !== undefined;
@@ -352,7 +352,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
                 <div
                   key={leftIdx}
                   onPointerDown={(e) => handleLeftPointerDown(e, leftIdx)}
-                  className={`relative flex items-center justify-between gap-2 rounded-xl border p-3 transition touch-none cursor-grab active:cursor-grabbing ${
+                  className={`relative flex items-center justify-between gap-2 rounded-xl border p-2.5 sm:p-3 transition touch-pan-y cursor-grab active:cursor-grabbing ${
                     isDraggingThis || isSelected
                       ? "border-indigo-400 bg-indigo-500/15 ring-1 ring-indigo-400/40"
                       : isMatched
@@ -364,7 +364,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
                     <span className="font-semibold text-muted-foreground tabular-nums text-sm">
                       {leftIdx + 1}.
                     </span>
-                    <span className="text-sm text-secondary-foreground break-words">
+                    <span className="text-xs sm:text-sm text-secondary-foreground break-words">
                       {leftText}
                     </span>
                   </div>
@@ -387,7 +387,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
                       else leftDotRefs.current.delete(leftIdx);
                     }}
                     style={isMatched ? { backgroundColor: color, borderColor: color } : undefined}
-                    className={`absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 transition z-20 ${
+                    className={`absolute top-1/2 -translate-y-1/2 h-4 w-4 sm:h-3.5 sm:w-3.5 rounded-full border-2 transition z-20 touch-none ${
                       isRTL ? "-left-2" : "-right-2"
                     } ${
                       isDraggingThis || isSelected
@@ -420,7 +420,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
                     else rightCardRefs.current.delete(origIdx);
                   }}
                   onClick={() => handleRightClick(origIdx)}
-                  className={`relative flex items-center gap-2 rounded-xl border p-3 transition cursor-pointer ${
+                  className={`relative flex items-center gap-2 rounded-xl border p-2.5 sm:p-3 transition cursor-pointer ${
                     isHovered
                       ? "border-indigo-400 bg-indigo-500/20 ring-1 ring-indigo-400/50 scale-[1.01]"
                       : isMatched
@@ -436,7 +436,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
                       else rightDotRefs.current.delete(origIdx);
                     }}
                     style={isMatched ? { backgroundColor: color, borderColor: color } : undefined}
-                    className={`absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 transition z-20 ${
+                    className={`absolute top-1/2 -translate-y-1/2 h-4 w-4 sm:h-3.5 sm:w-3.5 rounded-full border-2 transition z-20 touch-none ${
                       isRTL ? "-right-2" : "-left-2"
                     } ${
                       isHovered
@@ -451,7 +451,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
                     <span className="font-semibold text-muted-foreground tabular-nums text-sm">
                       {String.fromCharCode(65 + displayIdx)}.
                     </span>
-                    <span className="text-sm text-secondary-foreground break-words">
+                    <span className="text-xs sm:text-sm text-secondary-foreground break-words">
                       {rightText}
                     </span>
                   </div>

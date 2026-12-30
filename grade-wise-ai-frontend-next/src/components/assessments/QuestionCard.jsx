@@ -139,7 +139,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
                     placeholder="________________"
                     aria-label={`${missingWordLabel} ${blankIdx + 1}`}
                     style={{ width: `${Math.max(16, Math.min(30, val.length + 4))}ch` }}
-                    className="mx-1.5 inline-block border-0 border-b-2 border-indigo-400/80 bg-transparent px-2 py-0.5 text-center text-sm sm:text-base font-semibold text-indigo-300 placeholder:text-muted-foreground/75 placeholder:tracking-widest focus:border-indigo-300 focus:outline-none align-baseline transition"
+                    className="mx-1.5 inline-block max-w-full border-0 border-b-2 border-indigo-400/80 bg-transparent px-2 py-0.5 text-center text-sm sm:text-base font-semibold text-indigo-300 placeholder:text-muted-foreground/75 placeholder:tracking-widest focus:border-indigo-300 focus:outline-none align-baseline transition"
                   />
                 );
               }

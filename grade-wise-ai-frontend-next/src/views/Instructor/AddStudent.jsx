@@ -278,7 +278,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-3">
                         {student.enrolledAt && (
                           <span className="text-xs text-muted-foreground tabular-nums">
                             {new Date(student.enrolledAt).toLocaleDateString()}
@@ -289,7 +289,7 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                           onClick={() => handleUnenroll(student.id)}
                           title="Remove from assessment"
                           aria-label={`Remove ${student.name}`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/20 transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 min-h-9 text-xs font-medium text-red-400 hover:bg-red-500/20 transition cursor-pointer"
                         >
                           <FaTrash className="text-[10px]" aria-hidden="true" />
                           <span>Remove</span>
