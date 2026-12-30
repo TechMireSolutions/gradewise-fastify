@@ -7,7 +7,7 @@ import { bootstrapAppData, clearPartialSession } from "@/features/auth/bootstrap
 import { googleAuthApi } from "@/features/auth/api.js";
 import { auth } from "@/config/firebase.js";
 import { getRedirectResult } from "firebase/auth";
-import { getDestinationRoute } from "@/utils/redirectByRole.js";
+import { getPostLoginRoute } from "@/utils/redirectByRole.js";
 import {
   getRememberedAccounts,
   saveRememberedAccount,
@@ -47,7 +47,7 @@ export default function useGoogleRedirectLogin({
           setRememberedAccounts(getRememberedAccounts());
         }
 
-        const destination = getDestinationRoute(user.role);
+        const destination = getPostLoginRoute(user.role);
         if (router?.prefetch) router.prefetch(destination);
 
         if (isMounted) {

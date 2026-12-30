@@ -129,6 +129,29 @@ describe("startAssessmentService", () => {
     expect(inserts).toEqual([]);
   });
 
+  it("shares one paid generation between simultaneous starts, then allows a retry", async () => {
+    tables = new Map<unknown, Row[][]>([
+      [enrollments, [[{ id: 1 }]]],
+      [assessments, [[{ id: 7, maxAttempts: 1, instructorId: 2 }]]],
+      [assessmentAttempts, [[attempt()]]],
+      [generatedQuestions, [[], [], [question(1)]]],
+    ]);
+    let finish = () => {};
+    mocks.generate.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const both = Promise.all([startAssessmentService(1, 7, "ur"), startAssessmentService(1, 7, "en")]);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    finish();
+    expect((await both).map((r) => r.language)).toEqual(["ur", "ur"]);
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+
+    tables.set(generatedQuestions, [[]]);
+    mocks.generate.mockRejectedValueOnce(new Error("AI down"));
+    await expect(startAssessmentService(1, 7)).rejects.toThrow("AI down");
+    tables.set(generatedQuestions, [[], [question(1)]]);
+    await startAssessmentService(1, 7);
+    expect(mocks.generate).toHaveBeenCalledTimes(3);
+  });
+
   it("creates an attempt and never sends the correct answer", async () => {
     setup();
     const result = await startAssessmentService(1, 7);

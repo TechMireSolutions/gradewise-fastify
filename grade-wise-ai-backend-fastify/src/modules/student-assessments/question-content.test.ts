@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toQuestionContent } from "./question-content.js";
+import { resolveChoiceKey, toQuestionContent } from "./question-content.js";
+import { deterministicGrade } from "./student-evaluation.service.js";
 import { parseUnifiedAssignmentQuestionsFromAI } from "../assessments/question-generation.js";
 
 describe("toQuestionContent", () => {
@@ -32,6 +33,37 @@ describe("toQuestionContent", () => {
     ["pairs missing", { question_text: "Q", correct_answer: "A" }, "matching"],
   ])("rejects a question with %s", (_label, raw, type) => {
     expect(toQuestionContent(raw, type)).toBeNull();
+  });
+
+  it.each([
+    ["Paris", "Paris"],
+    [" paris ", "Paris"],
+    ["Paris.", "Paris"],
+    ["B", "Paris"],
+    ["Option B", "Paris"],
+    ["(b)", "Paris"],
+    ["B) Paris", "Paris"],
+    ["A) Paris", "Paris"], // the text wins over a wrong label
+    ["Lyon", null],
+    ["E", null],
+    ["The answer is B", null],
+  ])("resolves the multiple-choice key %j to %j", (key, expected) => {
+    const raw = { question_text: "Q", options: ["Rome", "Paris", "Berlin", "Madrid"], correct_answer: key };
+    const content = toQuestionContent(raw, "multiple_choice");
+    expect(content?.correctAnswer ?? null).toBe(expected);
+    if (content) {
+      const marks = { questionType: "multiple_choice" as const, positiveMarks: "1", negativeMarks: "0.25" };
+      expect(deterministicGrade({ ...marks, ...content }, "Paris").score).toBe(1);
+      expect(deterministicGrade({ ...marks, ...content }, "Rome").score).toBe(-0.25);
+    }
+  });
+
+  it("does not confuse options that look like labels, or guess between duplicates", () => {
+    expect(resolveChoiceKey(["C", "A", "B", "D"], "A")).toBe("A");
+    expect(resolveChoiceKey(["-5", "5", "0.5", "50"], "-5")).toBe("-5");
+    expect(resolveChoiceKey(["A) Rome", "B) Paris"], "B")).toBe("B) Paris");
+    expect(resolveChoiceKey(["A) Rome", "B) Paris"], "Paris")).toBe("B) Paris");
+    expect(resolveChoiceKey(["Paris", "Paris."], "paris!")).toBeNull();
   });
 
   it("rejects placeholders the parser adds for missing or empty AI output", () => {

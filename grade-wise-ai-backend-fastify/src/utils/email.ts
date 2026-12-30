@@ -54,7 +54,7 @@ export async function sendVerificationEmail(
         <p style="color:#6b7280;font-size:14px">
           Or copy this link: <a href="${verifyUrl}">${verifyUrl}</a>
         </p>
-        <p style="color:#6b7280;font-size:12px">This link expires in 24 hours.</p>
+        <p style="color:#6b7280;font-size:12px">This link can be used once. If you didn't create this account, ignore this email.</p>
       </div>
     `,
   });

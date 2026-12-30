@@ -6,7 +6,7 @@ import useStudentAnalyticsStore from "@/features/student-analytics/store.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
 import { getAiSummary } from "@/features/ai-config/api.js";
-import { getDestinationRoute } from "@/utils/redirectByRole.js";
+import { getPostLoginRoute } from "@/utils/redirectByRole.js";
 import { saveRememberedAccount } from "./rememberedAccounts.js";
 
 /**
@@ -178,7 +178,7 @@ export async function executeGoogleAuthBootstrap({
   saveRememberedAccount(initialUser);
 
   // Pre-fetch destination route chunks
-  const destination = getDestinationRoute(initialUser.role);
+  const destination = getPostLoginRoute(initialUser.role);
   if (router?.prefetch) {
     router.prefetch(destination);
   }

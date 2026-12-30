@@ -13,7 +13,7 @@ import toast from "react-hot-toast";
 import { executeGoogleAuthBootstrap, clearPartialSession } from "@/features/auth/bootstrap.js";
 import { forgetAccountApi, rememberedLoginApi } from "@/features/auth/api.js";
 import { googleProvider } from "@/config/firebase.js";
-import { getDestinationRoute } from "@/utils/redirectByRole.js";
+import { getPostLoginRoute } from "@/utils/redirectByRole.js";
 import RememberedAccountCard from "@/components/auth/RememberedAccountCard.jsx";
 import { GoogleAuthButton, AuthDivider } from "@/components/auth/index.js";
 import {
@@ -82,7 +82,7 @@ function Login() {
       useAuthStore.setState({ user, isBootstrapped: true });
       saveRememberedAccount({ ...user, avatar: account.avatar });
 
-      const destination = getDestinationRoute(user.role);
+      const destination = getPostLoginRoute(user.role);
       if (router?.prefetch) {
         router.prefetch(destination);
       }

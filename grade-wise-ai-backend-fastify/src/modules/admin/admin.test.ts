@@ -144,6 +144,45 @@ describe("Admin Service Logic", () => {
     await expect(removeUserService(10, 10)).rejects.toThrow("Cannot delete your own account");
   });
 
+  describe("removeUserService", () => {
+    const mockTransaction = (selected: unknown[][]) => {
+      const query = (rows: unknown[]) => {
+        const chain: Record<string, unknown> = {
+          then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
+        };
+        for (const method of ["from", "where", "limit", "for", "set"]) chain[method] = () => chain;
+        return chain;
+      };
+      const trx = {
+        select: vi.fn(() => query(selected.shift() ?? [])),
+        update: vi.fn(() => query([])),
+        delete: vi.fn(() => query([])),
+      };
+      vi.spyOn(db, "transaction").mockImplementation(((run: (t: unknown) => unknown) => run(trx)) as never);
+      return trx;
+    };
+
+    it("refuses to delete a user who owns assessments", async () => {
+      const trx = mockTransaction([[{ id: 7 }], [{ count: "2" }]]);
+      await expect(removeUserService(7, 1)).rejects.toMatchObject({
+        statusCode: 409,
+        message: expect.stringContaining("owns 2 assessments"),
+      });
+      expect(trx.delete).not.toHaveBeenCalled();
+    });
+
+    it("deletes a user who owns none", async () => {
+      const trx = mockTransaction([[{ id: 7 }], [{ count: "0" }]]);
+      await removeUserService(7, 1);
+      expect(trx.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it("reports an unknown user", async () => {
+      mockTransaction([[]]);
+      await expect(removeUserService(7, 1)).rejects.toThrow(NotFoundError);
+    });
+  });
+
   it("getAdminOverviewService aggregates metrics", async () => {
     const mockUserCounts = { total: 10, admins: 2, instructors: 3, students: 5, superAdmins: 1, verified: 8, unverified: 2 };
     const mockAssessmentCounts = { total: 4, executed: 2 };

@@ -174,8 +174,15 @@ export async function getStudentPerformance(studentId: number, timeRange = "30d"
 
 export async function getStudentAssessmentDetail(studentId: number, assessmentId: number) {
   const attempt = await getCompletedAttempt(assessmentId, studentId);
+  // Only these columns: the prompt and source links reveal what the next
+  // attempt will ask.
   const [assessment] = await db
-    .select()
+    .select({
+      id: assessments.id,
+      title: assessments.title,
+      language: assessments.language,
+      maxAttempts: assessments.maxAttempts,
+    })
     .from(assessments)
     .where(eq(assessments.id, assessmentId))
     .limit(1);

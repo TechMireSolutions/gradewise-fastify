@@ -1,10 +1,13 @@
 import { Queue, Worker, type Job } from "bullmq";
 import { and, eq } from "drizzle-orm";
 import { db, assessmentAttempts } from "../db/index.js";
-import { isRedisEnabled } from "../lib/redis.js";
-import { generateQuestionsForAttempt } from "../modules/student-assessments/generation.js";
+import { isRedisEnabled, pingRedis } from "../lib/redis.js";
+import { generateQuestionsForAttempt, loadAttemptQuestions } from "../modules/student-assessments/generation.js";
 
 export const ASSESSMENT_GENERATION_QUEUE = "assessment-generation";
+
+/** BullMQ waits forever for a lost connection, so stop waiting after this long. */
+const ENQUEUE_TIMEOUT_MS = 5_000;
 
 let queue: Queue | null = null;
 
@@ -32,23 +35,37 @@ export type AssessmentGenerationJob = {
   language: string;
 };
 
+/** Returns false when the job could not be queued, so the caller generates directly. */
 export async function enqueueAssessmentGeneration(
   data: AssessmentGenerationJob
 ): Promise<boolean> {
   const q = getAssessmentQueue();
-  if (!q) return false;
+  if (!q || !(await pingRedis())) return false;
 
   // One job per attempt: pressing Start again while questions are generating
   // must not queue a second paid run. Failed jobs are removed so the same
   // attempt can be queued again.
-  await q.add("generate", data, {
+  const added = q.add("generate", data, {
     jobId: `attempt-${data.attemptId}`,
     attempts: 3,
     backoff: { type: "exponential", delay: 5000 },
     removeOnComplete: 100,
     removeOnFail: true,
   });
-  return true;
+
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error("Timed out adding the job")), ENQUEUE_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([added, timeout]);
+    return true;
+  } catch (err) {
+    console.error("[Queue] Could not queue generation:", err instanceof Error ? err.message : err);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function startAssessmentWorker(): Worker | null {
@@ -60,6 +77,8 @@ export function startAssessmentWorker(): Worker | null {
   const worker = new Worker<AssessmentGenerationJob>(
     ASSESSMENT_GENERATION_QUEUE,
     async (job: Job<AssessmentGenerationJob>) => {
+      // A job added just as the API gave up waiting may already have been done.
+      if ((await loadAttemptQuestions(job.data.attemptId)).length > 0) return;
       await generateQuestionsForAttempt(job.data);
     },
     { connection, concurrency: 2 }

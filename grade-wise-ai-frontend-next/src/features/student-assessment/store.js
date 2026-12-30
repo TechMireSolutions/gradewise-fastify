@@ -15,6 +15,12 @@ import {
   secondsUntil,
 } from "@/utils/examSession.js";
 
+/**
+ * Increases on every reset. Requests remember the value they started with, so
+ * one that finishes after the student left cannot bring that exam back.
+ */
+let examSessionId = 0;
+
 const useStudentAssessmentStore = create((set, get) => ({
   assessmentQuestions: [],
   timeRemaining: 0,
@@ -31,7 +37,9 @@ const useStudentAssessmentStore = create((set, get) => ({
      Start Assessment
   ========================= */
 
+  /** Resolves to false when the student left the exam before it was ready. */
   startAssessment: async (assessmentId, language = "en") => {
+    const sessionId = examSessionId;
     set({ loading: true, error: null });
 
     try {
@@ -47,6 +55,7 @@ const useStudentAssessmentStore = create((set, get) => ({
       if (status === "generating" && attemptId) {
         for (let i = 0; i < 60; i += 1) {
           await new Promise((resolve) => setTimeout(resolve, 3000));
+          if (sessionId !== examSessionId) return false;
           const statusResponse = await getAssessmentStatusApi(assessmentId, attemptId);
           const payload = statusResponse.data.data;
           if (payload.status === "failed") {
@@ -60,6 +69,8 @@ const useStudentAssessmentStore = create((set, get) => ({
           }
         }
       }
+
+      if (sessionId !== examSessionId) return false;
 
       if (!session.questions?.length) {
         throw new Error("Questions are still being generated. Please try again shortly.");
@@ -84,7 +95,9 @@ const useStudentAssessmentStore = create((set, get) => ({
         hasStarted: true,
         loading: false,
       });
+      return true;
     } catch (error) {
+      if (sessionId !== examSessionId) return false;
       const message =
         error.response?.data?.message ||
         error.message ||
@@ -122,7 +135,9 @@ const useStudentAssessmentStore = create((set, get) => ({
      Submit Assessment
   ========================= */
 
+  /** Resolves to false when the student left the exam while it was submitting. */
   submitAssessment: async (assessmentId, byok) => {
+    const sessionId = examSessionId;
     const { attemptId, hasStarted, language, assessmentQuestions } = get();
 
     if (!hasStarted || !attemptId) {
@@ -160,20 +175,20 @@ const useStudentAssessmentStore = create((set, get) => ({
       }
 
       clearExamDraft(attemptId);
+      if (sessionId !== examSessionId) return false;
       set({
         isSubmitted: true,
         submission: response.data.data,
         loading: false,
       });
+      return true;
     } catch (error) {
       const message =
         error.response?.data?.message ||
         error.message ||
         "Failed to submit assessment";
-      set({
-        error: message,
-        loading: false,
-      });
+      // The exam page reports the failure itself, so `error` stays unset.
+      if (sessionId === examSessionId) set({ loading: false });
       throw error instanceof Error ? error : new Error(message);
     }
   },
@@ -210,7 +225,8 @@ const useStudentAssessmentStore = create((set, get) => ({
 
   clearError: () => set({ error: null }),
 
-  reset: () =>
+  reset: () => {
+    examSessionId += 1;
     set({
       assessmentQuestions: [],
       timeRemaining: 0,
@@ -220,8 +236,10 @@ const useStudentAssessmentStore = create((set, get) => ({
       isSubmitted: false,
       submission: null,
       attemptId: null,
+      language: "en",
       hasStarted: false,
-    }),
+    });
+  },
 }));
 
 export default useStudentAssessmentStore;

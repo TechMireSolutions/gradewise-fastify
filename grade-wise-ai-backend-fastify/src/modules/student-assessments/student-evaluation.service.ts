@@ -254,6 +254,22 @@ PAYLOAD:
 ${buildGradingPayload(items, domainHint)}`;
 }
 
+/**
+ * Reads the complete `{...}` entries out of a reply that was cut off, so one
+ * unfinished entry does not lose the grades before it. Braces inside quoted
+ * feedback are skipped.
+ */
+function salvageEntries(text: string): unknown[] {
+  const entries = text.match(/\{(?:[^{}"]|"(?:[^"\\]|\\.)*")*\}/g) ?? [];
+  return entries.flatMap((entry) => {
+    try {
+      return [JSON.parse(entry) as unknown];
+    } catch {
+      return [];
+    }
+  });
+}
+
 function extractResultEntries(raw: string): Array<Record<string, unknown>> {
   if (!raw || typeof raw !== "string") return [];
   const cleaned = raw.replace(/```(?:json)?/gi, "").trim();
@@ -278,7 +294,9 @@ function extractResultEntries(raw: string): Array<Record<string, unknown>> {
   }
 
   const candidates: unknown[] = [];
-  if (Array.isArray(parsed)) {
+  if (parsed === undefined) {
+    candidates.push(...salvageEntries(cleaned));
+  } else if (Array.isArray(parsed)) {
     candidates.push(...parsed);
   } else if (parsed && typeof parsed === "object") {
     const obj = parsed as Record<string, unknown>;
@@ -351,6 +369,14 @@ export function redactEphemeralKey(message: string, apiKey?: string): string {
 }
 
 /**
+ * Room for two sentences per answer in any language (Urdu and Arabic need
+ * several times more tokens than English) plus the model's own reasoning.
+ */
+function gradingOutputTokens(itemCount: number): number {
+  return Math.min(8_192, 1_024 + 256 * itemCount);
+}
+
+/**
  * Pass 2: sends all ungraded open-ended answers in exactly ONE LLM call. Never
  * throws — a provider/parse failure returns an empty map so the caller can
  * leave those answers ungraded.
@@ -366,7 +392,7 @@ export async function gradeOpenEndedAnswers(
       buildGradingPrompt(items, options.domainHint ?? ""),
       {
         system: GRADING_SYSTEM_PROMPT,
-        maxOutputTokens: Math.min(4_096, Math.max(512, 96 * items.length + 128)),
+        maxOutputTokens: gradingOutputTokens(items.length),
         temperature: 0.1,
         reasoning: "low",
         purpose: "grading",

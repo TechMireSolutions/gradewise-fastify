@@ -31,6 +31,17 @@ export function secondsUntil(deadlineAt, now = Date.now()) {
   return Math.max(0, Math.ceil((deadlineAt - now) / 1000));
 }
 
+/** Wait before each automatic submission; the server accepts late ones for two minutes. */
+export function autoSubmitDelayMs(failedTries) {
+  return Math.min(10_000, failedTries * 2_000);
+}
+
+/** True when the server never gave a verdict, so sending again can still work. */
+export function canRetrySubmit(error) {
+  const status = error?.status;
+  return !status || status === 408 || status === 429 || status >= 500;
+}
+
 export function saveExamDraft(attemptId, questions, storage = getStorage(), now = Date.now()) {
   if (!storage || !attemptId) return;
   const answers = {};

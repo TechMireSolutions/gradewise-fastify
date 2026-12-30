@@ -9,8 +9,11 @@ ufw allow 80/tcp 2>/dev/null || true
 ufw allow 443/tcp 2>/dev/null || true
 firewall-cmd --add-port=80/tcp --permanent 2>/dev/null && firewall-cmd --reload 2>/dev/null || true
 firewall-cmd --add-port=443/tcp --permanent 2>/dev/null && firewall-cmd --reload 2>/dev/null || true
-iptables -I INPUT -p tcp --dport 80 -j ACCEPT 2>/dev/null || true
-iptables -I INPUT -p tcp --dport 443 -j ACCEPT 2>/dev/null || true
+# Check first: this runs on every deploy and -I would add a duplicate each time.
+for port in 80 443; do
+  iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null ||
+    iptables -I INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null || true
+done
 
 # Ensure webroot and ACME challenge directories exist
 WEBROOT="/www/wwwroot/gradewiseai.techmiresolutions.com"

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const select = vi.fn();
 vi.mock("../db/index.js", () => ({
@@ -127,5 +127,52 @@ describe("callWithRotation time limit", () => {
       vi.useRealTimers();
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("callWithRotation cooldowns", () => {
+  const httpError = (statusCode: number) => Object.assign(new Error(`HTTP ${statusCode}`), { statusCode });
+  const failWith = (error: unknown) => callWithRotation("pdf", async () => { throw error; });
+  const succeed = () => callWithRotation("pdf", async (provider) => provider.id);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 3_600_000); // any earlier cooldown is over
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    invalidateConfigCache();
+    mockConfigs([{ configKey: "PDF_OPENAI_KEYS", configValue: "sk-only" }]);
+  });
+  afterEach(() => {
+    vi.advanceTimersByTime(61_000);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["a refused request", httpError(400)],
+    ["a timeout", new Error("timed out")],
+    ["a provider error", httpError(500)],
+  ])("keeps the only key usable after %s, and reports that error", async (_label, error) => {
+    await expect(failWith(error)).rejects.toBe(error);
+    await expect(succeed()).resolves.toBe("pdf-openai-0");
+  });
+
+  it.each([
+    ["rate limited", httpError(429)],
+    ["rejected", httpError(401)],
+    ["rate limited inside the SDK's retry wrapper", Object.assign(new Error("retries"), { lastError: httpError(429) })],
+  ])("pauses a key that is %s for a minute", async (_label, error) => {
+    await expect(failWith(error)).rejects.toBe(error);
+    await expect(succeed()).rejects.toThrow("cooldown");
+    vi.advanceTimersByTime(61_000);
+    await expect(succeed()).resolves.toBe("pdf-openai-0");
+  });
+
+  it("tries each key once for a refused request", async () => {
+    mockConfigs([{ configKey: "PDF_OPENAI_KEYS", configValue: "sk-a,sk-b" }]);
+    const call = vi.fn().mockRejectedValue(httpError(400));
+    await expect(callWithRotation("pdf", call)).rejects.toThrow("HTTP 400");
+    expect(call).toHaveBeenCalledTimes(2);
   });
 });

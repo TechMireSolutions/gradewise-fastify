@@ -32,7 +32,7 @@ module.exports = {
       env: {
         NODE_ENV: "production",
         PORT: 5005,
-        HOST: "0.0.0.0",
+        HOST: "127.0.0.1",
       },
       // Loads .env automatically via dotenv/config import in src/index.ts
       out_file: "./logs/api-out.log",

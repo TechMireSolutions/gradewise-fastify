@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getDestinationRoute, redirectByRole } from "./redirectByRole.js";
+import { getDestinationRoute, getLoginPath, getPostLoginRoute, redirectByRole } from "./redirectByRole.js";
 
 test("getDestinationRoute", async (t) => {
   await t.test("returns /super-admin/dashboard for super_admin", () => {
@@ -39,4 +39,23 @@ test("redirectByRole", async (t) => {
     redirectByRole("student", mockNavigate);
     assert.strictEqual(redirectedTo, "/student/dashboard");
   });
+});
+
+test("signing in returns the user to the page they asked for", () => {
+  const exam = "/student/assessments/5/take";
+  assert.equal(getLoginPath(exam), `/login?next=${encodeURIComponent(exam)}`);
+  assert.equal(getPostLoginRoute("student", getLoginPath(exam).slice("/login".length)), exam);
+  assert.equal(getPostLoginRoute("admin", "?next=/instructor/assessments?page=2"), "/instructor/assessments?page=2");
+  assert.equal(getLoginPath("/"), "/login");
+  assert.equal(getPostLoginRoute("student", ""), "/student/dashboard");
+});
+
+test("signing in never leaves the site or enters another role's section", () => {
+  const attacks = [
+    "https://evil.test/student/x", "//evil.test/student", "/\\evil.test/student", "/\t/evil.test/student",
+    "javascript:alert(1)", "/student/../admin/dashboard", "/admin/dashboard", "/studentx", "/login",
+  ];
+  for (const next of attacks) {
+    assert.equal(getPostLoginRoute("student", `?next=${encodeURIComponent(next)}`), "/student/dashboard", next);
+  }
 });

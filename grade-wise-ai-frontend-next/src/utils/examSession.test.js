@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  autoSubmitDelayMs,
+  canRetrySubmit,
   clearExamDraft,
   pruneExamDrafts,
   resolveRemainingSeconds,
@@ -65,4 +67,13 @@ test("secondsUntil follows the clock rather than counted ticks", () => {
   assert.equal(secondsUntil(60_000, 0), 60);
   assert.equal(secondsUntil(60_000, 45_500), 15);
   assert.equal(secondsUntil(60_000, 90_000), 0);
+});
+
+test("automatic submission starts at once and retries well within the grace period", () => {
+  assert.deepEqual([0, 1, 2, 50].map(autoSubmitDelayMs), [0, 2_000, 4_000, 10_000]);
+});
+
+test("only failures without a verdict from the server are retried", () => {
+  for (const status of [null, 408, 429, 500, 503]) assert.equal(canRetrySubmit({ status }), true);
+  for (const status of [400, 401, 403, 404]) assert.equal(canRetrySubmit({ status }), false);
 });

@@ -50,7 +50,7 @@ export default function DeleteUserModal({
               This action is irreversible
             </strong>
             <p className="text-secondary-foreground leading-relaxed text-pretty">
-              All account sessions will be invalidated immediately. Any question blocks created by this user will remain safely with their respective assessments, but author attribution will be cleared.
+              The account and its sessions end immediately. For a student, this also deletes their enrollments, exam attempts and results. An account that still owns assessments cannot be deleted, because that would erase every student result in them.
             </p>
           </div>
         </div>

@@ -116,7 +116,7 @@ export async function cloneAssessmentService(
     const [cloned] = await trx
       .insert(assessments)
       .values({
-        title: `${source.title} (Copy)`,
+        title: `Clone of ${source.title}`,
         prompt: source.prompt,
         externalLinks: source.externalLinks,
         instructorId: userId,

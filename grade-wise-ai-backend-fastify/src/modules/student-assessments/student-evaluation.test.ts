@@ -355,6 +355,18 @@ describe("strict two-pass grading", () => {
     expect(capGradingFeedback("A. B. C.")).toBe("A. B.");
   });
 
+  it("keeps the finished grades when the reply is cut off", () => {
+    const items = [1, 2, 3].map((id) => ({
+      id, maxPoints: 1, question: "", rubricPoints: [], referenceAnswer: "", studentAnswer: "",
+    }));
+    const reply =
+      '```json\n{"results":[{"id":1,"score":1,"feedback":"Correct."},' +
+      '{"id":2,"score":0.5,"feedback":"Say \\"why\\" {briefly}."},{"id":3,"score":0,"feedback":"Miss';
+    const parsed = parseGradingResponse(reply, items);
+    expect([...parsed.keys()]).toEqual([1, 2]);
+    expect(parsed.get(2)).toEqual({ id: 2, score: 0.5, feedback: 'Say "why" {briefly}.' });
+  });
+
   it("clamps scores and ignores unknown or invalid result ids", () => {
     const items = [
       {
