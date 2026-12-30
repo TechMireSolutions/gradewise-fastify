@@ -1,3 +1,4 @@
+import { AI_KEY_TEST_TIMEOUT_MS } from "../../ai/timeouts.js";
 import { db, systemConfigs } from "../../db/index.js";
 import { eq } from "drizzle-orm";
 import { invalidateConfigCache } from "../../ai/providers.js";
@@ -208,7 +209,12 @@ export async function testAiKey(
   try {
     const { generateText } = await import("ai");
     const aiModel = buildLanguageModel(provider, apiKey, testModel);
-    await generateText({ model: aiModel, prompt: testPrompt, maxOutputTokens: 5 });
+    await generateText({
+      model: aiModel,
+      prompt: testPrompt,
+      maxOutputTokens: 5,
+      abortSignal: AbortSignal.timeout(AI_KEY_TEST_TIMEOUT_MS),
+    });
     return { success: true, model: testModel, latencyMs: Date.now() - start };
   } catch (err) {
     return {

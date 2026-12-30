@@ -1,7 +1,8 @@
 import type { FastifyRequest, FastifyReply } from "fastify";
 import { eq } from "drizzle-orm";
 import { db, users } from "../db/index.js";
-import { setAuthCookie } from "../utils/auth-cookie.js";
+import { credentialFingerprint } from "../utils/remember-token.js";
+import { issueSession } from "../utils/session.js";
 
 export async function authenticate(
   request: FastifyRequest,
@@ -13,7 +14,9 @@ export async function authenticate(
     return reply.code(401).send({ success: false, message: "Unauthorized — invalid or missing token" });
   }
 
-  const jwtUser = request.user as { id?: number; email?: string; role?: string } | undefined;
+  const jwtUser = request.user as
+    | { id?: number; email?: string; role?: string; cv?: string }
+    | undefined;
   if (!jwtUser?.id || !jwtUser?.role) {
     return reply.code(401).send({ success: false, message: "Invalid token payload" });
   }
@@ -24,6 +27,8 @@ export async function authenticate(
       email: users.email,
       role: users.role,
       verified: users.verified,
+      password: users.password,
+      uid: users.uid,
     })
     .from(users)
     .where(eq(users.id, jwtUser.id))
@@ -33,6 +38,15 @@ export async function authenticate(
     return reply.code(401).send({
       success: false,
       message: "Unauthorized — user session is no longer valid",
+    });
+  }
+
+  // The password changed since this session was opened. Sessions issued before
+  // this check existed carry no fingerprint and simply expire within a day.
+  if (jwtUser.cv !== undefined && jwtUser.cv !== credentialFingerprint(dbUser)) {
+    return reply.code(401).send({
+      success: false,
+      message: "Your password was changed. Please sign in again.",
     });
   }
 
@@ -52,13 +66,6 @@ export async function authenticate(
   };
 
   if (effectiveRole !== jwtUser.role || dbUser.email !== jwtUser.email) {
-    const refreshedToken = request.server?.jwt?.sign?.({
-      id: dbUser.id,
-      email: dbUser.email,
-      role: effectiveRole,
-    });
-    if (refreshedToken) {
-      setAuthCookie(reply, refreshedToken);
-    }
+    if (request.server?.jwt) issueSession(request.server.jwt, reply, dbUser);
   }
 }

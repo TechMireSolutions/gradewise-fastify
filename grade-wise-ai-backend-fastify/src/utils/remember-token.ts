@@ -14,7 +14,8 @@ export const REMEMBER_COOKIE_PREFIX = "gradewise_remember_";
 export const REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 const REMEMBER_COOKIE_PATH = "/api/auth";
 
-type RememberSubject = { id: number; password: string | null; uid: string | null };
+export type CredentialSubject = { password: string | null; uid: string | null };
+type RememberSubject = CredentialSubject & { id: number };
 
 function getSecret(): string {
   const secret = process.env["JWT_SECRET"];
@@ -22,7 +23,8 @@ function getSecret(): string {
   return secret;
 }
 
-function credentialFingerprint(user: RememberSubject): string {
+/** Changes whenever the user's password (or linked Google account) changes. */
+export function credentialFingerprint(user: CredentialSubject): string {
   return crypto
     .createHash("sha256")
     .update(user.password ?? user.uid ?? "")

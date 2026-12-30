@@ -6,7 +6,8 @@ import { ADMIN_ROLES, INSTRUCTOR_ROLES } from "../../constants/roles.js";
 import { UserIdParamSchema, VerifyTokenParamSchema } from "../../schemas/common.js";
 import { verifyCaptcha } from "../../utils/captcha.js";
 import { toHttpError } from "../../utils/errors.js";
-import { AUTH_COOKIE_NAME, setAuthCookie, clearAuthCookie } from "../../utils/auth-cookie.js";
+import { AUTH_COOKIE_NAME, clearAuthCookie } from "../../utils/auth-cookie.js";
+import { issueSession } from "../../utils/session.js";
 import {
   clearRememberCookie,
   getRememberCookie,
@@ -57,8 +58,7 @@ export default async function authModule(app: FastifyInstance) {
       const { user, emailSent } = await signupService(request.body);
       const sessionIssued = user.verified;
       if (sessionIssued) {
-        const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
-        setAuthCookie(reply, token);
+        issueSession(app.jwt, reply, user);
       }
       return reply.code(201).send({
         success: true,
@@ -85,8 +85,7 @@ export default async function authModule(app: FastifyInstance) {
     try {
       await verifyCaptcha(request.body.captchaToken);
       const user = await loginService(request.body);
-      const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
-      setAuthCookie(reply, token);
+      issueSession(app.jwt, reply, user);
       setRememberCookie(reply, user);
       return reply.send({
         success: true,
@@ -114,8 +113,7 @@ export default async function authModule(app: FastifyInstance) {
   }, async (request, reply) => {
     try {
       const user = await googleAuthService(request.body);
-      const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
-      setAuthCookie(reply, token);
+      issueSession(app.jwt, reply, user);
       setRememberCookie(reply, user);
       return reply.send({
         success: true,
@@ -135,8 +133,7 @@ export default async function authModule(app: FastifyInstance) {
     const { userId } = request.body;
     try {
       const user = await rememberedLoginService(userId, getRememberCookie(request, userId));
-      const token = app.jwt.sign({ id: user.id, email: user.email, role: user.role });
-      setAuthCookie(reply, token);
+      issueSession(app.jwt, reply, user);
 
       return reply.send({
         success: true,

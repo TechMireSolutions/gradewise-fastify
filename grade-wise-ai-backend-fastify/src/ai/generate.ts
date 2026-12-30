@@ -3,6 +3,7 @@ import { callWithRotation, type ProviderInstance } from "./providers.js";
 import { buildLowReasoningOptions } from "./reasoning.js";
 import { buildLanguageModel } from "./build-model.js";
 import { normalizeProviderModel, type ProviderType } from "./constants.js";
+import { AI_TIMEOUTS_MS } from "./timeouts.js";
 
 /**
  * Optional per-request provider credentials supplied by a student (BYOK).
@@ -81,6 +82,7 @@ export async function generateContent(
         system,
         maxOutputTokens,
         temperature,
+        abortSignal: AbortSignal.timeout(AI_TIMEOUTS_MS[purpose].call),
         providerOptions:
           reasoning === "low" ? buildLowReasoningOptions(provider.type, provider.modelName) : undefined,
       });
@@ -116,6 +118,7 @@ async function generateWithEphemeralProvider(
     temperature = 0.7,
     system,
     reasoning = "low",
+    purpose = "text",
   } = options;
   const { provider, apiKey } = ephemeral;
   const model = normalizeProviderModel(provider, ephemeral.model);
@@ -127,6 +130,7 @@ async function generateWithEphemeralProvider(
       system,
       maxOutputTokens,
       temperature,
+      abortSignal: AbortSignal.timeout(AI_TIMEOUTS_MS[purpose].call),
       providerOptions:
         reasoning === "low" ? buildLowReasoningOptions(provider, model) : undefined,
     });
@@ -153,6 +157,7 @@ export async function generatePdfContent(
         system,
         maxOutputTokens,
         temperature,
+        abortSignal: AbortSignal.timeout(AI_TIMEOUTS_MS.pdf.call),
       });
       logAiUsage(formatUsageLog("pdf", provider, usage));
       return text;

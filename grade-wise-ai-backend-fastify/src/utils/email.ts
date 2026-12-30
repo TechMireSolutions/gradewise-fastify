@@ -1,5 +1,24 @@
 import nodemailer from "nodemailer";
 
+const HTML_ENTITIES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+/**
+ * Makes a user-chosen name safe inside our emails. Anyone can sign up with
+ * someone else's address, so a name must not add markup, and the zero-width
+ * spaces stop mail apps from turning "evil.com" into a clickable link.
+ */
+export function safeEmailName(name: string): string {
+  return name
+    .replace(/[&<>"']/g, (char) => HTML_ENTITIES[char] ?? "")
+    .replace(/([.:/@])(?=\S)/g, "$1&#8203;");
+}
+
 function createTransport() {
   return nodemailer.createTransport({
     service: "gmail",
@@ -25,7 +44,7 @@ export async function sendVerificationEmail(
     subject: "Verify your GradeWise AI account",
     html: `
       <div style="font-family:Inter,sans-serif;max-width:480px;margin:0 auto">
-        <h2 style="color:#4f46e5">Welcome to GradeWise AI, ${name}!</h2>
+        <h2 style="color:#4f46e5">Welcome to GradeWise AI, ${safeEmailName(name)}!</h2>
         <p>Click the button below to verify your email address.</p>
         <a href="${verifyUrl}"
            style="display:inline-block;padding:12px 24px;background:#4f46e5;color:#fff;
@@ -57,7 +76,7 @@ export async function sendPasswordResetEmail(
     html: `
       <div style="font-family:Inter,sans-serif;max-width:480px;margin:0 auto">
         <h2 style="color:#4f46e5">Password Reset Request</h2>
-        <p>Hi ${name}, click below to set a new password.</p>
+        <p>Hi ${safeEmailName(name)}, click below to set a new password.</p>
         <a href="${resetUrl}"
            style="display:inline-block;padding:12px 24px;background:#4f46e5;color:#fff;
                   border-radius:8px;text-decoration:none;font-weight:600;margin:16px 0">

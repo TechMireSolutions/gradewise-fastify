@@ -237,6 +237,8 @@ export async function getAssessmentService(
 
   return {
     ...mapAssessment(assessment),
+    // The prompt and sources reveal what the exam will ask.
+    ...(isStudent ? { prompt: null, external_links: [] } : {}),
     question_blocks: blocks.map(mapBlock),
     enrolled_count: countResult[0]?.count ?? 0,
   };

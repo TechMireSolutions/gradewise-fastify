@@ -59,7 +59,7 @@ export const GenerateAssessmentSchema = z.object({
 });
 
 export const EnrollStudentSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
 });
 
 export const PhysicalPaperQuestionSchema = z.object({

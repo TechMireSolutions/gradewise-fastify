@@ -10,6 +10,7 @@ import {
   type ProviderType,
   type PurposeType,
 } from "./constants.js";
+import { AI_TIMEOUTS_MS } from "./timeouts.js";
 import { decryptCommaSeparatedKeys, decryptSecret } from "../utils/crypto.js";
 
 export type { ProviderType, PurposeType } from "./constants.js";
@@ -227,6 +228,7 @@ export async function callWithRotation<T>(
     throw new Error("No AI providers configured. Add API keys in Super Admin → API Config.");
   }
 
+  const startedAt = Date.now();
   let lastError: unknown;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const provider = pickNext(providers, purpose);
@@ -239,7 +241,7 @@ export async function callWithRotation<T>(
       console.error(`[AI Rotation Error] Provider ${provider.type}/${provider.modelName} failed:`, error);
       lastError = error;
       markCooldown(provider.id, isRateLimitError(error) ? 60_000 : 15_000);
-      continue;
+      if (Date.now() - startedAt >= AI_TIMEOUTS_MS[purpose].giveUpAfter) break;
     }
   }
   throw lastError ?? new Error("AI generation failed after max attempts");

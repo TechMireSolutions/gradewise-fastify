@@ -102,3 +102,30 @@ describe("legacy *_AI_KEYS fallback isolation", () => {
     warnSpy.mockRestore();
   });
 });
+
+describe("callWithRotation time limit", () => {
+  it("stops trying providers once the time budget is spent", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      invalidateConfigCache();
+      mockConfigs([{ configKey: "GRADING_OPENAI_KEYS", configValue: "sk-slow-a,sk-slow-b,sk-slow-c" }]);
+
+      const quickFailures = vi.fn().mockRejectedValue(new Error("bad key"));
+      await expect(callWithRotation("grading", quickFailures)).rejects.toThrow();
+      expect(quickFailures).toHaveBeenCalledTimes(3);
+
+      vi.advanceTimersByTime(61_000); // cooldowns end
+      const hangs = vi.fn(async () => {
+        vi.advanceTimersByTime(60_000);
+        throw new Error("timed out");
+      });
+      await expect(callWithRotation("grading", hangs)).rejects.toThrow("timed out");
+      expect(hangs).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+});
