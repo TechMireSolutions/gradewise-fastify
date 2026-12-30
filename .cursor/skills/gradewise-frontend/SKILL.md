@@ -78,7 +78,7 @@ grade-wise-ai-frontend-next/src/
 | View modularity | Orchestrator view < 200 lines; extract UI to `<View>/components/` and logic to custom hooks (`<View>/hooks/` or `src/hooks/`) |
 | Dashboard metrics | `DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions` from `@/components/dashboard/shared/` |
 | Assessment actions | `AssessmentActionButtons` supporting `chips` (table rows) and `grid` (mobile cards) modes |
-| Assessment forms | `AssessmentMetadataCard` (Title, Language, Prompt) & `AssessmentLockedNotice` |
+| Assessment forms | `AssessmentMetadataCard` (Title, Language, Prompt) |
 | Dynamic route params | `const rawId = params?.id || params?.assessmentId; const id = Array.isArray(rawId) ? rawId[0] : rawId;` |
 | List loading (FOES) | Animated skeleton cards/rows while `loading && !hasLoaded`; never `EmptyState` while loading |
 | Containers & sections | `card` or `cardElevated` — **never `cardInteractive` on containers/forms** |

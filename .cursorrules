@@ -94,7 +94,7 @@ npm run test:unit && npm run build && npm run lint
 6. **Config cache** — `system_configs` cached 60s. Call `invalidateConfigCache()` after writes.
 7. **Google OAuth** — Backend verifies Firebase ID tokens via custom `verifyGoogleIdToken()`.
 8. **RBAC** — `authenticate` + `authorize(...roles)` preHandler hooks. Roles: super_admin > admin > instructor > student.
-9. **Assessment Immutability & Cloning** — Executed assessments (`is_executed === true`) are immutable. Duplicate assessments via `POST /api/assessments/:id/clone` to create a new editable version.
+9. **Assessment Editing & Cloning** — Executed assessments can be edited and deleted; deleting one also removes its attempts and results, after a warning. Use `POST /api/assessments/:id/clone` to make an independent copy.
 10. **Container Scale & FOES Prevention** — Never apply `cardInteractive` to container cards or form sections (causes click jitter; strictly use `card` or `cardElevated`). Always render skeleton loaders during initial fetch (`loading && !hasLoaded`); never render `EmptyState` prematurely.
 11. **View Modularization & Monolith Prevention** — Orchestrator views in `src/views/` must stay under ~200 lines. Extract data queries/forms to custom hooks (`hooks/`) and presentation to subcomponents (`components/`). Reuse `@/components/dashboard/shared/` primitives.
 12. **Backend Service Facades & Query Consolidation** — Decompose services >300 lines into focused sub-services (`*-common.ts`, `*-*.service.ts`) while preserving `<domain>.service.ts` as a backward-compatible facade. Consolidate sequential count/average queries into single SQL conditional aggregations.
@@ -122,7 +122,7 @@ src/modules/<domain>/
 | `src/worker.ts` | BullMQ worker entry point |
 | `src/db/schema.ts` | Drizzle table definitions (11 tables) |
 | `src/modules/admin/` | Admin role aggregation & server-side filtering |
-| `src/modules/assessments/assessments-common.ts` | Assessment access control & immutability guards |
+| `src/modules/assessments/assessments-common.ts` | Assessment access control & ownership checks |
 | `src/modules/student-assessments/student-evaluation.service.ts` | Pure answer evaluation & matching normalization |
 | `src/ai/providers.ts` | AI provider rotation + config from DB |
 | `src/ai/generate.ts` | `generateContent()` / `generatePdfContent()` |
@@ -202,7 +202,7 @@ src/features/<domain>/
 - `cn()` utility for class merging
 - **Typography (`improve-text-layout-and-legibility`)**: `text-wrap: balance` on headings ($\le 6$ lines); `text-wrap: pretty` on paragraphs.
 - **Forms & A11y (`validate-input-after-interaction`, `accessible-error-announcement`)**: Use `:user-invalid` / `:user-valid` and sync with `aria-invalid` and `aria-errormessage`. Form controls must link error messages to input fields via `aria-errormessage`.
-- **Password Policy**: 5-point standard ($\ge 8$ chars, uppercase, lowercase, number, special char `@$!%*?&`) with live visual requirement checklist.
+- **Password Policy**: 5-point standard ($\ge 8$ chars, uppercase, lowercase, number, any special character) with live visual requirement checklist.
 - **CSS Logical Alignment (`logical-layout-and-alignment`)**: Never use physical `text-left` or `text-right`. Strictly use `text-start` and `text-end` paired with dynamic `dir={isRtl ? 'rtl' : 'ltr'}` to automatically mirror layouts across English, Arabic, Urdu, and Persian.
 - **Timers**: Question and exam countdowns use `role="timer"` and `tabular-nums` for rock-steady numeral layout in LTR and RTL.
 - **Modals (`prevent-page-scroll-under-modal-dialog`)**: Pure CSS scroll containment via `overscroll-behavior: contain` on `<dialog>` and `::backdrop`; never lock body scroll with `overflow: hidden`.

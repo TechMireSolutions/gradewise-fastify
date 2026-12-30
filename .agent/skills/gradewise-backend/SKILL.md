@@ -71,7 +71,7 @@ grade-wise-ai-backend-fastify/src/
 | Encrypt AI keys | `encryptSecret()` on save, `decryptSecret()` on read |
 | DB Migrations | 100% parity: `npm run db:generate` + commit `drizzle/` + `npm run db:migrate` |
 | Deep cloning | `cloneAssessmentService` transactionally clones assessment & question blocks (`POST /api/assessments/:id/clone`) |
-| Assessment immutability | `updateAssessmentService` / `deleteAssessmentService` reject edits on executed assessments (`isExecuted === true`) |
+| Assessment editing & deletion | Executed assessments can be edited; `deleteAssessmentService` also removes attempts, questions, answers and enrollments in one transaction |
 | Service decomposition | Large services (>300 lines) decomposed into focused sub-services (`*-common.ts`, `*-*.service.ts`) with facade pattern |
 | Query consolidation | Consolidate sequential count/average queries into single SQL conditional aggregations |
 | Pure logic testing | Algorithmic evaluation (`evaluateAnswer`) isolated into unit-tested pure functions |
