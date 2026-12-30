@@ -1,9 +1,7 @@
-import { perUserRateLimit } from "../../plugins/rate-limit.js";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { authenticate } from "../../hooks/authenticate.js";
-import { authorize } from "../../hooks/authorize.js";
-import { toHttpError } from "../../utils/errors.js";
+import { requireSignIn, requireStudent } from "../../hooks/guards.js";
+import { perIpRateLimit, perUserRateLimit } from "../../plugins/rate-limit.js";
 import {
   AssessmentIdParamSchema,
   SubmissionIdParamSchema,
@@ -13,7 +11,6 @@ import {
   SubmitAssessmentSchema,
   AttemptStatusParamSchema,
   TestGeminiKeySchema,
-  SaveStudentGeminiKeySchema,
 } from "./student-assessments.schema.js";
 import {
   startAssessmentService,
@@ -21,161 +18,90 @@ import {
   getSubmissionDetailsService,
   getAssessmentGenerationStatusService,
 } from "./student-assessments.service.js";
-import {
-  testGeminiApiKey,
-  getUserGeminiKeyStatus,
-  saveUserGeminiKey,
-  removeUserGeminiKey,
-} from "../config/byok.service.js";
+import { testGeminiApiKey } from "../config/byok.service.js";
+import { registerGeminiKeyRoutes } from "../config/gemini-key-routes.js";
 
 export default async function studentAssessmentsModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
 
   // POST /api/taking/assessments/:assessmentId/start
   f.post("/assessments/:assessmentId/start", {
-    preHandler: [authenticate, authorize("student")],
+    preHandler: requireStudent(),
     // Each start can begin a paid AI run; reopening an exam also counts.
-    config: { rateLimit: perUserRateLimit(20, "15 minutes") },
+    config: { rateLimit: perUserRateLimit(20) },
     schema: {
       params: AssessmentIdParamSchema,
       body: StartAssessmentSchema,
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await startAssessmentService(
-        user.id,
-        request.params.assessmentId,
-        request.body.language
-      );
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await startAssessmentService(
+      user.id,
+      request.params.assessmentId,
+      request.body.language
+    );
+    return reply.send({ success: true, data });
   });
 
   // POST /api/taking/byok/test — verify an ephemeral Gemini key without storing it.
   f.post("/byok/test", {
-    preHandler: [authenticate, authorize("student")],
-    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
+    preHandler: requireStudent(),
+    config: { rateLimit: perIpRateLimit(20) },
     schema: { body: TestGeminiKeySchema },
   }, async (request, reply) => {
-    try {
-      const result = await testGeminiApiKey(request.body.apiKey, request.body.model);
-      return reply.send({ success: true, data: result });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const result = await testGeminiApiKey(request.body.apiKey, request.body.model);
+    return reply.send({ success: true, data: result });
   });
 
-  // GET /api/taking/byok/key — boolean status of the student's saved Gemini key.
-  f.get("/byok/key", {
-    preHandler: [authenticate, authorize("student")],
-  }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getUserGeminiKeyStatus(user.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
-  });
-
-  // PUT /api/taking/byok/key — encrypt and save the student's Gemini key for
-  // future submissions. Only { hasGeminiApiKey } is returned; never plaintext.
-  f.put("/byok/key", {
-    preHandler: [authenticate, authorize("student")],
-    config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
-    schema: { body: SaveStudentGeminiKeySchema },
-  }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await saveUserGeminiKey(user.id, request.body.apiKey);
-      return reply.send({ success: true, message: "Gemini API key saved.", data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
-  });
-
-  // DELETE /api/taking/byok/key — remove the student's saved Gemini key.
-  f.delete("/byok/key", {
-    preHandler: [authenticate, authorize("student")],
-  }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await removeUserGeminiKey(user.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
-  });
+  // GET, PUT and DELETE /api/taking/byok/key: the student's saved key for grading.
+  registerGeminiKeyRoutes(app, { path: "/byok/key", guard: requireStudent });
 
   // POST /api/taking/assessments/:assessmentId/submit
   f.post("/assessments/:assessmentId/submit", {
-    preHandler: [authenticate, authorize("student")],
+    preHandler: requireStudent(),
     schema: {
       params: AssessmentIdParamSchema,
       body: SubmitAssessmentSchema,
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await submitAssessmentService(
-        user.id,
-        request.params.assessmentId,
-        request.body.attemptId,
-        request.body.answers,
-        request.body.byok
-      );
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await submitAssessmentService(
+      user.id,
+      request.params.assessmentId,
+      request.body.attemptId,
+      request.body.answers,
+      request.body.byok
+    );
+    return reply.send({ success: true, data });
   });
 
   // GET /api/taking/assessments/:assessmentId/attempts/:attemptId/status
   f.get("/assessments/:assessmentId/attempts/:attemptId/status", {
-    preHandler: [authenticate, authorize("student")],
+    preHandler: requireStudent(),
     schema: {
       params: AttemptStatusParamSchema,
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getAssessmentGenerationStatusService(
-        user.id,
-        request.params.assessmentId,
-        request.params.attemptId
-      );
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getAssessmentGenerationStatusService(
+      user.id,
+      request.params.assessmentId,
+      request.params.attemptId
+    );
+    return reply.send({ success: true, data });
   });
 
   // GET /api/taking/submissions/:submissionId
   f.get("/submissions/:submissionId", {
-    preHandler: [authenticate],
+    preHandler: requireSignIn(),
     schema: { params: SubmissionIdParamSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      const data = await getSubmissionDetailsService(
-        user.id,
-        request.params.submissionId,
-        user.role
-      );
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getSubmissionDetailsService(
+      user.id,
+      request.params.submissionId,
+      user.role
+    );
+    return reply.send({ success: true, data });
   });
 }

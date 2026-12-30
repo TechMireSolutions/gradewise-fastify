@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   AssessmentIdParamsSchema,
   AssessmentStudentParamsSchema,
-  InstructorOverviewSchema,
 } from "./instructor-analytics.schema.js";
 import {
   TimeRangeEnum,
@@ -11,26 +10,6 @@ import {
 
 describe("Analytics Modules Schemas", () => {
   describe("Instructor Analytics Schemas", () => {
-    it("validates InstructorOverviewSchema metric summary", () => {
-      const overview = {
-        totalAssessments: 14,
-        totalStudents: 120,
-        totalAttempts: 340,
-        averageScore: 82.5,
-      };
-      expect(InstructorOverviewSchema.safeParse(overview).success).toBe(true);
-    });
-
-    it("rejects negative counts in InstructorOverviewSchema", () => {
-      expect(
-        InstructorOverviewSchema.safeParse({
-          totalAssessments: -1,
-          totalStudents: 10,
-          totalAttempts: 5,
-        }).success
-      ).toBe(false);
-    });
-
     it("validates AssessmentIdParamsSchema and AssessmentStudentParamsSchema route params", () => {
       const singleParam = AssessmentIdParamsSchema.safeParse({ id: "10" });
       expect(singleParam.success).toBe(true);

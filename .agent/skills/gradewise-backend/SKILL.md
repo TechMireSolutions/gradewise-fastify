@@ -15,17 +15,12 @@ Constraints are in `.claude/rules/backend_rules.md`; business rules in `.claude/
 
 ```ts
 f.post("/:id/thing", {
-  preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+  preHandler: requireInstructor(),
   schema: { params: IdParamSchema, body: ThingSchema },
 }, async (request, reply) => {
-  try {
-    const user = request.user as { id: number; role: string };
-    const data = await doThingService(request.params.id, user.id, user.role, request.body);
-    return reply.send({ success: true, data });
-  } catch (err) {
-    const { statusCode, message } = toHttpError(err);
-    return reply.code(statusCode).send({ success: false, message });
-  }
+  const { id, role } = request.user;
+  const data = await doThingService(request.params.id, id, role, request.body);
+  return reply.send({ success: true, data });
 });
 ```
 
@@ -38,7 +33,7 @@ Edit `src/db/schema.ts`, run `npm run db:generate`, review the SQL, and commit i
 
 ## Add AI work
 
-Use `generateContent()` with `maxOutputTokens` and a limit from `ai/timeouts.ts`. Parse the output defensively. If a student waits on it, queue it (`queue/index.ts`) or give it a fallback.
+Use `generateContent()` with `maxOutputTokens` and a limit from `ai/timeouts.ts`. Parse the output with `parseAiJson()` (`ai/parse-json.ts`). If a student waits on it, queue it (`queue/index.ts`) or give it a fallback.
 
 ## Test without a database
 

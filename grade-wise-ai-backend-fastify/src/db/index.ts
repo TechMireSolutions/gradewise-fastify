@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { isDevelopment } from "../config/env.js";
 import * as schema from "./schema.js";
 
 if (!process.env["DATABASE_URL"]) {
@@ -13,7 +14,7 @@ const client = postgres(process.env["DATABASE_URL"], {
   onnotice: () => {},
 });
 
-export const db = drizzle(client, { schema, logger: process.env["NODE_ENV"] === "development" });
+export const db = drizzle(client, { schema, logger: isDevelopment() });
 
 export type Database = typeof db;
 

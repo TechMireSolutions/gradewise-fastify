@@ -10,36 +10,33 @@ export const PasswordSchema = z
     "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
   );
 
+export const MAX_API_KEY_LENGTH = 4096;
+
+/** A Gemini key a user saves on their account. */
+export const SaveGeminiKeySchema = z.object({
+  apiKey: z.string().trim().min(1, "Enter a Gemini API key.").max(MAX_API_KEY_LENGTH),
+});
+
+const positiveId = z.coerce.number().int().positive();
+
 export const IdParamSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: positiveId,
 });
 
 export const AssessmentIdParamSchema = z.object({
-  assessmentId: z.coerce.number().int().positive(),
-});
-
-export const ResourceIdParamSchema = z.object({
-  resourceId: z.coerce.number().int().positive(),
-});
-
-export const StudentIdParamSchema = z.object({
-  studentId: z.coerce.number().int().positive(),
+  assessmentId: positiveId,
 });
 
 export const UserIdParamSchema = z.object({
-  userId: z.coerce.number().int().positive(),
+  userId: positiveId,
 });
 
 export const SubmissionIdParamSchema = z.object({
-  submissionId: z.coerce.number().int().positive(),
-});
-
-export const ResetIdParamSchema = z.object({
-  resetId: z.string().min(1),
+  submissionId: positiveId,
 });
 
 export const IdStudentIdParamSchema = IdParamSchema.extend({
-  studentId: z.coerce.number().int().positive(),
+  studentId: positiveId,
 });
 
 export const VerifyTokenParamSchema = z.object({

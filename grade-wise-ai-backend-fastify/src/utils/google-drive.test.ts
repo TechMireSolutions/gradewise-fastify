@@ -24,7 +24,6 @@ vi.mock("pdf-parse", () => ({
 import {
   extractGoogleDriveFileId,
   isGoogleDriveUrl,
-  isGoogleDriveHost,
   buildGoogleDriveDownloadUrl,
   parseFilenameFromContentDisposition,
   isPdfBuffer,
@@ -74,7 +73,6 @@ describe("Google Drive PDF Helper", () => {
       expect(extractGoogleDriveFileId("http://127.0.0.1/file/d/1AbCdEfGhIjKlMnOpQrSt/view")).toBeNull();
       expect(extractGoogleDriveFileId("http://169.254.169.254/latest/meta-data/")).toBeNull();
       expect(extractGoogleDriveFileId("https://drive.google.com.evil.com/file/d/1AbCdEfGhIjKlMnOpQrSt/view")).toBeNull();
-      expect(isGoogleDriveHost("https://example.com/file.pdf")).toBe(false);
     });
 
     it("rejects malformed URLs, non-http protocols, and short IDs", () => {

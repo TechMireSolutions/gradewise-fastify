@@ -68,22 +68,6 @@ export function decryptSecret(value: string): string {
   return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
 }
 
-export function encryptCommaSeparatedKeys(raw: string): string {
-  if (!raw.trim()) return raw;
-  return raw
-    .split(",")
-    .map((part) => encryptSecret(part.trim()))
-    .join(",");
-}
-
-export function decryptCommaSeparatedKeys(raw: string): string {
-  if (!raw.trim()) return raw;
-  return raw
-    .split(",")
-    .map((part) => decryptSecret(part.trim()))
-    .join(",");
-}
-
 // ─── One-time tokens (email verification, password reset) ────────────────────
 
 const TOKEN_HASH_PREFIX = "sha256:";

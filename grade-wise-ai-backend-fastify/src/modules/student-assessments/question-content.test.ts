@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveChoiceKey, toQuestionContent } from "./question-content.js";
-import { deterministicGrade } from "./student-evaluation.service.js";
-import { parseUnifiedAssignmentQuestionsFromAI } from "../assessments/question-generation.js";
+import { deterministicGrade } from "./local-grading.js";
+import { parseUnifiedAssignmentQuestionsFromAI } from "../assessments/question-parsing.js";
 
 describe("toQuestionContent", () => {
   it("stores localized True/False keys canonically", () => {

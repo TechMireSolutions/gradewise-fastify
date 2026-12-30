@@ -1,5 +1,10 @@
 import type { PdfValidationResult, PhysicalPaperOptions } from "./types.js";
 
+/** True when the bytes start with the PDF file signature. */
+export function hasPdfSignature(buffer: Buffer): boolean {
+  return buffer.subarray(0, 5).toString("latin1") === "%PDF-";
+}
+
 export function validateAndProcessPdf(
   buffer: Buffer,
   options?: Partial<PhysicalPaperOptions>
@@ -11,10 +16,8 @@ export function validateAndProcessPdf(
     return { isValid: false, issues, buffer };
   }
 
-  const sample = buffer.toString("binary", 0, Math.min(buffer.length, 4096));
-
   // Check PDF signature header
-  if (!sample.startsWith("%PDF-")) {
+  if (!hasPdfSignature(buffer)) {
     issues.push("Missing valid %PDF- magic signature header");
   }
 

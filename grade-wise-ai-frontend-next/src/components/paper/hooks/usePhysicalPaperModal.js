@@ -289,7 +289,6 @@ export default function usePhysicalPaperModal({
         headerFontSize: safeHeaderFontSize,
         bodyFontSize: safeBodyFontSize,
         optionFontSize: safeOptionFontSize,
-        outputFormat: "pdf",
         includeAnswerKey: Boolean(form.includeAnswerKey),
         includeStudentInfo: Boolean(form.includeStudentInfo),
         groupBySection: Boolean(form.groupBySection),

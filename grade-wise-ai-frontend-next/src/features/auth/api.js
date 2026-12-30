@@ -36,15 +36,6 @@ export const registerStudentApi = (data) =>
 export const fetchStudentsApi = () =>
   apiClient.get("/auth/students");
 
-export const fetchUsersApi = () =>
-  apiClient.get("/auth/users");
-
-export const changeUserRoleApi = (data) =>
-  apiClient.put("/auth/change-role", data);
-
-export const deleteUserApi = (userId) =>
-  apiClient.delete(`/auth/users/${userId}`);
-
 export const getGeminiKeyStatusApi = () =>
   apiClient.get("/auth/gemini-key");
 

@@ -3,8 +3,6 @@ import {
   SignupSchema,
   LoginSchema,
   GoogleAuthSchema,
-  RegisterStudentSchema,
-  ChangeRoleSchema,
   ForgotPasswordSchema,
   ChangePasswordSchema,
   RememberedLoginSchema,
@@ -82,26 +80,6 @@ describe("Auth Module Schemas", () => {
     it("validates GoogleAuth idToken", () => {
       expect(GoogleAuthSchema.safeParse({ idToken: "valid-jwt-token" }).success).toBe(true);
       expect(GoogleAuthSchema.safeParse({ idToken: "" }).success).toBe(false);
-    });
-  });
-
-  describe("ChangeRoleSchema", () => {
-    it("permits standard system roles", () => {
-      const roles = ["super_admin", "admin", "instructor", "student"] as const;
-      roles.forEach((newRole) => {
-        const result = ChangeRoleSchema.safeParse({ userId: 42, newRole });
-        expect(result.success).toBe(true);
-      });
-    });
-
-    it("rejects invalid or unauthorized roles", () => {
-      const result = ChangeRoleSchema.safeParse({ userId: 42, newRole: "moderator" });
-      expect(result.success).toBe(false);
-    });
-
-    it("rejects non-positive userIds", () => {
-      expect(ChangeRoleSchema.safeParse({ userId: -1, newRole: "student" }).success).toBe(false);
-      expect(ChangeRoleSchema.safeParse({ userId: 0, newRole: "student" }).success).toBe(false);
     });
   });
 

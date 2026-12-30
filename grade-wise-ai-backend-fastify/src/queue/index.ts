@@ -1,8 +1,11 @@
 import { Queue, Worker, type Job } from "bullmq";
-import { and, eq } from "drizzle-orm";
-import { db, assessmentAttempts } from "../db/index.js";
 import { isRedisEnabled, pingRedis } from "../lib/redis.js";
-import { generateQuestionsForAttempt, loadAttemptQuestions } from "../modules/student-assessments/generation.js";
+import {
+  abandonAttempt,
+  generateQuestionsForAttempt,
+  loadAttemptQuestions,
+} from "../modules/student-assessments/generation.js";
+import { errorMessage } from "../utils/errors.js";
 
 export const ASSESSMENT_GENERATION_QUEUE = "assessment-generation";
 
@@ -28,7 +31,7 @@ export function getAssessmentQueue(): Queue | null {
   return queue;
 }
 
-export type AssessmentGenerationJob = {
+type AssessmentGenerationJob = {
   attemptId: number;
   assessmentId: number;
   studentId: number;
@@ -61,7 +64,7 @@ export async function enqueueAssessmentGeneration(
     await Promise.race([added, timeout]);
     return true;
   } catch (err) {
-    console.error("[Queue] Could not queue generation:", err instanceof Error ? err.message : err);
+    console.error("[Queue] Could not queue generation:", errorMessage(err));
     return false;
   } finally {
     clearTimeout(timer);
@@ -89,15 +92,7 @@ export function startAssessmentWorker(): Worker | null {
     const maxAttempts = job?.opts?.attempts ?? 1;
     if (job?.data?.attemptId && job.attemptsMade >= maxAttempts) {
       try {
-        await db
-          .update(assessmentAttempts)
-          .set({ status: "abandoned" })
-          .where(
-            and(
-              eq(assessmentAttempts.id, job.data.attemptId),
-              eq(assessmentAttempts.status, "pending")
-            )
-          );
+        await abandonAttempt(job.data.attemptId);
       } catch (dbErr) {
         console.error(
           `[Worker] Failed to mark attempt ${job.data.attemptId} as abandoned:`,

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { PDFParse } from "pdf-parse";
 import { ValidationError } from "./errors.js";
+import { hasPdfSignature } from "./pdf/validate.js";
 import { safeHttpAgent, safeHttpsAgent } from "./safe-url.js";
 
 const ALLOWED_GOOGLE_DRIVE_HOSTS = new Set([
@@ -15,21 +16,6 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const REQUEST_HEADERS = {
   "User-Agent": "Mozilla/5.0 (compatible; GradeWiseAI/1.0)",
 };
-
-/**
- * Checks whether a URL points to a recognized Google Drive host.
- */
-export function isGoogleDriveHost(rawUrl: string): boolean {
-  try {
-    const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      return false;
-    }
-    return ALLOWED_GOOGLE_DRIVE_HOSTS.has(parsed.hostname.toLowerCase());
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Extracts and validates a Google Drive file ID from common sharing/download URLs.
@@ -127,10 +113,7 @@ export function parseFilenameFromContentDisposition(header?: string): string | n
  * Checks if a downloaded buffer and content type represent a PDF document.
  */
 export function isPdfBuffer(buffer: Buffer, contentType?: string): boolean {
-  if (buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-") {
-    return true;
-  }
-  return (contentType ?? "").toLowerCase().includes("application/pdf");
+  return hasPdfSignature(buffer) || (contentType ?? "").toLowerCase().includes("application/pdf");
 }
 
 /**
@@ -138,7 +121,7 @@ export function isPdfBuffer(buffer: Buffer, contentType?: string): boolean {
  * Pages without text are kept as empty strings so that `pages[i]` is always
  * page number `i + 1` of the original document.
  */
-export async function extractPagesFromPdfBuffer(buffer: Buffer): Promise<string[]> {
+async function extractPagesFromPdfBuffer(buffer: Buffer): Promise<string[]> {
   const parser = new PDFParse({ data: buffer });
   try {
     const result = await parser.getText();
@@ -150,14 +133,6 @@ export async function extractPagesFromPdfBuffer(buffer: Buffer): Promise<string[
   } finally {
     await parser.destroy().catch(() => {});
   }
-}
-
-/**
- * Extracts readable text from a PDF buffer using pdf-parse.
- */
-export async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> {
-  const pages = await extractPagesFromPdfBuffer(buffer);
-  return pages.filter((p) => p.length > 0).join("\n\n").trim().slice(0, 20_000);
 }
 
 function extractConfirmationInput(html: string, name: string): string | null {
@@ -181,8 +156,45 @@ function extractDriveConfirmParams(
   return { confirm, uuid };
 }
 
+interface DriveFile {
+  buffer: Buffer;
+  contentType: string;
+  contentDisposition?: string;
+}
+
+async function downloadDriveFile(
+  url: string,
+  params?: Record<string, string>
+): Promise<DriveFile> {
+  try {
+    const response = await axios.get<ArrayBuffer | Buffer>(url, {
+      params,
+      responseType: "arraybuffer",
+      maxRedirects: 5,
+      timeout: REQUEST_TIMEOUT_MS,
+      maxContentLength: MAX_PDF_BYTES,
+      maxBodyLength: MAX_PDF_BYTES,
+      httpAgent: safeHttpAgent,
+      httpsAgent: safeHttpsAgent,
+      headers: REQUEST_HEADERS,
+    });
+    const { data, headers } = response;
+    return {
+      buffer: Buffer.isBuffer(data) ? data : Buffer.from(data),
+      contentType: String(headers?.["content-type"] ?? ""),
+      contentDisposition: headers?.["content-disposition"] as string | undefined,
+    };
+  } catch {
+    throw new ValidationError(
+      "Failed to download PDF from Google Drive. Please check the link and ensure sharing is set to 'Anyone with the link'."
+    );
+  }
+}
+
 /**
  * Downloads a publicly shared PDF from Google Drive and extracts its text.
+ * Drive answers large files with an HTML "can't scan for viruses" page first;
+ * its confirmation values fetch the real file.
  */
 export async function fetchGoogleDrivePdf(
   rawUrl: string
@@ -194,67 +206,24 @@ export async function fetchGoogleDrivePdf(
     );
   }
 
-  let response: { data: ArrayBuffer | Buffer; headers: Record<string, string | undefined> };
-  try {
-    response = await axios.get(buildGoogleDriveDownloadUrl(fileId), {
-      responseType: "arraybuffer",
-      maxRedirects: 5,
-      timeout: REQUEST_TIMEOUT_MS,
-      maxContentLength: MAX_PDF_BYTES,
-      maxBodyLength: MAX_PDF_BYTES,
-      httpAgent: safeHttpAgent,
-      httpsAgent: safeHttpsAgent,
-      headers: REQUEST_HEADERS,
-    });
-  } catch {
-    throw new ValidationError(
-      "Failed to download PDF from Google Drive. Please check the link and ensure sharing is set to 'Anyone with the link'."
-    );
-  }
+  let file = await downloadDriveFile(buildGoogleDriveDownloadUrl(fileId));
 
-  let buffer = Buffer.isBuffer(response.data)
-    ? response.data
-    : Buffer.from(response.data);
-  let contentType = String(response.headers?.["content-type"] ?? "");
-  let contentDisposition = response.headers?.["content-disposition"];
-
-  const startsWithPdfHeader =
-    buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
-
-  if (!startsWithPdfHeader && contentType.toLowerCase().includes("text/html")) {
-    const html = buffer.toString("utf8");
-    const confirmParams = extractDriveConfirmParams(html);
+  if (!hasPdfSignature(file.buffer) && file.contentType.toLowerCase().includes("text/html")) {
+    const confirmParams = extractDriveConfirmParams(file.buffer.toString("utf8"));
     if (confirmParams) {
-      try {
-        const followUp = await axios.get("https://drive.usercontent.google.com/download", {
-          params: {
-            id: fileId,
-            export: "download",
-            confirm: confirmParams.confirm,
-            uuid: confirmParams.uuid,
-          },
-          responseType: "arraybuffer",
-          maxRedirects: 5,
-          timeout: REQUEST_TIMEOUT_MS,
-          maxContentLength: MAX_PDF_BYTES,
-          maxBodyLength: MAX_PDF_BYTES,
-          httpAgent: safeHttpAgent,
-          httpsAgent: safeHttpsAgent,
-          headers: REQUEST_HEADERS,
-        });
-        buffer = Buffer.isBuffer(followUp.data)
-          ? followUp.data
-          : Buffer.from(followUp.data);
-        contentType = String(followUp.headers?.["content-type"] ?? "");
-        contentDisposition = followUp.headers?.["content-disposition"] ?? contentDisposition;
-      } catch {
-        throw new ValidationError(
-          "Failed to download PDF from Google Drive. Please check the link and ensure sharing is set to 'Anyone with the link'."
-        );
-      }
+      const confirmed = await downloadDriveFile("https://drive.usercontent.google.com/download", {
+        id: fileId,
+        export: "download",
+        ...confirmParams,
+      });
+      file = {
+        ...confirmed,
+        contentDisposition: confirmed.contentDisposition ?? file.contentDisposition,
+      };
     }
   }
 
+  const { buffer, contentType, contentDisposition } = file;
   if (!isPdfBuffer(buffer, contentType)) {
     throw new ValidationError(
       "Could not access a valid PDF from this Google Drive link. Please make sure the file is a PDF and sharing is set to 'Anyone with the link' (Viewer)."

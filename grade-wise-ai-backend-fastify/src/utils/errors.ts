@@ -45,6 +45,11 @@ export class ServiceUnavailableError extends AppError {
   }
 }
 
+/** The message of a caught error; other thrown values use `fallback` or their text. */
+export function errorMessage(err: unknown, fallback?: string): string {
+  return err instanceof Error ? err.message : (fallback ?? String(err));
+}
+
 export function toHttpError(err: unknown): { statusCode: number; message: string; code: string } {
   if (err instanceof AppError) {
     return { statusCode: err.statusCode, message: err.message, code: err.code };

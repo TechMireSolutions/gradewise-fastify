@@ -6,7 +6,7 @@
  * second one.
  */
 
-export interface TtlPromiseCacheOptions {
+interface TtlPromiseCacheOptions {
   ttlMs: number;
   maxEntries: number;
   now?: () => number;

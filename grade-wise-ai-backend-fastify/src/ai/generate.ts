@@ -2,8 +2,12 @@ import { generateText, type LanguageModelUsage } from "ai";
 import { callWithRotation, type ProviderInstance } from "./providers.js";
 import { buildLowReasoningOptions } from "./reasoning.js";
 import { buildLanguageModel } from "./build-model.js";
-import { normalizeProviderModel, type ProviderType } from "./constants.js";
+import { normalizeProviderModel, type ProviderType, type PurposeType } from "./constants.js";
 import { AI_TIMEOUTS_MS } from "./timeouts.js";
+import { isProduction } from "../config/env.js";
+import { LANGUAGE_NAMES } from "../constants/languages.js";
+import { redactApiKey } from "../utils/api-keys.js";
+import { errorMessage } from "../utils/errors.js";
 
 /**
  * Optional per-request provider credentials supplied by a student (BYOK).
@@ -15,7 +19,7 @@ export interface EphemeralProviderConfig {
   model: string;
 }
 
-export interface GenerateOptions {
+interface GenerateOptions {
   maxOutputTokens?: number;
   temperature?: number;
   system?: string;
@@ -38,7 +42,7 @@ export interface GenerateOptions {
 
 /** One log line per AI call so real token spend can be checked in the logs. */
 function logAiUsage(line: string): void {
-  if (process.env["NODE_ENV"] !== "production" || process.env["LOG_AI_USAGE"] === "true") {
+  if (!isProduction() || process.env["LOG_AI_USAGE"] === "true") {
     process.stdout.write(`${line}\n`);
   }
 }
@@ -57,123 +61,80 @@ export function formatUsageLog(
   );
 }
 
+type ModelTarget = Pick<ProviderInstance, "type" | "model" | "modelName">;
+
+/** Runs one AI call with the time limit for its purpose and logs the tokens it used. */
+async function runModel(
+  target: ModelTarget,
+  prompt: string,
+  options: Required<Pick<GenerateOptions, "maxOutputTokens" | "temperature" | "reasoning">> &
+    Pick<GenerateOptions, "system">,
+  purpose: PurposeType,
+  logLabel: string
+): Promise<string> {
+  const { reasoning, ...settings } = options;
+  const { text, usage } = await generateText({
+    model: target.model,
+    prompt,
+    ...settings,
+    abortSignal: AbortSignal.timeout(AI_TIMEOUTS_MS[purpose].call),
+    providerOptions:
+      reasoning === "low" ? buildLowReasoningOptions(target.type, target.modelName) : undefined,
+  });
+  logAiUsage(formatUsageLog(logLabel, target, usage));
+  return text;
+}
+
 export async function generateContent(
   prompt: string,
   options: GenerateOptions = {}
 ): Promise<string> {
-  if (options.ephemeralProvider) {
-    return generateWithEphemeralProvider(prompt, options);
-  }
-
   const {
     maxOutputTokens = 4096,
     temperature = 0.7,
     system,
     reasoning = "low",
     purpose = "text",
+    ephemeralProvider,
   } = options;
+  const settings = { maxOutputTokens, temperature, system, reasoning };
 
-  const result = await callWithRotation(
-    purpose,
-    async (provider: ProviderInstance) => {
-      const { text, usage } = await generateText({
-        model: provider.model,
-        prompt,
-        system,
-        maxOutputTokens,
-        temperature,
-        abortSignal: AbortSignal.timeout(AI_TIMEOUTS_MS[purpose].call),
-        providerOptions:
-          reasoning === "low" ? buildLowReasoningOptions(provider.type, provider.modelName) : undefined,
-      });
-      logAiUsage(formatUsageLog("text", provider, usage));
-      return text;
-    }
+  if (ephemeralProvider) {
+    return generateWithEphemeralProvider(ephemeralProvider, (target) =>
+      runModel(target, prompt, settings, purpose, "grading")
+    );
+  }
+  return callWithRotation(purpose, (provider) =>
+    runModel(provider, prompt, settings, purpose, "text")
   );
-
-  return result;
-}
-
-/** Removes an ephemeral API key (raw or URL-encoded) from a message before logging. */
-export function redactEphemeralKey(message: string, apiKey: string): string {
-  if (!apiKey) return message;
-  return message
-    .split(apiKey).join("[redacted]")
-    .split(encodeURIComponent(apiKey)).join("[redacted]");
 }
 
 /**
- * Calls a student-supplied provider directly. This path never touches the
+ * Calls a user-supplied provider directly. This path never touches the
  * configured provider rotation or logs the API key. Provider errors are
  * rethrown with the key redacted.
  */
 async function generateWithEphemeralProvider(
-  prompt: string,
-  options: GenerateOptions
+  { provider, apiKey, model }: EphemeralProviderConfig,
+  run: (target: ModelTarget) => Promise<string>
 ): Promise<string> {
-  const ephemeral = options.ephemeralProvider;
-  if (!ephemeral) throw new Error("Ephemeral provider is required");
-  const {
-    maxOutputTokens = 4096,
-    temperature = 0.7,
-    system,
-    reasoning = "low",
-    purpose = "text",
-  } = options;
-  const { provider, apiKey } = ephemeral;
-  const model = normalizeProviderModel(provider, ephemeral.model);
-
+  const modelName = normalizeProviderModel(provider, model);
   try {
-    const { text, usage } = await generateText({
-      model: buildLanguageModel(provider, apiKey, model),
-      prompt,
-      system,
-      maxOutputTokens,
-      temperature,
-      abortSignal: AbortSignal.timeout(AI_TIMEOUTS_MS[purpose].call),
-      providerOptions:
-        reasoning === "low" ? buildLowReasoningOptions(provider, model) : undefined,
+    return await run({
+      type: provider,
+      modelName,
+      model: buildLanguageModel(provider, apiKey, modelName),
     });
-    logAiUsage(formatUsageLog("grading", { type: provider, modelName: model }, usage));
-    return text;
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown provider error";
-    throw new Error(`Ephemeral AI provider failed: ${redactEphemeralKey(message, apiKey)}`);
+    const message = errorMessage(err, "Unknown provider error");
+    throw new Error(`Ephemeral AI provider failed: ${redactApiKey(message, apiKey)}`);
   }
 }
 
-export async function generatePdfContent(
-  prompt: string,
-  options: GenerateOptions = {}
-): Promise<string> {
-  const { maxOutputTokens = 8192, temperature = 0.3, system } = options;
-
-  const result = await callWithRotation(
-    "pdf",
-    async (provider: ProviderInstance) => {
-      const { text, usage } = await generateText({
-        model: provider.model,
-        prompt,
-        system,
-        maxOutputTokens,
-        temperature,
-        abortSignal: AbortSignal.timeout(AI_TIMEOUTS_MS.pdf.call),
-      });
-      logAiUsage(formatUsageLog("pdf", provider, usage));
-      return text;
-    }
-  );
-
-  return result;
-}
-
 export const mapLanguageCode = (lang: string): string => {
-  const map: Record<string, string> = {
+  const names: Record<string, string> = {
     all: "All 4 Languages (Combined)",
-    en: "English",
-    ur: "Urdu",
-    ar: "Arabic",
-    fa: "Persian",
+    ...LANGUAGE_NAMES,
   };
-  return map[lang] ?? "English";
+  return names[lang] ?? LANGUAGE_NAMES.en;
 };

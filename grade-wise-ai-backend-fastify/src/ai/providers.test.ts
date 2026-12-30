@@ -69,37 +69,13 @@ describe("grading provider tier", () => {
   });
 });
 
-describe("legacy *_AI_KEYS fallback isolation", () => {
-  beforeEach(() => {
+describe("retired combined key settings", () => {
+  it("ignores TEXT_AI_KEYS even when no per-provider keys are configured", async () => {
     select.mockReset();
     invalidateConfigCache();
-  });
+    mockConfigs([{ configKey: "TEXT_AI_KEYS", configValue: "gsk_old_groq_key" }]);
 
-  it("ignores legacy TEXT_AI_KEYS when per-provider keys are configured", async () => {
-    mockConfigs([
-      { configKey: "TEXT_OPENAI_KEYS", configValue: "sk-openai-key" },
-      { configKey: "TEXT_AI_KEYS", configValue: "gsk_legacy_groq_key" },
-    ]);
-
-    const providers = await getTextProviders();
-
-    expect(providers).toHaveLength(1);
-    expect(providers[0]?.type).toBe("openai");
-    expect(providers[0]?.id).toBe("text-openai-0");
-  });
-
-  it("routes legacy TEXT_AI_KEYS strictly to their detected provider and skips unrecognized keys", async () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    mockConfigs([
-      { configKey: "TEXT_AI_KEYS", configValue: "gsk_legacy_groq_key,AIzaLegacyGeminiKey,unknown-format-key" },
-    ]);
-
-    const providers = await getTextProviders();
-
-    expect(providers).toHaveLength(2);
-    expect(providers.map((p) => p.type)).toEqual(["groq", "gemini"]);
-    expect(warnSpy).toHaveBeenCalledTimes(1);
-    warnSpy.mockRestore();
+    expect(await getTextProviders()).toEqual([]);
   });
 });
 

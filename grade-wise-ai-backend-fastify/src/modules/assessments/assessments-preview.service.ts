@@ -1,28 +1,21 @@
-import { db } from "../../db/index.js";
-import { questionBlocks, type Assessment } from "../../db/schema.js";
-import { eq } from "drizzle-orm";
-import { AppError, ServiceUnavailableError } from "../../utils/errors.js";
+import type { Assessment, QuestionBlock } from "../../db/schema.js";
+import { ServiceUnavailableError } from "../../utils/errors.js";
 import {
   generateContent,
   mapLanguageCode,
   type EphemeralProviderConfig,
 } from "../../ai/generate.js";
+import { gatherAssessmentContext } from "./source-context.js";
+import { buildBlockPrompt, buildUnifiedAssignmentPrompt } from "./question-prompts.js";
 import {
-  gatherAssessmentContext,
-  countTotalQuestions,
-  buildBlockPrompt,
   parseQuestionsFromAI,
-  buildUnifiedAssignmentPrompt,
-  type PageCoverage,
   parseUnifiedAssignmentQuestionsFromAI,
   normalizeQuestionsForBlocks,
-} from "./question-generation.js";
-import {
-  buildPageQuestionPrompts,
-  describePageQuestionPrompts,
-  generateQuestionsPerPage,
-} from "./page-question-generation.js";
-import { loadAssessmentForManagement } from "./assessments-common.js";
+} from "./question-parsing.js";
+import { countTotalQuestions, type PageCoverage } from "./source-pages.js";
+import { buildPageQuestionBatches, describePageQuestionPrompts } from "./page-question-batches.js";
+import { generateQuestionsPerBatch } from "./page-question-generation.js";
+import { loadAssessmentForManagement, requireQuestionBlocks } from "./assessments-common.js";
 import { buildPreviewCacheKey, TtlPromiseCache } from "./preview-cache.js";
 import { getInstructorEphemeralProvider } from "../config/byok.service.js";
 
@@ -33,31 +26,16 @@ const previewCache = new TtlPromiseCache<PreviewQuestionsResult>({
   maxEntries: 200,
 });
 
-export interface PreviewQuestionsResult {
+interface PreviewQuestionsResult {
   questions: object[];
   pageCoverage: PageCoverage;
-}
-
-export async function generatePreviewQuestions(
-  assessment: Assessment,
-  language: string
-): Promise<object[]> {
-  const { questions } = await generatePreviewQuestionsWithCoverage(assessment, language);
-  return questions;
 }
 
 export async function generatePreviewQuestionsWithCoverage(
   assessment: Assessment,
   language: string
 ): Promise<PreviewQuestionsResult> {
-  const blocks = await db
-    .select()
-    .from(questionBlocks)
-    .where(eq(questionBlocks.assessmentId, assessment.id));
-
-  if (blocks.length === 0) {
-    throw new AppError("NO_BLOCKS", "No question blocks configured for this assessment", 400);
-  }
+  const blocks = await requireQuestionBlocks(assessment.id);
 
   const ephemeralProvider = await getInstructorEphemeralProvider(assessment.instructorId);
   if (ephemeralProvider) {
@@ -76,7 +54,7 @@ export async function generatePreviewQuestionsWithCoverage(
 async function generateFreshPreview(
   assessment: Assessment,
   language: string,
-  blocks: Array<typeof questionBlocks.$inferSelect>,
+  blocks: QuestionBlock[],
   ephemeralProvider: EphemeralProviderConfig | null = null
 ): Promise<PreviewQuestionsResult> {
   const context = await gatherAssessmentContext(
@@ -90,8 +68,8 @@ async function generateFreshPreview(
 
   // PDF sources: questions are generated in batches of labeled chunks.
   if (context.assignments.length > 0) {
-    const pageBatches = buildPageQuestionPrompts(blocks, context.assignments, prompt, language, langLabel);
-    const rawQuestions = await generateQuestionsPerPage(pageBatches, {
+    const pageBatches = buildPageQuestionBatches(blocks, context.assignments, prompt, language, langLabel);
+    const rawQuestions = await generateQuestionsPerBatch(pageBatches, {
       ephemeralProvider: ephemeralProvider ?? undefined,
     });
     return { questions: normalizeQuestionsForBlocks(rawQuestions, blocks), pageCoverage };
@@ -169,14 +147,7 @@ export async function getAssessmentAIPromptService(
 }> {
   const assessment = await loadAssessmentForManagement(assessmentId, userId, role);
 
-  const blocks = await db
-    .select()
-    .from(questionBlocks)
-    .where(eq(questionBlocks.assessmentId, assessmentId));
-
-  if (blocks.length === 0) {
-    throw new AppError("NO_BLOCKS", "No question blocks configured for this assessment", 400);
-  }
+  const blocks = await requireQuestionBlocks(assessmentId);
 
   const effectiveLang = (targetLanguage || "all").toLowerCase();
   const ephemeralProvider = await getInstructorEphemeralProvider(assessment.instructorId);
@@ -190,7 +161,7 @@ export async function getAssessmentAIPromptService(
 
   // PDF sources: show the batched chunk prompts.
   if (context.assignments.length > 0) {
-    const pageBatches = buildPageQuestionPrompts(
+    const pageBatches = buildPageQuestionBatches(
       blocks,
       context.assignments,
       instructorPrompt,

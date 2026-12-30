@@ -4,11 +4,16 @@ import {
   assessmentAttempts,
   enrollments,
   generatedQuestions,
-  studentAnswers,
 } from "../../db/schema.js";
-import { eq, and, sql, desc, gte, inArray, type SQL } from "drizzle-orm";
-import { getCompletedAttempt, getAttemptQuestionsWithAnswers, timeRangeCutoff, roundScore, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
-
+import { eq, and, sql, desc, gte, inArray } from "drizzle-orm";
+import { computeAttemptPercentage, roundScore } from "../../utils/scores.js";
+import {
+  completedAttemptPercentageAvgSql,
+  completedAttemptsOf,
+  getAttemptQuestionsWithAnswers,
+  getCompletedAttempt,
+  timeRangeCutoff,
+} from "../analytics/shared.js";
 
 export async function getStudentOverview(studentId: number) {
   const [enrolled] = await db
@@ -22,12 +27,7 @@ export async function getStudentOverview(studentId: number) {
       avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessmentAttempts)
-    .where(
-      and(
-        eq(assessmentAttempts.studentId, studentId),
-        eq(assessmentAttempts.status, "completed")
-      )
-    );
+    .where(completedAttemptsOf(studentId));
 
   const recentAttempts = await db
     .select({
@@ -39,12 +39,7 @@ export async function getStudentOverview(studentId: number) {
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(
-      and(
-        eq(assessmentAttempts.studentId, studentId),
-        eq(assessmentAttempts.status, "completed")
-      )
-    )
+    .where(completedAttemptsOf(studentId))
     .orderBy(desc(assessmentAttempts.completedAt))
     .limit(5);
 
@@ -153,11 +148,7 @@ export async function getStudentAssessments(studentId: number) {
 
 export async function getStudentPerformance(studentId: number, timeRange = "30d") {
   const cutoff = timeRangeCutoff(timeRange);
-  const filters: SQL[] = [
-    eq(assessmentAttempts.studentId, studentId),
-    eq(assessmentAttempts.status, "completed"),
-  ];
-  if (cutoff) filters.push(gte(assessmentAttempts.completedAt, cutoff));
+  const completed = completedAttemptsOf(studentId);
 
   return db
     .select({
@@ -167,7 +158,7 @@ export async function getStudentPerformance(studentId: number, timeRange = "30d"
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(and(...filters))
+    .where(cutoff ? and(completed, gte(assessmentAttempts.completedAt, cutoff)) : completed)
     .orderBy(assessmentAttempts.completedAt)
     .limit(50);
 }
@@ -204,12 +195,7 @@ export async function getStudentReport(studentId: number) {
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(
-      and(
-        eq(assessmentAttempts.studentId, studentId),
-        eq(assessmentAttempts.status, "completed")
-      )
-    )
+    .where(completedAttemptsOf(studentId))
     .orderBy(desc(assessmentAttempts.completedAt));
 
   const totalScore = attempts.reduce((sum, a) => sum + Number(a.score ?? 0), 0);
@@ -217,20 +203,9 @@ export async function getStudentReport(studentId: number) {
 
   return {
     totalAttempts: attempts.length,
-    averageScore: Math.round(avgScore * 100) / 100,
+    averageScore: roundScore(avgScore),
     attempts,
   };
-}
-
-export function computeAttemptPercentage(
-  score: number,
-  totalPossibleMarks: number
-): number | null {
-  if (!Number.isFinite(totalPossibleMarks) || totalPossibleMarks <= 0) {
-    return null;
-  }
-  const numericScore = Number.isFinite(score) ? score : 0;
-  return Number(((numericScore / totalPossibleMarks) * 100).toFixed(2));
 }
 
 export async function getStudentRecommendations(studentId: number) {
@@ -244,12 +219,7 @@ export async function getStudentRecommendations(studentId: number) {
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
     .innerJoin(generatedQuestions, eq(generatedQuestions.attemptId, assessmentAttempts.id))
-    .where(
-      and(
-        eq(assessmentAttempts.studentId, studentId),
-        eq(assessmentAttempts.status, "completed")
-      )
-    )
+    .where(completedAttemptsOf(studentId))
     .groupBy(assessmentAttempts.id, assessments.title, assessmentAttempts.score);
 
   const weakTopics = attempts

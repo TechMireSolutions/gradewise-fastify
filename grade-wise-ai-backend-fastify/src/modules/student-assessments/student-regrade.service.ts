@@ -3,11 +3,8 @@ import { db } from "../../db/index.js";
 import { assessmentAttempts, generatedQuestions, studentAnswers } from "../../db/schema.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import { enforceStudentByokPolicy } from "../config/byok.service.js";
-import {
-  buildGradingItem,
-  gradeOpenEndedAnswers,
-  toGradedAnswer,
-} from "./student-evaluation.service.js";
+import { buildGradingItem, gradeOpenEndedAnswers, toGradedAnswer } from "./ai-grading.js";
+import { errorMessage } from "../../utils/errors.js";
 
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_BACKOFF_MS = 6 * 60 * 60 * 1000;
@@ -50,7 +47,7 @@ async function resolveGrader(
  * Grades answers left ungraded because the AI was unavailable at submission,
  * then recalculates the attempt score. Returns how many are still ungraded.
  */
-export async function regradeAttempt(attemptId: number, tries = 0): Promise<number> {
+async function regradeAttempt(attemptId: number, tries = 0): Promise<number> {
   const [attempt] = await db
     .select({ studentId: assessmentAttempts.studentId })
     .from(assessmentAttempts)
@@ -128,7 +125,7 @@ export async function sweepUngradedAnswers(now = Date.now()): Promise<void> {
       } catch (err) {
         console.error(
           `[Regrade] Attempt ${attemptId} failed:`,
-          err instanceof Error ? err.message : err
+          errorMessage(err)
         );
       }
       if (remaining === 0) {
@@ -139,7 +136,7 @@ export async function sweepUngradedAnswers(now = Date.now()): Promise<void> {
       }
     }
   } catch (err) {
-    console.error("[Regrade] Sweep failed:", err instanceof Error ? err.message : err);
+    console.error("[Regrade] Sweep failed:", errorMessage(err));
   } finally {
     sweepRunning = false;
   }

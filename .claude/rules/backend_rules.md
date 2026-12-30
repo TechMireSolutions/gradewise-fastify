@@ -13,7 +13,9 @@ trigger: glob
 
 - `src/modules/<domain>/`: `index.ts` (routes only), `<domain>.schema.ts` (Zod), `<domain>.service.ts` (logic, or a facade re-exporting `<domain>-*.service.ts`).
 - Routes never contain business logic or SQL. Services never touch `request`/`reply`. Services over ~300 lines are split behind the facade so route imports stay unchanged.
-- Shared code: `utils/`, `ai/`, `queue/`, `constants/roles.ts`, `schemas/common.ts`, `modules/analytics/shared.ts`.
+- Shared code: `utils/`, `ai/`, `queue/`, `constants/`, `config/env.ts`, `schemas/common.ts`, `modules/analytics/shared.ts`.
+- One source for each fact: roles and question types come from the enums in `db/schema.ts`, block defaults from `constants/question-blocks.ts`, languages from `constants/languages.ts`, AI models from `ai/constants.ts`, the version from `package.json`. Accounts are created and read through `modules/auth/user-accounts.ts`, settings written with `upsertConfig()`. User management lives only under `/api/admin/users`.
+- Read fields of AI-written questions through `assessments/raw-question.ts`, and the text of a caught error with `errorMessage()`. `noUnusedLocals` is on: delete dead code, and export only what another file uses.
 - Plugin order in `app.ts`: helmet, cors, cookie, rate-limit, jwt.
 
 ## TypeScript
@@ -23,8 +25,8 @@ trigger: glob
 
 ## Routes
 
-- Protect with `preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)]` and validate with a Zod `schema`. `src/route-access.test.ts` lists every public and student route; update it deliberately when adding one.
-- Reply `{ success, message?, data? }`. Services throw `AppError` subclasses; routes map them with `toHttpError()`.
+- Protect with a guard from `hooks/guards.ts` (`preHandler: requireInstructor()`) and validate with a Zod `schema`. `src/route-access.test.ts` lists every public and student route; update it deliberately when adding one.
+- Reply `{ success, message?, data? }`. Services throw `AppError` subclasses; `hooks/error-handler.ts` turns every error into the response, so routes need no `try/catch`.
 - Check ownership as well as role: `assessments-common.ts` for assessments, and filter instructor analytics by `instructorId`.
 - Paths are kebab-case plural nouns.
 
@@ -41,7 +43,7 @@ trigger: glob
 
 ## Database
 
-- After changing `src/db/schema.ts`, run `npm run db:generate` and commit the SQL and `drizzle/meta/`. Never hand-write migrations. `db:push` is for local experiments only; production uses `db:migrate`.
+- After changing `src/db/schema.ts`, run `npm run db:generate` and commit the SQL and `drizzle/meta/`. Never hand-write migrations or patch the schema any other way. `db:push` is for local experiments only; production uses `db:migrate`.
 - Multi-table writes use `db.transaction()`.
 - `numeric` columns come back as strings: wrap in `Number()` before math.
 - Combine dashboard counts and averages with conditional aggregation (`count(case when … then 1 end)`) instead of sequential queries.
@@ -52,7 +54,7 @@ trigger: glob
 - Call `generateContent()` and friends from `src/ai/`; never instantiate a provider in a service. `callWithRotation()` handles failover and cooldowns.
 - Use `maxOutputTokens`, and pass an `abortSignal` using the limits in `ai/timeouts.ts`.
 - Student-written text is untrusted: rules go in `system`, answers only as JSON data.
-- Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors and students may supply their own keys (`modules/config/byok.service.ts`). Keys and models live in `system_configs`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
+- Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors and students may supply their own keys (`modules/config/byok.service.ts`). Keys and models live in `system_configs` under `<PURPOSE>_<PROVIDER>_KEYS` / `_MODEL`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
 - Long AI work goes through BullMQ when `USE_ASYNC_JOBS=true`, with a synchronous fallback when Redis is unavailable.
 
 ## Tests

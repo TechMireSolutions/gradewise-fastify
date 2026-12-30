@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ASSIGNABLE_ROLES, ROLES } from "../../constants/roles.js";
 import { PasswordSchema } from "../../schemas/common.js";
 
 export const AdminOverviewResponseSchema = z.object({
@@ -26,23 +27,23 @@ export const AdminUsersQuerySchema = z.object({
   search: z.preprocess((val) => (val === "" ? undefined : val), z.string().optional()),
   role: z.preprocess(
     (val) => (val === "" ? undefined : val),
-    z.enum(["admin", "instructor", "student", "super_admin"]).optional()
+    z.enum(ROLES).optional()
   ),
   page: z.coerce.number().int().min(1).default(1).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50).optional(),
 });
 
+/** Any role is valid input; `canChangeUserRole` decides who may grant which. */
 export const ChangeRoleBodySchema = z.object({
-  newRole: z.enum(["admin", "instructor", "student"]),
+  newRole: z.enum(ROLES),
 });
 
 export const CreateAdminUserBodySchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email(),
   password: PasswordSchema,
-  role: z.enum(["admin", "instructor", "student"]).default("student"),
+  role: z.enum(ASSIGNABLE_ROLES).default("student"),
 });
 
 export type AdminOverviewResponse = z.infer<typeof AdminOverviewResponseSchema>;
 export type AdminUsersQuery = z.infer<typeof AdminUsersQuerySchema>;
-export type CreateAdminUserBody = z.infer<typeof CreateAdminUserBodySchema>;

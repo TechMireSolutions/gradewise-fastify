@@ -8,24 +8,9 @@ import {
   enrollments,
 } from "../../db/schema.js";
 import { eq, and, sql, desc, inArray } from "drizzle-orm";
-import { ForbiddenError, NotFoundError } from "../../utils/errors.js";
-import { getCompletedAttempt, getAttemptQuestionsWithAnswers, roundScore, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
-
-async function assertCanViewAssessment(
-  assessmentId: number,
-  userId: number,
-  role: string
-): Promise<void> {
-  const [assessment] = await db
-    .select({ id: assessments.id, instructorId: assessments.instructorId })
-    .from(assessments)
-    .where(eq(assessments.id, assessmentId))
-    .limit(1);
-  if (!assessment) throw new NotFoundError("Assessment");
-  if (!["admin", "super_admin"].includes(role) && assessment.instructorId !== userId) {
-    throw new ForbiddenError("Access denied to this assessment");
-  }
-}
+import { loadAssessmentForManagement } from "../assessments/assessments-common.js";
+import { roundScore } from "../../utils/scores.js";
+import { getCompletedAttempt, getAttemptQuestionsWithAnswers, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
 
 export async function getInstructorOverview(instructorId: number) {
   const [assessmentCounts] = await db
@@ -102,7 +87,7 @@ export async function getAssessmentStudents(
   userId: number,
   role: string
 ) {
-  await assertCanViewAssessment(assessmentId, userId, role);
+  await loadAssessmentForManagement(assessmentId, userId, role);
 
   const enrolledStudents = await db
     .select({
@@ -228,7 +213,7 @@ export async function getStudentAttemptQuestions(
   userId: number,
   role: string
 ) {
-  await assertCanViewAssessment(assessmentId, userId, role);
+  await loadAssessmentForManagement(assessmentId, userId, role);
   const attempt = await getCompletedAttempt(assessmentId, studentId);
   const questions = await getAttemptQuestionsWithAnswers(attempt.id);
 

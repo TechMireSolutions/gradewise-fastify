@@ -4,16 +4,14 @@ import { buildLanguageModel } from "./build-model.js";
 import {
   AI_DEFAULT_MODELS,
   buildConfigKey,
-  detectProviderFromKey,
   normalizeProviderModel,
   PROVIDER_TYPES,
   type ProviderType,
   type PurposeType,
 } from "./constants.js";
 import { AI_TIMEOUTS_MS } from "./timeouts.js";
-import { decryptCommaSeparatedKeys, decryptSecret } from "../utils/crypto.js";
-
-export type { ProviderType, PurposeType } from "./constants.js";
+import { maskKey, splitKeyList } from "../utils/api-keys.js";
+import { decryptSecret } from "../utils/crypto.js";
 
 export interface ProviderInstance {
   id: string;
@@ -22,10 +20,6 @@ export interface ProviderInstance {
   modelName: string;
   keySnippet: string;
 }
-
-// ─── Default models per provider ─────────────────────────────────────────────
-
-const DEFAULT_MODELS = AI_DEFAULT_MODELS;
 
 // ─── Rotation & cooldown state ────────────────────────────────────────────────
 
@@ -42,7 +36,7 @@ function isOnCooldown(id: string): boolean {
   return true;
 }
 
-export function markCooldown(providerId: string, ms = 60_000): void {
+function markCooldown(providerId: string, ms = 60_000): void {
   cooldownMap.set(providerId, Date.now() + ms);
   console.warn(`[AI] Provider ${providerId} on cooldown for ${ms / 1000}s`);
 }
@@ -53,12 +47,6 @@ function pickNext(providers: ProviderInstance[], purpose: PurposeType): Provider
   const idx = rotationIndex[purpose] % available.length;
   rotationIndex[purpose] = (idx + 1) % available.length;
   return available[idx] ?? null;
-}
-
-// ─── Build a LanguageModel instance for a provider + key + model ──────────────
-
-function buildModel(type: ProviderType, key: string, modelName: string): LanguageModel {
-  return buildLanguageModel(type, key, modelName);
 }
 
 // ─── Load providers from DB system_configs ────────────────────────────────────
@@ -86,89 +74,44 @@ export function invalidateConfigCache(): void {
   cacheExpiry = 0;
 }
 
-const SUPPORTED_PROVIDERS = PROVIDER_TYPES;
+/** A saved setting wins over the environment variable of the same name. */
+function readSetting(
+  configs: Record<string, string>,
+  purpose: PurposeType,
+  type: ProviderType,
+  kind: "KEYS" | "MODEL"
+): string | undefined {
+  const name = buildConfigKey(purpose, type, kind);
+  return configs[name] ?? process.env[name];
+}
 
 async function buildProviders(purpose: PurposeType): Promise<ProviderInstance[]> {
   const configs = await getConfigs();
-  const purposeKey = purpose.toUpperCase();
   const instances: ProviderInstance[] = [];
 
-  for (const providerType of SUPPORTED_PROVIDERS) {
-    const keysRaw = decryptCommaSeparatedKeys(
-      configs[buildConfigKey(purpose, providerType, "KEYS")] ??
-      process.env[buildConfigKey(purpose, providerType, "KEYS")] ??
-      ""
-    );
-
+  const addProvider = (type: ProviderType, key: string, index: number): void => {
     const modelName = normalizeProviderModel(
-      providerType,
-      configs[buildConfigKey(purpose, providerType, "MODEL")] ??
-        process.env[buildConfigKey(purpose, providerType, "MODEL")] ??
-        DEFAULT_MODELS[providerType]
+      type,
+      readSetting(configs, purpose, type, "MODEL") ?? AI_DEFAULT_MODELS[type]
     );
-
-    const keys = keysRaw
-      .split(",")
-      .map((k) => k.trim())
-      .filter(Boolean);
-
-    for (let i = 0; i < keys.length; i++) {
-      const key = decryptSecret(keys[i]!);
-      try {
-        instances.push({
-          id: `${purpose}-${providerType}-${i}`,
-          type: providerType,
-          model: buildModel(providerType, key, modelName),
-          modelName,
-          keySnippet: `${key.substring(0, 6)}••••${key.substring(key.length - 4)}`,
-        });
-      } catch (err) {
-        console.warn(`[AI] Failed to init provider ${providerType} key ${i}:`, err);
-      }
+    try {
+      instances.push({
+        id: `${purpose}-${type}-${index}`,
+        type,
+        model: buildLanguageModel(type, key, modelName),
+        modelName,
+        keySnippet: maskKey(key),
+      });
+    } catch (err) {
+      console.warn(`[AI] Failed to init provider ${type} key ${index}:`, err);
     }
+  };
+
+  for (const type of PROVIDER_TYPES) {
+    splitKeyList(readSetting(configs, purpose, type, "KEYS")).forEach((key, index) =>
+      addProvider(type, decryptSecret(key), index)
+    );
   }
-
-  // Legacy fallback: only used when no per-provider keys are configured.
-  // Route each key strictly to its detected provider instead of leaking across all providers.
-  if (instances.length === 0) {
-    const legacyRaw = configs[`${purposeKey}_AI_KEYS`];
-    if (legacyRaw) {
-      const legacyKeys = decryptCommaSeparatedKeys(legacyRaw)
-        .split(",")
-        .map((k) => k.trim())
-        .filter(Boolean);
-      const countByProvider = new Map<ProviderType, number>();
-
-      for (const rawKey of legacyKeys) {
-        const key = decryptSecret(rawKey);
-        const detected = detectProviderFromKey(key);
-        if (!detected) {
-          console.warn(`[AI] Skipping unrecognized legacy ${purposeKey}_AI_KEYS entry`);
-          continue;
-        }
-        const modelName = normalizeProviderModel(
-          detected,
-          configs[buildConfigKey(purpose, detected, "MODEL")] ??
-            process.env[buildConfigKey(purpose, detected, "MODEL")] ??
-            DEFAULT_MODELS[detected]
-        );
-        const idx = countByProvider.get(detected) ?? 0;
-        countByProvider.set(detected, idx + 1);
-        try {
-          instances.push({
-            id: `${purpose}-${detected}-${idx}`,
-            type: detected,
-            model: buildModel(detected, key, modelName),
-            modelName,
-            keySnippet: `${key.substring(0, 6)}••••${key.substring(key.length - 4)}`,
-          });
-        } catch (err) {
-          console.warn(`[AI] Failed to init legacy provider ${detected} key ${idx}:`, err);
-        }
-      }
-    }
-  }
-
   return instances;
 }
 
@@ -178,10 +121,6 @@ export async function getTextProviders(): Promise<ProviderInstance[]> {
   return buildProviders("text");
 }
 
-export async function getPdfProviders(): Promise<ProviderInstance[]> {
-  return buildProviders("pdf");
-}
-
 /**
  * Dedicated grading tier. Falls back to the text pool when no grading-specific
  * keys are configured, so existing deployments keep working unchanged.
@@ -189,21 +128,6 @@ export async function getPdfProviders(): Promise<ProviderInstance[]> {
 export async function getGradingProviders(): Promise<ProviderInstance[]> {
   const grading = await buildProviders("grading");
   return grading.length > 0 ? grading : getTextProviders();
-}
-
-export async function pickTextProvider(): Promise<ProviderInstance | null> {
-  const providers = await getTextProviders();
-  return pickNext(providers, "text");
-}
-
-export async function pickPdfProvider(): Promise<ProviderInstance | null> {
-  const providers = await getPdfProviders();
-  // Fall back to text providers if no dedicated PDF providers configured
-  if (providers.length === 0) {
-    const textProviders = await getTextProviders();
-    return pickNext(textProviders, "pdf");
-  }
-  return pickNext(providers, "pdf");
 }
 
 /** Reads the HTTP status, looking inside the AI SDK's retry wrapper. */
@@ -236,11 +160,7 @@ export async function callWithRotation<T>(
   maxAttempts = 4
 ): Promise<T> {
   const providers =
-    purpose === "text"
-      ? await getTextProviders()
-      : purpose === "grading"
-        ? await getGradingProviders()
-        : await getPdfProviders();
+    purpose === "grading" ? await getGradingProviders() : await buildProviders(purpose);
   if (providers.length === 0) {
     throw new Error("No AI providers configured. Add API keys in Super Admin → API Config.");
   }

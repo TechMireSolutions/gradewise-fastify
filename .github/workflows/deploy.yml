@@ -97,7 +97,6 @@ jobs:
             # back to `drizzle-kit push`: it prompts interactively in CI and,
             # if forced, can drop production columns.
             npm run db:migrate
-            npm run db:patch
             npm run db:seed || true
 
             # Production port: the shared host uses 5005 for another app.

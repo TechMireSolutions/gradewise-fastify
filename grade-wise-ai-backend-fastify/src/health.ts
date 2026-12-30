@@ -1,3 +1,5 @@
+import { isAsyncJobsRequested } from "./config/env.js";
+import { APP_VERSION } from "./constants/app.js";
 import { db } from "./db/index.js";
 import { sql } from "drizzle-orm";
 
@@ -21,12 +23,12 @@ export async function getHealthStatus() {
   return {
     status,
     timestamp: new Date().toISOString(),
-    version: "2.1.0",
+    version: APP_VERSION,
     checks: {
       database,
       redis: process.env["REDIS_URL"] ? redis : "disabled",
       encryption: process.env["ENCRYPTION_KEY"] ? "enabled" : "missing",
-      asyncJobs: process.env["USE_ASYNC_JOBS"] === "true" ? "enabled" : "disabled",
+      asyncJobs: isAsyncJobsRequested() ? "enabled" : "disabled",
     },
   };
 }

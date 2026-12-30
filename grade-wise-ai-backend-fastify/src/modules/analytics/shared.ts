@@ -11,11 +11,7 @@ export async function getCompletedAttempt(
     .select()
     .from(assessmentAttempts)
     .where(
-      and(
-        eq(assessmentAttempts.assessmentId, assessmentId),
-        eq(assessmentAttempts.studentId, studentId),
-        eq(assessmentAttempts.status, "completed")
-      )
+      and(eq(assessmentAttempts.assessmentId, assessmentId), completedAttemptsOf(studentId))
     )
     .orderBy(desc(assessmentAttempts.completedAt))
     .limit(1);
@@ -82,24 +78,19 @@ export function completedAttemptPercentageAvgSql() {
   )`;
 }
 
-export function roundScore(score: number | string | null | undefined, decimals = 2): number {
-  if (score === null || score === undefined || score === "") return 0;
-  const num = typeof score === "string" ? parseFloat(score) : score;
-  if (isNaN(num)) return 0;
-  const factor = Math.pow(10, decimals);
-  return Math.round(num * factor) / factor;
+
+/** Completed attempts of one student. */
+export function completedAttemptsOf(studentId: number) {
+  return and(
+    eq(assessmentAttempts.studentId, studentId),
+    eq(assessmentAttempts.status, "completed")
+  );
 }
+
+const TIME_RANGE_DAYS: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
 
 export function timeRangeCutoff(timeRange?: string): Date | null {
   if (!timeRange) return null;
-  switch (timeRange) {
-    case "7d":
-      return new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    case "30d":
-      return new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    case "90d":
-      return new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-    default:
-      return null;
-  }
+  const days = TIME_RANGE_DAYS[timeRange];
+  return days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null;
 }

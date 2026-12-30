@@ -1,13 +1,11 @@
 import axios from "axios";
+import { isDevelopment } from "../config/env.js";
 import { AppError } from "./errors.js";
 
 const RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
 
 function shouldSkipCaptcha(): boolean {
-  return (
-    process.env["SKIP_CAPTCHA"] === "true" ||
-    process.env["NODE_ENV"] === "development"
-  );
+  return process.env["SKIP_CAPTCHA"] === "true" || isDevelopment();
 }
 
 export async function verifyCaptcha(token: string | undefined): Promise<void> {

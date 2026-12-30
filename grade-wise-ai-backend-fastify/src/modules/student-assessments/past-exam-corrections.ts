@@ -1,5 +1,5 @@
 import type { GeneratedQuestion, StudentAnswer } from "../../db/schema.js";
-import { deterministicGrade, isOpenEndedQuestion } from "./student-evaluation.service.js";
+import { deterministicGrade, isOpenEndedQuestion } from "./local-grading.js";
 
 export type GradedRow = { question: GeneratedQuestion; answer: StudentAnswer };
 

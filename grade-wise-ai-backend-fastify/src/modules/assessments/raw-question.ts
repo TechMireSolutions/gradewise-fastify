@@ -1,0 +1,28 @@
+/**
+ * Field readers for questions as the AI writes them. Replies mix snake_case,
+ * camelCase and shorter names, so every reader of raw questions goes through
+ * these. They return the value untouched: callers decide on defaults and on
+ * what to reject.
+ */
+export type RawQuestion = Record<string, unknown>;
+
+export const rawQuestionText = (q: RawQuestion): unknown =>
+  q["question_text"] ?? q["questionText"] ?? q["question"];
+
+export const rawCorrectAnswer = (q: RawQuestion): unknown =>
+  q["correct_answer"] ?? q["correctAnswer"];
+
+export const rawReferenceAnswer = (q: RawQuestion): unknown =>
+  q["referenceAnswer"] ?? q["reference_answer"];
+
+export const rawRubricPoints = (q: RawQuestion): unknown =>
+  q["rubricPoints"] ?? q["rubric_points"];
+
+export const rawLeftItems = (q: RawQuestion): unknown =>
+  q["left_items"] ?? q["leftItems"] ?? q["columnA"] ?? q["left"];
+
+export const rawRightItems = (q: RawQuestion): unknown =>
+  q["right_items"] ?? q["rightItems"] ?? q["columnB"] ?? q["right"];
+
+export const rawChunkId = (q: RawQuestion): unknown =>
+  q["chunkId"] ?? q["chunk_id"] ?? q["chunkID"];

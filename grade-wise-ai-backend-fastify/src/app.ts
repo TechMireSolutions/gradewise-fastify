@@ -8,7 +8,9 @@ import cookiePlugin from "./plugins/cookie.js";
 import jwtPlugin from "./plugins/jwt.js";
 import rateLimitPlugin from "./plugins/rate-limit.js";
 import { getHealthStatus } from "./health.js";
-import { AppError } from "./utils/errors.js";
+import { isProduction } from "./config/env.js";
+import { APP_NAME, APP_VERSION } from "./constants/app.js";
+import { errorHandler } from "./hooks/error-handler.js";
 
 // Modules
 import authModule from "./modules/auth/index.js";
@@ -22,9 +24,9 @@ import adminModule from "./modules/admin/index.js";
 export function buildApp() {
   const app = Fastify({
     logger: {
-      level: process.env["NODE_ENV"] === "production" ? "warn" : "info",
+      level: isProduction() ? "warn" : "info",
       transport:
-        process.env["NODE_ENV"] !== "production"
+        !isProduction()
           ? { target: "pino-pretty", options: { colorize: true } }
           : undefined,
     },
@@ -38,23 +40,7 @@ export function buildApp() {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  // Global error handler — never leak internal 5xx details to clients.
-  app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
-    const statusCode = error.statusCode ?? 500;
-    const isAppError = error instanceof AppError;
-
-    if (statusCode >= 500) {
-      app.log.error({ err: error, url: request.url, reqId: request.id }, "Request failed");
-      return reply.code(statusCode).send({
-        success: false,
-        message: isAppError ? error.message : "Internal server error",
-      });
-    }
-
-    app.log.warn({ err: error, url: request.url, reqId: request.id }, "Request rejected");
-    const message = error.message || "An unexpected error occurred";
-    return reply.code(statusCode).send({ success: false, message });
-  });
+  app.setErrorHandler(errorHandler);
 
   // Not found handler
   app.setNotFoundHandler((_request, reply) => {
@@ -70,8 +56,8 @@ export function buildApp() {
 
   // Health checks
   app.get("/", async () => ({
-    name: "GradeWise AI Backend",
-    version: "2.1.0",
+    name: APP_NAME,
+    version: APP_VERSION,
     status: "live",
   }));
 
