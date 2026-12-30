@@ -36,6 +36,12 @@ export interface GenerateOptions {
 }
 
 /** One log line per AI call so real token spend can be checked in the logs. */
+function logAiUsage(line: string): void {
+  if (process.env["NODE_ENV"] !== "production" || process.env["LOG_AI_USAGE"] === "true") {
+    process.stdout.write(`${line}\n`);
+  }
+}
+
 export function formatUsageLog(
   purpose: string,
   provider: Pick<ProviderInstance, "type" | "modelName">,
@@ -78,7 +84,7 @@ export async function generateContent(
         providerOptions:
           reasoning === "low" ? buildLowReasoningOptions(provider.type, provider.modelName) : undefined,
       });
-      console.log(formatUsageLog("text", provider, usage));
+      logAiUsage(formatUsageLog("text", provider, usage));
       return text;
     }
   );
@@ -124,7 +130,7 @@ async function generateWithEphemeralProvider(
       providerOptions:
         reasoning === "low" ? buildLowReasoningOptions(provider, model) : undefined,
     });
-    console.log(formatUsageLog("grading", { type: provider, modelName: model }, usage));
+    logAiUsage(formatUsageLog("grading", { type: provider, modelName: model }, usage));
     return text;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown provider error";
@@ -148,7 +154,7 @@ export async function generatePdfContent(
         maxOutputTokens,
         temperature,
       });
-      console.log(formatUsageLog("pdf", provider, usage));
+      logAiUsage(formatUsageLog("pdf", provider, usage));
       return text;
     }
   );

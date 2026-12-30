@@ -249,7 +249,7 @@ export async function updateAssessmentService(
   input: UpdateAssessmentInput,
   userId: number,
   role?: string
-): Promise<any> {
+): ReturnType<typeof getAssessmentService> {
   const updateData: Partial<NewAssessment> = { updatedAt: new Date() };
   if (input.title) updateData.title = input.title.trim();
   if (input.prompt !== undefined) updateData.prompt = input.prompt?.trim() ?? null;

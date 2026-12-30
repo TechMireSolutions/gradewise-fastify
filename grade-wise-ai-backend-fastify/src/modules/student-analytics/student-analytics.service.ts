@@ -6,8 +6,8 @@ import {
   generatedQuestions,
   studentAnswers,
 } from "../../db/schema.js";
-import { eq, and, sql, desc, gte, type SQL } from "drizzle-orm";
-import { getCompletedAttempt, getAttemptQuestionsWithAnswers, timeRangeCutoff, roundScore } from "../analytics/shared.js";
+import { eq, and, sql, desc, gte, inArray, type SQL } from "drizzle-orm";
+import { getCompletedAttempt, getAttemptQuestionsWithAnswers, timeRangeCutoff, roundScore, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
 
 
 export async function getStudentOverview(studentId: number) {
@@ -19,7 +19,7 @@ export async function getStudentOverview(studentId: number) {
   const [attemptStats] = await db
     .select({
       completed: sql<number>`count(*)`,
-      avgScore: sql<number>`avg(cast(${assessmentAttempts.score} as float))`,
+      avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessmentAttempts)
     .where(
@@ -56,6 +56,37 @@ export async function getStudentOverview(studentId: number) {
   };
 }
 
+export function summarizeAssessmentAttempts(
+  list: Array<{
+    id: number;
+    status: string;
+    score: string | null;
+    completedAt: Date | null;
+  }>,
+  maxAttempts: number,
+  expiredAbandonedIds: Set<number>
+) {
+  const completedList = list.filter((a) => a.status === "completed");
+  const expiredAbandonedCount = list.filter(
+    (a) => a.status === "abandoned" && expiredAbandonedIds.has(a.id)
+  ).length;
+  const attemptsUsed = completedList.length + expiredAbandonedCount;
+  const pending = list.find((a) => a.status === "pending");
+  const latestCompleted = completedList[0];
+  const hasPendingAttempt = Boolean(pending);
+  const isLocked = !hasPendingAttempt && attemptsUsed >= maxAttempts;
+
+  return {
+    attemptsUsed,
+    hasPendingAttempt,
+    isLocked,
+    status: hasPendingAttempt ? "pending" : (latestCompleted?.status ?? null),
+    score: latestCompleted?.score ?? null,
+    completedAt: latestCompleted?.completedAt ?? null,
+    attemptId: latestCompleted?.id ?? pending?.id ?? null,
+  };
+}
+
 export async function getStudentAssessments(studentId: number) {
   const enrolled = await db
     .select({
@@ -84,6 +115,20 @@ export async function getStudentAssessments(studentId: number) {
     .where(eq(assessmentAttempts.studentId, studentId))
     .orderBy(desc(assessmentAttempts.startedAt), desc(assessmentAttempts.id));
 
+  // Distinguish expired abandoned attempts (which have generated questions and
+  // consume a retry) from failed-generation abandoned attempts (which have none).
+  const abandonedIds = attempts.filter((a) => a.status === "abandoned").map((a) => a.id);
+  const expiredAbandonedIds = new Set<number>();
+  if (abandonedIds.length > 0) {
+    const rows = await db
+      .selectDistinct({ attemptId: generatedQuestions.attemptId })
+      .from(generatedQuestions)
+      .where(inArray(generatedQuestions.attemptId, abandonedIds));
+    for (const row of rows) {
+      expiredAbandonedIds.add(row.attemptId);
+    }
+  }
+
   const attemptsByAssessment = new Map<number, typeof attempts>();
   for (const attempt of attempts) {
     const list = attemptsByAssessment.get(attempt.assessmentId) ?? [];
@@ -94,25 +139,14 @@ export async function getStudentAssessments(studentId: number) {
   return enrolled.map((row) => {
     const list = attemptsByAssessment.get(row.id) ?? [];
     const maxAttempts = row.maxAttempts ?? 1;
-    const completedList = list.filter((a) => a.status === "completed");
-    const attemptsUsed = completedList.length;
-    const pending = list.find((a) => a.status === "pending");
-    const latestCompleted = completedList[0];
-    const hasPendingAttempt = Boolean(pending);
-    const isLocked = !hasPendingAttempt && attemptsUsed >= maxAttempts;
+    const summary = summarizeAssessmentAttempts(list, maxAttempts, expiredAbandonedIds);
 
     return {
       id: row.id,
       title: row.title,
       enrolledAt: row.enrolledAt,
       maxAttempts,
-      attemptsUsed,
-      hasPendingAttempt,
-      isLocked,
-      status: hasPendingAttempt ? "pending" : (latestCompleted?.status ?? null),
-      score: latestCompleted?.score ?? null,
-      completedAt: latestCompleted?.completedAt ?? null,
-      attemptId: latestCompleted?.id ?? pending?.id ?? null,
+      ...summary,
     };
   });
 }

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { accentPanel, card, cardInteractive, headingGradient, nav } from "@/lib/ui.js";
+import { accentPanel, card, headingGradient, nav } from "@/lib/ui.js";
 import useAuthStore from "@/features/auth/store.js";
 import {
   FaFacebookF,
@@ -94,7 +94,7 @@ function Footer() {
           {/* Logged-in user card */}
           {user && (
             <div className="border-t border-border mt-7 pt-6">
-              <div className={cn(card, cardInteractive, "shadow-2xl", "p-5", "sm:p-6", "max-w-4xl", "mx-auto")}>
+              <div className={cn(card, "shadow-2xl", "p-5", "sm:p-6", "max-w-4xl", "mx-auto")}>
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start">
                   <div className="flex items-center gap-4">
                     <div className={cn(accentPanel, "p-3 rounded-xl", "text-indigo-500 dark:text-indigo-400 text-xl flex-shrink-0")}>

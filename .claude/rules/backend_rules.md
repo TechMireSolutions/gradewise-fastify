@@ -109,8 +109,9 @@ preHandler: [authenticate, authorize("admin", "super_admin")]
   - Clones assessment metadata (title with `"Clone of "` prefix, description, instructions, language) and all child `question_blocks` in a single `db.transaction()`.
   - Resets `isExecuted` to `false` on the clone.
   - Route: `POST /api/assessments/:id/clone` guarded by `[authenticate, authorize(...INSTRUCTOR_ROLES)]`.
-- **Assessment Immutability on Execution**:
-  - `updateAssessmentService` and `deleteAssessmentService` verify `isExecuted === false`. If attempts exist, throw `BadRequestError("Cannot edit or delete an assessment with existing student attempts")`.
+- **Assessment Editing & Cascade Deletion**:
+  - `updateAssessmentService` allows updating assessment metadata (including `maxAttempts`) and question blocks.
+  - `deleteAssessmentService` deletes dependent attempts, generated questions, student answers, enrollments, and question blocks in a single `db.transaction()`. The UI warns instructors clearly in `AssessmentDeleteModal` before deletion.
 - **Instructor Analytics Isolation**:
   - Aggregations in `modules/instructor-analytics/` (`totalAssessments`, `executedAssessments`, `totalAttempts`, `totalResources`) must strictly filter by `instructorId` to prevent cross-tenant data leakage.
 - **Database Query Consolidation & Aggregation**:

@@ -1,10 +1,10 @@
 import { cn } from "@/lib/cn.js";
-import { accentPanel, card, cardInteractive } from "@/lib/ui.js";
+import { accentPanel, card } from "@/lib/ui.js";
 import { FaCheckCircle } from "react-icons/fa";
 
 export default function ProfileCard({ user, theme, RoleIcon }) {
   return (
-    <div className={cn(card, cardInteractive, "shadow-2xl", "overflow-hidden")}>
+    <div className={cn(card, "shadow-2xl", "overflow-hidden")}>
       {/* Avatar area */}
       <div className="px-6 py-8 text-center border-b border-border bg-input">
         <div className={cn(accentPanel, "w-20 h-20 sm:w-24 sm:h-24 rounded-full", "flex items-center justify-center mx-auto mb-4 shadow-lg")}>

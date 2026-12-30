@@ -9,7 +9,10 @@ vi.mock("../../db/index.js", () => ({
   studentAnswers: {},
 }));
 
-import { computeAttemptPercentage } from "./student-analytics.service.js";
+import {
+  computeAttemptPercentage,
+  summarizeAssessmentAttempts,
+} from "./student-analytics.service.js";
 
 describe("computeAttemptPercentage", () => {
   it("computes percentage correctly for small-scale assessments", () => {
@@ -31,5 +34,45 @@ describe("computeAttemptPercentage", () => {
 
   it("treats non-finite score as 0", () => {
     expect(computeAttemptPercentage(Number.NaN, 10)).toBe(0);
+  });
+});
+
+describe("summarizeAssessmentAttempts", () => {
+  it("does not count failed-generation abandoned attempts toward attemptsUsed", () => {
+    const summary = summarizeAssessmentAttempts(
+      [{ id: 1, status: "abandoned", score: null, completedAt: null }],
+      1,
+      new Set()
+    );
+    expect(summary.attemptsUsed).toBe(0);
+    expect(summary.isLocked).toBe(false);
+    expect(summary.hasPendingAttempt).toBe(false);
+  });
+
+  it("counts expired abandoned attempts that have generated questions", () => {
+    const summary = summarizeAssessmentAttempts(
+      [{ id: 2, status: "abandoned", score: null, completedAt: null }],
+      1,
+      new Set([2])
+    );
+    expect(summary.attemptsUsed).toBe(1);
+    expect(summary.isLocked).toBe(true);
+  });
+
+  it("counts completed attempts and keeps exam unlocked when a pending attempt exists", () => {
+    const completedAt = new Date("2026-12-30T10:00:00.000Z");
+    const summary = summarizeAssessmentAttempts(
+      [
+        { id: 3, status: "completed", score: "8", completedAt },
+        { id: 4, status: "pending", score: null, completedAt: null },
+      ],
+      1,
+      new Set()
+    );
+    expect(summary.attemptsUsed).toBe(1);
+    expect(summary.hasPendingAttempt).toBe(true);
+    expect(summary.isLocked).toBe(false);
+    expect(summary.status).toBe("pending");
+    expect(summary.score).toBe("8");
   });
 });

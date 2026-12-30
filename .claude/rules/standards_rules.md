@@ -282,7 +282,6 @@ e2e/                      # Playwright smoke tests
 | `components/dashboard/shared/DashboardQuickActions.jsx` | Action tile grid with $\ge 44\text{px}$ touch targets |
 | `views/Instructor/AssessmentManagement/components/AssessmentActionButtons.jsx` | Table chips & card grid action buttons |
 | `views/Instructor/AssessmentManagement/components/AssessmentMetadataCard.jsx` | Unified assessment title, language, prompt card |
-| `views/Instructor/AssessmentManagement/components/AssessmentLockedNotice.jsx` | Warning banner on executed assessments |
 | `utils/parseZodFieldErrors.js` | Zod → field errors |
 | `utils/formatDate.js` | Date formatting |
 | `utils/roleDisplay.js` | Role badges/avatars |
@@ -414,7 +413,7 @@ Before marking work complete:
 - [ ] Modern web standards verified (`ui.md` & `frontend_rules.md`: text-wrap balance/pretty, :user-invalid, CSS dialog overscroll containment, accessible errors)
 - [ ] UI stability verified: `cardInteractive` strictly on leaf cards (no container scale jitter), FOES avoided via skeleton placeholders (`loading && !hasLoaded`), decoupled modal states
 - [ ] Route parameters safely normalized (`params?.id || params?.assessmentId`)
-- [ ] Assessment integrity verified: executed assessments immutable; cloning workflow available via `POST /api/assessments/:id/clone`
+- [ ] Assessment lifecycle verified: cloning available via `POST /api/assessments/:id/clone`, and delete confirmation warns instructors when removing attempts and results
 - [ ] Form UX verified: accessible password show/hide, password checklist (`PasswordRequirements`), confirm match feedback, IME-safe submit (`if (event.nativeEvent?.isComposing) return;`), and $\ge 44\text{px}$ touch targets
 - [ ] Exam & timer accessibility verified (`role="timer"`, `aria-live="polite"`, `font-mono tabular-nums`, dynamic RTL/LTR directionality in exam and preview)
 - [ ] `npm run test:unit` + `npm run build` + `npm run lint` (frontend) pass

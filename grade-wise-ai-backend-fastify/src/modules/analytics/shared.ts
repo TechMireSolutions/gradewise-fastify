@@ -1,6 +1,6 @@
 import { db } from "../../db/index.js";
 import { assessmentAttempts, generatedQuestions, studentAnswers } from "../../db/schema.js";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { NotFoundError } from "../../utils/errors.js";
 
 export async function getCompletedAttempt(
@@ -51,6 +51,35 @@ export async function getAttemptQuestionsWithAnswers(attemptId: number) {
     )
     .where(eq(generatedQuestions.attemptId, attemptId))
     .orderBy(generatedQuestions.questionOrder);
+}
+
+/**
+ * SQL aggregate computing average percentage score (0–100) across completed
+ * attempts, weighting each attempt against its own sum of generated question
+ * positive marks. Falls back to raw score if no questions exist.
+ */
+export function completedAttemptPercentageAvgSql() {
+  return sql<number>`avg(
+    case
+      when ${assessmentAttempts.status} = 'completed' then
+        coalesce(
+          least(
+            100,
+            greatest(
+              0,
+              (cast(${assessmentAttempts.score} as float) /
+                nullif(
+                  (select sum(cast(gq.positive_marks as float))
+                   from generated_questions gq
+                   where gq.attempt_id = ${assessmentAttempts.id}),
+                  0
+                )) * 100
+            )
+          ),
+          cast(${assessmentAttempts.score} as float)
+        )
+    end
+  )`;
 }
 
 export function roundScore(score: number | string | null | undefined, decimals = 2): number {

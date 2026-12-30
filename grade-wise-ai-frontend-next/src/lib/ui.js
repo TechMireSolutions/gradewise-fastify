@@ -62,7 +62,7 @@ const fieldBase =
   "w-full rounded-xl border border-border bg-input text-base text-foreground transition-[border-color,box-shadow] duration-200 placeholder:text-subtle-foreground hover:border-accent/30 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 sm:text-sm";
 
 export const page =
-  "relative min-h-dvh bg-gradient-to-br from-sky-50 via-slate-50 to-indigo-100 text-foreground dark:from-brand-navy dark:via-slate-950 dark:to-indigo-950";
+  "relative min-h-dvh bg-gradient-to-br from-sky-50 via-background to-indigo-100 text-foreground dark:from-brand-navy dark:via-background dark:to-indigo-950";
 
 export const pageInner =
   "relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8";

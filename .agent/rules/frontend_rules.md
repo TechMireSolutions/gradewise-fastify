@@ -76,7 +76,6 @@ src/
 - **Shared Assessment Primitives (`src/views/Instructor/AssessmentManagement/components/`)**:
   - `AssessmentActionButtons`: unified chip buttons (table rows) and full-width grid buttons (mobile/grid cards) for edit, clone, preview, delete, analytics, enroll, physical paper.
   - `AssessmentMetadataCard`: unified card containing title, assessment language selection (with RTL awareness), and AI instruction prompt.
-  - `AssessmentLockedNotice`: prominent locked status warning when `isExecuted === true` preventing invalid mutations.
   - `AssessmentSearchControls`: search input + table/grid toggle controls.
   - `AssessmentDeleteModal`: accessible delete confirmation modal.
 
@@ -146,7 +145,6 @@ Views in `src/views/` may import `react-router-dom` — aliased to `react-router
 | `DashboardQuickActions`| Dashboard action launcher tile grid |
 | `AssessmentActionButtons` | Table chips & card grid assessment actions |
 | `AssessmentMetadataCard` | Form card for Title, Language, and AI prompt |
-| `AssessmentLockedNotice` | Warning banner on executed assessments |
 | `parseZodFieldErrors` | Zod → field errors |
 
 ## API Client (`lib/apiClient.js`)

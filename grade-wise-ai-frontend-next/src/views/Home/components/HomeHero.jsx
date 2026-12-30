@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { btn, card, cardInteractive, eyebrowPill, headingGradient, heroTitle, iconBadgeTeal } from "@/lib/ui.js";
+import { btn, card, eyebrowPill, headingGradient, heroTitle, iconBadgeTeal } from "@/lib/ui.js";
 import Link from "next/link";
 import {
   FaRocket,
@@ -55,7 +55,7 @@ export default function HomeHero({ user }) {
             {BENEFITS.map((text) => (
               <div
                 key={text}
-                className={cn("flex", "items-center", "gap-3", card, "px-4", "py-3", cardInteractive, "text-start")}
+                className={cn("flex", "items-center", "gap-3", card, "px-4", "py-3", "text-start")}
               >
                 <FaCheckCircle className="text-emerald-500 dark:text-emerald-400 text-lg shrink-0" />
                 <span className={cn("text-sm", "text-secondary-foreground", "font-medium")}>{text}</span>
@@ -65,7 +65,7 @@ export default function HomeHero({ user }) {
 
           {user ? (
             <div className="animate-fade-in max-w-md mx-auto">
-              <div className={cn(card, cardInteractive, "shadow-2xl", "p-8", "sm:p-10")}>
+              <div className={cn(card, "shadow-2xl", "p-8", "sm:p-10")}>
                 <div className={cn(iconBadgeTeal, "w-fit", "mx-auto", "mb-6", "p-4")}>
                   <UserIcon className="text-3xl sm:text-4xl" />
                 </div>

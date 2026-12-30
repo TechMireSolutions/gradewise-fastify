@@ -77,21 +77,20 @@ Each assessment is composed of one or more typed blocks. Every block is fully co
 4. Submit → backend constructs the AI prompt and stores it.
 
 ### Assessment Lifecycle & Business Rules
-- **Edit / Delete**: only allowed if **no student has started an attempt** yet (`is_executed === false`). If attempted, the backend throws a 400 Bad Request to guarantee grade and audit integrity.
+- **Edit / Delete**: Instructors can edit assessment settings (including `maxAttempts`) and question blocks, and can delete assessments (cascade-deleting enrolled students, attempts, generated questions, and results in a single `db.transaction()`). `AssessmentDeleteModal` explicitly warns instructors that all attempts and results will be permanently removed.
 - **Assessment Cloning ("Clone & Version")**: Instructors can clone an existing assessment via `POST /api/assessments/:id/clone`. The backend creates a deep copy in a single database transaction (`db.transaction`), duplicating the title (prefixed with "Clone of "), description, instructions, language, and all associated Question Blocks, resetting `is_executed: false`.
-- **Locked Edit Guard**: When navigating to edit an executed assessment (`/instructor/assessments/[id]/edit`), the UI renders a prominent warning banner explaining the assessment is locked due to student attempts, disables form inputs, and provides direct CTAs to "Clone Assessment" or "View Analytics".
 - **View Prompt**: show the AI prompt constructed from resources + block config, respecting language directionality (`dir="rtl"` for Urdu, Arabic, Persian).
 - **Preview as Student**: instructor runs a live demo of the assessment experience with matching multilingual layout.
 - **Manage Enrollment**: add or remove students after creation.
 - **Assessment Action Suite & Multi-Mode Presentation**:
   - `AssessmentActionButtons` provides a unified action set across all dashboard lists and management views:
-    - Edit (guarded by `is_executed === false`)
+    - Edit (available for drafts and executed assessments)
     - Clone & Version (`POST /api/assessments/:id/clone`)
     - Preview as Student (live interactive demo)
     - View Analytics & Results
     - Manage Enrollment (student roster)
     - Generate Physical Paper (customizable typography modal)
-    - Delete (guarded by `is_executed === false`, with modal confirmation)
+    - Delete (cascade-deletes dependent attempts/results, with explicit warning confirmation modal)
   - Display modes: `chips` (compact action chips for data tables) and `grid` (full-width stacked buttons for mobile card lists).
 - **Answer Evaluation & Scoring Engine**:
   - Multiple Choice, Short Answer, Fill in Blank: exact match after case-insensitive trimming.

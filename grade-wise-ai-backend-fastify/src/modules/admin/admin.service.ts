@@ -3,7 +3,7 @@ import { db, users, assessments, assessmentAttempts, questionBlocks } from "../.
 import { eq, sql, and, or, ilike, desc } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
-import { roundScore } from "../analytics/shared.js";
+import { roundScore, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
 import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
 import { canChangeUserRole } from "../../constants/roles.js";
 
@@ -31,7 +31,7 @@ export async function getAdminOverviewService(): Promise<AdminOverviewResponse> 
     .select({
       total: sql<number>`count(*)`,
       completed: sql<number>`count(case when ${assessmentAttempts.status} = 'completed' then 1 end)`,
-      avgScore: sql<number>`avg(cast(${assessmentAttempts.score} as float))`,
+      avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessmentAttempts);
 

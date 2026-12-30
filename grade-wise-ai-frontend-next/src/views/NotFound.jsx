@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { accentPanel, btn, card, cardInteractive, iconBadge, page, shape, statusTone } from "@/lib/ui.js";
+import { accentPanel, btn, card, iconBadge, page, shape, statusTone } from "@/lib/ui.js";
 import Link from "next/link";
 import { FaHome, FaArrowLeft, FaQuestionCircle, FaBookOpen } from "react-icons/fa"
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
@@ -13,7 +13,7 @@ function NotFound() {
 
       {/* Centered Content */}
       <div className="flex-1 flex items-center justify-center px-4 py-12 sm:py-16 relative">
-        <div className={cn("max-w-lg", "w-full", card, cardInteractive, "shadow-2xl", "overflow-hidden")}>
+        <div className={cn("max-w-lg", "w-full", card, "shadow-2xl", "overflow-hidden")}>
           <div className="pt-10 sm:pt-12 pb-12 sm:pb-16 px-6 sm:px-8 text-center">
 
             {/* Icon with gradient background */}

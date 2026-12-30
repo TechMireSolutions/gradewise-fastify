@@ -128,7 +128,8 @@ export async function startAssessmentService(
       .where(
         and(
           eq(assessmentAttempts.assessmentId, assessmentId),
-          eq(assessmentAttempts.studentId, studentId)
+          eq(assessmentAttempts.studentId, studentId),
+          sql`(${assessmentAttempts.status} <> 'abandoned' OR EXISTS (SELECT 1 FROM generated_questions gq WHERE gq.attempt_id = ${assessmentAttempts.id}))`
         )
       );
     if ((usage?.count ?? 0) >= maxAttempts) {

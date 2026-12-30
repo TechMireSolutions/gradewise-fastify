@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, cardInteractive } from "@/lib/ui.js";
+import { card } from "@/lib/ui.js";
 import EmptyState from "@/components/ui/EmptyState";
 import { FaList, FaCalendarAlt, FaCheckCircle, FaChartBar } from "react-icons/fa";
 
@@ -11,7 +11,7 @@ export default function AnalyticsAssessmentPicker({
   onSelectAssessment,
 }) {
   return (
-    <div className={cn(card, cardInteractive, "shadow-2xl overflow-hidden")}>
+    <div className={cn(card, "shadow-2xl overflow-hidden")}>
       <div className="px-6 py-4 border-b border-border bg-input flex items-center gap-3">
         <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20">
           <FaList className="text-indigo-500 dark:text-indigo-400 text-sm" />

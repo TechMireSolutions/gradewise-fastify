@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { accentPanel, btn, card, cardInteractive, statSurface, tableHead, tableRowHover } from "@/lib/ui.js";
+import { accentPanel, btn, card, statSurface, tableHead, tableRowHover } from "@/lib/ui.js";
 import EmptyState from "@/components/ui/EmptyState";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { FaUsers, FaEye } from "react-icons/fa";
@@ -15,7 +15,7 @@ export default function AnalyticsStudentTable({
     <div>
       {/* Desktop Table */}
       <div className="hidden lg:block mb-10">
-        <div className={cn(card, cardInteractive, "shadow-2xl overflow-hidden")}>
+        <div className={cn(card, "shadow-2xl overflow-hidden")}>
           <div className="px-6 py-4 border-b border-border bg-input flex items-center gap-3">
             <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20">
               <FaUsers className="text-violet-500 dark:text-violet-400 text-sm" />
@@ -110,7 +110,7 @@ export default function AnalyticsStudentTable({
             <div
               key={rowKey}
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 240px" }}
-              className={cn(card, cardInteractive, "shadow-2xl p-5")}
+              className={cn(card, "shadow-2xl p-5")}
             >
               <div className={cn(accentPanel, "rounded-xl p-4 mb-4")}>
                 <h4 className="font-bold text-lg text-white">

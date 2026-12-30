@@ -1,0 +1,221 @@
+import { alignMatchingRows, buildMatchingAnswerMap } from "@/utils/matchingColumns.js";
+
+export const STORAGE_KEY = "gradewise_paper_settings";
+
+export const sanitizeTimeValue = (val) => {
+  if (!val || typeof val !== "string") return "10:00";
+  const trimmed = val.trim();
+  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(trimmed)) return trimmed;
+  if (/^[0-9]:[0-5]\d$/.test(trimmed)) return `0${trimmed}`;
+  const match12 = trimmed.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([aApP][mM])?$/);
+  if (match12) {
+    let hours = parseInt(match12[1], 10);
+    const minutes = match12[2];
+    const ampm = match12[3]?.toUpperCase();
+    if (ampm === "PM" && hours < 12) hours += 12;
+    if (ampm === "AM" && hours === 12) hours = 0;
+    return `${String(hours).padStart(2, "0")}:${minutes}`;
+  }
+  if (trimmed.includes("T")) {
+    const timePart = trimmed.split("T")[1]?.slice(0, 5);
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(timePart)) return timePart;
+  }
+  return "10:00";
+};
+
+export const INITIAL_FORM = {
+  instituteName: "",
+  teacherName: "",
+  subjectName: "",
+  paperDate: "",
+  paperTime: "10:00",
+  paperDuration: "1 Hour 30 Mins",
+  totalMarks: "",
+  notes: "",
+  pageSize: "A4",
+  headerFontSize: 18,
+  questionFontSize: 10,
+  optionFontSize: 9,
+  includeAnswerKey: true,
+  includeStudentInfo: true,
+  groupBySection: true,
+  showMarksPerQuestion: true,
+  showPageNumbers: true,
+  shuffleQuestions: false,
+  shuffleOptions: false,
+  shortAnswerLines: 2,
+};
+
+export const PERSISTED_KEYS = new Set([
+  "instituteName",
+  "teacherName",
+  "paperTime",
+  "paperDuration",
+  "pageSize",
+  "headerFontSize",
+  "questionFontSize",
+  "optionFontSize",
+  "includeAnswerKey",
+  "includeStudentInfo",
+  "groupBySection",
+  "showMarksPerQuestion",
+  "showPageNumbers",
+  "shuffleQuestions",
+  "shuffleOptions",
+  "shortAnswerLines",
+]);
+
+export const INITIAL_NOTIFY = { isOpen: false, type: "info", title: "", message: "" };
+
+export const INITIAL_ISSUE = {
+  isOpen: false,
+  title: "",
+  message: "",
+  details: "",
+};
+
+export function calculatePaperDefaults(targetAssessment) {
+  const blocks = targetAssessment?.question_blocks || [];
+
+  const derivedMarks =
+    blocks.reduce(
+      (sum, b) =>
+        sum +
+        Number(b.question_count || b.questionCount || 0) *
+          Number(b.positive_marks ?? b.positiveMarks ?? 1),
+      0
+    ) || 0;
+
+  const calculatedTotalMarks = derivedMarks > 0 ? derivedMarks : 100;
+
+  const calculatedTotalSeconds =
+    blocks.reduce(
+      (sum, b) =>
+        sum +
+        Number(b.question_count || b.questionCount || 0) *
+          Number(b.duration_per_question ?? b.durationPerQuestion ?? 60),
+      0
+    ) || 5400;
+
+  const defaultHours = Math.floor(calculatedTotalSeconds / 3600);
+  const defaultMins = Math.floor((calculatedTotalSeconds % 3600) / 60);
+  const calculatedDurationStr =
+    defaultHours > 0
+      ? defaultMins > 0
+        ? `${defaultHours} Hour${defaultHours > 1 ? "s" : ""} ${defaultMins} Mins`
+        : `${defaultHours} Hour${defaultHours > 1 ? "s" : ""}`
+      : `${defaultMins} Mins`;
+
+  return { derivedMarks, calculatedTotalMarks, calculatedDurationStr };
+}
+
+export function normalizeLoadedQuestions(loaded, targetAssessment, selectedLanguage = "en") {
+  return loaded.map((q, i) => {
+    const questionType = String(q.question_type || q.questionType || "multiple_choice");
+    if (questionType === "matching") {
+      const { leftItems, rightItems } = alignMatchingRows(q, selectedLanguage);
+      if (leftItems.length > 0 && rightItems.length > 0) {
+        return {
+          questionNumber: i + 1,
+          questionText: String(q.question_text || q.questionText || `Question ${i + 1}`),
+          questionType,
+          leftItems,
+          rightItems,
+          correctAnswer: buildMatchingAnswerMap(leftItems, rightItems),
+          marks: Number(q.marks || targetAssessment?.question_blocks?.[0]?.positiveMarks || 1),
+        };
+      }
+    }
+
+    let options = q.options;
+    if (typeof options === "string") {
+      try {
+        options = JSON.parse(options);
+      } catch {
+        options = ["Option A", "Option B", "Option C", "Option D"];
+      }
+    }
+    if (Array.isArray(options)) {
+      options = options.map((o) => (typeof o === "string" ? o : o?.text || String(o)));
+    }
+    return {
+      questionNumber: i + 1,
+      questionText: String(q.question_text || q.questionText || `Question ${i + 1}`),
+      questionType,
+      options: options || ["Option A", "Option B", "Option C", "Option D"],
+      marks: Number(q.marks || targetAssessment?.question_blocks?.[0]?.positiveMarks || 1),
+    };
+  });
+}
+
+export function buildFallbackQuestions(targetAssessment) {
+  const initialList = [];
+  const blocks = targetAssessment?.question_blocks || [];
+  if (blocks.length > 0) {
+    let counter = 1;
+    blocks.forEach((b) => {
+      const count = Math.min(Number(b.question_count || b.questionCount || 1), 10);
+      for (let j = 0; j < count; j++) {
+        initialList.push({
+          questionNumber: counter++,
+          questionText: `Question ${initialList.length + 1} (${(b.question_type || b.questionType || "").replace(/_/g, " ")})`,
+          questionType: b.question_type || b.questionType || "multiple_choice",
+          ...((b.question_type || b.questionType) === "matching"
+            ? { leftItems: ["", "", ""], rightItems: ["", "", ""], correctAnswer: "{}" }
+            : { options: ["Option A", "Option B", "Option C", "Option D"] }),
+          marks: Number(b.positive_marks || b.positiveMarks || 1),
+        });
+      }
+    });
+  }
+
+  return initialList.length > 0
+    ? initialList
+    : [
+        {
+          questionNumber: 1,
+          questionText: "",
+          questionType: "multiple_choice",
+          options: ["Option A", "Option B", "Option C", "Option D"],
+          marks: 1,
+        },
+      ];
+}
+
+export function sanitizeSubmittedQuestions(activeQuestions, selectedLanguage = "en") {
+  if (!Array.isArray(activeQuestions)) return [];
+  return activeQuestions
+    .map((q, i) => {
+      const text = String(q?.questionText || q?.question_text || "").trim();
+      if (!text) return null;
+      const questionType = String(q?.questionType || q?.question_type || "");
+      if (questionType === "matching") {
+        const { leftItems, rightItems } = alignMatchingRows(q, selectedLanguage);
+        if (leftItems.length > 0 && rightItems.length > 0) {
+          return {
+            questionNumber: Number(q?.questionNumber) || i + 1,
+            questionText: text,
+            questionType,
+            leftItems,
+            rightItems,
+            correctAnswer:
+              q?.correctAnswer ?? q?.correct_answer ?? buildMatchingAnswerMap(leftItems, rightItems),
+            marks: Math.max(0.5, Number(q?.marks) || 1),
+          };
+        }
+      }
+      const opts = Array.isArray(q?.options)
+        ? q.options
+            .map((o) => (typeof o === "string" ? o : o?.text || String(o)))
+            .filter((o) => o !== "")
+        : undefined;
+      return {
+        questionNumber: Number(q?.questionNumber) || i + 1,
+        questionText: text,
+        ...(questionType ? { questionType } : {}),
+        ...(opts && opts.length > 0 ? { options: opts } : {}),
+        marks: Math.max(0.5, Number(q?.marks) || 1),
+      };
+    })
+    .filter(Boolean);
+}
