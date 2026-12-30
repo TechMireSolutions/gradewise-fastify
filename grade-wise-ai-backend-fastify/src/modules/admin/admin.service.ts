@@ -171,14 +171,37 @@ export async function removeUserService(userId: number, requesterId: number): Pr
     throw new AppError("SELF_DELETE", "Cannot delete your own account", 400);
   }
 
-  // Detach question blocks created by this user before delete
-  await db
-    .update(questionBlocks)
-    .set({ createdBy: null })
-    .where(eq(questionBlocks.createdBy, userId));
+  await db.transaction(async (trx) => {
+    // The lock stops the user from creating an assessment between the check and
+    // the delete.
+    const [target] = await trx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+      .for("update");
+    if (!target) throw new NotFoundError("User");
 
-  const result = await db.delete(users).where(eq(users.id, userId)).returning();
-  if (result.length === 0) throw new NotFoundError("User");
+    // Deleting the owner would cascade to these assessments and to every
+    // student attempt and result in them.
+    const [owned] = await trx
+      .select({ count: sql<number>`count(*)` })
+      .from(assessments)
+      .where(eq(assessments.instructorId, userId));
+    const ownedCount = Number(owned?.count ?? 0);
+    if (ownedCount > 0) {
+      throw new ConflictError(
+        `This user owns ${ownedCount} assessment${ownedCount === 1 ? "" : "s"}. Deleting the account would also erase them and all their student results. Delete the assessments first, or change the user's role to remove their access.`
+      );
+    }
+
+    // Detach question blocks created by this user before delete
+    await trx
+      .update(questionBlocks)
+      .set({ createdBy: null })
+      .where(eq(questionBlocks.createdBy, userId));
+    await trx.delete(users).where(eq(users.id, userId));
+  });
 }
 
 export async function createAdminUserService(input: {
