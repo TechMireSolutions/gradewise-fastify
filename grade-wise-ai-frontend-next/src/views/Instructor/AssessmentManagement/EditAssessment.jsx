@@ -5,7 +5,7 @@ import { card, page, pageInnerNarrow } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
-import { Button, LoadingSpinner, Modal } from "@/components/ui";
+import { Button, LoadingSpinner, Modal } from "@/components/ui/index.js";
 import { validateAssessmentForm } from "@/schemas/editAssessmentSchemas.js";
 import {
   FaArrowLeft,
@@ -17,12 +17,15 @@ import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
+import AssessmentBlueprintSummary from "./components/AssessmentBlueprintSummary.jsx";
 import AssessmentMetadataCard from "./components/AssessmentMetadataCard.jsx";
 import QuestionBlockList from "./components/QuestionBlockList.jsx";
 import AssessmentExternalLinks from "./components/AssessmentExternalLinks.jsx";
 
 export default function EditAssessment() {
-  const { id } = useParams();
+  const params = useParams();
+  const rawId = params?.id || params?.assessmentId;
+  const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const router = useRouter();
   const {
     currentAssessment,
@@ -39,17 +42,25 @@ export default function EditAssessment() {
 
   const {
     formData,
+    linkEntries,
     handleInputChange,
+    handleFieldBlur,
+    togglePromptDirective,
     handleLinkChange,
     addExternalLink,
     removeExternalLink,
     questionBlocks,
     handleBlockChange,
-    handleNegativeMarksBlur,
+    handleBlockBlur,
     addQuestionBlock,
+    duplicateQuestionBlock,
+    moveQuestionBlock,
     removeQuestionBlock,
     hydrateFromAssessment,
     getSanitizedBlocks,
+    visibleErrors,
+    hasSubmitted,
+    validateForSubmit,
   } = useAssessmentForm();
 
   useEffect(() => {
@@ -89,9 +100,13 @@ export default function EditAssessment() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const sanitizedBlocks = getSanitizedBlocks();
+    const builderCheck = validateForSubmit();
+    if (!builderCheck.valid) return;
 
-    // Map to validation schema expectations
+    const sanitizedBlocks = getSanitizedBlocks();
+    const cleanLinks = (formData.externalLinks || []).map((l) => l.trim()).filter(Boolean);
+
+    // Map to edit validation schema expectations
     const validationBlocks = sanitizedBlocks.map((b) => ({
       question_type: b.questionType,
       question_count: b.questionCount,
@@ -102,10 +117,10 @@ export default function EditAssessment() {
     }));
 
     const validation = validateAssessmentForm({
-      title: formData.title,
-      prompt: formData.prompt,
-      externalLinks: formData.externalLinks,
-      max_attempts: formData.maxAttempts,
+      title: formData.title.trim(),
+      prompt: formData.prompt.trim(),
+      externalLinks: cleanLinks,
+      max_attempts: Number(formData.maxAttempts) || 1,
       questionBlocks: validationBlocks,
     });
 
@@ -119,9 +134,9 @@ export default function EditAssessment() {
     const assessmentData = {
       title: formData.title.trim(),
       prompt: formData.prompt !== undefined ? formData.prompt.trim() : "",
-      language: formData.language || "en",
+      language: "en",
       maxAttempts: Number(formData.maxAttempts) || 1,
-      externalLinks: (formData.externalLinks || []).filter((l) => l && l.trim()),
+      externalLinks: cleanLinks,
       questionBlocks: sanitizedBlocks.map((b) => ({
         questionType: b.questionType,
         questionCount: b.questionCount,
@@ -166,16 +181,16 @@ export default function EditAssessment() {
         <div className="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className={cn(card, "shadow-2xl p-8 text-center")}>
             <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-red-500/20 to-rose-500/20 border border-red-500/30 flex items-center justify-center mb-6 mx-auto">
-              <FaExclamationTriangle className="text-red-700 dark:text-red-400 text-3xl" />
+              <FaExclamationTriangle className="text-red-700 dark:text-red-400 text-3xl" aria-hidden="true" />
             </div>
             <h1 className="text-3xl font-bold text-foreground mb-4">Error</h1>
             <p className="text-muted-foreground mb-8">{error}</p>
             <Button
               variant="primary"
               onClick={() => router.push("/instructor/assessments")}
-              className="inline-flex items-center gap-2"
+              className="inline-flex items-center gap-2 min-h-11"
             >
-              <FaArrowLeft />
+              <FaArrowLeft aria-hidden="true" />
               Back to Assessments
             </Button>
           </div>
@@ -206,60 +221,75 @@ export default function EditAssessment() {
               Edit Assessment
             </h1>
             <p className="text-muted-foreground leading-relaxed text-pretty">
-              Update assessment parameters, modify question blocks, or add resource links
+              Update assessment parameters, reorder or duplicate question blocks, or adjust resource links
             </p>
           </div>
-          <div className="flex items-center gap-3 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
             <Button
               type="button"
               variant="secondary"
               onClick={handleClone}
               disabled={isCloning}
-              className="inline-flex items-center gap-2"
+              className="inline-flex items-center gap-2 min-h-11"
             >
-              <FaCopy />
+              <FaCopy aria-hidden="true" />
               <span>{isCloning ? "Cloning..." : "Clone Assessment"}</span>
             </Button>
             <Button
               type="button"
               variant="secondary"
               onClick={() => router.push("/instructor/assessments")}
-              className="inline-flex items-center gap-2"
+              className="inline-flex items-center gap-2 min-h-11"
             >
-              <FaArrowLeft />
+              <FaArrowLeft aria-hidden="true" />
               <span>Back</span>
             </Button>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+          {/* Live Blueprint Summary & Error Summary */}
+          <AssessmentBlueprintSummary
+            formData={formData}
+            questionBlocks={questionBlocks}
+            errors={visibleErrors}
+            hasSubmitted={hasSubmitted}
+          />
+
           {/* Assessment Metadata Card */}
           <AssessmentMetadataCard
             title={formData.title}
-            language={formData.language}
             maxAttempts={formData.maxAttempts}
             prompt={formData.prompt}
+            errors={visibleErrors}
             onChange={handleInputChange}
+            onBlur={handleFieldBlur}
+            onToggleDirective={togglePromptDirective}
             disabled={isProcessing}
-            showLanguage={true}
             titlePlaceholder="e.g., Computer Systems Final Exam"
           />
 
           {/* Resource Links */}
           <AssessmentExternalLinks
             externalLinks={formData.externalLinks}
+            linkEntries={linkEntries}
+            errors={visibleErrors}
             onLinkChange={handleLinkChange}
             onAddLink={addExternalLink}
             onRemoveLink={removeExternalLink}
+            onBlur={handleFieldBlur}
             disabled={isProcessing}
           />
 
           {/* Question Blocks */}
           <QuestionBlockList
             questionBlocks={questionBlocks}
+            errors={visibleErrors}
             onChange={handleBlockChange}
-            onNegativeMarksBlur={handleNegativeMarksBlur}
+            onBlur={handleBlockBlur}
             onAddBlock={addQuestionBlock}
+            onDuplicateBlock={duplicateQuestionBlock}
+            onMoveBlock={moveQuestionBlock}
             onRemoveBlock={removeQuestionBlock}
             disabled={isProcessing}
           />
@@ -271,7 +301,7 @@ export default function EditAssessment() {
               variant="secondary"
               onClick={() => router.push("/instructor/assessments")}
               disabled={isProcessing}
-              className="w-full sm:w-auto"
+              className="w-full sm:w-auto min-h-11"
             >
               Cancel
             </Button>
@@ -279,9 +309,9 @@ export default function EditAssessment() {
               type="submit"
               variant="primary"
               disabled={isProcessing}
-              className="w-full sm:w-auto px-8 py-3 rounded-xl flex items-center justify-center gap-2 font-bold shadow-lg shadow-indigo-500/20"
+              className="w-full sm:w-auto min-h-11 px-8 py-3 rounded-xl flex items-center justify-center gap-2 font-bold shadow-lg shadow-indigo-500/20"
             >
-              <FaSave />
+              <FaSave aria-hidden="true" />
               {isProcessing ? "Updating Assessment..." : "Save Changes"}
             </Button>
           </div>

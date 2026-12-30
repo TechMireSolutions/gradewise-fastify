@@ -15,7 +15,7 @@ test("ASSESSMENT_CONSTANTS", async (t) => {
     assert.strictEqual(ASSESSMENT_CONSTANTS.MIN_PROMPT_LENGTH, 10);
     assert.strictEqual(ASSESSMENT_CONSTANTS.MAX_PROMPT_LENGTH, 5000);
     assert.strictEqual(ASSESSMENT_CONSTANTS.MIN_QUESTION_COUNT, 1);
-    assert.strictEqual(ASSESSMENT_CONSTANTS.MAX_QUESTION_COUNT, 100);
+    assert.strictEqual(ASSESSMENT_CONSTANTS.MAX_QUESTION_COUNT, 50);
     assert.strictEqual(ASSESSMENT_CONSTANTS.MIN_DURATION, 30);
     assert.strictEqual(ASSESSMENT_CONSTANTS.MAX_DURATION, 600);
     assert.strictEqual(ASSESSMENT_CONSTANTS.MIN_OPTIONS, 2);
@@ -96,7 +96,7 @@ test("questionBlockSchema", async (t) => {
       false
     );
     assert.strictEqual(
-      questionBlockSchema.safeParse({ ...validMCQ, question_count: 101 }).success,
+      questionBlockSchema.safeParse({ ...validMCQ, question_count: 51 }).success,
       false
     );
   });
