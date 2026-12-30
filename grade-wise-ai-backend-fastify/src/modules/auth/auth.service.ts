@@ -169,12 +169,33 @@ export async function googleAuthService(input: {
       throw new ConflictError("GOOGLE_ACCOUNT_LINKED");
     }
     if (!user.verified) {
+      // Whoever signed up with this email never proved they own it, but Google
+      // just did for the current person. Drop everything the original signup
+      // chose so its password can never open the real owner's account. The
+      // owner can still set a password through "Forgot password".
+      const [linked] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.uid, verified.uid))
+        .limit(1);
+      if (linked && linked.id !== user.id) throw new ConflictError("GOOGLE_ACCOUNT_LINKED");
+
       const [updated] = await db
         .update(users)
-        .set({ verified: true, updatedAt: new Date() })
+        .set({
+          name: verified.name,
+          uid: verified.uid,
+          verified: true,
+          password: null,
+          verificationToken: null,
+          resetToken: null,
+          resetTokenExpires: null,
+          updatedAt: new Date(),
+        })
         .where(eq(users.id, user.id))
         .returning();
-      if (updated) user = updated;
+      if (!updated) throw new AppError("UPDATE_FAILED", "Failed to sign in", 500);
+      user = updated;
     }
   }
   return user;

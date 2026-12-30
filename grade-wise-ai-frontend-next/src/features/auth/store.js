@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { getRedirectResult, signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "@/config/firebase.js";
-
+import { removeRememberedAccount } from "./rememberedAccounts.js";
 
 import {
   loginApi,
@@ -180,6 +180,8 @@ const useAuthStore = create(
         } catch {
           // ignore network error on logout
         } finally {
+          // The server ends 1-click sign-in on logout, so drop its shortcut too.
+          removeRememberedAccount(get().user?.email);
           set({
             user: null,
             cachedUsers: [],
@@ -194,6 +196,8 @@ const useAuthStore = create(
         try {
           await logoutApi();
         } finally {
+          // The server ends 1-click sign-in on logout, so drop its shortcut too.
+          removeRememberedAccount(get().user?.email);
           set({
             user: null,
             cachedUsers: [],

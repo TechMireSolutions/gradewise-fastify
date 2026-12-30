@@ -99,3 +99,48 @@ describe("POST /api/auth/signup route", () => {
     expect(cookieValues.some((value) => value.includes("gradewise_token="))).toBe(true);
   });
 });
+
+describe("POST /api/auth/logout route", () => {
+  it("clears the session and this account's 1-click sign-in, but no other account's", async () => {
+    const app = buildApp();
+    await app.ready();
+    const token = app.jwt.sign({ id: 7, email: "a@example.test", role: "student" });
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/auth/logout",
+      cookies: { gradewise_token: token, gradewise_remember_7: "x", gradewise_remember_8: "y" },
+    });
+    const cleared = response.cookies.map(({ name, value, path }) => ({ name, value, path }));
+    expect(cleared).toEqual([
+      { name: "gradewise_remember_7", value: "", path: "/api/auth" },
+      { name: "gradewise_token", value: "", path: "/" },
+    ]);
+
+    const malformed = await app.inject({
+      method: "POST",
+      url: "/api/auth/logout",
+      cookies: { gradewise_token: "not-a-jwt" },
+    });
+    expect(malformed.statusCode).toBe(200);
+    await app.close();
+  });
+});
+
+describe("client IP detection", () => {
+  it("ignores forged X-Forwarded-For entries", async () => {
+    const app = buildApp();
+    app.get("/ip", async (request) => ({ ip: request.ip }));
+    await app.ready();
+    const ipFor = async (forwarded: string, remoteAddress = "127.0.0.1") =>
+      (
+        await app.inject({ url: "/ip", remoteAddress, headers: { "x-forwarded-for": forwarded } })
+      ).json().ip;
+
+    // The local proxy appends the real address after whatever the client sent.
+    expect(await ipFor("9.9.9.9, 203.0.113.7")).toBe("203.0.113.7");
+    expect(await ipFor("203.0.113.7, 127.0.0.1")).toBe("203.0.113.7");
+    // Bypassing the proxy: the header is not trusted at all.
+    expect(await ipFor("9.9.9.9", "198.51.100.4")).toBe("198.51.100.4");
+    await app.close();
+  });
+});

@@ -6,7 +6,7 @@ import { ADMIN_ROLES, INSTRUCTOR_ROLES } from "../../constants/roles.js";
 import { UserIdParamSchema, VerifyTokenParamSchema } from "../../schemas/common.js";
 import { verifyCaptcha } from "../../utils/captcha.js";
 import { toHttpError } from "../../utils/errors.js";
-import { setAuthCookie, clearAuthCookie } from "../../utils/auth-cookie.js";
+import { AUTH_COOKIE_NAME, setAuthCookie, clearAuthCookie } from "../../utils/auth-cookie.js";
 import {
   clearRememberCookie,
   getRememberCookie,
@@ -167,7 +167,16 @@ export default async function authModule(app: FastifyInstance) {
     return reply.send({ success: true, message: "Account removed from this browser." });
   });
 
-  f.post("/logout", async (_request, reply) => {
+  f.post("/logout", async (request, reply) => {
+    // Signing out must also end 1-click sign-in, or the next person on a shared
+    // computer could reopen the account. Decoding without verifying is enough:
+    // this only ever clears cookies in the caller's own browser.
+    try {
+      const session = app.jwt.decode<{ id: number }>(request.cookies[AUTH_COOKIE_NAME] ?? "");
+      if (session && Number.isInteger(session.id)) clearRememberCookie(reply, session.id);
+    } catch {
+      // A missing or corrupted token must never block signing out.
+    }
     clearAuthCookie(reply);
     return reply.send({ success: true, message: "Logged out successfully." });
   });
