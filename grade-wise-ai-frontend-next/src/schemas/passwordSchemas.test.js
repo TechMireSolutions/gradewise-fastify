@@ -27,8 +27,8 @@ test("resetPasswordSchema", async (t) => {
 test("setNewPasswordSchema", async (t) => {
   await t.test("accepts valid matching passwords", () => {
     const valid = {
-      newPassword: "StrongPassword1",
-      confirmPassword: "StrongPassword1",
+      newPassword: "StrongPassword1!",
+      confirmPassword: "StrongPassword1!",
     };
     const result = setNewPasswordSchema.safeParse(valid);
     assert.strictEqual(result.success, true);
@@ -36,8 +36,8 @@ test("setNewPasswordSchema", async (t) => {
 
   await t.test("rejects mismatched passwords with specific error message on confirmPassword", () => {
     const invalid = {
-      newPassword: "StrongPassword1",
-      confirmPassword: "DifferentPassword2",
+      newPassword: "StrongPassword1!",
+      confirmPassword: "DifferentPassword2!",
     };
     const result = setNewPasswordSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
@@ -54,4 +54,12 @@ test("setNewPasswordSchema", async (t) => {
     assert.strictEqual(result.success, false);
     assert.match(result.error.issues[0].message, /uppercase/);
   });
+});
+
+test("new passwords need a special character", () => {
+  const check = (password) =>
+    setNewPasswordSchema.safeParse({ newPassword: password, confirmPassword: password }).success;
+  assert.equal(check("StrongPassword1"), false);
+  assert.equal(check("Strong Password1"), false); // a space is not a special character
+  for (const symbol of ["!", "#", "-", "_", "."]) assert.equal(check(`StrongPassword1${symbol}`), true);
 });

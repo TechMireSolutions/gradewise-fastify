@@ -16,7 +16,7 @@ describe("Auth Module Schemas", () => {
       const valid = {
         name: "Dr. Jane Doe",
         email: "jane.doe@example.com",
-        password: "SecurePassword123",
+        password: "SecurePassword123!",
         captchaToken: "test-token",
       };
       const result = SignupSchema.safeParse(valid);
@@ -27,7 +27,7 @@ describe("Auth Module Schemas", () => {
       const invalid = {
         name: "Jane Doe",
         email: "not-an-email",
-        password: "SecurePassword123",
+        password: "SecurePassword123!",
       };
       const result = SignupSchema.safeParse(invalid);
       expect(result.success).toBe(false);
@@ -35,10 +35,10 @@ describe("Auth Module Schemas", () => {
 
     it("enforces the same password rules as the web forms", () => {
       const base = { name: "Jane Doe", email: "jane@example.com" };
-      for (const password of ["alllowercase1", "ALLUPPERCASE1", "NoNumbersHere"]) {
+      for (const password of ["alllowercase1!", "ALLUPPERCASE1!", "NoNumbersHere!", "NoSymbol123", "Only Space1"]) {
         expect(SignupSchema.safeParse({ ...base, password }).success).toBe(false);
       }
-      expect(SignupSchema.safeParse({ ...base, password: "Password1" }).success).toBe(true);
+      expect(SignupSchema.safeParse({ ...base, password: "Password1-" }).success).toBe(true);
     });
 
     it("rejects passwords shorter than 8 characters", () => {
@@ -55,7 +55,7 @@ describe("Auth Module Schemas", () => {
       const invalid = {
         name: "J",
         email: "jane@example.com",
-        password: "SecurePassword123",
+        password: "SecurePassword123!",
       };
       const result = SignupSchema.safeParse(invalid);
       expect(result.success).toBe(false);
@@ -115,14 +115,14 @@ describe("Auth Module Schemas", () => {
       expect(
         ChangePasswordSchema.safeParse({
           resetId: "reset-token-123",
-          newPassword: "FreshSecurePassword123",
+          newPassword: "FreshSecurePassword123!",
         }).success
       ).toBe(true);
 
       expect(
         ChangePasswordSchema.safeParse({
           resetId: "",
-          newPassword: "FreshSecurePassword123",
+          newPassword: "FreshSecurePassword123!",
         }).success
       ).toBe(false);
     });

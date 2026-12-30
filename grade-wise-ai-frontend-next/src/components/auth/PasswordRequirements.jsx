@@ -32,6 +32,11 @@ export default function PasswordRequirements({
         label: "One number (0-9)",
         met: /\d/.test(password),
       },
+      {
+        id: "special",
+        label: "One special character (e.g. ! @ # $)",
+        met: /[^A-Za-z0-9\s]/.test(password),
+      },
     ];
   }, [password]);
 
@@ -43,7 +48,7 @@ export default function PasswordRequirements({
       ? "bg-border"
       : metCount <= 2
       ? "bg-red-500"
-      : metCount === 3
+      : metCount < requirements.length
       ? "bg-amber-500"
       : "bg-emerald-500";
 
@@ -52,7 +57,7 @@ export default function PasswordRequirements({
       ? "Enter a password"
       : metCount <= 2
       ? "Weak"
-      : metCount === 3
+      : metCount < requirements.length
       ? "Fair"
       : "Strong";
 
@@ -75,7 +80,7 @@ export default function PasswordRequirements({
               "text-xs font-medium px-2 py-0.5 rounded-xl whitespace-nowrap border",
               metCount <= 2
                 ? statusTone.danger
-                : metCount === 3
+                : metCount < requirements.length
                 ? statusTone.warning
                 : statusTone.success
             )}

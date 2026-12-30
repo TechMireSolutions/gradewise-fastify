@@ -29,7 +29,7 @@ test("signupSchema", async (t) => {
     const valid = {
       name: "Ada Lovelace",
       email: "ada@gradewise.ai",
-      password: "StrongPassword1",
+      password: "StrongPassword1!",
     };
     const result = signupSchema.safeParse(valid);
     assert.strictEqual(result.success, true);
@@ -39,7 +39,7 @@ test("signupSchema", async (t) => {
     const invalid = {
       name: "A",
       email: "ada@gradewise.ai",
-      password: "StrongPassword1",
+      password: "StrongPassword1!",
     };
     const result = signupSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
@@ -50,7 +50,7 @@ test("signupSchema", async (t) => {
     const invalid = {
       name: "A".repeat(51),
       email: "ada@gradewise.ai",
-      password: "StrongPassword1",
+      password: "StrongPassword1!",
     };
     const result = signupSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
@@ -72,7 +72,7 @@ test("signupSchema", async (t) => {
     const invalid = {
       name: "Ada Lovelace",
       email: "ada@gradewise.ai",
-      password: "Aa1" + "a".repeat(126),
+      password: "Aa1!" + "a".repeat(126),
     };
     const result = signupSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
@@ -107,8 +107,8 @@ test("createUserSchema", async (t) => {
     const valid = {
       name: "Professor Turing",
       email: "turing@university.edu",
-      password: "StrongPassword1",
-      confirmPassword: "StrongPassword1",
+      password: "StrongPassword1!",
+      confirmPassword: "StrongPassword1!",
       role: "instructor",
     };
     const result = createUserSchema.safeParse(valid);
@@ -119,8 +119,8 @@ test("createUserSchema", async (t) => {
     const invalid = {
       name: "Professor Turing",
       email: "turing@university.edu",
-      password: "StrongPassword1",
-      confirmPassword: "DifferentPassword2",
+      password: "StrongPassword1!",
+      confirmPassword: "DifferentPassword2!",
       role: "instructor",
     };
     const result = createUserSchema.safeParse(invalid);
@@ -132,8 +132,8 @@ test("createUserSchema", async (t) => {
     const invalid = {
       name: "Professor Turing",
       email: "turing@university.edu",
-      password: "StrongPassword1",
-      confirmPassword: "StrongPassword1",
+      password: "StrongPassword1!",
+      confirmPassword: "StrongPassword1!",
       role: "super_admin",
     };
     const result = createUserSchema.safeParse(invalid);

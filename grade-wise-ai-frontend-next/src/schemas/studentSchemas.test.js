@@ -7,8 +7,8 @@ test("registerStudentSchema", async (t) => {
     const valid = {
       name: "Alan Turing",
       email: "alan@gradewise.ai",
-      password: "StudentPass123",
-      confirmPassword: "StudentPass123",
+      password: "StudentPass123!",
+      confirmPassword: "StudentPass123!",
     };
     const result = registerStudentSchema.safeParse(valid);
     assert.strictEqual(result.success, true);
@@ -18,8 +18,8 @@ test("registerStudentSchema", async (t) => {
     const invalid = {
       name: "Alan Turing",
       email: "alan@gradewise.ai",
-      password: "StudentPass123",
-      confirmPassword: "WrongPassword999",
+      password: "StudentPass123!",
+      confirmPassword: "WrongPassword999!",
     };
     const result = registerStudentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
@@ -31,8 +31,8 @@ test("registerStudentSchema", async (t) => {
     const invalid = {
       name: "Alan Turing",
       email: "not-an-email",
-      password: "StudentPass123",
-      confirmPassword: "StudentPass123",
+      password: "StudentPass123!",
+      confirmPassword: "StudentPass123!",
     };
     const result = registerStudentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
@@ -43,8 +43,8 @@ test("registerStudentSchema", async (t) => {
     const invalid = {
       name: "A",
       email: "alan@gradewise.ai",
-      password: "StudentPass123",
-      confirmPassword: "StudentPass123",
+      password: "StudentPass123!",
+      confirmPassword: "StudentPass123!",
     };
     const result = registerStudentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
