@@ -1,7 +1,14 @@
 import "../lib/load-env.js";
-import bcrypt from "bcryptjs";
 import { db, users, systemConfigs } from "./index.js";
 import { eq } from "drizzle-orm";
+import {
+  AI_DEFAULT_MODELS,
+  buildConfigKey,
+  PROVIDER_TYPES,
+  type ProviderType,
+  type PurposeType,
+} from "../ai/constants.js";
+import { hashPassword, normalizeEmail } from "../utils/credentials.js";
 import { isEncryptionConfigured } from "../utils/crypto.js";
 import { encryptKeyList } from "../modules/config/config.service.js";
 
@@ -22,7 +29,7 @@ async function seedSuperAdmin() {
     return;
   }
 
-  const email = process.env["SUPER_ADMIN_EMAIL"]?.toLowerCase().trim();
+  const email = normalizeEmail(process.env["SUPER_ADMIN_EMAIL"] ?? "");
   const password = process.env["SUPER_ADMIN_PASSWORD"];
   if (!email || !password) {
     console.warn(
@@ -31,7 +38,7 @@ async function seedSuperAdmin() {
     return;
   }
 
-  const hashedPassword = await bcrypt.hash(password, 12);
+  const hashedPassword = await hashPassword(password);
   await db
     .insert(users)
     .values({
@@ -50,22 +57,18 @@ async function seedSuperAdmin() {
 }
 
 async function seedSystemConfigs() {
-  const defaults: Array<{ configKey: string; configValue: string | null }> = [
-    { configKey: "TEXT_GEMINI_KEYS", configValue: process.env["TEXT_GEMINI_KEYS"] ?? null },
-    { configKey: "TEXT_GEMINI_MODEL", configValue: process.env["TEXT_GEMINI_MODEL"] ?? "gemini-3.5-flash-lite" },
-    { configKey: "PDF_GEMINI_KEYS", configValue: process.env["PDF_GEMINI_KEYS"] ?? null },
-    { configKey: "PDF_GEMINI_MODEL", configValue: process.env["PDF_GEMINI_MODEL"] ?? "gemini-3.5-flash-lite" },
-    { configKey: "TEXT_GROQ_KEYS", configValue: process.env["TEXT_GROQ_KEYS"] ?? null },
-    { configKey: "TEXT_GROQ_MODEL", configValue: process.env["TEXT_GROQ_MODEL"] ?? "llama-3.3-70b-versatile" },
-    { configKey: "TEXT_OPENAI_KEYS", configValue: process.env["TEXT_OPENAI_KEYS"] ?? null },
-    { configKey: "TEXT_OPENAI_MODEL", configValue: process.env["TEXT_OPENAI_MODEL"] ?? "gpt-4o-mini" },
-    { configKey: "TEXT_CLAUDE_KEYS", configValue: process.env["TEXT_CLAUDE_KEYS"] ?? null },
-    { configKey: "TEXT_CLAUDE_MODEL", configValue: process.env["TEXT_CLAUDE_MODEL"] ?? "claude-sonnet-4-6" },
-    { configKey: "TEXT_MISTRAL_KEYS", configValue: process.env["TEXT_MISTRAL_KEYS"] ?? null },
-    { configKey: "TEXT_MISTRAL_MODEL", configValue: process.env["TEXT_MISTRAL_MODEL"] ?? "mistral-small-latest" },
-    { configKey: "TEXT_DEEPSEEK_KEYS", configValue: process.env["TEXT_DEEPSEEK_KEYS"] ?? null },
-    { configKey: "TEXT_DEEPSEEK_MODEL", configValue: process.env["TEXT_DEEPSEEK_MODEL"] ?? "deepseek-chat" },
+  const pools: Array<[PurposeType, ProviderType]> = [
+    ...PROVIDER_TYPES.map((provider): [PurposeType, ProviderType] => ["text", provider]),
+    ["pdf", "gemini"],
   ];
+  const defaults = pools.flatMap(([purpose, provider]) => {
+    const keys = buildConfigKey(purpose, provider, "KEYS");
+    const model = buildConfigKey(purpose, provider, "MODEL");
+    return [
+      { configKey: keys, configValue: process.env[keys] ?? null },
+      { configKey: model, configValue: process.env[model] ?? AI_DEFAULT_MODELS[provider] },
+    ];
+  });
 
   for (const config of defaults) {
     if (!config.configValue) continue;

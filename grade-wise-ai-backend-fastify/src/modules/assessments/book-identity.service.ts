@@ -16,8 +16,9 @@ import {
   parseBookIdentityCard,
   selectBookIdentitySource,
   type BookIdentityCard,
-  type SourcePage,
-} from "./source-pages.js";
+} from "./book-identity-card.js";
+import type { SourcePage } from "./source-pages.js";
+import { errorMessage } from "../../utils/errors.js";
 
 /** Cache book identity cards for external Drive PDFs in memory. */
 const externalCardCache = new Map<string, BookIdentityCard>();
@@ -61,7 +62,7 @@ export async function generateBookIdentityCard(
   } catch (err) {
     console.warn(
       `[BookIdentity] Generation failed for "${title}":`,
-      err instanceof Error ? err.message : err
+      errorMessage(err)
     );
     return null;
   }

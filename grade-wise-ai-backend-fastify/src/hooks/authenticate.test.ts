@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { FastifyRequest, FastifyReply } from "fastify";
 
-const { mockLimit, mockWhere, mockFrom, mockSelect, mockSetAuthCookie } = vi.hoisted(() => {
+const { mockLimit, mockSelect, mockSetAuthCookie } = vi.hoisted(() => {
   const mockLimit = vi.fn();
   const mockWhere = vi.fn(() => ({ limit: mockLimit }));
   const mockFrom = vi.fn(() => ({ where: mockWhere }));
   const mockSelect = vi.fn(() => ({ from: mockFrom }));
   const mockSetAuthCookie = vi.fn();
-  return { mockLimit, mockWhere, mockFrom, mockSelect, mockSetAuthCookie };
+  return { mockLimit, mockSelect, mockSetAuthCookie };
 });
 
 vi.mock("../db/index.js", () => ({

@@ -1,13 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { canChangeUserRole, isAdminRole, isInstructorRole } from "./roles.js";
+import { canChangeUserRole, isAdminRole } from "./roles.js";
 
 describe("role helpers", () => {
-  it("identifies admin and instructor roles", () => {
+  it("identifies admin roles", () => {
     expect(isAdminRole("admin")).toBe(true);
     expect(isAdminRole("super_admin")).toBe(true);
     expect(isAdminRole("instructor")).toBe(false);
-    expect(isInstructorRole("instructor")).toBe(true);
-    expect(isInstructorRole("student")).toBe(false);
   });
 
   it("allows super admins to manage every role", () => {

@@ -7,10 +7,8 @@ import {
 } from "./admin.schema.js";
 import {
   getAdminOverviewService,
-  getAdminUsersService,
   changeUserRoleService,
   removeUserService,
-  createAdminUserService,
 } from "./admin.service.js";
 import { db } from "../../db/index.js";
 import { AppError, NotFoundError } from "../../utils/errors.js";
@@ -69,7 +67,7 @@ describe("Admin Module Schema Validation", () => {
   });
 
   it("rejects invalid role in ChangeRoleBodySchema", () => {
-    const invalid = { newRole: "super_admin" };
+    const invalid = { newRole: "moderator" };
     const parsed = ChangeRoleBodySchema.safeParse(invalid);
     expect(parsed.success).toBe(false);
   });
@@ -78,6 +76,7 @@ describe("Admin Module Schema Validation", () => {
     expect(ChangeRoleBodySchema.safeParse({ newRole: "admin" }).success).toBe(true);
     expect(ChangeRoleBodySchema.safeParse({ newRole: "instructor" }).success).toBe(true);
     expect(ChangeRoleBodySchema.safeParse({ newRole: "student" }).success).toBe(true);
+    expect(ChangeRoleBodySchema.safeParse({ newRole: "super_admin" }).success).toBe(true);
   });
 
   it("validates CreateAdminUserBodySchema correctly", () => {
@@ -124,6 +123,23 @@ describe("Admin Service Logic", () => {
     await expect(
       changeUserRoleService(7, "super_admin", 1, "admin")
     ).rejects.toThrow("permission");
+  });
+
+  it("lets super admins promote users to super_admin", async () => {
+    const limit = vi.fn().mockResolvedValue([{ id: 7, role: "admin" }]);
+    vi.spyOn(db, "select").mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({ limit }),
+      }),
+    } as never);
+    const promoted = { id: 7, role: "super_admin" };
+    const set = vi.fn().mockReturnValue({
+      where: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([promoted]) }),
+    });
+    vi.spyOn(db, "update").mockReturnValue({ set } as never);
+
+    await expect(changeUserRoleService(7, "super_admin", 1, "super_admin")).resolves.toEqual(promoted);
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ role: "super_admin" }));
   });
 
   it("prevents admins from modifying an existing super_admin", async () => {

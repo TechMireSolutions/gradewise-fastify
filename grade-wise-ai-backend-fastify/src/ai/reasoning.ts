@@ -1,7 +1,7 @@
 import type { generateText } from "ai";
 import type { ProviderType } from "./constants.js";
 
-export type ProviderOptions = NonNullable<Parameters<typeof generateText>[0]["providerOptions"]>;
+type ProviderOptions = NonNullable<Parameters<typeof generateText>[0]["providerOptions"]>;
 
 /**
  * Provider options that keep "thinking" (reasoning) tokens low for simple,

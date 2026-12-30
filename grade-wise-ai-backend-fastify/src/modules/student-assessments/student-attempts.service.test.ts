@@ -27,7 +27,8 @@ vi.mock("./generation.js", async (importOriginal) => ({
   generateQuestionsForAttempt: mocks.generate,
 }));
 
-import { startAssessmentService, submitAssessmentService } from "./student-attempts.service.js";
+import { startAssessmentService } from "./student-attempts.service.js";
+import { submitAssessmentService } from "./student-submit.service.js";
 
 type Row = Record<string, unknown>;
 

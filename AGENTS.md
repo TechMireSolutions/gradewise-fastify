@@ -33,8 +33,8 @@ These load automatically when you work on matching files. If yours did not load,
 
 ## Working economically
 
-- Search before reading, and read only the part of a large file you need (`question-generation.ts` and `promptGenerator.js` are very long).
-- Skip `package-lock.json`, `drizzle/meta/`, `dist/` and `.next/`. `MIGRATION.md` and the "Complete Application Documentation" file are history, not current behavior.
+- Search before reading, and read only the part of a large file you need (`prompt-languages.ts` and `promptGenerator.js` are long).
+- Skip `package-lock.json`, `drizzle/meta/`, `dist/` and `.next/`.
 - While iterating, run only the affected test file. Run the full checks once at the end.
 
 ## Checks before calling work done

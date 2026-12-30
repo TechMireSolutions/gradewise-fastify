@@ -9,17 +9,13 @@ vi.mock("../../ai/generate.js", () => ({
 }));
 
 import {
-  buildDomainHint,
   buildGradingPayload,
   capGradingFeedback,
   collectUngradedOpenEndedItems,
-  deterministicGrade,
-  evaluateAnswer,
-  gradeAnswers,
   gradeOpenEndedAnswers,
-  normalizeMatchPairs,
   parseGradingResponse,
-} from "./student-evaluation.service.js";
+} from "./ai-grading.js";
+import { gradeAnswers } from "./student-evaluation.service.js";
 import type { GeneratedQuestion } from "../../db/schema.js";
 
 function mockQuestion(partial: Partial<GeneratedQuestion>): GeneratedQuestion {
@@ -39,110 +35,6 @@ function mockQuestion(partial: Partial<GeneratedQuestion>): GeneratedQuestion {
     ...partial,
   };
 }
-
-describe("student-evaluation.service", () => {
-  describe("normalizeMatchPairs", () => {
-    it("returns null for non-string, empty, or invalid JSON", () => {
-      expect(normalizeMatchPairs("")).toBeNull();
-      expect(normalizeMatchPairs("invalid json")).toBeNull();
-      expect(normalizeMatchPairs("123")).toBeNull();
-    });
-
-    it("parses array of tuples", () => {
-      const input = JSON.stringify([["Cat", "Feline"], ["Dog", "Canine"]]);
-      const result = normalizeMatchPairs(input);
-      expect(result).toEqual([
-        ["cat", "feline"],
-        ["dog", "canine"],
-      ]);
-    });
-
-    it("parses array of single-key objects", () => {
-      const input = JSON.stringify([{ Cat: "Feline" }, { Dog: "Canine" }]);
-      const result = normalizeMatchPairs(input);
-      expect(result).toEqual([
-        ["cat", "feline"],
-        ["dog", "canine"],
-      ]);
-    });
-
-    it("parses key-value map object", () => {
-      const input = JSON.stringify({ France: "Paris", Japan: "Tokyo" });
-      const result = normalizeMatchPairs(input);
-      expect(result).toEqual([
-        ["france", "paris"],
-        ["japan", "tokyo"],
-      ]);
-    });
-  });
-
-  describe("evaluateAnswer", () => {
-    it("returns false for empty answers or missing correct answer", () => {
-      const q = mockQuestion({ correctAnswer: "option a" });
-      expect(evaluateAnswer(q, "")).toBe(false);
-
-      const qEmpty = mockQuestion({ correctAnswer: "" });
-      expect(evaluateAnswer(qEmpty, "option a")).toBe(false);
-    });
-
-    it("evaluates exact matching with whitespace and case insensitivity", () => {
-      const q = mockQuestion({ correctAnswer: "Photosynthesis" });
-      expect(evaluateAnswer(q, "photosynthesis")).toBe(true);
-      expect(evaluateAnswer(q, "  Photosynthesis  ")).toBe(true);
-      expect(evaluateAnswer(q, "PHOTOSYNTHESIS")).toBe(true);
-      expect(evaluateAnswer(q, "cellular respiration")).toBe(false);
-    });
-
-    it("evaluates matching question types accurately", () => {
-      const correctStr = JSON.stringify([["A", "1"], ["B", "2"]]);
-      const q = mockQuestion({ questionType: "matching", correctAnswer: correctStr });
-
-      const studentCorrect = JSON.stringify([["a", "1"], ["b", "2"]]);
-      expect(evaluateAnswer(q, studentCorrect)).toBe(true);
-
-      const studentObjectFormat = JSON.stringify({ a: "1", b: "2" });
-      expect(evaluateAnswer(q, studentObjectFormat)).toBe(true);
-
-      const studentWrong = JSON.stringify([["a", "2"], ["b", "1"]]);
-      expect(evaluateAnswer(q, studentWrong)).toBe(false);
-    });
-
-    it("evaluates true/false questions with synonyms", () => {
-      const qTrue = mockQuestion({ questionType: "true_false", correctAnswer: "True" });
-      expect(evaluateAnswer(qTrue, "true")).toBe(true);
-      expect(evaluateAnswer(qTrue, "yes")).toBe(true);
-      expect(evaluateAnswer(qTrue, "correct")).toBe(true);
-      expect(evaluateAnswer(qTrue, "right")).toBe(true);
-      expect(evaluateAnswer(qTrue, "ا")).toBe(true);
-      expect(evaluateAnswer(qTrue, "false")).toBe(false);
-
-      const qFalse = mockQuestion({ questionType: "true_false", correctAnswer: "False" });
-      expect(evaluateAnswer(qFalse, "false")).toBe(true);
-      expect(evaluateAnswer(qFalse, "no")).toBe(true);
-      expect(evaluateAnswer(qFalse, "incorrect")).toBe(true);
-      expect(evaluateAnswer(qFalse, "wrong")).toBe(true);
-      expect(evaluateAnswer(qFalse, "ب")).toBe(true);
-      expect(evaluateAnswer(qFalse, "true")).toBe(false);
-    });
-
-    it.each([
-      ["درست", "true", "false"],
-      ["صواب", "true", "false"],
-      ["صحیح", "true", "false"],
-      ["غلط", "false", "true"],
-      ["خطأ", "false", "true"],
-    ])("grades localized true/false key %s correctly", (correctAnswer, right, wrong) => {
-      const question = mockQuestion({ questionType: "true_false", correctAnswer });
-      expect(evaluateAnswer(question, right)).toBe(true);
-      expect(evaluateAnswer(question, wrong)).toBe(false);
-    });
-
-    it("does not penalize the student when a true/false key is unreadable", () => {
-      const question = mockQuestion({ questionType: "true_false", correctAnswer: "maybe" });
-      expect(deterministicGrade(question, "true")).toMatchObject({ score: 0, isCorrect: false });
-    });
-  });
-});
 
 describe("strict two-pass grading", () => {
   beforeEach(() => {
@@ -177,9 +69,7 @@ describe("strict two-pass grading", () => {
       [3, JSON.stringify([["A", "1"], ["B", "2"]])],
     ]);
 
-    const grades = await gradeAnswers(questions, answers, {
-      domainHint: "Subject: X | Terms: a",
-    });
+    const grades = await gradeAnswers(questions, answers);
 
     expect(generateContent).not.toHaveBeenCalled();
     expect(grades.get(1)).toEqual({ score: 2, isCorrect: true, rubricBreakdown: null });
@@ -242,8 +132,6 @@ describe("strict two-pass grading", () => {
       [13, "exact answer"],
       [14, "   "],
     ]);
-    const domainHint =
-      "Subject: DB | Terms: transactions, isolation, replication, consistency, availability";
 
     generateContent.mockResolvedValue(
       JSON.stringify({
@@ -273,16 +161,14 @@ describe("strict two-pass grading", () => {
       "studentAnswer",
     ]);
 
-    const payload = JSON.parse(buildGradingPayload(items, domainHint));
-    expect(payload.domainHint).toBe(domainHint);
+    const payload = JSON.parse(buildGradingPayload(items));
     expect(payload.items).toEqual(items);
-    expect(buildGradingPayload(items, domainHint)).not.toContain("\n");
+    expect(buildGradingPayload(items)).not.toContain("\n");
 
-    const grades = await gradeAnswers(questions, answers, { domainHint });
+    const grades = await gradeAnswers(questions, answers);
 
     expect(generateContent).toHaveBeenCalledTimes(1);
     const [prompt, options] = generateContent.mock.calls[0]!;
-    expect(prompt).toContain(domainHint);
     expect(prompt).toContain('"referenceAnswer":"X because Y."');
     expect(prompt).toContain(
       '"rubricPoints":["Mentions Y (1 pt)","Explains Z (2 pts)"]'
@@ -449,7 +335,6 @@ describe("strict two-pass grading", () => {
       [question],
       new Map([[21, "Student answer."]]),
       {
-        domainHint: "Subject: X | Terms: a",
         ephemeralProvider: { provider: "gemini", apiKey, model: "gemini-3.5-flash-lite" },
       }
     );
@@ -496,30 +381,8 @@ describe("strict two-pass grading", () => {
   });
 
   it("does not call the LLM for an empty item list", async () => {
-    const results = await gradeOpenEndedAnswers([], { domainHint: "Subject: X | Terms: a" });
+    const results = await gradeOpenEndedAnswers([]);
     expect(results.size).toBe(0);
     expect(generateContent).not.toHaveBeenCalled();
-  });
-
-  it("builds a compact domain hint from the BookIdentityCard", () => {
-    const hint = buildDomainHint([
-      {
-        title: "Designing Data-Intensive Applications",
-        coreThesis: "Data systems trade consistency against availability.",
-        keyTerms: [
-          "replication",
-          "partitioning",
-          "transactions",
-          "consistency",
-          "availability",
-          "extra-term",
-        ],
-        chapterMap: [],
-      },
-    ]);
-    expect(hint).toBe(
-      "Subject: Designing Data-Intensive Applications | Terms: replication, partitioning, transactions, consistency, availability"
-    );
-    expect(buildDomainHint([null, undefined])).toBe("");
   });
 });

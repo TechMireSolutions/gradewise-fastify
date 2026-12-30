@@ -2,6 +2,8 @@ import { db } from "../../db/index.js";
 import { users, enrollments } from "../../db/schema.js";
 import { eq, and } from "drizzle-orm";
 import { AppError, ConflictError } from "../../utils/errors.js";
+import { isAdminRole } from "../../constants/roles.js";
+import { normalizeEmail } from "../../utils/credentials.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
 
 export async function enrollStudentService(
@@ -15,14 +17,13 @@ export async function enrollStudentService(
   const student = await db
     .select({ id: users.id, role: users.role, createdBy: users.createdBy })
     .from(users)
-    .where(eq(users.email, email.trim().toLowerCase()))
+    .where(eq(users.email, normalizeEmail(email)))
     .limit(1);
   if (!student[0] || student[0].role !== "student") {
     throw new AppError("INVALID_STUDENT", "User is not a student or not found", 400);
   }
 
-  const isAdmin = ["admin", "super_admin"].includes(role);
-  if (!isAdmin && student[0].createdBy !== null && student[0].createdBy !== userId) {
+  if (!isAdminRole(role) && student[0].createdBy !== null && student[0].createdBy !== userId) {
     throw new AppError(
       "FORBIDDEN_STUDENT",
       "You can only enroll students registered by you.",

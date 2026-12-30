@@ -6,25 +6,26 @@ import {
   questionBlocks,
   type GeneratedQuestion,
 } from "../../db/schema.js";
-import { eq } from "drizzle-orm";
-import { NotFoundError, ServiceUnavailableError } from "../../utils/errors.js";
+import { and, eq } from "drizzle-orm";
+import { NotFoundError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
 import { generateContent, mapLanguageCode } from "../../ai/generate.js";
+import { gatherAssessmentContext } from "../assessments/source-context.js";
+import { buildBlockPrompt, buildUnifiedAssignmentPrompt } from "../assessments/question-prompts.js";
 import {
-  gatherAssessmentContext,
-  countTotalQuestions,
-  buildBlockPrompt,
   parseQuestionsFromAI,
-  buildUnifiedAssignmentPrompt,
   parseUnifiedAssignmentQuestionsFromAI,
-} from "../assessments/question-generation.js";
-import {
-  buildPageQuestionPrompts,
-  generateQuestionsPerPage,
-} from "../assessments/page-question-generation.js";
-import { getInstructorEphemeralProvider } from "../config/byok.service.js";
+} from "../assessments/question-parsing.js";
+import { countTotalQuestions } from "../assessments/source-pages.js";
 import {
   extractMatchingFromCorrectAnswer,
   extractMatchingFromOptions,
+} from "../assessments/matching-pairs.js";
+import { loadQuestionBlocks } from "../assessments/assessments-common.js";
+import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
+import { buildPageQuestionBatches } from "../assessments/page-question-batches.js";
+import { generateQuestionsPerBatch } from "../assessments/page-question-generation.js";
+import { getInstructorEphemeralProvider } from "../config/byok.service.js";
+import {
   toQuestionContent,
   type QuestionContent,
 } from "./question-content.js";
@@ -72,10 +73,7 @@ export async function generateQuestionsForAttempt(input: {
 }): Promise<void> {
   const { attemptId, assessmentId, language } = input;
 
-  let blocks = await db
-    .select()
-    .from(questionBlocks)
-    .where(eq(questionBlocks.assessmentId, assessmentId));
+  let blocks = await loadQuestionBlocks(assessmentId);
 
   if (blocks.length === 0) {
     const [defaultBlock] = await db
@@ -84,10 +82,10 @@ export async function generateQuestionsForAttempt(input: {
         assessmentId,
         questionType: "multiple_choice",
         questionCount: 10,
-        durationPerQuestion: 60,
-        numOptions: 4,
-        positiveMarks: "1",
-        negativeMarks: "0.25",
+        durationPerQuestion: QUESTION_BLOCK_DEFAULTS.durationPerQuestion,
+        numOptions: QUESTION_BLOCK_DEFAULTS.numOptions,
+        positiveMarks: String(QUESTION_BLOCK_DEFAULTS.positiveMarks),
+        negativeMarks: String(QUESTION_BLOCK_DEFAULTS.negativeMarks),
       })
       .returning();
     if (defaultBlock) blocks = [defaultBlock];
@@ -124,14 +122,14 @@ export async function generateQuestionsForAttempt(input: {
     let parsedQuestions: unknown[];
     if (context.assignments.length > 0) {
       // PDF sources: batched AI calls, one labeled chunk per question.
-      const pagePrompts = buildPageQuestionPrompts(
+      const pagePrompts = buildPageQuestionBatches(
         blocks,
         context.assignments,
         instructorPrompt,
         language,
         langLabel
       );
-      parsedQuestions = await generateQuestionsPerPage(pagePrompts, {
+      parsedQuestions = await generateQuestionsPerBatch(pagePrompts, {
         ephemeralProvider: ephemeralProvider ?? undefined,
       });
     } else {
@@ -156,7 +154,7 @@ export async function generateQuestionsForAttempt(input: {
   } catch (error) {
     console.warn(
       "[AssignmentGeneration] Primary generation failed; retrying per block:",
-      error instanceof Error ? error.message : error
+      errorMessage(error)
     );
   }
 
@@ -195,7 +193,7 @@ export async function generateQuestionsForAttempt(input: {
     } catch (error) {
       console.warn(
         `[AssignmentGeneration] Block ${block.id} retry failed:`,
-        error instanceof Error ? error.message : error
+        errorMessage(error)
       );
     }
   }
@@ -269,4 +267,12 @@ export async function loadAttemptQuestions(attemptId: number): Promise<Generated
     .from(generatedQuestions)
     .where(eq(generatedQuestions.attemptId, attemptId))
     .orderBy(generatedQuestions.questionOrder);
+}
+
+/** Closes an attempt that is still open; a completed one is left alone. */
+export async function abandonAttempt(attemptId: number): Promise<void> {
+  await db
+    .update(assessmentAttempts)
+    .set({ status: "abandoned" })
+    .where(and(eq(assessmentAttempts.id, attemptId), eq(assessmentAttempts.status, "pending")));
 }

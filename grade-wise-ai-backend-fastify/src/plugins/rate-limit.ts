@@ -3,17 +3,24 @@ import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { getRedis } from "../lib/redis.js";
 
+const DEFAULT_WINDOW = "15 minutes";
+
+/** Route limit counted per client IP address. */
+export function perIpRateLimit(max: number, timeWindow = DEFAULT_WINDOW) {
+  return { max, timeWindow };
+}
+
 /**
  * Route limit counted per signed-in user, because a whole campus can share one
  * IP address. Runs after the route's own `authenticate` preHandler.
  */
-export function perUserRateLimit(max: number, timeWindow: string) {
+export function perUserRateLimit(max: number, timeWindow = DEFAULT_WINDOW) {
   return {
     max,
     timeWindow,
     hook: "preHandler" as const,
     keyGenerator: (request: FastifyRequest) =>
-      `user-${(request.user as { id: number }).id}`,
+      `user-${request.user.id}`,
   };
 }
 

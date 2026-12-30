@@ -1,11 +1,12 @@
-import bcrypt from "bcryptjs";
 import { db, users, assessments, assessmentAttempts, questionBlocks } from "../../db/index.js";
 import { eq, sql, and, or, ilike, desc } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
-import { roundScore, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
+import { completedAttemptPercentageAvgSql } from "../analytics/shared.js";
+import { roundScore } from "../../utils/scores.js";
 import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
 import { canChangeUserRole } from "../../constants/roles.js";
+import { createManualUser, publicUserColumns, type CleanUser } from "../auth/user-accounts.js";
 
 export async function getAdminOverviewService(): Promise<AdminOverviewResponse> {
   const [userCounts] = await db
@@ -57,8 +58,6 @@ export async function getAdminOverviewService(): Promise<AdminOverviewResponse> 
   };
 }
 
-export type CleanUser = Omit<User, "password" | "verificationToken" | "resetToken">;
-
 export async function getAdminUsersService(query?: AdminUsersQuery): Promise<{
   users: CleanUser[];
   total: number;
@@ -86,19 +85,7 @@ export async function getAdminUsersService(query?: AdminUsersQuery): Promise<{
   const total = Number(countResult?.count ?? 0);
 
   let q = db
-    .select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      role: users.role,
-      verified: users.verified,
-      provider: users.provider,
-      uid: users.uid,
-      resetTokenExpires: users.resetTokenExpires,
-      createdBy: users.createdBy,
-      createdAt: users.createdAt,
-      updatedAt: users.updatedAt,
-    })
+    .select(publicUserColumns)
     .from(users)
     .where(whereClause)
     .orderBy(desc(users.createdAt));
@@ -148,19 +135,7 @@ export async function changeUserRoleService(
     .update(users)
     .set({ role: newRole as User["role"], updatedAt: new Date() })
     .where(eq(users.id, userId))
-    .returning({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      role: users.role,
-      verified: users.verified,
-      provider: users.provider,
-      uid: users.uid,
-      resetTokenExpires: users.resetTokenExpires,
-      createdBy: users.createdBy,
-      createdAt: users.createdAt,
-      updatedAt: users.updatedAt,
-    });
+    .returning(publicUserColumns);
 
   if (!updated) throw new NotFoundError("User");
   return updated;
@@ -210,45 +185,9 @@ export async function createAdminUserService(input: {
   password: string;
   role: "admin" | "instructor" | "student";
 }): Promise<CleanUser> {
-  const normalizedEmail = input.email.toLowerCase().trim();
-  const existing = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, normalizedEmail))
-    .limit(1);
-
-  if (existing.length > 0) {
-    throw new ConflictError("A user with this email already exists.");
-  }
-
-  const hashedPassword = await bcrypt.hash(input.password, 12);
-  const [newUser] = await db
-    .insert(users)
-    .values({
-      name: input.name.trim(),
-      email: normalizedEmail,
-      password: hashedPassword,
-      role: input.role,
-      verified: true,
-      provider: "manual",
-    })
-    .returning({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      role: users.role,
-      verified: users.verified,
-      provider: users.provider,
-      uid: users.uid,
-      resetTokenExpires: users.resetTokenExpires,
-      createdBy: users.createdBy,
-      createdAt: users.createdAt,
-      updatedAt: users.updatedAt,
-    });
-
-  if (!newUser) {
-    throw new AppError("CREATE_FAILED", "Failed to create user", 500);
-  }
-
-  return newUser;
+  const { password, verificationToken, resetToken, ...cleanUser } = await createManualUser(
+    { ...input, verified: true },
+    "A user with this email already exists."
+  );
+  return cleanUser;
 }

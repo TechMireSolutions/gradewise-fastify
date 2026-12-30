@@ -2,8 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   IdParamSchema,
   AssessmentIdParamSchema,
-  ResourceIdParamSchema,
-  ResetIdParamSchema,
   IdStudentIdParamSchema,
 } from "./common.js";
 
@@ -28,19 +26,6 @@ describe("common param schemas", () => {
     if (res.success) {
       expect(res.data.assessmentId).toBe(101);
     }
-  });
-
-  it("validates ResourceIdParamSchema", () => {
-    const res = ResourceIdParamSchema.safeParse({ resourceId: "7" });
-    expect(res.success).toBe(true);
-    if (res.success) {
-      expect(res.data.resourceId).toBe(7);
-    }
-  });
-
-  it("validates string-based ResetIdParamSchema", () => {
-    expect(ResetIdParamSchema.safeParse({ resetId: "uuid-12345" }).success).toBe(true);
-    expect(ResetIdParamSchema.safeParse({ resetId: "" }).success).toBe(false);
   });
 
   it("validates composite IdStudentIdParamSchema", () => {

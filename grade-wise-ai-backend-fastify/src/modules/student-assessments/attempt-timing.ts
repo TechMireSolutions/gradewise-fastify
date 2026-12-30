@@ -1,3 +1,5 @@
+import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
+
 export const SUBMISSION_GRACE_SECONDS = 120;
 
 export function computeTotalDurationSeconds(
@@ -6,7 +8,7 @@ export function computeTotalDurationSeconds(
   if (questions.length === 0) return 0;
   return questions.reduce((sum, q) => {
     const perQuestion = Number(q.durationPerQuestion);
-    return sum + (Number.isFinite(perQuestion) && perQuestion > 0 ? perQuestion : 60);
+    return sum + (Number.isFinite(perQuestion) && perQuestion > 0 ? perQuestion : QUESTION_BLOCK_DEFAULTS.durationPerQuestion);
   }, 0);
 }
 

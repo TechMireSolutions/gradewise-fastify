@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { isProduction } from "../config/env.js";
 
 /**
  * "Remembered account" tokens for 1-click sign-in.
@@ -10,7 +11,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
  * invalidates every remembered device for that account.
  */
 
-export const REMEMBER_COOKIE_PREFIX = "gradewise_remember_";
+const REMEMBER_COOKIE_PREFIX = "gradewise_remember_";
 export const REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 const REMEMBER_COOKIE_PATH = "/api/auth";
 
@@ -39,7 +40,7 @@ function sign(userId: number, expiresAt: number, fingerprint: string): string {
     .digest("base64url");
 }
 
-export function rememberCookieName(userId: number): string {
+function rememberCookieName(userId: number): string {
   return `${REMEMBER_COOKIE_PREFIX}${userId}`;
 }
 
@@ -72,7 +73,7 @@ export function setRememberCookie(reply: FastifyReply, user: RememberSubject): v
   reply.setCookie(rememberCookieName(user.id), createRememberToken(user), {
     path: REMEMBER_COOKIE_PATH,
     httpOnly: true,
-    secure: process.env["NODE_ENV"] === "production",
+    secure: isProduction(),
     sameSite: "lax",
     maxAge: REMEMBER_TTL_SECONDS,
   });

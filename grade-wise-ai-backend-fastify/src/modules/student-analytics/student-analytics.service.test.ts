@@ -15,10 +15,10 @@ vi.mock("../../db/index.js", () => ({
 }));
 
 import {
-  computeAttemptPercentage,
   getStudentAssessmentDetail,
   summarizeAssessmentAttempts,
 } from "./student-analytics.service.js";
+import { computeAttemptPercentage } from "../../utils/scores.js";
 
 describe("getStudentAssessmentDetail", () => {
   it("never reads the prompt or source links", async () => {

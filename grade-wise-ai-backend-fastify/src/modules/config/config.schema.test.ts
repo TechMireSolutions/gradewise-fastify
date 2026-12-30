@@ -1,15 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
-  ProviderEnum,
-  PurposeEnum,
   AddAiKeysSchema,
   SetProviderModelSchema,
   DeleteAiKeySchema,
-  TestAiKeySchema,
   TestInlineAiKeySchema,
   BulkUpdateConfigsSchema,
   ByokPolicySchema,
 } from "./config.schema.js";
+import { ProviderEnum, PurposeEnum } from "../../ai/constants.js";
 
 describe("Config Module Schemas", () => {
   it("validates ProviderEnum and PurposeEnum", () => {

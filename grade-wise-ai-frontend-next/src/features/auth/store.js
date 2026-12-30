@@ -12,9 +12,6 @@ import {
   forgotPasswordApi,
   changePasswordApi,
   registerStudentApi,
-  fetchUsersApi,
-  changeUserRoleApi,
-  deleteUserApi,
   logoutApi,
   meApi,
 } from "./api.js";
@@ -129,50 +126,10 @@ const useAuthStore = create(
         }
       },
 
-      getUsers: async () => {
-        try {
-          const response = await fetchUsersApi();
-          return response.data;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
-      },
-
-      changeUserRole: async (data) => {
-        try {
-          const response = await changeUserRoleApi(data);
-          return response.data;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
-      },
-
-      deleteUser: async (userId) => {
-        try {
-          const response = await deleteUserApi(userId);
-          return response.data;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
-      },
-
-      cachedUsers: [],
-      hasLoadedUsers: false,
       aiSummary: null,
       isBootstrapped: false,
 
       setIsBootstrapped: (isBootstrapped) => set({ isBootstrapped }),
-
-      fetchAndCacheUsers: async () => {
-        try {
-          const response = await fetchUsersApi();
-          const users = response.data?.users || [];
-          set({ cachedUsers: users, hasLoadedUsers: true });
-          return users;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
-      },
 
       clearSession: async () => {
         try {
@@ -184,8 +141,6 @@ const useAuthStore = create(
           removeRememberedAccount(get().user?.email);
           set({
             user: null,
-            cachedUsers: [],
-            hasLoadedUsers: false,
             aiSummary: null,
             isBootstrapped: false,
           });
@@ -200,8 +155,6 @@ const useAuthStore = create(
           removeRememberedAccount(get().user?.email);
           set({
             user: null,
-            cachedUsers: [],
-            hasLoadedUsers: false,
             aiSummary: null,
             isBootstrapped: false,
           });

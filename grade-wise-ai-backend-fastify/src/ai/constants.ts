@@ -10,10 +10,12 @@ export const PROVIDER_TYPES = [
 ] as const;
 
 export type ProviderType = (typeof PROVIDER_TYPES)[number];
-export type PurposeType = "text" | "pdf" | "grading";
+export const PURPOSE_TYPES = ["text", "pdf", "grading"] as const;
+
+export type PurposeType = (typeof PURPOSE_TYPES)[number];
 
 export const ProviderEnum = z.enum(PROVIDER_TYPES);
-export const PurposeEnum = z.enum(["text", "pdf", "grading"]);
+export const PurposeEnum = z.enum(PURPOSE_TYPES);
 
 export const AI_DEFAULT_MODELS: Record<ProviderType, string> = {
   gemini: "gemini-3.5-flash-lite",

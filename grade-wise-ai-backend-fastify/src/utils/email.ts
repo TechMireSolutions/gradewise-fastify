@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { frontendOrigins, LOCAL_FRONTEND_URL } from "../config/env.js";
 
 const HTML_ENTITIES: Record<string, string> = {
   "&": "&amp;",
@@ -13,7 +14,7 @@ const HTML_ENTITIES: Record<string, string> = {
  * someone else's address, so a name must not add markup, and the zero-width
  * spaces stop mail apps from turning "evil.com" into a clickable link.
  */
-export function safeEmailName(name: string): string {
+function safeEmailName(name: string): string {
   return name
     .replace(/[&<>"']/g, (char) => HTML_ENTITIES[char] ?? "")
     .replace(/([.:/@])(?=\S)/g, "$1&#8203;");
@@ -29,64 +30,60 @@ function createTransport() {
   });
 }
 
-export async function sendVerificationEmail(
-  email: string,
-  name: string,
-  token: string
+/** One heading, one sentence and one button linking to the web app. */
+async function sendLinkEmail(
+  to: string,
+  content: {
+    subject: string;
+    heading: string;
+    intro: string;
+    path: string;
+    button: string;
+    note: string;
+  }
 ): Promise<void> {
-  const frontendUrl = process.env["FRONTEND_URL"]?.split(",")[0] ?? "http://localhost:3000";
-  const verifyUrl = `${frontendUrl}/verify-email?token=${token}`;
+  const url = `${frontendOrigins()[0] ?? LOCAL_FRONTEND_URL}${content.path}`;
 
-  const transporter = createTransport();
-  await transporter.sendMail({
+  await createTransport().sendMail({
     from: `"GradeWise AI" <${process.env["EMAIL_USER"]}>`,
-    to: email,
-    subject: "Verify your GradeWise AI account",
+    to,
+    subject: content.subject,
     html: `
       <div style="font-family:Inter,sans-serif;max-width:480px;margin:0 auto">
-        <h2 style="color:#4f46e5">Welcome to GradeWise AI, ${safeEmailName(name)}!</h2>
-        <p>Click the button below to verify your email address.</p>
-        <a href="${verifyUrl}"
+        <h2 style="color:#4f46e5">${content.heading}</h2>
+        <p>${content.intro}</p>
+        <a href="${url}"
            style="display:inline-block;padding:12px 24px;background:#4f46e5;color:#fff;
                   border-radius:8px;text-decoration:none;font-weight:600;margin:16px 0">
-          Verify Email
+          ${content.button}
         </a>
         <p style="color:#6b7280;font-size:14px">
-          Or copy this link: <a href="${verifyUrl}">${verifyUrl}</a>
+          Or copy this link: <a href="${url}">${url}</a>
         </p>
-        <p style="color:#6b7280;font-size:12px">This link can be used once. If you didn't create this account, ignore this email.</p>
+        <p style="color:#6b7280;font-size:12px">${content.note}</p>
       </div>
     `,
   });
 }
 
-export async function sendPasswordResetEmail(
-  email: string,
-  name: string,
-  resetId: string
-): Promise<void> {
-  const frontendUrl = process.env["FRONTEND_URL"]?.split(",")[0] ?? "http://localhost:3000";
-  const resetUrl = `${frontendUrl}/reset-password/${resetId}`;
+export function sendVerificationEmail(email: string, name: string, token: string): Promise<void> {
+  return sendLinkEmail(email, {
+    subject: "Verify your GradeWise AI account",
+    heading: `Welcome to GradeWise AI, ${safeEmailName(name)}!`,
+    intro: "Click the button below to verify your email address.",
+    path: `/verify-email?token=${token}`,
+    button: "Verify Email",
+    note: "This link can be used once. If you didn't create this account, ignore this email.",
+  });
+}
 
-  const transporter = createTransport();
-  await transporter.sendMail({
-    from: `"GradeWise AI" <${process.env["EMAIL_USER"]}>`,
-    to: email,
+export function sendPasswordResetEmail(email: string, name: string, resetId: string): Promise<void> {
+  return sendLinkEmail(email, {
     subject: "Reset your GradeWise AI password",
-    html: `
-      <div style="font-family:Inter,sans-serif;max-width:480px;margin:0 auto">
-        <h2 style="color:#4f46e5">Password Reset Request</h2>
-        <p>Hi ${safeEmailName(name)}, click below to set a new password.</p>
-        <a href="${resetUrl}"
-           style="display:inline-block;padding:12px 24px;background:#4f46e5;color:#fff;
-                  border-radius:8px;text-decoration:none;font-weight:600;margin:16px 0">
-          Reset Password
-        </a>
-        <p style="color:#6b7280;font-size:14px">
-          Or copy this link: <a href="${resetUrl}">${resetUrl}</a>
-        </p>
-        <p style="color:#6b7280;font-size:12px">This link expires in 1 hour. If you didn't request this, ignore this email.</p>
-      </div>
-    `,
+    heading: "Password Reset Request",
+    intro: `Hi ${safeEmailName(name)}, click below to set a new password.`,
+    path: `/reset-password/${resetId}`,
+    button: "Reset Password",
+    note: "This link expires in 1 hour. If you didn't request this, ignore this email.",
   });
 }

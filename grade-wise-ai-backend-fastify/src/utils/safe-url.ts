@@ -154,13 +154,13 @@ const safeLookup = ((
 export const safeHttpAgent = new HttpAgent({ lookup: safeLookup });
 export const safeHttpsAgent = new HttpsAgent({ lookup: safeLookup });
 
-export interface SafeFetchResult {
+interface SafeFetchResult {
   url: string;
   text: string;
   contentType: string;
 }
 
-export interface SafeFetchOptions {
+interface SafeFetchOptions {
   timeoutMs?: number;
   maxBytes?: number;
   headers?: Record<string, string>;

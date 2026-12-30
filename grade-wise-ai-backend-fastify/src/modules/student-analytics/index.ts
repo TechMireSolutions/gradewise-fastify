@@ -1,10 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { authenticate } from "../../hooks/authenticate.js";
-import { authorize } from "../../hooks/authorize.js";
+import { requireSignIn, requireStudent } from "../../hooks/guards.js";
 import { IdParamSchema } from "../../schemas/common.js";
 import { StudentPerformanceQuerySchema } from "./student-analytics.schema.js";
-import { toHttpError } from "../../utils/errors.js";
 import {
   getStudentOverview,
   getStudentAssessments,
@@ -18,93 +16,58 @@ import {
 export default async function studentAnalyticsModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
 
-  f.get("/overview", { preHandler: [authenticate] }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getStudentOverview(user.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+  f.get("/overview", { preHandler: requireSignIn() }, async (request, reply) => {
+    const user = request.user;
+    const data = await getStudentOverview(user.id);
+    return reply.send({ success: true, data });
   });
 
   f.get("/assessments", {
-    preHandler: [authenticate, authorize("student")],
+    preHandler: requireStudent(),
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getStudentAssessments(user.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getStudentAssessments(user.id);
+    return reply.send({ success: true, data });
   });
 
   f.get("/performance", {
-    preHandler: [authenticate],
+    preHandler: requireSignIn(),
     schema: {
       querystring: StudentPerformanceQuerySchema,
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getStudentPerformance(user.id, request.query.timeRange);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getStudentPerformance(user.id, request.query.timeRange);
+    return reply.send({ success: true, data });
   });
 
   f.get("/assessment/:id", {
-    preHandler: [authenticate],
+    preHandler: requireSignIn(),
     schema: { params: IdParamSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getStudentAssessmentDetail(user.id, request.params.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getStudentAssessmentDetail(user.id, request.params.id);
+    return reply.send({ success: true, data });
   });
 
   f.get("/assessment/:id/questions", {
-    preHandler: [authenticate],
+    preHandler: requireSignIn(),
     schema: { params: IdParamSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getStudentAssessmentQuestions(user.id, request.params.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getStudentAssessmentQuestions(user.id, request.params.id);
+    return reply.send({ success: true, data });
   });
 
-  f.get("/report", { preHandler: [authenticate] }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getStudentReport(user.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+  f.get("/report", { preHandler: requireSignIn() }, async (request, reply) => {
+    const user = request.user;
+    const data = await getStudentReport(user.id);
+    return reply.send({ success: true, data });
   });
 
-  f.get("/recommendations", { preHandler: [authenticate] }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getStudentRecommendations(user.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+  f.get("/recommendations", { preHandler: requireSignIn() }, async (request, reply) => {
+    const user = request.user;
+    const data = await getStudentRecommendations(user.id);
+    return reply.send({ success: true, data });
   });
 }

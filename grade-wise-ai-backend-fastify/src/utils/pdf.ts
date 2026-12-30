@@ -4,19 +4,15 @@ import {
   LABELS,
   type LangLabels,
   type PaperQuestion,
-  type PdfValidationResult,
   type PhysicalPaperOptions,
 } from "./pdf/types.js";
-import { createPdfTextContext } from "./pdf/rtl.js";
-import {
-  renderHeaderAndMetadata,
-  renderQuestionSections,
-  renderAnswerKey,
-  renderPageNumbers,
-} from "./pdf/sections.js";
+import { createPdfTextContext } from "./pdf/text-context.js";
+import { renderHeaderAndMetadata } from "./pdf/header.js";
+import { renderQuestionSections } from "./pdf/questions.js";
+import { renderAnswerKey, renderPageNumbers } from "./pdf/answer-key.js";
 import { validateAndProcessPdf } from "./pdf/validate.js";
 
-export type { PhysicalPaperOptions, PaperQuestion, PdfValidationResult };
+export type { PhysicalPaperOptions, PaperQuestion };
 export { validateAndProcessPdf };
 
 export function generatePhysicalPaperPdf(

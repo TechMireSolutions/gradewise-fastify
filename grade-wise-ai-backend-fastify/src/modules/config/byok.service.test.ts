@@ -5,24 +5,19 @@ import { encryptSecret } from "../../utils/crypto.js";
 const generateContentMock = vi.hoisted(() => vi.fn());
 vi.mock("../../ai/generate.js", () => ({
   generateContent: (...args: unknown[]) => generateContentMock(...args),
-  redactEphemeralKey: (message: string, key: string) =>
-    message.split(key).join("[redacted]"),
 }));
 
 import {
   enforceStudentByokPolicy,
   getByokPolicy,
   getInstructorEphemeralProvider,
-  getInstructorGeminiKeyStatus,
   getUserGeminiKeyStatus,
   getUserSavedGeminiProvider,
-  removeInstructorGeminiKey,
   removeUserGeminiKey,
-  saveInstructorGeminiKey,
   saveUserGeminiKey,
   setByokPolicy,
   testGeminiApiKey,
-  testSavedInstructorGeminiKey,
+  testSavedUserGeminiKey,
 } from "./byok.service.js";
 
 process.env["ENCRYPTION_KEY"] = "test-byok-encryption-key";
@@ -158,26 +153,26 @@ describe("instructor Gemini key service", () => {
 
   it("reports key status as a boolean only", async () => {
     mockSelect([{ id: 1 }]);
-    await expect(getInstructorGeminiKeyStatus(7)).resolves.toEqual({
+    await expect(getUserGeminiKeyStatus(7)).resolves.toEqual({
       hasGeminiApiKey: true,
     });
 
     mockSelect([]);
-    await expect(getInstructorGeminiKeyStatus(7)).resolves.toEqual({
+    await expect(getUserGeminiKeyStatus(7)).resolves.toEqual({
       hasGeminiApiKey: false,
     });
   });
 
   it("rejects non-Gemini keys and accepts Gemini keys encrypted at rest", async () => {
     await expect(
-      saveInstructorGeminiKey(7, "sk-openai-key")
+      saveUserGeminiKey(7, "sk-openai-key")
     ).rejects.toMatchObject({ code: "INVALID_GEMINI_KEY" });
 
     mockSelect([]);
     const insertValues = vi.fn().mockResolvedValue(undefined);
     vi.spyOn(db, "insert").mockReturnValue({ values: insertValues } as never);
 
-    await expect(saveInstructorGeminiKey(7, GEMINI_KEY)).resolves.toEqual({
+    await expect(saveUserGeminiKey(7, GEMINI_KEY)).resolves.toEqual({
       hasGeminiApiKey: true,
     });
 
@@ -191,7 +186,7 @@ describe("instructor Gemini key service", () => {
   it("removes a saved instructor key", async () => {
     const where = vi.fn().mockResolvedValue(undefined);
     const del = vi.spyOn(db, "delete").mockReturnValue({ where } as never);
-    await expect(removeInstructorGeminiKey(7)).resolves.toEqual({
+    await expect(removeUserGeminiKey(7)).resolves.toEqual({
       hasGeminiApiKey: false,
     });
     expect(del).toHaveBeenCalledTimes(1);
@@ -315,13 +310,13 @@ describe("Gemini key verification", () => {
     const encrypted = encryptSecret(GEMINI_KEY);
     mockSelect([{ encryptedApiKey: encrypted, model: "gemini-3.5-flash-lite" }]);
     generateContentMock.mockResolvedValue("OK");
-    await expect(testSavedInstructorGeminiKey(7)).resolves.toMatchObject({
+    await expect(testSavedUserGeminiKey(7)).resolves.toMatchObject({
       success: true,
     });
     expect(generateContentMock).toHaveBeenCalledTimes(1);
 
     mockSelect([]);
-    await expect(testSavedInstructorGeminiKey(7)).rejects.toMatchObject({
+    await expect(testSavedUserGeminiKey(7)).rejects.toMatchObject({
       code: "GEMINI_KEY_NOT_SAVED",
     });
   });

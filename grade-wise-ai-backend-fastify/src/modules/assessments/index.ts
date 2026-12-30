@@ -1,9 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { requireInstructor, requireSignIn } from "../../hooks/guards.js";
 import { z } from "zod";
-import { authenticate } from "../../hooks/authenticate.js";
-import { authorize } from "../../hooks/authorize.js";
-import { toHttpError } from "../../utils/errors.js";
 import {
   CreateAssessmentSchema,
   UpdateAssessmentSchema,
@@ -25,7 +23,6 @@ import {
   cloneAssessmentService,
 } from "./assessments.service.js";
 
-import { INSTRUCTOR_ROLES } from "../../constants/roles.js";
 import { PAGE_COVERAGE_WARNING_HEADER } from "../../constants/headers.js";
 import { IdParamSchema, IdStudentIdParamSchema } from "../../schemas/common.js";
 
@@ -34,216 +31,155 @@ export default async function assessmentsModule(app: FastifyInstance) {
 
   // POST /api/assessments
   f.post("/", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: { body: CreateAssessmentSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const assessment = await createAssessmentService(request.body, user.id);
-      return reply.code(201).send({ success: true, message: "Assessment created.", data: assessment });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const assessment = await createAssessmentService(request.body, user.id);
+    return reply.code(201).send({ success: true, message: "Assessment created.", data: assessment });
   });
 
   // GET /api/assessments
   f.get("/", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number };
-      const data = await getInstructorAssessmentsService(user.id);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getInstructorAssessmentsService(user.id);
+    return reply.send({ success: true, data });
   });
 
   // GET /api/assessments/:id
   f.get("/:id", {
-    preHandler: [authenticate],
+    preHandler: requireSignIn(),
     schema: { params: IdParamSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      const data = await getAssessmentService(request.params.id, user.id, user.role);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getAssessmentService(request.params.id, user.id, user.role);
+    return reply.send({ success: true, data });
   });
 
   // PUT /api/assessments/:id
   f.put("/:id", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: {
       params: IdParamSchema,
       body: UpdateAssessmentSchema,
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      const data = await updateAssessmentService(request.params.id, request.body, user.id, user.role);
-      return reply.send({ success: true, message: "Assessment updated.", data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await updateAssessmentService(request.params.id, request.body, user.id, user.role);
+    return reply.send({ success: true, message: "Assessment updated.", data });
   });
 
   // POST /api/assessments/:id/clone
   f.post("/:id/clone", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: { params: IdParamSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      const cloned = await cloneAssessmentService(request.params.id, user.id, user.role);
-      return reply.code(201).send({ success: true, message: "Assessment cloned successfully.", data: cloned });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const cloned = await cloneAssessmentService(request.params.id, user.id, user.role);
+    return reply.code(201).send({ success: true, message: "Assessment cloned successfully.", data: cloned });
   });
 
   // DELETE /api/assessments/:id
   f.delete("/:id", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: { params: IdParamSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      await deleteAssessmentService(request.params.id, user.id, user.role);
-      return reply.send({ success: true, message: "Assessment deleted." });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    await deleteAssessmentService(request.params.id, user.id, user.role);
+    return reply.send({ success: true, message: "Assessment deleted." });
   });
 
   // POST /api/assessments/:id/enroll
   f.post("/:id/enroll", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: {
       params: IdParamSchema,
       body: EnrollStudentSchema,
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      await enrollStudentService(request.params.id, request.body.email, user.id, user.role);
-      return reply.send({ success: true, message: "Student enrolled." });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    await enrollStudentService(request.params.id, request.body.email, user.id, user.role);
+    return reply.send({ success: true, message: "Student enrolled." });
   });
 
   // DELETE /api/assessments/:id/enroll/:studentId
   f.delete("/:id/enroll/:studentId", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: { params: IdStudentIdParamSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      await unenrollStudentService(request.params.id, request.params.studentId, user.id, user.role);
-      return reply.send({ success: true, message: "Student unenrolled." });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    await unenrollStudentService(request.params.id, request.params.studentId, user.id, user.role);
+    return reply.send({ success: true, message: "Student unenrolled." });
   });
 
   // GET /api/assessments/:id/enrolled-students
   f.get("/:id/enrolled-students", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: { params: IdParamSchema },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      const data = await getEnrolledStudentsService(request.params.id, user.id, user.role);
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getEnrolledStudentsService(request.params.id, user.id, user.role);
+    return reply.send({ success: true, data });
   });
 
   // GET /api/assessments/:id/preview-questions
   f.get("/:id/preview-questions", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: {
       params: IdParamSchema,
       querystring: z.object({ language: z.string().optional().default("en") }),
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      const { questions, pageCoverage } = await previewQuestionsService(
-        request.params.id,
-        request.query.language,
-        user.id,
-        user.role
-      );
-      return reply.send({ success: true, questions, pageCoverage });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const { questions, pageCoverage } = await previewQuestionsService(
+      request.params.id,
+      request.query.language,
+      user.id,
+      user.role
+    );
+    return reply.send({ success: true, questions, pageCoverage });
   });
 
   // GET /api/assessments/:id/ai-prompt
   f.get("/:id/ai-prompt", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: {
       params: IdParamSchema,
       querystring: z.object({ language: z.string().optional() }),
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      const data = await getAssessmentAIPromptService(
-        request.params.id,
-        user.id,
-        user.role,
-        request.query.language
-      );
-      return reply.send({ success: true, data });
-    } catch (err) {
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
-    }
+    const user = request.user;
+    const data = await getAssessmentAIPromptService(
+      request.params.id,
+      user.id,
+      user.role,
+      request.query.language
+    );
+    return reply.send({ success: true, data });
   });
 
   // POST /api/assessments/:id/print
   f.post("/:id/print", {
-    preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)],
+    preHandler: requireInstructor(),
     schema: {
       params: IdParamSchema,
       body: PhysicalPaperSchema,
     },
   }, async (request, reply) => {
-    try {
-      const user = request.user as { id: number; role: string };
-      const { pdf: pdfBuffer, pageWarning } = await generatePhysicalPaperService(
-        request.params.id,
-        request.body,
-        user.id,
-        user.role
-      );
-      if (pageWarning) {
-        reply.header(PAGE_COVERAGE_WARNING_HEADER, encodeURIComponent(pageWarning));
-      }
-      reply.header("Content-Type", "application/pdf");
-      reply.header("Content-Disposition", `attachment; filename="assessment-${request.params.id}.pdf"`);
-      return reply.send(pdfBuffer);
-    } catch (err) {
-      request.log.error(err, "[PhysicalPaper] Failed to generate physical paper");
-      const { statusCode, message } = toHttpError(err);
-      return reply.code(statusCode).send({ success: false, message });
+    const user = request.user;
+    const { pdf: pdfBuffer, pageWarning } = await generatePhysicalPaperService(
+      request.params.id,
+      request.body,
+      user.id,
+      user.role
+    );
+    if (pageWarning) {
+      reply.header(PAGE_COVERAGE_WARNING_HEADER, encodeURIComponent(pageWarning));
     }
+    reply.header("Content-Type", "application/pdf");
+    reply.header("Content-Disposition", `attachment; filename="assessment-${request.params.id}.pdf"`);
+    return reply.send(pdfBuffer);
   });
 }

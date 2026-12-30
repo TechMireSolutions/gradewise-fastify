@@ -2,12 +2,13 @@ import { db } from "../../db/index.js";
 import {
   assessments,
   assessmentAttempts,
-  generatedQuestions,
   studentAnswers,
 } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import { NotFoundError, ForbiddenError } from "../../utils/errors.js";
-import { studentSafeOptions } from "./generation.js";
+import { isAdminRole } from "../../constants/roles.js";
+import { computeAttemptPercentage } from "../../utils/scores.js";
+import { loadAttemptQuestions, studentSafeOptions } from "./generation.js";
 
 // ─── Get Submission Details ──────────────────────────────────────────────────
 
@@ -28,7 +29,7 @@ export async function getSubmissionDetailsService(
     if (attempt[0].studentId !== userId) {
       throw new ForbiddenError("Access denied to this submission");
     }
-  } else if (!["admin", "super_admin"].includes(role)) {
+  } else if (!isAdminRole(role)) {
     const [assessment] = await db
       .select({ instructorId: assessments.instructorId })
       .from(assessments)
@@ -39,11 +40,7 @@ export async function getSubmissionDetailsService(
     }
   }
 
-  const questions = await db
-    .select()
-    .from(generatedQuestions)
-    .where(eq(generatedQuestions.attemptId, submissionId))
-    .orderBy(generatedQuestions.questionOrder);
+  const questions = await loadAttemptQuestions(submissionId);
 
   const answers = await db
     .select()
@@ -89,16 +86,11 @@ export async function getSubmissionDetailsService(
   });
 
   const numericScore = Number(attempt[0].score ?? 0);
-  // Prevent zero structural division bugs
-  const calculatedScorePercentage =
-    totalPossibleMarks > 0
-      ? Number(((numericScore / totalPossibleMarks) * 100).toFixed(2))
-      : 0;
 
   return {
     attemptId: attempt[0].id,
     score: attempt[0].score,
-    scorePercentage: calculatedScorePercentage,
+    scorePercentage: computeAttemptPercentage(numericScore, totalPossibleMarks) ?? 0,
     totalQuestionsCount: questions.length,
     correctAnswersCount,
     pendingGradingCount,

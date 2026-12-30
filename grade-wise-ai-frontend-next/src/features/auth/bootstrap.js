@@ -48,15 +48,9 @@ export async function bootstrapAppData(initialUser, onProgress) {
       useAssessmentStore.getState().getInstructorAssessments(false),
       useInstructorAnalyticsStore.getState().getInstructorOverview(false)
     );
-  } else if (role === "admin") {
-    onProgress?.("Pre-fetching user directory and administration data...", 55);
-    prefetchPromises.push(
-      useAuthStore.getState().fetchAndCacheUsers()
-    );
   } else if (role === "super_admin") {
-    onProgress?.("Pre-fetching system control configurations and user directory...", 55);
+    onProgress?.("Pre-fetching system control configurations...", 55);
     prefetchPromises.push(
-      useAuthStore.getState().fetchAndCacheUsers(),
       getAiSummary()
         .then((res) => {
           if (res?.summary) {
@@ -108,8 +102,6 @@ export async function clearPartialSession() {
   useAuthStore.setState({
     user: null,
     isBootstrapped: false,
-    cachedUsers: [],
-    hasLoadedUsers: false,
     aiSummary: null,
   });
   if (typeof window !== "undefined") {

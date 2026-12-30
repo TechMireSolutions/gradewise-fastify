@@ -1,23 +1,26 @@
 import { z } from "zod";
+import { LANGUAGE_CODES } from "../../constants/languages.js";
+import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
+import { questionTypeEnum } from "../../db/schema.js";
 
 export const QuestionBlockSchema = z
   .object({
-    questionType: z.enum(["multiple_choice", "short_answer", "true_false", "matching", "fill_in_the_blank"]),
-    questionCount: z.coerce.number().int().min(1).max(50).default(5),
-    durationPerQuestion: z.coerce.number().int().min(30).max(600).default(60),
-    numOptions: z.coerce.number().int().min(2).max(6).optional().default(4),
-    leftCount: z.coerce.number().int().min(2).max(10).optional().default(3),
-    rightCount: z.coerce.number().int().min(2).max(10).optional().default(4),
+    questionType: z.enum(questionTypeEnum.enumValues),
+    questionCount: z.coerce.number().int().min(1).max(50).default(QUESTION_BLOCK_DEFAULTS.questionCount),
+    durationPerQuestion: z.coerce.number().int().min(30).max(600).default(QUESTION_BLOCK_DEFAULTS.durationPerQuestion),
+    numOptions: z.coerce.number().int().min(2).max(6).optional().default(QUESTION_BLOCK_DEFAULTS.numOptions),
+    leftCount: z.coerce.number().int().min(2).max(10).optional().default(QUESTION_BLOCK_DEFAULTS.leftCount),
+    rightCount: z.coerce.number().int().min(2).max(10).optional().default(QUESTION_BLOCK_DEFAULTS.rightCount),
     positiveMarks: z.coerce
       .number()
       .transform((val) => Math.abs(val))
       .refine((val) => val > 0, "Positive marks must be greater than 0")
       .refine((val) => val <= 100, "Positive marks cannot exceed 100")
-      .default(1),
+      .default(QUESTION_BLOCK_DEFAULTS.positiveMarks),
     negativeMarks: z.coerce
       .number()
       .refine((val) => Math.abs(val) <= 100, "Negative marks deduction cannot exceed 100")
-      .default(0.25),
+      .default(QUESTION_BLOCK_DEFAULTS.negativeMarks),
   })
   .refine(
     (data) => Math.abs(Number(data.negativeMarks ?? 0)) <= Number(data.positiveMarks ?? 1),
@@ -27,9 +30,9 @@ export const QuestionBlockSchema = z
     }
   );
 
-export const AssessmentLanguageSchema = z.enum(["en", "ur", "ar", "fa"]).default("en");
+const AssessmentLanguageSchema = z.enum(LANGUAGE_CODES).default("en");
 
-export const MaxAttemptsSchema = z.coerce
+const MaxAttemptsSchema = z.coerce
   .number()
   .int("Number of attempts must be a whole number")
   .min(1, "Number of attempts must be at least 1")
@@ -53,16 +56,11 @@ export const UpdateAssessmentSchema = z.object({
   maxAttempts: MaxAttemptsSchema.optional(),
 });
 
-export const GenerateAssessmentSchema = z.object({
-  studentId: z.number().int().positive(),
-  language: z.string().min(2).max(10).default("en"),
-});
-
 export const EnrollStudentSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
 });
 
-export const PhysicalPaperQuestionSchema = z.object({
+const PhysicalPaperQuestionSchema = z.object({
   questionNumber: z.number().optional(),
   questionText: z.string().min(1),
   questionType: z.string().optional(),
@@ -86,7 +84,6 @@ export const PhysicalPaperSchema = z.object({
   headerFontSize: z.number().int().min(8).max(40).default(14),
   bodyFontSize: z.number().int().min(8).max(24).default(11),
   optionFontSize: z.number().int().min(8).max(24).optional(),
-  outputFormat: z.enum(["pdf", "docx"]).default("pdf"),
   language: z.string().default("en"),
   questions: z.array(PhysicalPaperQuestionSchema).optional(),
   includeAnswerKey: z.boolean().default(true),
@@ -102,4 +99,3 @@ export const PhysicalPaperSchema = z.object({
 export type CreateAssessmentInput = z.infer<typeof CreateAssessmentSchema>;
 export type UpdateAssessmentInput = z.infer<typeof UpdateAssessmentSchema>;
 export type PhysicalPaperInput = z.infer<typeof PhysicalPaperSchema>;
-export type PhysicalPaperQuestionInput = z.infer<typeof PhysicalPaperQuestionSchema>;

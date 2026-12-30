@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maskKey } from "./config.service.js";
+import { maskKey } from "../../utils/api-keys.js";
 
 describe("Config Service Helpers", () => {
   describe("maskKey", () => {

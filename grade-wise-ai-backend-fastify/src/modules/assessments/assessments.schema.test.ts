@@ -144,7 +144,6 @@ describe("Assessments Module Schemas", () => {
         pageSize: "A4",
         headerFontSize: 16,
         bodyFontSize: 12,
-        outputFormat: "pdf",
       };
 
       const result = PhysicalPaperSchema.safeParse(payload);

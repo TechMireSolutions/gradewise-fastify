@@ -7,11 +7,13 @@
  * question's `correct_answer` mapping when available.
  */
 
+import { rawLeftItems, rawRightItems } from "./raw-question.js";
+
 const LANG_ORDER = ["ur", "en", "ar", "fa"] as const;
 const COMBINED_LANG_TAG = /\[(EN|UR|AR|FA)\]/gi;
 
 /** Picks one language from AI strings formatted as "[EN] ... | [UR] ... | [AR] ... | [FA] ...". */
-export function stripLanguageTags(value: string, preferredLang?: string): string {
+function stripLanguageTags(value: string, preferredLang?: string): string {
   if (!COMBINED_LANG_TAG.test(value)) return value.trim();
   COMBINED_LANG_TAG.lastIndex = 0;
 
@@ -127,7 +129,7 @@ export function parseMatchAnswerMap(
   return map.size > 0 ? map : null;
 }
 
-export interface AlignedMatchingColumns {
+interface AlignedMatchingColumns {
   leftItems: string[];
   rightItems: string[];
   correctAnswer?: string;
@@ -186,4 +188,76 @@ export function alignMatchingColumns(
     rightItems: alignedRight,
     ...(answerMap ? { correctAnswer: JSON.stringify(pairs) } : {}),
   };
+}
+
+/** Finds matching columns stored as a JSON option: `['{"leftItems":[…],"rightItems":[…]}']`. */
+export function extractMatchingFromOptions(rawOptions: unknown): {
+  leftItems?: unknown;
+  rightItems?: unknown;
+} | null {
+  const candidates = Array.isArray(rawOptions)
+    ? rawOptions
+    : rawOptions != null
+      ? [rawOptions]
+      : [];
+  for (const item of candidates) {
+    let parsed: unknown = item;
+    if (typeof item === "string") {
+      try {
+        parsed = JSON.parse(item);
+      } catch {
+        continue;
+      }
+    }
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const obj = parsed as Record<string, unknown>;
+      const leftItems = rawLeftItems(obj);
+      const rightItems = rawRightItems(obj);
+      if (Array.isArray(leftItems) || Array.isArray(rightItems)) {
+        return { leftItems, rightItems };
+      }
+    }
+  }
+  return null;
+}
+
+/** Rebuilds matching columns from an answer key given as an object or a list of pairs. */
+export function extractMatchingFromCorrectAnswer(rawAnswer: unknown): {
+  leftItems: string[];
+  rightItems: string[];
+} | null {
+  if (!rawAnswer) return null;
+  let parsed: unknown = rawAnswer;
+  if (typeof rawAnswer === "string") {
+    const trimmed = rawAnswer.trim();
+    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return null;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  if (Array.isArray(parsed)) {
+    const leftItems: string[] = [];
+    const rightItems: string[] = [];
+    for (const entry of parsed) {
+      if (Array.isArray(entry) && entry.length >= 2) {
+        leftItems.push(String(entry[0]));
+        rightItems.push(String(entry[1]));
+      }
+    }
+    return leftItems.length > 0 ? { leftItems, rightItems } : null;
+  }
+  if (parsed && typeof parsed === "object") {
+    const entries = Object.entries(parsed as Record<string, unknown>).filter(
+      ([k, v]) => k.trim() && v != null && typeof v !== "object"
+    );
+    if (entries.length > 0) {
+      return {
+        leftItems: entries.map(([k]) => k.trim()),
+        rightItems: entries.map(([, v]) => String(v).trim()),
+      };
+    }
+  }
+  return null;
 }

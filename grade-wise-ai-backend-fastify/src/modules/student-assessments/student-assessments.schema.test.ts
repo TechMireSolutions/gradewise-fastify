@@ -4,8 +4,8 @@ import {
   SubmitAnswerItemSchema,
   SubmitAssessmentSchema,
   AttemptStatusParamSchema,
-  SaveStudentGeminiKeySchema,
 } from "./student-assessments.schema.js";
+import { SaveGeminiKeySchema } from "../../schemas/common.js";
 
 const GEMINI_KEY = `AIza${"a".repeat(35)}`;
 
@@ -116,16 +116,16 @@ describe("Student Assessments Module Schemas", () => {
     });
   });
 
-  describe("SaveStudentGeminiKeySchema", () => {
+  describe("SaveGeminiKeySchema", () => {
     it("trims and accepts a non-empty Gemini key", () => {
-      const result = SaveStudentGeminiKeySchema.safeParse({ apiKey: `  ${GEMINI_KEY}  ` });
+      const result = SaveGeminiKeySchema.safeParse({ apiKey: `  ${GEMINI_KEY}  ` });
       expect(result.success).toBe(true);
       if (result.success) expect(result.data.apiKey).toBe(GEMINI_KEY);
     });
 
     it("rejects empty or oversized keys", () => {
-      expect(SaveStudentGeminiKeySchema.safeParse({ apiKey: "   " }).success).toBe(false);
-      expect(SaveStudentGeminiKeySchema.safeParse({ apiKey: "x".repeat(4097) }).success).toBe(false);
+      expect(SaveGeminiKeySchema.safeParse({ apiKey: "   " }).success).toBe(false);
+      expect(SaveGeminiKeySchema.safeParse({ apiKey: "x".repeat(4097) }).success).toBe(false);
     });
   });
 
