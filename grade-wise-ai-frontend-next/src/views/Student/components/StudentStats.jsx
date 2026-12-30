@@ -30,14 +30,7 @@ export default function StudentStats({ stats, loading = false }) {
   return (
     <DashboardStatGrid columns={3}>
       {statsData.map((stat) => (
-        <DashboardStatCard
-          key={stat.label}
-          label={stat.label}
-          value={stat.value}
-          icon={stat.icon}
-          tone={stat.tone}
-          loading={loading}
-        />
+        <DashboardStatCard key={stat.label} {...stat} loading={loading} />
       ))}
     </DashboardStatGrid>
   );

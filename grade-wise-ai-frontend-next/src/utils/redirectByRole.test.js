@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getDestinationRoute, getLoginPath, getPostLoginRoute, redirectByRole } from "./redirectByRole.js";
+import { getDestinationRoute, getLoginPath, getPostLoginRoute } from "./redirectByRole.js";
 
 test("getDestinationRoute", async (t) => {
   await t.test("returns /super-admin/dashboard for super_admin", () => {
@@ -23,21 +23,6 @@ test("getDestinationRoute", async (t) => {
     assert.strictEqual(getDestinationRoute(null), "/profile");
     assert.strictEqual(getDestinationRoute(undefined), "/profile");
     assert.strictEqual(getDestinationRoute("guest"), "/profile");
-  });
-});
-
-test("redirectByRole", async (t) => {
-  await t.test("calls navigate callback with correct destination", () => {
-    let redirectedTo = null;
-    const mockNavigate = (path) => {
-      redirectedTo = path;
-    };
-
-    redirectByRole("instructor", mockNavigate);
-    assert.strictEqual(redirectedTo, "/instructor/dashboard");
-
-    redirectByRole("student", mockNavigate);
-    assert.strictEqual(redirectedTo, "/student/dashboard");
   });
 });
 

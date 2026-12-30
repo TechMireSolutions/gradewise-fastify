@@ -1,36 +1,14 @@
 import { cn } from "@/lib/cn.js";
 import { focusRing, input, inputError, inputPlain } from "@/lib/ui.js";
+import { getErrorProps, ignoreWhileComposing } from "./fieldProps.js";
 
-export default function Input({
-  className = "",
-  error = false,
-  hasIcon = true,
-  onKeyDown,
-  ...props
-}) {
-  const hasError = Boolean(error);
-  const errorMessageId = props.id && hasError ? props["aria-errormessage"] || `${props.id}-error` : undefined;
-
-  const handleKeyDown = (event) => {
-    // Guard against IME composition session (Urdu, Arabic, Persian, CJK keyboards)
-    if (event.nativeEvent?.isComposing) {
-      return;
-    }
-    onKeyDown?.(event);
-  };
-
+export default function Input({ className = "", error = false, hasIcon = true, onKeyDown, ...props }) {
   return (
     <input
-      aria-invalid={hasError ? "true" : undefined}
-      aria-errormessage={errorMessageId}
-      className={cn(
-        hasIcon ? input : inputPlain,
-        hasError && inputError,
-        focusRing,
-        className
-      )}
-      onKeyDown={handleKeyDown}
+      className={cn(hasIcon ? input : inputPlain, error && inputError, focusRing, className)}
+      onKeyDown={ignoreWhileComposing(onKeyDown)}
       {...props}
+      {...getErrorProps({ ...props, error })}
     />
   );
 }

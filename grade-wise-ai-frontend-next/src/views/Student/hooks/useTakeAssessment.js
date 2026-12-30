@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   useByokPolicy,
-  useStudentGeminiKeyStatus,
+  useGeminiKeyStatus,
 } from "@/hooks/useByokPolicy.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import toast from "react-hot-toast";
@@ -17,6 +17,7 @@ import {
   getByokRequirementError,
   validateByok,
 } from "@/utils/gradingProviders.js";
+import { getQuestionType } from "@/utils/questionTypes.js";
 
 const AUTO_SUBMIT_READY = { failedTries: 0, stopped: false };
 const AUTO_SUBMIT_TOAST = { id: "exam-auto-submit" };
@@ -60,7 +61,7 @@ export default function useTakeAssessment() {
     (byokPolicyError ? { instructor: "optional", student: "optional" } : null);
   const studentByokMode = byokPolicy?.student ?? "optional";
 
-  const { data: savedKeyStatusData } = useStudentGeminiKeyStatus();
+  const { data: savedKeyStatusData } = useGeminiKeyStatus("student");
   const hasSavedGeminiKey = Boolean(savedKeyStatusData?.hasGeminiApiKey);
 
   const isQuranic = isQuranicLanguage(selectedLanguage);
@@ -245,8 +246,7 @@ export default function useTakeAssessment() {
     if (raw === null || raw === undefined) return false;
     const str = String(raw).trim();
     if (!str) return false;
-    const rawType = String(question.question_type || question.questionType || "").toLowerCase();
-    if (rawType === "matching") {
+    if (getQuestionType(question) === "matching") {
       try {
         const parsed = JSON.parse(str);
         if (Array.isArray(parsed)) return parsed.length > 0;

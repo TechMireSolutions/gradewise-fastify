@@ -28,3 +28,5 @@ export const saveStudentGeminiKeyApi = (apiKey) =>
   apiClient.put("/taking/byok/key", { apiKey });
 
 export const deleteStudentGeminiKeyApi = () => apiClient.delete("/taking/byok/key");
+
+export const testSavedStudentGeminiKeyApi = () => apiClient.post("/taking/byok/key/test", {});

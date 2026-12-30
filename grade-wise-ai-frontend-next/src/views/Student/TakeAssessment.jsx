@@ -13,6 +13,7 @@ import ExamHeader from "./components/exam/ExamHeader.jsx";
 import ExamQuestionCard from "./components/exam/ExamQuestionCard.jsx";
 import ExamNavigation from "./components/exam/ExamNavigation.jsx";
 import ByokGradingSettings from "./components/exam/ByokGradingSettings.jsx";
+import NoticeModal from "@/components/ui/NoticeModal.jsx";
 
 export default function TakeAssessment() {
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
@@ -56,7 +57,7 @@ export default function TakeAssessment() {
       <div className="flex min-h-dvh items-center justify-center p-4">
         <div className="flex flex-col items-center justify-center gap-4 py-32">
           <div className="rounded-full border border-indigo-500/20 bg-indigo-500/10 p-4">
-            <LoadingSpinner size="lg" type="spinner" color="blue" />
+            <LoadingSpinner size="lg" />
           </div>
           <p className="text-xl font-bold text-foreground">
             {getExamTranslation(selectedLanguage, "loading")}
@@ -164,13 +165,7 @@ export default function TakeAssessment() {
       </Modal>
 
       {/* General Error / Notice Modal */}
-      <Modal
-        isOpen={modal.isOpen}
-        onClose={closeModal}
-        type={modal.type}
-        title={modal.title}
-        message={modal.message}
-      />
+      <NoticeModal modal={modal} onClose={closeModal} />
     </MainLandmark>
   );
 }

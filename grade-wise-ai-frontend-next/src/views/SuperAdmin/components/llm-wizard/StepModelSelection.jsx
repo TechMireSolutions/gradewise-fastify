@@ -9,7 +9,8 @@ import {
   FaEdit,
 } from "react-icons/fa";
 import { Label, Select, Input, LoadingSpinner, Button } from "@/components/ui/index.js";
-import { defaultModelMap } from "../../hooks/useSuperAdminApiConfig.js";
+import { defaultModelMap } from "../../constants/superAdminConstants.js";
+import ProviderStepBadges from "./ProviderStepBadges.jsx";
 
 export default function StepModelSelection({
   selectedPurpose,
@@ -33,17 +34,12 @@ export default function StepModelSelection({
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <div className="flex flex-wrap items-center gap-2 mb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
-            Step 4 of 4
-          </span>
-          <span className="text-xs text-muted-foreground">·</span>
-          <span className={cn("text-xs font-semibold px-2.5 py-1 rounded-xl whitespace-nowrap", currentProviderTheme.badge)}>
-            {currentProviderMeta.name}
-          </span>
-          <span className="text-xs text-muted-foreground">·</span>
-          <span className="text-xs text-muted-foreground font-medium">{purposeLabel}</span>
-        </div>
+        <ProviderStepBadges
+          step={4}
+          provider={currentProviderMeta}
+          theme={currentProviderTheme}
+          purposeLabel={purposeLabel}
+        />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h3 className="text-xl font-bold text-foreground text-balance">
             Select Model for {currentProviderMeta.name}

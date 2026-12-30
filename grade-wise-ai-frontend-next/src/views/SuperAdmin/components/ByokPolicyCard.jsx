@@ -16,6 +16,11 @@ const MODES = [
   { value: "required", label: "Required — users must provide their own key" },
 ];
 
+const ROLES = [
+  { value: "instructor", label: "Instructor BYOK" },
+  { value: "student", label: "Student BYOK" },
+];
+
 export default function ByokPolicyCard() {
   const queryClient = useQueryClient();
   const [policy, setPolicy] = useState({ instructor: "optional", student: "optional" });
@@ -64,40 +69,23 @@ export default function ByokPolicyCard() {
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="byok-instructor-mode">Instructor BYOK</Label>
-                <Select
-                  id="byok-instructor-mode"
-                  value={policy.instructor}
-                  onChange={(event) =>
-                    setPolicy((prev) => ({ ...prev, instructor: event.target.value }))
-                  }
-                  disabled={saveMutation.isPending}
-                >
-                  {MODES.map((mode) => (
-                    <option key={mode.value} value={mode.value}>
-                      {mode.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="byok-student-mode">Student BYOK</Label>
-                <Select
-                  id="byok-student-mode"
-                  value={policy.student}
-                  onChange={(event) =>
-                    setPolicy((prev) => ({ ...prev, student: event.target.value }))
-                  }
-                  disabled={saveMutation.isPending}
-                >
-                  {MODES.map((mode) => (
-                    <option key={mode.value} value={mode.value}>
-                      {mode.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+              {ROLES.map(({ value: role, label }) => (
+                <div key={role}>
+                  <Label htmlFor={`byok-${role}-mode`}>{label}</Label>
+                  <Select
+                    id={`byok-${role}-mode`}
+                    value={policy[role]}
+                    onChange={(event) => setPolicy((prev) => ({ ...prev, [role]: event.target.value }))}
+                    disabled={saveMutation.isPending}
+                  >
+                    {MODES.map((mode) => (
+                      <option key={mode.value} value={mode.value}>
+                        {mode.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ))}
             </div>
 
             <p className="text-xs text-muted-foreground text-pretty">

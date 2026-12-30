@@ -6,11 +6,21 @@ import useAssessmentStore from "@/features/assessments/store.js";
 import useAuthStore from "@/features/auth/store.js";
 import { fetchStudentsApi } from "@/features/auth/api.js";
 import useModal from "@/hooks/useModal.js";
-import { parseZodFieldErrors } from "@/utils/parseZodFieldErrors.js";
+import useFormFields from "@/hooks/useFormFields.js";
 import {
   registerStudentSchema,
   enrollStudentSchema,
 } from "@/schemas/studentSchemas.js";
+import { getDestinationRoute } from "@/utils/redirectByRole.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
+
+const REGISTER_FIELD_IDS = {
+  name: "student-name",
+  email: "student-email",
+  password: "student-password",
+  confirmPassword: "student-confirmPassword",
+};
+const ENROLL_FIELD_IDS = { email: "enroll-email" };
 
 export default function useAddStudent({ assessmentId, onStudentAdded }) {
   const router = useRouter();
@@ -32,13 +42,10 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [registeredStudents, setRegisteredStudents] = useState([]);
   const [registeredLoading, setRegisteredLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  });
-  const [errors, setErrors] = useState({});
+  const { formData, errors, handleChange, resetForm, validate } = useFormFields(
+    { name: "", email: "", password: "", confirmPassword: "" },
+    mode === "register" ? REGISTER_FIELD_IDS : ENROLL_FIELD_IDS
+  );
   const [isLoading, setIsLoading] = useState(false);
   const { modal, showModal: openModal, closeModal } = useModal();
 
@@ -87,12 +94,6 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     };
   }, [activeAssessmentId, getEnrolledStudents]);
 
-  const handleChange = useCallback((e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => (prev[name] ? { ...prev, [name]: "" } : prev));
-  }, []);
-
   const showModal = useCallback(
     (type, title, message, redirect = false) => {
       openModal(type, title, message);
@@ -100,139 +101,71 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
       if (type === "success" && redirect) {
         setTimeout(() => {
           closeModal();
-          if (currentUser?.role === "super_admin") {
-            router.push("/super-admin/dashboard");
-          } else if (currentUser?.role === "admin") {
-            router.push("/admin/dashboard");
-          } else {
-            router.push("/instructor/dashboard");
-          }
+          router.push(getDestinationRoute(currentUser?.role ?? "instructor"));
         }, 1500);
       }
     },
     [openModal, closeModal, currentUser, router]
   );
 
-  const resetForm = useCallback(() => {
-    setFormData({
-      name: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-    });
-    setErrors({});
-  }, []);
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    if (!validate(registerStudentSchema)) return;
 
-  const handleRegister = useCallback(
-    async (e) => {
-      e.preventDefault();
-      setErrors({});
+    const email = formData.email.trim();
+    setIsLoading(true);
+    try {
+      await registerStudent({ name: formData.name.trim(), email, password: formData.password });
+      await loadRegisteredStudents();
 
-      try {
-        registerStudentSchema.parse(formData);
-      } catch (err) {
-        const fieldErrors = parseZodFieldErrors(err);
-        if (fieldErrors) {
-          setErrors(fieldErrors);
-          const firstKey = Object.keys(fieldErrors)[0];
-          if (firstKey) {
-            document.getElementById(`student-${firstKey}`)?.focus();
-          }
-          return;
-        }
-        showModal("error", "Invalid Input", err.message || "Invalid form data");
-        return;
-      }
-
-      setIsLoading(true);
-      try {
-        await registerStudent({
-          name: formData.name.trim(),
-          email: formData.email.trim(),
-          password: formData.password,
-        });
-        await loadRegisteredStudents();
-
-        const targetAssId =
-          assessmentId || (selectedAssessmentId ? Number(selectedAssessmentId) : null);
-        if (targetAssId) {
-          await enrollStudent(targetAssId, formData.email.trim());
-          await getEnrolledStudents(targetAssId).catch(() => {});
-          onStudentAdded?.();
-          resetForm();
-          showModal("success", "Success", "Student registered and enrolled successfully!");
-        } else {
-          resetForm();
-          showModal("success", "Success", "Student registered successfully!", true);
-        }
-      } catch (err) {
-        const errorMessage =
-          err.response?.data?.message || err.message || "Registration failed. Please try again.";
-        showModal("error", "Registration Failed", errorMessage);
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [formData, assessmentId, selectedAssessmentId, registerStudent, loadRegisteredStudents, enrollStudent, getEnrolledStudents, onStudentAdded, resetForm, showModal]
-  );
-
-  const handleEnroll = useCallback(
-    async (e) => {
-      e.preventDefault();
-      setErrors({});
-
-      const targetAssId =
-        assessmentId || (selectedAssessmentId ? Number(selectedAssessmentId) : null);
-      if (!targetAssId) {
-        showModal("error", "Selection Required", "Please select an assessment to enroll the student into.");
-        return;
-      }
-
-      try {
-        enrollStudentSchema.parse({ email: formData.email });
-      } catch (err) {
-        const fieldErrors = parseZodFieldErrors(err);
-        if (fieldErrors?.email) {
-          setErrors({ email: fieldErrors.email });
-          document.getElementById("enroll-email")?.focus();
-          return;
-        }
-        showModal("error", "Invalid Input", err.message || "Invalid email address");
-        return;
-      }
-
-      try {
-        await enrollStudent(targetAssId, formData.email.trim());
-        await Promise.all([
-          getEnrolledStudents(targetAssId).catch(() => {}),
-          loadRegisteredStudents(),
-        ]);
+      if (activeAssessmentId) {
+        await enrollStudent(activeAssessmentId, email);
+        await getEnrolledStudents(activeAssessmentId).catch(() => {});
         onStudentAdded?.();
         resetForm();
-        showModal("success", "Success", "Student enrolled successfully!");
-      } catch (err) {
-        const errorMessage =
-          err.response?.data?.message || err.message || "Enrollment failed. Please try again.";
-        showModal("error", "Enrollment Failed", errorMessage);
+        showModal("success", "Success", "Student registered and enrolled successfully!");
+      } else {
+        resetForm();
+        showModal("success", "Success", "Student registered successfully!", true);
       }
-    },
-    [formData.email, assessmentId, selectedAssessmentId, enrollStudent, getEnrolledStudents, loadRegisteredStudents, onStudentAdded, resetForm, showModal]
-  );
+    } catch (err) {
+      showModal("error", "Registration Failed", getErrorMessage(err, "Registration failed. Please try again."));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  const handleUnenroll = useCallback(
-    async (studentId) => {
-      if (!activeAssessmentId) return;
-      try {
-        await unenrollStudent(activeAssessmentId, studentId);
-        await getEnrolledStudents(activeAssessmentId).catch(() => {});
-      } catch (err) {
-        const errorMessage =
-          err.response?.data?.message || err.message || "Failed to remove student.";
-        showModal("error", "Error", errorMessage);
-      }
-    },
-    [activeAssessmentId, unenrollStudent, getEnrolledStudents, showModal]
-  );
+  const handleEnroll = async (e) => {
+    e.preventDefault();
+    if (!activeAssessmentId) {
+      showModal("error", "Selection Required", "Please select an assessment to enroll the student into.");
+      return;
+    }
+    if (!validate(enrollStudentSchema)) return;
+
+    try {
+      await enrollStudent(activeAssessmentId, formData.email.trim());
+      await Promise.all([
+        getEnrolledStudents(activeAssessmentId).catch(() => {}),
+        loadRegisteredStudents(),
+      ]);
+      onStudentAdded?.();
+      resetForm();
+      showModal("success", "Success", "Student enrolled successfully!");
+    } catch (err) {
+      showModal("error", "Enrollment Failed", getErrorMessage(err, "Enrollment failed. Please try again."));
+    }
+  };
+
+  const handleUnenroll = async (studentId) => {
+    if (!activeAssessmentId) return;
+    try {
+      await unenrollStudent(activeAssessmentId, studentId);
+      await getEnrolledStudents(activeAssessmentId).catch(() => {});
+    } catch (err) {
+      showModal("error", "Error", getErrorMessage(err, "Failed to remove student."));
+    }
+  };
 
   return {
     mode,
@@ -249,7 +182,6 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     isLoading,
     enrollLoading,
     assessments,
-    currentUser,
     handleChange,
     handleRegister,
     handleEnroll,

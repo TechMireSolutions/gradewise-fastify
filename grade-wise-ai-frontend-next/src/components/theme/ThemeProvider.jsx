@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { THEME_STORAGE_KEY } from "@/config/storageKeys.js";
 import useThemeStore from "@/features/theme/store.js";
 import { resolveTheme } from "@/features/theme/resolveTheme.js";
 
@@ -33,7 +34,8 @@ export default function ThemeProvider({ children }) {
 }
 
 export function ThemeScript() {
-  const script = `(function(){try{var r=localStorage.getItem('theme-storage');var t=r&&JSON.parse(r);var m=(t&&t.state&&t.state.theme)||'system';if(m==='system'){m=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}var d=document.documentElement;if(m==='dark'){d.classList.add('dark');d.style.colorScheme='dark';}else{d.classList.remove('dark');d.style.colorScheme='light';}}catch(e){var f=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var d=document.documentElement;if(f==='dark'){d.classList.add('dark');d.style.colorScheme='dark';}else{d.classList.remove('dark');d.style.colorScheme='light';}}})();`;
+  // Runs before React loads, so it repeats resolveTheme/applyTheme in plain JavaScript.
+  const script = `(function(){var m='system';try{var s=JSON.parse(localStorage.getItem('${THEME_STORAGE_KEY}'));m=(s&&s.state&&s.state.theme)||'system';}catch(e){}var dark=m==='system'?window.matchMedia('(prefers-color-scheme: dark)').matches:m==='dark';var d=document.documentElement;d.classList.toggle('dark',dark);d.style.colorScheme=dark?'dark':'light';})();`;
 
   return <script dangerouslySetInnerHTML={{ __html: script }} />;
 }

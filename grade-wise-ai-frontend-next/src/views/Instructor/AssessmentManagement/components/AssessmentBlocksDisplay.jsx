@@ -1,78 +1,99 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { accentPanel, card, iconBadge, tableRowHover } from "@/lib/ui.js";
+import { tableHead, tableHeadCell, accentPanel, card, iconBadge, tableRowHover } from "@/lib/ui.js";
 import { FaQuestionCircle } from "react-icons/fa";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { formatQuestionType } from "@/utils/questionResult.js";
 
+/** One block as the table row and the mobile card both show it. */
+function toRow(block) {
+  const type = block.question_type || block.questionType;
+  const optionLabels = {
+    multiple_choice: block.num_options || block.numOptions || 4,
+    matching: `${block.num_first_side || block.leftCount || 3}/${block.num_second_side || block.rightCount || 4}`,
+  };
+  return {
+    type,
+    count: block.question_count || block.questionCount,
+    duration: block.duration_per_question || block.durationPerQuestion,
+    options: optionLabels[type] ?? "N/A",
+    positiveMarks: block.positive_marks ?? block.positiveMarks ?? 1,
+    negativeMarks: Math.abs(Number(block.negative_marks ?? block.negativeMarks ?? 0)),
+  };
+}
+
+function BlocksHeading({ className }) {
+  return (
+    <div className={cn("flex items-center gap-3", className)}>
+      <div className={cn("p-2.5 rounded-xl", iconBadge)}>
+        <FaQuestionCircle className="text-white text-sm" aria-hidden="true" />
+      </div>
+      <h3 className="text-lg font-semibold text-foreground">Question Blocks</h3>
+    </div>
+  );
+}
+
 export default function AssessmentBlocksDisplay({ blocks = [] }) {
+  const rows = blocks.map(toRow);
+
   return (
     <div>
       {/* Desktop View */}
       <section className="hidden lg:block">
-        <div className="flex items-center gap-3 mb-5">
-          <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-            <FaQuestionCircle className="text-white text-sm" />
-          </div>
-          <h3 className="text-lg font-semibold text-foreground">Question Blocks</h3>
-        </div>
+        <BlocksHeading className="mb-5" />
 
-        {blocks.length > 0 ? (
+        {rows.length > 0 ? (
           <div className={cn(card, "overflow-hidden")}>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Question blocks table">
               <table className="min-w-full">
                 <thead>
-                  <tr className="bg-input">
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                  <tr className={tableHead}>
+                    <th className={tableHeadCell}>
                       Type
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <th className={tableHeadCell}>
                       Count
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <th className={tableHeadCell}>
                       Time/Q
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <th className={tableHeadCell}>
                       Options
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <th className={tableHeadCell}>
                       +Marks
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <th className={tableHeadCell}>
                       -Marks
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {blocks.map((b, i) => (
-                    <tr key={i} className={cn("hover:bg-indigo-500/5", tableRowHover, "transition-colors duration-150")}>
+                  {rows.map((b, i) => (
+                    <tr key={i} className={tableRowHover}>
                       <td className="px-6 py-4 text-sm text-secondary-foreground">
                         <StatusBadge variant="info" className="capitalize">
-                          {formatQuestionType(b.question_type || b.questionType)}
+                          {formatQuestionType(b.type)}
                         </StatusBadge>
                       </td>
                       <td className="px-6 py-4 text-sm text-secondary-foreground font-medium">
-                        {b.question_count || b.questionCount}
+                        {b.count}
                       </td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {b.duration_per_question || b.durationPerQuestion}s
+                        {b.duration}s
                       </td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {(b.question_type === "multiple_choice" || b.questionType === "multiple_choice")
-                          ? (b.num_options || b.numOptions || 4)
-                          : (b.question_type === "matching" || b.questionType === "matching")
-                            ? `${b.num_first_side || b.leftCount || 3}/${b.num_second_side || b.rightCount || 4}`
-                            : "N/A"}
+                        {b.options}
                       </td>
                       <td className="px-6 py-4 text-sm">
                         <StatusBadge variant="success">
-                          +{b.positive_marks ?? b.positiveMarks ?? "1"}
+                          +{b.positiveMarks}
                         </StatusBadge>
                       </td>
                       <td className="px-6 py-4 text-sm">
                         <StatusBadge variant="danger">
-                          -{Math.abs(Number(b.negative_marks ?? b.negativeMarks ?? 0))}
+                          -{b.negativeMarks}
                         </StatusBadge>
                       </td>
                     </tr>
@@ -93,15 +114,10 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
 
       {/* Mobile Cards */}
       <section className="lg:hidden space-y-4">
-        <div className="flex items-center gap-3">
-          <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-            <FaQuestionCircle className="text-white text-sm" />
-          </div>
-          <h3 className="text-lg font-semibold text-foreground">Question Blocks</h3>
-        </div>
+        <BlocksHeading />
 
-        {blocks.length > 0 ? (
-          blocks.map((b, i) => (
+        {rows.length > 0 ? (
+          rows.map((b, i) => (
             <div
               key={i}
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 140px" }}
@@ -112,22 +128,22 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                   Block {i + 1}
                 </StatusBadge>
                 <StatusBadge variant="neutral" className="capitalize">
-                  {formatQuestionType(b.question_type || b.questionType)}
+                  {formatQuestionType(b.type)}
                 </StatusBadge>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
                   <span className="text-xs text-muted-foreground">Count:</span>
-                  <p className="font-semibold text-foreground">{b.question_count || b.questionCount} Qs</p>
+                  <p className="font-semibold text-foreground">{b.count} Qs</p>
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">Duration:</span>
-                  <p className="font-semibold text-foreground">{b.duration_per_question || b.durationPerQuestion}s</p>
+                  <p className="font-semibold text-foreground">{b.duration}s</p>
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">Marks (+ / -):</span>
                   <p className="font-semibold text-foreground">
-                    +{b.positive_marks ?? b.positiveMarks ?? 1} / -{Math.abs(Number(b.negative_marks ?? b.negativeMarks ?? 0))}
+                    +{b.positiveMarks} / -{b.negativeMarks}
                   </p>
                 </div>
               </div>

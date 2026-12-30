@@ -9,22 +9,17 @@ import { getCaptchaToken } from "../config/captcha.js";
 import { loginSchema } from "../schemas/authSchemas.js";
 import { getPostLoginRoute } from "../utils/redirectByRole.js";
 import { saveRememberedAccount } from "@/features/auth/rememberedAccounts.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
-export default function useLoginForm({
-  allowedRoles = null,
-  captchaAction = "login",
-  onAccessDenied = null,
-  successTitle = "Login Successful!",
-  successMessage = (name) => `Welcome back, ${name}!`,
-  redirectDelay = 1500,
-} = {}) {
+const REDIRECT_DELAY_MS = 1500;
+
+export default function useLoginForm() {
   const router = useRouter();
   const { login } = useAuthStore();
   const { modal, showModal, closeModal } = useModal();
   const [loading, setLoading] = useState(false);
 
-  const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || "dummy-key";
-  useRecaptchaInit(siteKey);
+  useRecaptchaInit();
 
   const form = useForm({
     resolver: zodResolver(loginSchema),
@@ -34,29 +29,21 @@ export default function useLoginForm({
   const handleLogin = form.handleSubmit(async (data) => {
     setLoading(true);
     try {
-      const captchaToken = await getCaptchaToken(siteKey, captchaAction);
-      const response = await login({ ...data, captchaToken });
+      const captchaToken = await getCaptchaToken("login");
+      const user = await login({ ...data, captchaToken });
 
-      if (allowedRoles && !allowedRoles.includes(response.role)) {
-        useAuthStore.getState().logout();
-        const message = onAccessDenied?.(response.role)
-          ?? "Unauthorized: You do not have access to this portal.";
-        showModal("error", "Access Denied", message);
-        return;
-      }
+      saveRememberedAccount(user);
 
-      saveRememberedAccount(response);
-
-      showModal("success", successTitle, successMessage(response.name));
-      const destination = getPostLoginRoute(response.role);
-      setTimeout(() => router.push(destination), redirectDelay);
+      showModal("success", "Login Successful!", `Welcome back, ${user.name}!`);
+      const destination = getPostLoginRoute(user.role);
+      setTimeout(() => router.push(destination), REDIRECT_DELAY_MS);
     } catch (error) {
-      const errorMessage = error.response?.data?.message || "Login failed. Please try again.";
+      const errorMessage = getErrorMessage(error, "Login failed. Please try again.");
       showModal("error", "Login Failed", errorMessage);
     } finally {
       setLoading(false);
     }
   });
 
-  return { form, loading, modal, showModal, closeModal, handleLogin, siteKey };
+  return { form, loading, modal, showModal, closeModal, handleLogin };
 }

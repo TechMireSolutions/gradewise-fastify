@@ -5,11 +5,8 @@ import { btn, card, focusRing, iconBadge } from "@/lib/ui.js";
 import { FiList, FiPlus, FiAlertCircle } from "react-icons/fi";
 import QuestionBlockCard from "./QuestionBlockCard.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
-import {
-  ASSESSMENT_LIMITS,
-  QUESTION_TYPE_LIST,
-  formatDuration,
-} from "../utils/assessmentBuilderUtils.js";
+import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { QUESTION_TYPE_LIST, formatDuration } from "../utils/assessmentBuilderUtils.js";
 
 export default function QuestionBlockList({
   questionBlocks = [],

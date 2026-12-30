@@ -1,4 +1,4 @@
-export const BLANK_PATTERN = /(\[_{2,}\]|_{2,}|\[blank\]|\{\{blank\}\})/gi;
+const BLANK_PATTERN = /(\[_{2,}\]|_{2,}|\[blank\]|\{\{blank\}\})/gi;
 
 export function splitBlankSegments(text) {
   if (!text) return { parts: [""], blankCount: 0 };

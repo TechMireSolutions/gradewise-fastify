@@ -1,22 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  assessmentLanguages,
-  createAssessmentSchema,
-} from "./assessmentSchemas.js";
+import { assessmentSchema } from "./assessmentSchemas.js";
 
-test("assessmentLanguages", async (t) => {
-  await t.test("contains English, Urdu, Arabic, and Persian language options", () => {
-    const values = assessmentLanguages.map((l) => l.value);
-    assert.deepStrictEqual(values, ["en", "ur", "ar", "fa"]);
-  });
-});
-
-test("createAssessmentSchema", async (t) => {
+test("assessmentSchema", async (t) => {
   const validBaseBlock = {
     questionType: "multiple_choice",
     questionCount: 5,
     durationPerQuestion: 60,
+    numOptions: 4,
     positiveMarks: 1,
     negativeMarks: 0.25,
   };
@@ -28,7 +19,7 @@ test("createAssessmentSchema", async (t) => {
       language: "en",
       questionBlocks: [validBaseBlock],
     };
-    const result = createAssessmentSchema.safeParse(valid);
+    const result = assessmentSchema.safeParse(valid);
     assert.strictEqual(result.success, true);
     assert.strictEqual(result.data.maxAttempts, 1);
   });
@@ -40,13 +31,13 @@ test("createAssessmentSchema", async (t) => {
       language: "en",
       questionBlocks: [validBaseBlock],
     };
-    const valid = createAssessmentSchema.safeParse({ ...base, maxAttempts: 3 });
+    const valid = assessmentSchema.safeParse({ ...base, maxAttempts: 3 });
     assert.strictEqual(valid.success, true);
     assert.strictEqual(valid.data.maxAttempts, 3);
 
-    assert.strictEqual(createAssessmentSchema.safeParse({ ...base, maxAttempts: 0 }).success, false);
-    assert.strictEqual(createAssessmentSchema.safeParse({ ...base, maxAttempts: 21 }).success, false);
-    assert.strictEqual(createAssessmentSchema.safeParse({ ...base, maxAttempts: 1.5 }).success, false);
+    assert.strictEqual(assessmentSchema.safeParse({ ...base, maxAttempts: 0 }).success, false);
+    assert.strictEqual(assessmentSchema.safeParse({ ...base, maxAttempts: 21 }).success, false);
+    assert.strictEqual(assessmentSchema.safeParse({ ...base, maxAttempts: 1.5 }).success, false);
   });
 
   await t.test("rejects resources-only payloads now that file uploads are removed", () => {
@@ -55,7 +46,7 @@ test("createAssessmentSchema", async (t) => {
       selectedResources: [101, 102],
       questionBlocks: [validBaseBlock],
     };
-    const result = createAssessmentSchema.safeParse(valid);
+    const result = assessmentSchema.safeParse(valid);
     assert.strictEqual(result.success, false);
   });
 
@@ -65,7 +56,7 @@ test("createAssessmentSchema", async (t) => {
       externalLinks: ["https://developer.mozilla.org/en-US/docs/Web"],
       questionBlocks: [validBaseBlock],
     };
-    const result = createAssessmentSchema.safeParse(valid);
+    const result = assessmentSchema.safeParse(valid);
     assert.strictEqual(result.success, true);
   });
 
@@ -74,7 +65,7 @@ test("createAssessmentSchema", async (t) => {
       title: "Incomplete Assessment",
       questionBlocks: [validBaseBlock],
     };
-    const result = createAssessmentSchema.safeParse(invalid);
+    const result = assessmentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
     assert.match(
       result.error.issues[0].message,
@@ -89,7 +80,7 @@ test("createAssessmentSchema", async (t) => {
       prompt: "Valid prompt",
       questionBlocks: [validBaseBlock],
     };
-    const result = createAssessmentSchema.safeParse(invalid);
+    const result = assessmentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
     assert.match(result.error.issues[0].message, /Title is required/);
   });
@@ -100,7 +91,7 @@ test("createAssessmentSchema", async (t) => {
       prompt: "Comprehensive review",
       questionBlocks: [],
     };
-    const result = createAssessmentSchema.safeParse(invalid);
+    const result = assessmentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
     assert.match(result.error.issues[0].message, /At least one question block/);
   });
@@ -116,7 +107,7 @@ test("createAssessmentSchema", async (t) => {
         },
       ],
     };
-    const result = createAssessmentSchema.safeParse(invalid);
+    const result = assessmentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
     assert.match(result.error.issues[0].message, /at least 30 seconds/);
   });
@@ -132,7 +123,7 @@ test("createAssessmentSchema", async (t) => {
         },
       ],
     };
-    const result = createAssessmentSchema.safeParse(invalid);
+    const result = assessmentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
   });
 
@@ -148,7 +139,7 @@ test("createAssessmentSchema", async (t) => {
         },
       ],
     };
-    const result = createAssessmentSchema.safeParse(invalid);
+    const result = assessmentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
     assert.match(
       result.error.issues[0].message,
@@ -168,20 +159,20 @@ test("createAssessmentSchema", async (t) => {
         },
       ],
     };
-    const result = createAssessmentSchema.safeParse(invalid);
+    const result = assessmentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
     assert.match(result.error.issues[0].message, /cannot exceed 100/);
   });
 
   await t.test("enforces backend-aligned max question count (50) and max blocks (10)", () => {
-    const tooManyQuestions = createAssessmentSchema.safeParse({
+    const tooManyQuestions = assessmentSchema.safeParse({
       title: "Large Block Exam",
       prompt: "Valid prompt text",
       questionBlocks: [{ ...validBaseBlock, questionCount: 51 }],
     });
     assert.strictEqual(tooManyQuestions.success, false);
 
-    const tooManyBlocks = createAssessmentSchema.safeParse({
+    const tooManyBlocks = assessmentSchema.safeParse({
       title: "Too Many Blocks Exam",
       prompt: "Valid prompt text",
       questionBlocks: Array.from({ length: 11 }, () => validBaseBlock),
@@ -191,7 +182,7 @@ test("createAssessmentSchema", async (t) => {
 
   await t.test("accepts RTL assessment languages (ur, ar, fa)", () => {
     for (const language of ["ur", "ar", "fa"]) {
-      const result = createAssessmentSchema.safeParse({
+      const result = assessmentSchema.safeParse({
         title: `Exam (${language})`,
         prompt: "Test prompt",
         language,
@@ -200,5 +191,38 @@ test("createAssessmentSchema", async (t) => {
       assert.strictEqual(result.success, true);
       assert.strictEqual(result.data.language, language);
     }
+  });
+
+  const parseBlock = (block) =>
+    assessmentSchema.safeParse({ title: "Block Rules", prompt: "Test prompt", questionBlocks: [block] });
+
+  await t.test("requires numOptions for multiple choice only", () => {
+    const withoutOptions = { ...validBaseBlock, numOptions: undefined };
+    const result = parseBlock(withoutOptions);
+    assert.strictEqual(result.success, false);
+    assert.match(result.error.issues[0].message, /Number of options is required/);
+    assert.strictEqual(parseBlock({ ...withoutOptions, questionType: "matching" }).success, true);
+  });
+
+  await t.test("rejects an unknown question type", () => {
+    assert.strictEqual(parseBlock({ ...validBaseBlock, questionType: "riddle" }).success, false);
+  });
+
+  await t.test("rejects title longer than 200 characters", () => {
+    const result = assessmentSchema.safeParse({
+      title: "A".repeat(201),
+      prompt: "Test prompt",
+      questionBlocks: [validBaseBlock],
+    });
+    assert.strictEqual(result.success, false);
+  });
+
+  await t.test("accepts a short prompt, as the backend does", () => {
+    const result = assessmentSchema.safeParse({
+      title: "Optics Quiz",
+      prompt: "Optics",
+      questionBlocks: [validBaseBlock],
+    });
+    assert.strictEqual(result.success, true);
   });
 });

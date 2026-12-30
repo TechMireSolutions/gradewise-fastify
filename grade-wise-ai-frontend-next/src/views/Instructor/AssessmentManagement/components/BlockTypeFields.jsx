@@ -1,8 +1,8 @@
 "use client";
 
 import { Input, Label } from "@/components/ui/index.js";
-import FormFieldError from "./FormFieldError.jsx";
-import { ASSESSMENT_LIMITS } from "../utils/assessmentBuilderUtils.js";
+import FormFieldError from "@/components/ui/FormFieldError.jsx";
+import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 
 export default function BlockTypeFields({
   block,

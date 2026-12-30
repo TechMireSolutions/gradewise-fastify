@@ -6,6 +6,7 @@ import {
   deleteAdminUserAPI,
   createAdminUserAPI,
 } from "./api.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 const initialOverview = {
   users: {
@@ -27,102 +28,96 @@ const initialOverview = {
   },
 };
 
-const useAdminStore = create((set, get) => ({
-  overview: initialOverview,
-  users: [],
-  totalUsers: 0,
-  page: 1,
-  limit: 50,
-  loading: false,
-  error: null,
-
-  getAdminOverview: async () => {
+const useAdminStore = create((set, get) => {
+  /** Runs a change to the user list, then refreshes the overview counts in the background. */
+  const changeUsers = async (fallbackMessage, work) => {
     try {
-      set({ error: null });
-      const res = await fetchAdminOverviewAPI();
-      const overviewData = res.data?.data || res.data || initialOverview;
-      set({ overview: overviewData });
-      return overviewData;
-    } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Failed to fetch admin overview";
-      set({ error: msg });
-      throw err;
-    }
-  },
-
-  getAdminUsers: async (params = {}) => {
-    try {
-      set({ loading: true, error: null });
-      const res = await fetchAdminUsersAPI(params);
-      const data = res.data || {};
-      const userList = Array.isArray(data.users) ? data.users : [];
-      const total = typeof data.total === "number" ? data.total : userList.length;
-
-      set({
-        users: userList,
-        totalUsers: total,
-        page: params.page || 1,
-        limit: params.limit || 50,
-        loading: false,
-      });
+      const data = await work();
+      get().getAdminOverview().catch(() => {});
       return data;
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Failed to fetch admin users";
-      set({ error: msg, loading: false });
-      throw err;
+      throw new Error(getErrorMessage(err, fallbackMessage));
     }
-  },
+  };
 
-  changeUserRole: async (userId, newRole) => {
-    try {
-      const res = await changeUserRoleAPI(userId, newRole);
-      // Optimistically update local user list
-      set((state) => ({
-        users: state.users.map((u) => (u.id === userId ? { ...u, role: newRole } : u)),
-      }));
-      // Silently refresh overview stats
-      get().getAdminOverview().catch(() => {});
-      return res.data;
-    } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Failed to change user role";
-      throw new Error(msg);
-    }
-  },
+  return {
+    overview: initialOverview,
+    users: [],
+    totalUsers: 0,
+    page: 1,
+    limit: 50,
+    loading: false,
+    error: null,
 
-  deleteUser: async (userId) => {
-    try {
-      const res = await deleteAdminUserAPI(userId);
-      // Remove from local users list
-      set((state) => ({
-        users: state.users.filter((u) => u.id !== userId),
-        totalUsers: Math.max(0, state.totalUsers - 1),
-      }));
-      // Silently refresh overview stats
-      get().getAdminOverview().catch(() => {});
-      return res.data;
-    } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Failed to delete user";
-      throw new Error(msg);
-    }
-  },
-
-  createAdminUser: async (payload) => {
-    try {
-      const res = await createAdminUserAPI(payload);
-      const newUser = res.data?.user || res.data?.data;
-      if (newUser) {
-        set((state) => ({
-          users: [newUser, ...state.users],
-          totalUsers: state.totalUsers + 1,
-        }));
+    getAdminOverview: async () => {
+      try {
+        set({ error: null });
+        const res = await fetchAdminOverviewAPI();
+        const overviewData = res.data?.data || res.data || initialOverview;
+        set({ overview: overviewData });
+        return overviewData;
+      } catch (err) {
+        const msg = getErrorMessage(err, "Failed to fetch admin overview");
+        set({ error: msg });
+        throw err;
       }
-      get().getAdminOverview().catch(() => {});
-      return res.data;
-    } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Failed to create user";
-      throw new Error(msg);
-    }
-  },
-}));
+    },
+
+    getAdminUsers: async (params = {}) => {
+      try {
+        set({ loading: true, error: null });
+        const res = await fetchAdminUsersAPI(params);
+        const data = res.data || {};
+        const userList = Array.isArray(data.users) ? data.users : [];
+        const total = typeof data.total === "number" ? data.total : userList.length;
+
+        set({
+          users: userList,
+          totalUsers: total,
+          page: params.page || 1,
+          limit: params.limit || 50,
+          loading: false,
+        });
+        return data;
+      } catch (err) {
+        const msg = getErrorMessage(err, "Failed to fetch admin users");
+        set({ error: msg, loading: false });
+        throw err;
+      }
+    },
+
+    changeUserRole: (userId, newRole) =>
+      changeUsers("Failed to change user role", async () => {
+        const { data } = await changeUserRoleAPI(userId, newRole);
+        set((state) => ({
+          users: state.users.map((u) => (u.id === userId ? { ...u, role: newRole } : u)),
+        }));
+        return data;
+      }),
+
+    deleteUser: (userId) =>
+      changeUsers("Failed to delete user", async () => {
+        const { data } = await deleteAdminUserAPI(userId);
+        set((state) => ({
+          users: state.users.filter((u) => u.id !== userId),
+          totalUsers: Math.max(0, state.totalUsers - 1),
+        }));
+        return data;
+      }),
+
+    createAdminUser: (payload) =>
+      changeUsers("Failed to create user", async () => {
+        const { data } = await createAdminUserAPI(payload);
+        const newUser = data?.user || data?.data;
+        if (newUser) {
+          set((state) => ({
+            users: [newUser, ...state.users],
+            totalUsers: state.totalUsers + 1,
+          }));
+        }
+        return data;
+      }),
+  };
+});
 
 export default useAdminStore;

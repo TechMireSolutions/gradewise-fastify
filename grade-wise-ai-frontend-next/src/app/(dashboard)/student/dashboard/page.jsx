@@ -7,7 +7,7 @@ export const revalidate = 0;
 
 export default function Page() {
   return (
-    <ProtectedRoute requiredRole={"student"}>
+    <ProtectedRoute requiredRole="student">
       <StudentDashboard />
     </ProtectedRoute>
   );

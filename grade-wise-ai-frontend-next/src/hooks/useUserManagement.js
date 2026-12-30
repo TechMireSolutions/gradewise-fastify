@@ -2,8 +2,9 @@ import { useState, useCallback, useRef } from "react";
 import useAuthStore from "@/features/auth/store.js";
 import useAdminStore from "@/features/admin/store.js";
 import useModal from "./useModal.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
-export default function useUserManagement(options = {}) {
+export default function useUserManagement() {
   const { user } = useAuthStore();
   const {
     overview,
@@ -16,13 +17,12 @@ export default function useUserManagement(options = {}) {
     createAdminUser: createAdminUserInStore,
   } = useAdminStore();
 
-  const { modal, showModal, closeModal: closeModalBase } = useModal();
+  const { modal, showModal, closeModal } = useModal();
 
   const [users, setUsers] = useState(() => storeUsers || []);
   const [totalUsers, setTotalUsers] = useState(() => storeTotalUsers || 0);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
-  const [pendingDelete, setPendingDelete] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
 
@@ -30,13 +30,8 @@ export default function useUserManagement(options = {}) {
   queryRef.current = { searchQuery, roleFilter };
 
   // Popup modal state
-  const [activeModal, setActiveModal] = useState(null); // 'create' | 'change-role' | 'delete' | 'api-config' | null
+  const [activeModal, setActiveModal] = useState(null); // 'create' | 'change-role' | 'delete' | null
   const [selectedUser, setSelectedUser] = useState(null);
-
-  const closeModal = useCallback(() => {
-    closeModalBase();
-    setPendingDelete(null);
-  }, [closeModalBase]);
 
   const closeActiveModal = useCallback(() => {
     setActiveModal(null);
@@ -50,16 +45,6 @@ export default function useUserManagement(options = {}) {
   const openRoleModal = useCallback((targetUser) => {
     setSelectedUser(targetUser);
     setActiveModal("change-role");
-  }, []);
-
-  const openDeleteModal = useCallback((targetUser) => {
-    setSelectedUser(targetUser);
-    setPendingDelete({ userId: targetUser.id, userName: targetUser.name });
-    setActiveModal("delete");
-  }, []);
-
-  const openApiConfigModal = useCallback(() => {
-    setActiveModal("api-config");
   }, []);
 
   const fetchUsers = useCallback(async (params = {}) => {
@@ -87,9 +72,7 @@ export default function useUserManagement(options = {}) {
       showModal(
         "error",
         "Error",
-        error?.response?.data?.message ||
-          error?.message ||
-          "Failed to fetch users. Please try again."
+        getErrorMessage(error, "Failed to fetch users. Please try again.")
       );
     } finally {
       setLoading(false);
@@ -132,42 +115,33 @@ export default function useUserManagement(options = {}) {
         "Failed to Create User",
         error.message || "An unexpected error occurred while creating the user."
       );
-      throw error;
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleDeleteUser = (userId, userName) => {
-    setPendingDelete({ userId, userName });
     setSelectedUser({ id: userId, name: userName });
     setActiveModal("delete");
   };
 
   const confirmDeleteUser = async () => {
-    const target = selectedUser || pendingDelete;
-    if (!target) return;
+    if (!selectedUser) return;
+    const { id, name } = selectedUser;
     try {
-      setActionLoading(`delete-${target.userId || target.id}`);
-      await deleteUserInStore(target.userId || target.id);
+      setActionLoading(`delete-${id}`);
+      await deleteUserInStore(id);
       closeActiveModal();
       await fetchUsers();
-      showModal("success", "User Deleted", `${target.userName || target.name} has been deleted successfully.`);
+      showModal("success", "User Deleted", `${name} has been deleted successfully.`);
     } catch (error) {
       showModal("error", "Error", error.message || "Failed to delete user.");
     } finally {
       setActionLoading(null);
-      setPendingDelete(null);
-      setSelectedUser(null);
     }
   };
 
-  const shouldIncludeSuperAdmin =
-    options.includeSuperAdmin !== undefined
-      ? Boolean(options.includeSuperAdmin)
-      : user?.role === "super_admin";
-
-  const visibleUsers = shouldIncludeSuperAdmin
+  const visibleUsers = user?.role === "super_admin"
     ? users
     : users.filter((u) => u.role !== "super_admin");
 
@@ -200,14 +174,12 @@ export default function useUserManagement(options = {}) {
     loading,
     actionLoading,
     modal,
-    showModal,
     closeModal,
     fetchUsers,
     handleRoleChange,
     handleCreateUser,
     handleDeleteUser,
     confirmDeleteUser,
-    pendingDelete,
     stats,
     searchQuery,
     setSearchQuery,
@@ -215,13 +187,9 @@ export default function useUserManagement(options = {}) {
     setRoleFilter,
     // Popup modal controls
     activeModal,
-    setActiveModal,
     selectedUser,
-    setSelectedUser,
     openCreateModal,
     openRoleModal,
-    openDeleteModal,
-    openApiConfigModal,
     closeActiveModal,
   };
 }

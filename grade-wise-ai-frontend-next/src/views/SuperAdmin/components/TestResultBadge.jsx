@@ -4,6 +4,14 @@ import { cn } from "@/lib/cn.js";
 import { statusTone, shape } from "@/lib/ui.js";
 import { FaCheck, FaTimes, FaWrench, FaExclamationTriangle } from "react-icons/fa";
 
+function Note({ tone, icon: Icon, children }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg w-fit", statusTone[tone])}>
+      <Icon className="w-2.5 h-2.5 flex-shrink-0" aria-hidden="true" /> {children}
+    </span>
+  );
+}
+
 export default function TestResultBadge({ r }) {
   if (!r) return null;
 
@@ -26,17 +34,17 @@ export default function TestResultBadge({ r }) {
           )}
         </span>
         {r.autoSwitchedModelFrom && (
-          <span className={cn("inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg w-fit", statusTone.info)}>
-            <FaWrench className="w-2.5 h-2.5 flex-shrink-0" /> Model auto-switched:{" "}
+          <Note tone="info" icon={FaWrench}>
+            Model auto-switched:{" "}
             <code className="font-mono">{r.autoSwitchedModelFrom}</code> →{" "}
             <code className="font-mono">{r.modelUsed}</code>
-          </span>
+          </Note>
         )}
         {r.providerOverridden && (
-          <span className={cn("inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg w-fit", statusTone.warning)}>
-            <FaExclamationTriangle className="w-2.5 h-2.5 flex-shrink-0" /> Key belongs to{" "}
+          <Note tone="warning" icon={FaExclamationTriangle}>
+            Key belongs to{" "}
             <strong>{r.providerDetected}</strong> — consider moving it there.
-          </span>
+          </Note>
         )}
       </div>
     );
@@ -49,10 +57,10 @@ export default function TestResultBadge({ r }) {
         {(r.message || "Invalid key").substring(0, 60)}
       </span>
       {r.providerOverridden && (
-        <span className={cn("inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg w-fit", statusTone.warning)}>
-          <FaExclamationTriangle className="w-2.5 h-2.5 flex-shrink-0" /> Key prefix suggests{" "}
+        <Note tone="warning" icon={FaExclamationTriangle}>
+          Key prefix suggests{" "}
           <strong>{r.providerDetected}</strong> provider.
-        </span>
+        </Note>
       )}
     </div>
   );

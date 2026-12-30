@@ -7,7 +7,7 @@ const SuperAdminApiConfig = dynamic(() => import("@/views/SuperAdmin/SuperAdminA
 
 export default function Page() {
   return (
-    <ProtectedRoute requiredRole={"super_admin"}>
+    <ProtectedRoute requiredRole="super_admin">
       <SuperAdminApiConfig />
     </ProtectedRoute>
   );

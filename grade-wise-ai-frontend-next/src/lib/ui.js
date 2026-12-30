@@ -73,9 +73,6 @@ export const pageInnerNarrow =
 export const card =
   "rounded-2xl border border-border bg-card/80 text-foreground shadow-lg shadow-indigo-500/10 backdrop-blur-md dark:shadow-black/25 [box-shadow:0_4px_24px_-6px_var(--shadow-accent),inset_0_1px_0_rgb(255_255_255/0.06)]";
 
-export const cardInteractive =
-  "transition-[border-color,box-shadow,transform] duration-200 hover:border-teal-500/30 hover:shadow-xl hover:[box-shadow:0_8px_32px_-8px_rgb(45_212_191/0.15),inset_0_1px_0_rgb(255_255_255/0.08)]";
-
 export const cardHeader =
   "rounded-t-2xl border-b border-border bg-card-header px-6 py-4 text-foreground";
 
@@ -124,20 +121,11 @@ export const pageDesc =
 export const headingGradient =
   "inline text-indigo-700 dark:text-indigo-300 bg-gradient-to-br from-indigo-600 via-violet-600 to-teal-600 bg-clip-text [-webkit-text-fill-color:transparent] dark:from-indigo-400 dark:via-violet-400 dark:to-teal-400";
 
-export const sectionTitle =
-  "flex items-center gap-3 text-xl font-bold text-foreground text-balance";
-
 export const iconBadge =
   "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 p-2.5 text-white shadow-lg shadow-indigo-500/45";
 
 export const iconBadgeTeal =
   "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-sky-400 p-2.5 text-white shadow-lg shadow-teal-500/40";
-
-export const iconBadgeEmerald =
-  "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 p-2.5 text-white shadow-lg shadow-emerald-500/25";
-
-export const iconBadgeAmber =
-  "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 p-2.5 text-white shadow-lg shadow-amber-500/25";
 
 export const statSurface = {
   indigo:
@@ -153,16 +141,17 @@ export const statSurface = {
 export const accentPanel =
   "rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/20 to-violet-500/20 p-4 backdrop-blur-sm";
 
-export const emptyStateIcon =
-  "mx-auto flex size-20 items-center justify-center rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/20 to-violet-500/20 sm:size-24";
-
 export const tableHead = "bg-card-header [&_th]:border-b [&_th]:border-border";
+
+const tableHeadText =
+  "text-xs font-semibold text-muted-foreground uppercase tracking-wider";
+
+/** Column headings for a full-size table. `tableHeadCellEnd` is for the actions column. */
+export const tableHeadCell = `px-6 py-3.5 text-start ${tableHeadText}`;
+export const tableHeadCellEnd = `px-6 py-3.5 text-end ${tableHeadText}`;
 
 export const tableRowHover =
   "transition-colors duration-150 hover:bg-indigo-500/5";
-
-export const statCard =
-  "rounded-2xl border border-border p-5 text-foreground shadow-lg shadow-black/5 dark:shadow-black/20";
 
 export const skipLink =
   "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-[100] rounded-xl bg-foreground px-4 py-3 text-sm font-semibold text-background no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -176,9 +165,6 @@ export const panel =
 export const select = `${fieldBase} cursor-pointer appearance-none px-4 py-3`;
 
 export const textarea = `${fieldBase} resize-y px-4 py-3`;
-
-export const fileInput =
-  "w-full cursor-pointer rounded-xl border border-dashed border-border bg-input px-4 py-4 text-sm text-muted-foreground transition duration-200 file:me-4 file:rounded-lg file:border-0 file:bg-indigo-500/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-600 hover:border-indigo-500/50 hover:file:bg-indigo-500/25 dark:file:text-indigo-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15";
 
 export const examBar =
   "sticky top-0 z-50 border-b border-border bg-nav/95 shadow-lg backdrop-blur-md";

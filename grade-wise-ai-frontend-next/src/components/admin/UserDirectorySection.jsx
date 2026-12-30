@@ -13,7 +13,6 @@ export default function UserDirectorySection({
   users = [],
   currentUserId,
   actionLoading,
-  onRoleChange,
   onRefresh,
   onOpenCreateModal,
   onOpenRoleModal,
@@ -115,7 +114,6 @@ export default function UserDirectorySection({
         users={users}
         currentUserId={currentUserId}
         actionLoading={actionLoading}
-        onRoleChange={onRoleChange}
         onOpenRoleModal={onOpenRoleModal}
         onDelete={onDelete}
         canDelete={canDelete}

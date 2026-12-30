@@ -5,7 +5,6 @@ import {
   pageInner,
   card,
   cardHeader,
-  cardInteractive,
   cardGlow,
   btn,
   input,
@@ -20,7 +19,6 @@ import {
   pageTitle,
   heroTitle,
   pageDesc,
-  sectionTitle,
   headingGradient,
   iconBadge,
   statSurface,
@@ -41,7 +39,6 @@ test("Design System Layout & Surface Tokens", async (t) => {
   await t.test("defines glassmorphism card tokens and nav bar", () => {
     assert.ok(typeof card === "string" && card.includes("rounded-2xl") && card.includes("border"));
     assert.ok(typeof cardHeader === "string" && cardHeader.includes("rounded-t-2xl"));
-    assert.ok(typeof cardInteractive === "string" && cardInteractive.includes("hover:"));
     assert.ok(typeof cardGlow === "string" && cardGlow.includes("before:"));
     assert.ok(typeof nav === "string" && nav.includes("sticky"));
   });
@@ -99,7 +96,6 @@ test("Modern Web Typography & Legibility", async (t) => {
   await t.test("applies text-balance to headings per modern web guidance", () => {
     assert.ok(pageTitle.includes("text-balance"), "pageTitle must include text-balance");
     assert.ok(heroTitle.includes("text-balance"), "heroTitle must include text-balance");
-    assert.ok(sectionTitle.includes("text-balance"), "sectionTitle must include text-balance");
   });
 
   await t.test("applies text-pretty to body copy and descriptions", () => {

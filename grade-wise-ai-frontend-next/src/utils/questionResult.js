@@ -163,3 +163,55 @@ export function normalizeQuestionResult(raw = {}) {
     rubricBreakdown: normalizeRubricBreakdown(pick(raw, "rubricBreakdown", "rubric_breakdown")),
   };
 }
+
+function parseMatchingPairs(value) {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    if (!parsed || typeof parsed !== "object") return [];
+    const pairs = Array.isArray(parsed) ? parsed : Object.entries(parsed);
+    return pairs.filter((pair) => Array.isArray(pair) && pair.length === 2);
+  } catch {
+    return [];
+  }
+}
+
+/** The options to list. A matching question's are its stored columns, which the answers already show. */
+const getReadableOptions = ({ questionType, options }) => (questionType === "matching" ? [] : options);
+
+/**
+ * An answer as a person should read it. Matching answers are stored as JSON pairs, and
+ * true/false ones as "true" or "false" whatever the exam's language.
+ */
+function getReadableAnswer({ questionType, options }, answer) {
+  if (questionType === "matching") {
+    const pairs = parseMatchingPairs(answer);
+    if (pairs.length > 0) return pairs.map((pair) => pair.join(" - ")).join("\n");
+  }
+  if (questionType === "true_false") {
+    const given = normalizeAnswerText(answer);
+    const isTrue = TRUE_SYNONYMS.has(given);
+    if (isTrue || FALSE_SYNONYMS.has(given)) {
+      const synonyms = isTrue ? TRUE_SYNONYMS : FALSE_SYNONYMS;
+      const optionInExamLanguage = options.find((option) => synonyms.has(normalizeAnswerText(option)));
+      return String(optionInExamLanguage ?? (isTrue ? "True" : "False"));
+    }
+  }
+  return String(answer ?? "");
+}
+
+/** Results ready for a review list, in exam order: readable answers, `number`, `key` and `outcome`. */
+export function getReviewQuestions(results) {
+  if (!Array.isArray(results)) return [];
+  return results.map((raw, index) => {
+    const question = normalizeQuestionResult(raw);
+    return {
+      ...question,
+      key: question.questionId ?? index,
+      number: index + 1,
+      options: getReadableOptions(question),
+      correctAnswer: getReadableAnswer(question, question.correctAnswer),
+      studentAnswer: getReadableAnswer(question, question.studentAnswer),
+      outcome: getAnswerOutcome(question.isCorrect, question.score, question.isPendingGrading),
+    };
+  });
+}

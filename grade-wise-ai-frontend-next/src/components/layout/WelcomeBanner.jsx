@@ -1,6 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { Card } from "@/components/ui/Card.jsx";
-import { eyebrow, pageDesc, pageTitle } from "@/lib/ui.js";
+import { card, cardGlow, eyebrow, pageDesc, pageTitle } from "@/lib/ui.js";
 
 export default function WelcomeBanner({
   eyebrow: eyebrowText,
@@ -11,7 +10,7 @@ export default function WelcomeBanner({
 }) {
   return (
     <div className="mb-8 sm:mb-10">
-      <Card glow className="relative overflow-hidden shadow-2xl">
+      <div className={cn("@container", card, cardGlow, "shadow-2xl")}>
         <div className="relative p-6 sm:p-8 lg:p-10">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -29,7 +28,7 @@ export default function WelcomeBanner({
             {aside && <div className="shrink-0">{aside}</div>}
           </div>
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

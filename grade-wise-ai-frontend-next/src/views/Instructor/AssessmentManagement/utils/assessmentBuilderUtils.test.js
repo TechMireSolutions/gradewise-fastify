@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ASSESSMENT_LIMITS } from "../../../../config/assessmentRules.js";
 import {
-  ASSESSMENT_LIMITS,
   ASSESSMENT_PRESETS,
   formatDuration,
   classifyExternalLink,

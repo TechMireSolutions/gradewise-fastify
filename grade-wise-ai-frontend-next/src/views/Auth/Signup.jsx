@@ -3,9 +3,9 @@
 import { cn } from "@/lib/cn.js";
 import { card, headingGradient, iconBadge } from "@/lib/ui.js";
 import Link from "next/link";
-import { Button, FormFieldError, Input, Label, LoadingSpinner, Modal, PasswordInput } from "@/components/ui/index.js";
+import { IconField, NoticeModal, SubmitButton } from "@/components/ui/index.js";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
-import { PasswordRequirements, GoogleAuthButton, AuthDivider } from "@/components/auth/index.js";
+import { NewPasswordField, GoogleAuthButton, AuthDivider } from "@/components/auth/index.js";
 import useSignupForm from "@/hooks/useSignupForm.js";
 import { FaUser, FaEnvelope, FaUserPlus, FaGraduationCap } from "react-icons/fa";
 
@@ -55,90 +55,49 @@ function Signup() {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-          {/* Name */}
-          <div>
-            <Label htmlFor="name">Full Name</Label>
-            <div className="relative">
-              <FaUser className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
-              <Input
-                id="name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                value={formData.name}
-                onChange={handleChange}
-                error={Boolean(errors.name)}
-                aria-describedby={errors.name ? "name-error" : undefined}
-                placeholder="Enter your full name"
-                required
-              />
-            </div>
-            <FormFieldError id="name-error" message={errors.name} />
-          </div>
+          <IconField
+            id="name"
+            name="name"
+            label="Full Name"
+            icon={FaUser}
+            autoComplete="name"
+            value={formData.name}
+            onChange={handleChange}
+            error={errors.name}
+            placeholder="Enter your full name"
+            required
+          />
 
-          {/* Email */}
-          <div>
-            <Label htmlFor="signup-email">Email Address</Label>
-            <div className="relative">
-              <FaEnvelope className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
-              <Input
-                id="signup-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={formData.email}
-                onChange={handleChange}
-                error={Boolean(errors.email)}
-                aria-describedby={errors.email ? "signup-email-error" : undefined}
-                placeholder="Enter your email address"
-                required
-              />
-            </div>
-            <FormFieldError id="signup-email-error" message={errors.email} />
-          </div>
+          <IconField
+            id="signup-email"
+            name="email"
+            type="email"
+            label="Email Address"
+            icon={FaEnvelope}
+            value={formData.email}
+            onChange={handleChange}
+            error={errors.email}
+            placeholder="Enter your email address"
+            required
+          />
 
-          {/* Password */}
-          <div>
-            <Label htmlFor="signup-password">Password</Label>
-            <PasswordInput
-              id="signup-password"
-              name="password"
-              autoComplete="new-password"
-              value={formData.password}
-              onChange={handleChange}
-              error={Boolean(errors.password)}
-              aria-describedby={errors.password ? "signup-password-error" : "signup-password-rules"}
-              placeholder="Create a strong password"
-              required
-            />
-            <FormFieldError id="signup-password-error" message={errors.password} />
-            <div id="signup-password-rules" className="mt-2.5">
-              <PasswordRequirements password={formData.password} />
-            </div>
-          </div>
+          <NewPasswordField
+            id="signup-password"
+            value={formData.password}
+            onChange={handleChange}
+            error={errors.password}
+            placeholder="Create a strong password"
+          />
 
-          {/* Submit */}
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={loading || googleLoading}
+          <SubmitButton
+            loading={loading}
+            disabled={googleLoading}
+            loadingText="Creating Account..."
+            icon={FaUserPlus}
             className="w-full"
           >
-            {loading ? (
-              <>
-                <LoadingSpinner size="sm" color="white" type="dots" />
-                <span>Creating Account...</span>
-              </>
-            ) : (
-              <>
-                <FaUserPlus className="shrink-0" />
-                <span>Create Account</span>
-              </>
-            )}
-          </Button>
+            Create Account
+          </SubmitButton>
         </form>
 
         {/* Footer */}
@@ -165,9 +124,7 @@ function Signup() {
         </div>
       </div>
 
-      <Modal isOpen={modal.isOpen} onClose={closeModal} type={modal.type} title={modal.title}>
-        {modal.message}
-      </Modal>
+      <NoticeModal modal={modal} onClose={closeModal} />
     </AuthPageLayout>
   );
 }

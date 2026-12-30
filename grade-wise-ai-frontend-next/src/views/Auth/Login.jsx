@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
-import Modal from "@/components/ui/Modal.jsx";
+import NoticeModal from "@/components/ui/NoticeModal.jsx";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
 import useLoginForm from "@/hooks/useLoginForm.js";
 import LoginFormFields, { LoginSubmitButton, AuthCardHeader } from "@/components/auth/LoginFormFields.jsx";
 import { FaSignInAlt, FaUserCircle } from "react-icons/fa";
 import toast from "react-hot-toast";
-import { executeGoogleAuthBootstrap, clearPartialSession } from "@/features/auth/bootstrap.js";
+import { clearPartialSession, signInWithGoogle } from "@/features/auth/bootstrap.js";
 import { forgetAccountApi, rememberedLoginApi } from "@/features/auth/api.js";
 import { googleProvider } from "@/config/firebase.js";
 import { getPostLoginRoute } from "@/utils/redirectByRole.js";
@@ -22,6 +22,7 @@ import {
   removeRememberedAccount,
 } from "@/features/auth/rememberedAccounts.js";
 import useGoogleRedirectLogin from "./hooks/useGoogleRedirectLogin.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 function Login() {
   const router = useRouter();
@@ -34,7 +35,7 @@ function Login() {
     setRememberedAccounts(getRememberedAccounts());
   }, []);
 
-  useGoogleRedirectLogin({ router, showModal, setGoogleLoading, setRememberedAccounts });
+  useGoogleRedirectLogin({ router, showModal, setGoogleLoading });
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
@@ -44,15 +45,7 @@ function Login() {
         googleProvider.setCustomParameters({ prompt: "select_account" });
       }
 
-      const user = await executeGoogleAuthBootstrap({
-        mode: "popup",
-        router,
-      });
-
-      if (user) {
-        saveRememberedAccount(user);
-        setRememberedAccounts(getRememberedAccounts());
-      }
+      await signInWithGoogle({ router });
     } catch (error) {
       console.error("Google Auth Bootstrap failed:", error);
       await clearPartialSession();
@@ -60,7 +53,7 @@ function Login() {
       const errorMessage =
         error.code === "auth/popup-closed-by-user"
           ? "Google sign-in was cancelled."
-          : error.response?.data?.message || error.message || "Failed to sign in with Google. Please try again.";
+          : getErrorMessage(error, "Failed to sign in with Google. Please try again.");
       showModal("error", "Google Sign-In Failed", errorMessage);
       toast.error(errorMessage);
     }
@@ -79,7 +72,7 @@ function Login() {
       const user = res.data?.user;
       if (!user) throw new Error("Failed to open your session. Please sign in again.");
 
-      useAuthStore.setState({ user, isBootstrapped: true });
+      useAuthStore.setState({ user });
       saveRememberedAccount({ ...user, avatar: account.avatar });
 
       const destination = getPostLoginRoute(user.role);
@@ -92,7 +85,7 @@ function Login() {
       const errorMessage =
         error.response?.status === 401
           ? "This saved sign-in has expired. Please sign in again."
-          : error.response?.data?.message || error.message || "Failed to sign in. Please try again.";
+          : getErrorMessage(error, "Failed to sign in. Please try again.");
       toast.error(errorMessage);
     } finally {
       setAccountSigningIn(false);
@@ -181,9 +174,7 @@ function Login() {
         </div>
       </div>
 
-      <Modal isOpen={modal.isOpen} onClose={closeModal} type={modal.type} title={modal.title}>
-        {modal.message}
-      </Modal>
+      <NoticeModal modal={modal} onClose={closeModal} />
     </AuthPageLayout>
   );
 }

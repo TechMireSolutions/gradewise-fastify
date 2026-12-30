@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ASSESSMENT_LIMITS, QUESTION_TYPES } from "./assessmentRules.js";
+
+test("assessment rules match the backend limits", () => {
+  assert.deepStrictEqual(ASSESSMENT_LIMITS, {
+    MIN_TITLE: 3,
+    MAX_TITLE: 200,
+    MAX_PROMPT: 5000,
+    MIN_BLOCKS: 1,
+    MAX_BLOCKS: 10,
+    MIN_QUESTIONS: 1,
+    MAX_QUESTIONS: 50,
+    MIN_DURATION: 30,
+    MAX_DURATION: 600,
+    MIN_OPTIONS: 2,
+    MAX_OPTIONS: 6,
+    MIN_PAIRS: 2,
+    MAX_PAIRS: 10,
+    MIN_ATTEMPTS: 1,
+    MAX_ATTEMPTS: 20,
+    MAX_LINKS: 10,
+    MAX_MARKS: 100,
+  });
+  assert.deepStrictEqual(QUESTION_TYPES, [
+    "multiple_choice",
+    "short_answer",
+    "true_false",
+    "matching",
+    "fill_in_the_blank",
+  ]);
+});

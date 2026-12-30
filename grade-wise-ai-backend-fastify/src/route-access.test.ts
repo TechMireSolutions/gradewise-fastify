@@ -39,6 +39,7 @@ const STUDENT_ROUTES = [
   "GET /api/taking/submissions/:submissionId",
   "POST /api/taking/assessments/:assessmentId/start",
   "POST /api/taking/assessments/:assessmentId/submit",
+  "POST /api/taking/byok/key/test",
   "POST /api/taking/byok/test",
   "PUT /api/taking/byok/key",
 ];

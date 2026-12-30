@@ -27,7 +27,7 @@ function AssessmentPreview() {
   const [isCloning, setIsCloning] = useState(false);
   const { cloneAssessment } = useAssessmentStore();
   const { data: byokPolicy } = useByokPolicy();
-  const { data: geminiKeyStatus } = useGeminiKeyStatus();
+  const { data: geminiKeyStatus } = useGeminiKeyStatus("instructor");
 
   const {
     assessment,

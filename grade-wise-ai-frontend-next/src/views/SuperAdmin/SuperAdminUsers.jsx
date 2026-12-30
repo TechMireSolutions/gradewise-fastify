@@ -4,38 +4,31 @@ import { page, pageInner } from "@/lib/ui.js";
 import PageLoader from "@/components/ui/PageLoader.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
-import { UserStatsGrid } from "@/components/admin/UserManagementTable.jsx";
+import UserStatsGrid from "@/components/admin/UserStatsGrid.jsx";
 import useUserDirectory from "@/hooks/useUserDirectory.js";
 import SuperAdminUsersHeader from "./components/SuperAdminUsersHeader.jsx";
 import SuperAdminUsersSection from "./components/SuperAdminUsersSection.jsx";
-import SuperAdminUsersModals from "./components/SuperAdminUsersModals.jsx";
+import UserManagementModals from "@/components/admin/UserManagementModals.jsx";
 
 export default function SuperAdminUsers() {
+  const management = useUserDirectory();
   const {
     user,
     users,
     totalUsers,
     loading,
     actionLoading,
-    modal,
-    closeModal,
-    handleRoleChange,
-    handleCreateUser,
     handleDeleteUser,
-    confirmDeleteUser,
     stats,
     searchQuery,
     roleFilter,
-    activeModal,
-    selectedUser,
     openCreateModal,
     openRoleModal,
-    closeActiveModal,
     handleSearchChange,
     handleRoleFilterChange,
     handleRefresh,
     handleExportCsv,
-  } = useUserDirectory();
+  } = management;
 
   if (loading && users.length === 0) {
     return <PageLoader message="Loading users..." />;
@@ -73,17 +66,7 @@ export default function SuperAdminUsers() {
         />
       </MainLandmark>
 
-      <SuperAdminUsersModals
-        activeModal={activeModal}
-        closeActiveModal={closeActiveModal}
-        handleCreateUser={handleCreateUser}
-        actionLoading={actionLoading}
-        selectedUser={selectedUser}
-        handleRoleChange={handleRoleChange}
-        confirmDeleteUser={confirmDeleteUser}
-        modal={modal}
-        closeModal={closeModal}
-      />
+      <UserManagementModals management={management} />
     </div>
   );
 }

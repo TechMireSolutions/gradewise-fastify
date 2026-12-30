@@ -22,7 +22,6 @@ import {
   ForgotPasswordSchema,
   ChangePasswordSchema,
 } from "./auth.schema.js";
-import { testSavedUserGeminiKey } from "../config/byok.service.js";
 import { registerGeminiKeyRoutes } from "../config/gemini-key-routes.js";
 import {
   signupService,
@@ -210,20 +209,10 @@ export default async function authModule(app: FastifyInstance) {
     return reply.send({ success: true, students });
   });
 
-  // GET, PUT and DELETE /api/auth/gemini-key: the key instructors generate with.
+  // GET, PUT and DELETE /api/auth/gemini-key, and POST …/test: the key instructors generate with.
   registerGeminiKeyRoutes(app, {
     path: "/gemini-key",
     guard: requireInstructor,
     removedMessage: "Gemini API key removed.",
-  });
-
-  // POST /api/auth/gemini-key/test — verify the saved instructor key.
-  f.post("/gemini-key/test", {
-    preHandler: requireInstructor(),
-    config: { rateLimit: perIpRateLimit(20) },
-  }, async (request, reply) => {
-    const user = request.user;
-    const data = await testSavedUserGeminiKey(user.id);
-    return reply.send({ success: true, data });
   });
 }

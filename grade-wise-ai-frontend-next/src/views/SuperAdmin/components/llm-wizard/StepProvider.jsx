@@ -7,7 +7,7 @@ import {
   ALL_PROVIDERS,
   PROVIDER_META,
   providerTheme,
-} from "../../hooks/useSuperAdminApiConfig.js";
+} from "../../constants/superAdminConstants.js";
 
 export default function StepProvider({
   selectedPurpose,

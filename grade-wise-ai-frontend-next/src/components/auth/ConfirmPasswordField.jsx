@@ -24,7 +24,7 @@ export default function ConfirmPasswordField({
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <Label htmlFor={id} required={required} className="mb-0">
+        <Label htmlFor={id} className="mb-0">
           {label}
         </Label>
         {isMatching && (

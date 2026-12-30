@@ -14,24 +14,14 @@ import useModal from "@/hooks/useModal.js";
 
 import {
   ALL_PROVIDERS,
+  ALL_PURPOSES,
   defaultModelMap,
   providerLabels,
-  PROVIDER_META,
-  providerTheme,
   buildInitialState,
   detectProvider,
   getPurposeLabel,
 } from "../constants/superAdminConstants.js";
-
-export {
-  ALL_PROVIDERS,
-  defaultModelMap,
-  providerLabels,
-  PROVIDER_META,
-  providerTheme,
-  buildInitialState,
-  detectProvider,
-};
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 export default function useSuperAdminApiConfig() {
   const [aiState, setAiState] = useState(buildInitialState);
@@ -76,6 +66,19 @@ export default function useSuperAdminApiConfig() {
     }));
   }, []);
 
+  const setKeyTestStatus = useCallback((purpose, provider, index, status) => {
+    setAiState((prev) => {
+      const card = prev[purpose][provider];
+      return {
+        ...prev,
+        [purpose]: {
+          ...prev[purpose],
+          [provider]: { ...card, testStatus: { ...card.testStatus, [index]: status } },
+        },
+      };
+    });
+  }, []);
+
   const refreshKeyList = useCallback(
     async (purpose, provider) => {
       try {
@@ -98,7 +101,7 @@ export default function useSuperAdminApiConfig() {
       const summary = await getAiSummary();
       if (!summary.success) return;
       const promises = [];
-      for (const pur of ["pdf", "text", "grading"]) {
+      for (const pur of ALL_PURPOSES) {
         for (const prov of ALL_PROVIDERS) {
           const s = summary.summary[pur]?.[prov];
           if (!s) continue;
@@ -201,7 +204,7 @@ export default function useSuperAdminApiConfig() {
       showModal("success", "LLM Configured Successfully", msg);
       return { success: true };
     } catch (error) {
-      const msg = error?.response?.data?.message || "Failed to configure LLM. Please try again.";
+      const msg = getErrorMessage(error, "Failed to configure LLM. Please try again.");
       showModal("error", "Configuration Rejected", msg);
       return { success: false, error: msg };
     } finally {
@@ -222,44 +225,19 @@ export default function useSuperAdminApiConfig() {
   };
 
   const handleTestStoredKey = async (purpose, provider, index) => {
-    const card = aiState[purpose][provider];
-    patchPP(purpose, provider, {
-      testStatus: { ...card.testStatus, [index]: { state: "testing" } },
-    });
+    setKeyTestStatus(purpose, provider, index, { state: "testing" });
     try {
       const r = await testStoredAiKey(purpose, provider, index);
-      const status = {
+      setKeyTestStatus(purpose, provider, index, {
         state: r.success ? "ok" : "fail",
         message: r.message,
         latencyMs: r.latencyMs,
         modelUsed: r.modelUsed,
         autoSwitchedModelFrom: r.autoSwitchedModelFrom,
-      };
-      setAiState((prev) => ({
-        ...prev,
-        [purpose]: {
-          ...prev[purpose],
-          [provider]: {
-            ...prev[purpose][provider],
-            testStatus: { ...prev[purpose][provider].testStatus, [index]: status },
-          },
-        },
-      }));
+      });
       if (r.autoSwitchedModelFrom) await refreshKeyList(purpose, provider);
     } catch (e) {
-      setAiState((prev) => ({
-        ...prev,
-        [purpose]: {
-          ...prev[purpose],
-          [provider]: {
-            ...prev[purpose][provider],
-            testStatus: {
-              ...prev[purpose][provider].testStatus,
-              [index]: { state: "fail", message: e?.response?.data?.message || e.message },
-            },
-          },
-        },
-      }));
+      setKeyTestStatus(purpose, provider, index, { state: "fail", message: getErrorMessage(e) });
     }
   };
 
@@ -285,7 +263,7 @@ export default function useSuperAdminApiConfig() {
       showModal("success", "Key Deleted", "API key removed from the pool.");
     } catch (err) {
       setPendingKeyDelete(null);
-      showModal("error", "Error", err?.response?.data?.message || "Failed to delete key. Please try again.");
+      showModal("error", "Error", getErrorMessage(err, "Failed to delete key. Please try again."));
     } finally {
       setActionLoading(null);
     }
@@ -321,7 +299,7 @@ export default function useSuperAdminApiConfig() {
       setInlineTestStatus((s) => ({ ...s, [id]: res }));
       return res;
     } catch (e) {
-      const res = { state: "fail", message: e?.response?.data?.message || e.message };
+      const res = { state: "fail", message: getErrorMessage(e) };
       setInlineTestStatus((s) => ({ ...s, [id]: res }));
       return res;
     }
@@ -330,7 +308,6 @@ export default function useSuperAdminApiConfig() {
   const purpose = configSubTab;
   const provider = activeProvider[purpose];
   const card = aiState[purpose][provider];
-  const pStyle = providerTheme[provider];
 
   const totalPdfKeys = ALL_PROVIDERS.reduce((s, p) => s + aiState.pdf[p].list.length, 0);
   const totalTextKeys = ALL_PROVIDERS.reduce((s, p) => s + aiState.text[p].list.length, 0);
@@ -347,7 +324,6 @@ export default function useSuperAdminApiConfig() {
     purpose,
     provider,
     card,
-    pStyle,
     totalPdfKeys,
     totalTextKeys,
     totalGradingKeys,

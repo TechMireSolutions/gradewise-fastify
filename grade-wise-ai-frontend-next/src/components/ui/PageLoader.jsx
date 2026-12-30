@@ -9,7 +9,7 @@ export default function PageLoader({ message = "Loading..." }) {
       <AmbientBackground />
       <div className="relative z-10 flex flex-col items-center gap-4">
         <div className={cn("p-4", "rounded-2xl", card)}>
-          <LoadingSpinner size="lg" type="spinner" color="blue" />
+          <LoadingSpinner size="lg" />
         </div>
         {message && <p className={cn("text-muted-foreground", "text-sm")}>{message}</p>}
       </div>

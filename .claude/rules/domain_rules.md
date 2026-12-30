@@ -64,4 +64,4 @@ Not built, so do not assume them: on-demand AI explanations, source passages in 
 
 ## Physical papers
 
-`POST /api/assessments/:id/print` streams a PDF; nothing is stored. Header details, page size and font sizes are configurable, and font sizes persist in `localStorage` under `gradewise_paper_settings`. RTL text needs the bundled fonts.
+`POST /api/assessments/:id/print` streams a PDF; nothing is stored. Header details, page size and font sizes are configurable, and font sizes persist in `localStorage` under `gradewise_paper_settings`. RTL text needs the bundled fonts. Matching columns are stored aligned, so the paper shuffles column B when it is drawn and the answer key shows the printed letter.

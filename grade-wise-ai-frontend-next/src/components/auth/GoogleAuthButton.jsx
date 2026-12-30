@@ -21,7 +21,7 @@ export default function GoogleAuthButton({
       className={cn(btn.google, "w-full min-h-[44px] justify-center flex items-center gap-2", className)}
     >
       {loading ? (
-        <LoadingSpinner size="sm" type="spinner" color="blue" />
+        <LoadingSpinner size="sm" />
       ) : (
         <FaGoogle className="w-4 h-4 text-red-500" aria-hidden="true" />
       )}

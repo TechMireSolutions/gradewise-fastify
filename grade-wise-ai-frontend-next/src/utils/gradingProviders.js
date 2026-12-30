@@ -62,3 +62,10 @@ export function buildByokPayload(value = {}) {
       : GEMINI_MODEL,
   };
 }
+
+/** Why a key test (a TanStack mutation) failed, or null when it has not. */
+export function getKeyTestError({ data, isError, error }, fallback) {
+  const result = data?.data?.data;
+  if (result?.success === false) return result.error;
+  return isError ? error?.message || fallback : null;
+}

@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Gradewise AI frontend
 
-## Getting Started
+Next.js 16 app for the Gradewise AI assessment platform. It talks to the Fastify API in `../grade-wise-ai-backend-fastify`.
 
-First, run the development server:
+## Run it
+
+Needs Node 24 or newer and the backend running on port 5005.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then fill in the values
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Commands
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm run start` | Production build / serve it |
+| `npm run lint` | ESLint |
+| `npm run test:unit` | Unit tests (`src/**/*.test.js`) |
+| `npm run test:e2e` | Playwright tests against the production build on port 3000 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Where things are
 
-## Learn More
+| Path | Contents |
+|---|---|
+| `src/app` | Routes: thin pages that render a view |
+| `src/views` | Page UI and its hooks, by role |
+| `src/features` | API calls and stores, by domain |
+| `src/components` | Reusable UI |
+| `src/config` | Shared constants: roles, storage keys, assessment limits |
+| `src/schemas` | Zod schemas |
+| `src/hooks`, `src/lib`, `src/utils` | Shared logic |
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Coding rules are in `../.claude/rules/frontend_rules.md`.

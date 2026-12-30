@@ -3,7 +3,6 @@ import {
   startAssessmentApi,
   getAssessmentStatusApi,
   submitAssessmentApi,
-  getSubmissionDetailsApi,
 } from "./api.js";
 import { mapQuestionsWithParsedOptions } from "@/utils/parseQuestionOptions.js";
 import {
@@ -14,6 +13,7 @@ import {
   saveExamDraft,
   secondsUntil,
 } from "@/utils/examSession.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 /**
  * Increases on every reset. Requests remember the value they started with, so
@@ -21,7 +21,8 @@ import {
  */
 let examSessionId = 0;
 
-const useStudentAssessmentStore = create((set, get) => ({
+/** The state before an exam starts and after leaving one. */
+const NO_EXAM = {
   assessmentQuestions: [],
   timeRemaining: 0,
   deadlineAt: null,
@@ -32,6 +33,10 @@ const useStudentAssessmentStore = create((set, get) => ({
   attemptId: null,
   language: "en",
   hasStarted: false,
+};
+
+const useStudentAssessmentStore = create((set, get) => ({
+  ...NO_EXAM,
 
   /* =========================
      Start Assessment
@@ -99,9 +104,7 @@ const useStudentAssessmentStore = create((set, get) => ({
     } catch (error) {
       if (sessionId !== examSessionId) return false;
       const message =
-        error.response?.data?.message ||
-        error.message ||
-        "Failed to start assessment";
+        getErrorMessage(error, "Failed to start assessment");
       set({
         error: message,
         loading: false,
@@ -184,38 +187,10 @@ const useStudentAssessmentStore = create((set, get) => ({
       return true;
     } catch (error) {
       const message =
-        error.response?.data?.message ||
-        error.message ||
-        "Failed to submit assessment";
+        getErrorMessage(error, "Failed to submit assessment");
       // The exam page reports the failure itself, so `error` stays unset.
       if (sessionId === examSessionId) set({ loading: false });
       throw error instanceof Error ? error : new Error(message);
-    }
-  },
-
-  /* =========================
-     Submission Details
-  ========================= */
-
-  getSubmissionDetails: async (submissionId) => {
-    set({ loading: true, error: null, submission: null });
-
-    try {
-      const response = await getSubmissionDetailsApi(submissionId);
-
-      if (!response.data.success) {
-        throw new Error(response.data.message);
-      }
-
-      set({ submission: response.data.data, loading: false });
-    } catch (error) {
-      set({
-        error:
-          error.response?.data?.message ||
-          error.message ||
-          "Failed to load submission details",
-        loading: false,
-      });
     }
   },
 
@@ -227,18 +202,7 @@ const useStudentAssessmentStore = create((set, get) => ({
 
   reset: () => {
     examSessionId += 1;
-    set({
-      assessmentQuestions: [],
-      timeRemaining: 0,
-      deadlineAt: null,
-      loading: false,
-      error: null,
-      isSubmitted: false,
-      submission: null,
-      attemptId: null,
-      language: "en",
-      hasStarted: false,
-    });
+    set(NO_EXAM);
   },
 }));
 

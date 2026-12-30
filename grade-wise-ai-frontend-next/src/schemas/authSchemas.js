@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { emailField, nameField, passwordField } from "./fields.js";
+import { ASSIGNABLE_ROLES } from "../config/roles.js";
+import { emailField, matchesConfirmPassword, nameField, passwordField } from "./fields.js";
 
 export const loginSchema = z.object({
   email: emailField,
@@ -18,9 +19,6 @@ export const createUserSchema = z
     email: emailField,
     password: passwordField,
     confirmPassword: z.string().min(1, "Please confirm your password"),
-    role: z.enum(["admin", "instructor", "student"]),
+    role: z.enum(ASSIGNABLE_ROLES),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "Passwords do not match",
-  });
+  .refine(...matchesConfirmPassword());

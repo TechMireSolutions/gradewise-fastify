@@ -1,13 +1,10 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { getRedirectResult, signInWithPopup } from "firebase/auth";
-import { auth, googleProvider } from "@/config/firebase.js";
+import { AUTH_STORAGE_KEY } from "@/config/storageKeys.js";
 import { removeRememberedAccount } from "./rememberedAccounts.js";
-
 import {
   loginApi,
   signupApi,
-  googleAuthApi,
   verifyEmailApi,
   forgotPasswordApi,
   changePasswordApi,
@@ -21,8 +18,6 @@ const useAuthStore = create(
     (set, get) => ({
       user: null,
 
-      setUser: (user) => set({ user }),
-
       fetchMe: async () => {
         const response = await meApi();
         set({ user: response.data.user });
@@ -30,122 +25,31 @@ const useAuthStore = create(
       },
 
       login: async (credentials) => {
-        try {
-          const response = await loginApi(credentials);
-          set({ user: response.data.user });
-          return response.data.user;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
-      },
-
-      googleAuth: async () => {
-        try {
-          if (!auth) {
-            throw {
-              message:
-                "Google sign-in is not configured. Please set up Firebase environment variables.",
-            };
-          }
-          const result = await signInWithPopup(auth, googleProvider);
-          const idToken = await result.user.getIdToken();
-          const response = await googleAuthApi({ idToken });
-          set({ user: response.data.user });
-          return response.data.user;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
-      },
-
-      completeGoogleRedirect: async () => {
-        if (!auth) return null;
-        try {
-          const result = await getRedirectResult(auth);
-          if (!result?.user) return null;
-          const idToken = await result.user.getIdToken();
-          const response = await googleAuthApi({ idToken });
-          set({ user: response.data.user });
-          return response.data.user;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
+        const response = await loginApi(credentials);
+        set({ user: response.data.user });
+        return response.data.user;
       },
 
       signup: async (data) => {
-        try {
-          const response = await signupApi(data);
-          if (response.data.user) {
-            set({ user: response.data.user });
-          }
-          return response.data;
-        } catch (error) {
-          throw error.response?.data || error;
+        const response = await signupApi(data);
+        if (response.data.user) {
+          set({ user: response.data.user });
         }
+        return response.data;
       },
 
       registerStudent: async (studentData) => {
-        try {
-          const cleanedData = { ...studentData };
-          delete cleanedData.role;
-          const response = await registerStudentApi(cleanedData);
-          return response.data;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
+        const cleanedData = { ...studentData };
+        delete cleanedData.role;
+        const response = await registerStudentApi(cleanedData);
+        return response.data;
       },
 
-      verifyEmail: async (token) => {
-        try {
-          const response = await verifyEmailApi(token);
-          return response.data;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
-      },
+      verifyEmail: async (token) => (await verifyEmailApi(token)).data,
 
-      forgotPassword: async (data) => {
-        try {
-          const response = await forgotPasswordApi(data);
-          return response.data;
-        } catch (error) {
-          throw {
-            status: error.response?.status || 500,
-            message:
-              error.response?.data?.message ||
-              "Failed to send reset link",
-          };
-        }
-      },
+      forgotPassword: async (data) => (await forgotPasswordApi(data)).data,
 
-      changePassword: async (payload) => {
-        try {
-          const response = await changePasswordApi(payload);
-          return response.data;
-        } catch (error) {
-          throw error.response?.data || error;
-        }
-      },
-
-      aiSummary: null,
-      isBootstrapped: false,
-
-      setIsBootstrapped: (isBootstrapped) => set({ isBootstrapped }),
-
-      clearSession: async () => {
-        try {
-          await logoutApi();
-        } catch {
-          // ignore network error on logout
-        } finally {
-          // The server ends 1-click sign-in on logout, so drop its shortcut too.
-          removeRememberedAccount(get().user?.email);
-          set({
-            user: null,
-            aiSummary: null,
-            isBootstrapped: false,
-          });
-        }
-      },
+      changePassword: async (payload) => (await changePasswordApi(payload)).data,
 
       logout: async () => {
         try {
@@ -153,18 +57,12 @@ const useAuthStore = create(
         } finally {
           // The server ends 1-click sign-in on logout, so drop its shortcut too.
           removeRememberedAccount(get().user?.email);
-          set({
-            user: null,
-            aiSummary: null,
-            isBootstrapped: false,
-          });
+          set({ user: null });
         }
       },
-
-      isAuthenticated: () => Boolean(get().user?.role),
     }),
     {
-      name: "auth-storage",
+      name: AUTH_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ user: state.user }),
     }

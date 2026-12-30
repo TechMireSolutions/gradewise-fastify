@@ -1,4 +1,4 @@
-export const MULTILANGUAGE_PROMPTS = {
+const MULTILANGUAGE_PROMPTS = {
   all: `Generate a complete multi-language assignment covering all 4 supported languages: English, Urdu (اردو), Arabic (العربية), and Persian (فارسی).
 
 [English] Generate a complete assignment including instructions, question items, marks distribution, and answer key.
@@ -30,7 +30,7 @@ function normalizeLang(lang) {
   return "all";
 }
 
-export const PROMPT_LANG_PACKS = {
+const PROMPT_LANG_PACKS = {
   all: {
     targetLangName: "All 4 Languages (English, Urdu / اردو, Arabic / العربية, Persian / فارسی)",
     directive: `CRITICAL ALL-4-LANGUAGES GENERATION REQUIREMENT:
@@ -321,28 +321,10 @@ export const PROMPT_LANG_PACKS = {
 };
 
 function getQuestionTypeDetail(langPack, qType, opts, left, right) {
-  if (qType === "multiple_choice") {
-    const t = langPack.questionTypes.multiple_choice;
-    return { name: t.name, detail: t.detail(opts ?? 4), rule: t.rule };
-  }
-  if (qType === "matching") {
-    const t = langPack.questionTypes.matching;
-    return { name: t.name, detail: t.detail(left ?? 3, right ?? 4), rule: t.rule };
-  }
-  if (qType === "true_false") {
-    const t = langPack.questionTypes.true_false;
-    return { name: t.name, detail: t.detail(), rule: t.rule };
-  }
-  if (qType === "short_answer") {
-    const t = langPack.questionTypes.short_answer;
-    return { name: t.name, detail: t.detail(), rule: t.rule };
-  }
-  if (qType === "fill_in_the_blank") {
-    const t = langPack.questionTypes.fill_in_the_blank;
-    return { name: t.name, detail: t.detail(), rule: t.rule };
-  }
-  const fallback = langPack.questionTypes.multiple_choice;
-  return { name: qType, detail: fallback.detail(opts ?? 4), rule: fallback.rule };
+  const known = langPack.questionTypes[qType];
+  const type = known ?? langPack.questionTypes.multiple_choice;
+  const detail = qType === "matching" ? type.detail(left ?? 3, right ?? 4) : type.detail(opts ?? 4);
+  return { name: known ? type.name : qType, detail };
 }
 
 export const generateAIPrompt = (assessment, targetLang) => {

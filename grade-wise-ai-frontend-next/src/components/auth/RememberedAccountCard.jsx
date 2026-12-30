@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { FaUserCircle, FaTimes } from "react-icons/fa";
 
-export function GoogleColorIcon({ className = "w-5 h-5" }) {
+function GoogleColorIcon({ className = "w-5 h-5" }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
       <path

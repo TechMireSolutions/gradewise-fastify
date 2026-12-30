@@ -21,9 +21,8 @@ export const nameField = z
   .min(2, "Name must be at least 2 characters")
   .max(50, "Name must be less than 50 characters");
 
-export const confirmPasswordRefine = (data) => data.newPassword === data.confirmPassword;
-
-export const confirmPasswordRefineConfig = {
-  path: ["confirmPassword"],
-  message: "Passwords do not match",
-};
+/** Arguments for `.refine()`: `confirmPassword` must repeat the given password field. */
+export const matchesConfirmPassword = (passwordKey = "password") => [
+  (data) => data[passwordKey] === data.confirmPassword,
+  { path: ["confirmPassword"], message: "Passwords do not match" },
+];

@@ -1,0 +1,32 @@
+/** Question types the backend accepts. */
+export const QUESTION_TYPES = [
+  "multiple_choice",
+  "short_answer",
+  "true_false",
+  "matching",
+  "fill_in_the_blank",
+];
+
+/**
+ * Limits for building an assessment, used by the form controls and both schemas.
+ * They mirror the backend `src/modules/assessments/assessments.schema.ts`.
+ */
+export const ASSESSMENT_LIMITS = {
+  MIN_TITLE: 3,
+  MAX_TITLE: 200,
+  MAX_PROMPT: 5000,
+  MIN_BLOCKS: 1,
+  MAX_BLOCKS: 10,
+  MIN_QUESTIONS: 1,
+  MAX_QUESTIONS: 50,
+  MIN_DURATION: 30,
+  MAX_DURATION: 600,
+  MIN_OPTIONS: 2,
+  MAX_OPTIONS: 6,
+  MIN_PAIRS: 2,
+  MAX_PAIRS: 10,
+  MIN_ATTEMPTS: 1,
+  MAX_ATTEMPTS: 20,
+  MAX_LINKS: 10,
+  MAX_MARKS: 100,
+};

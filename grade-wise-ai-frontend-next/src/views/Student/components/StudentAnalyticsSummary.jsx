@@ -1,19 +1,12 @@
 import { cn } from "@/lib/cn.js";
 import { btn } from "@/lib/ui.js";
+import { getAttemptSummary } from "@/utils/attemptSummary.js";
 import { FaChartBar, FaClock, FaCheckCircle, FaFilePdf } from "react-icons/fa";
 import {
   DashboardSectionCard,
   DashboardStatCard,
   DashboardStatGrid,
 } from "@/components/dashboard/shared/index.js";
-
-function formatTime(seconds) {
-  const secs = parseInt(seconds, 10);
-  if (isNaN(secs) || secs <= 0) return "0m 0s";
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
-  return `${m}m ${s}s`;
-}
 
 export default function StudentAnalyticsSummary({
   liveDetails,
@@ -22,44 +15,12 @@ export default function StudentAnalyticsSummary({
 }) {
   if (!liveDetails) return null;
 
-  const rawScore =
-    liveDetails.scorePercentage !== undefined
-      ? liveDetails.scorePercentage
-      : liveDetails.score !== undefined
-      ? liveDetails.score
-      : 0;
-  const resScore = parseFloat(rawScore);
-
-  let calculatedSeconds = 0;
-  if (liveDetails.startedAt && liveDetails.completedAt) {
-    const start = new Date(liveDetails.startedAt).getTime();
-    const end = new Date(liveDetails.completedAt).getTime();
-    if (!isNaN(start) && !isNaN(end) && end > start) {
-      calculatedSeconds = Math.floor((end - start) / 1000);
-    }
-  }
-
-  const resCorrect =
-    liveDetails.correctAnswersCount !== undefined
-      ? liveDetails.correctAnswersCount
-      : liveDetails.correct_answers !== undefined
-      ? liveDetails.correct_answers
-      : 0;
-
-  const resTotal =
-    liveDetails.totalQuestionsCount !== undefined
-      ? liveDetails.totalQuestionsCount
-      : liveDetails.total_questions !== undefined
-      ? liveDetails.total_questions
-      : 5;
-
-  const resTitle =
-    liveDetails.title || liveDetails.assessmentTitle || "Assessment Summary";
+  const { title, scorePercentage, correctCount, questionCount, timeTaken } = getAttemptSummary(liveDetails);
 
   return (
     <div className="mt-10 max-w-5xl mx-auto space-y-6">
       <DashboardSectionCard
-        title={resTitle}
+        title={title}
         subtitle="Detailed Performance Summary"
         icon={FaChartBar}
         actions={
@@ -77,19 +38,19 @@ export default function StudentAnalyticsSummary({
         <DashboardStatGrid columns={3} className="mb-0">
           <DashboardStatCard
             label="Score"
-            value={`${resScore}%`}
+            value={`${scorePercentage}%`}
             icon={FaChartBar}
             tone="emerald"
           />
           <DashboardStatCard
             label="Time Taken"
-            value={formatTime(calculatedSeconds)}
+            value={timeTaken}
             icon={FaClock}
             tone="indigo"
           />
           <DashboardStatCard
             label="Correct Answers"
-            value={`${resCorrect} / ${resTotal}`}
+            value={questionCount > 0 ? `${correctCount} / ${questionCount}` : "—"}
             icon={FaCheckCircle}
             tone="amber"
           />

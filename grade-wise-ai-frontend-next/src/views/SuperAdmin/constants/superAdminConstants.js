@@ -2,23 +2,14 @@ import { statusTone, gradient } from "../../../lib/ui.js";
 
 export const ALL_PROVIDERS = ["gemini", "groq", "openai", "claude", "mistral", "deepseek"];
 
-export const defaultModelMap = {
-  gemini: "gemini-3.5-flash-lite",
-  groq: "openai/gpt-oss-120b",
-  openai: "gpt-4o-mini",
-  claude: "claude-sonnet-4-6",
-  mistral: "mistral-large-latest",
-  deepseek: "deepseek-chat",
+/** What a configured key is used for. */
+const PURPOSE_LABELS = {
+  pdf: "PDF Reading",
+  text: "Text Generation",
+  grading: "Grading & Rubrics",
 };
 
-export const providerLabels = {
-  gemini: "Google Gemini",
-  groq: "Groq AI",
-  openai: "OpenAI",
-  claude: "Anthropic Claude",
-  mistral: "Mistral AI",
-  deepseek: "DeepSeek",
-};
+export const ALL_PURPOSES = Object.keys(PURPOSE_LABELS);
 
 export const PROVIDER_META = {
   gemini: {
@@ -88,6 +79,12 @@ export const PROVIDER_META = {
     docsUrl: "https://platform.deepseek.com/api_keys",
   },
 };
+
+const mapProviders = (field) =>
+  Object.fromEntries(ALL_PROVIDERS.map((id) => [id, PROVIDER_META[id][field]]));
+
+export const defaultModelMap = mapProviders("defaultModel");
+export const providerLabels = mapProviders("name");
 
 export const providerTheme = {
   gemini: {
@@ -160,14 +157,8 @@ export function buildInitialState() {
         { model: defaultModelMap[p], newKeys: "", keysDirty: false, list: [], testStatus: {} },
       ])
     );
-  return { pdf: perProvider(), text: perProvider(), grading: perProvider() };
+  return Object.fromEntries(ALL_PURPOSES.map((purpose) => [purpose, perProvider()]));
 }
-
-export const PURPOSE_LABELS = {
-  pdf: "PDF Reading",
-  text: "Text Generation",
-  grading: "Grading & Rubrics",
-};
 
 export function getPurposeLabel(purpose) {
   return PURPOSE_LABELS[purpose] || purpose;

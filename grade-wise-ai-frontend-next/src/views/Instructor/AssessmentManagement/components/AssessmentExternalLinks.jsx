@@ -4,8 +4,9 @@ import { cn } from "@/lib/cn.js";
 import { btn, card, focusRing, iconBadge } from "@/lib/ui.js";
 import { Input, Label, StatusBadge } from "@/components/ui/index.js";
 import { FiLink, FiPlus, FiTrash2, FiGlobe, FiFileText, FiAlertTriangle } from "react-icons/fi";
-import FormFieldError from "./FormFieldError.jsx";
-import { ASSESSMENT_LIMITS, classifyExternalLink } from "../utils/assessmentBuilderUtils.js";
+import FormFieldError from "@/components/ui/FormFieldError.jsx";
+import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { classifyExternalLink } from "../utils/assessmentBuilderUtils.js";
 
 export default function AssessmentExternalLinks({
   externalLinks = [""],

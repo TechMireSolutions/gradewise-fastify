@@ -5,9 +5,9 @@ import React from "react";
 import { generateAIPrompt } from "@/utils/promptGenerator.js";
 import { LANGUAGE_OPTIONS, isRTLLanguage } from "@/utils/translations.js";
 import { formatQuestionType } from "@/utils/questionResult.js";
-import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
-import LanguageFlag from "@/components/ui/LanguageFlag.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import BusyNotice from "@/components/ui/BusyNotice.jsx";
+import LanguagePicker from "./LanguagePicker.jsx";
 import PageCoverageNotice from "@/components/assessments/PageCoverageNotice.jsx";
 
 const QUESTION_TYPE_LABELS = {
@@ -20,6 +20,21 @@ const QUESTION_TYPE_LABELS = {
 
 function getSectionTypeLabel(qType, lang = "en") {
   return QUESTION_TYPE_LABELS[qType]?.[lang] || QUESTION_TYPE_LABELS[qType]?.en || formatQuestionType(qType);
+}
+
+function PromptText({ isRTL, className, children }) {
+  return (
+    <pre
+      dir={isRTL ? "rtl" : "ltr"}
+      className={cn(
+        "whitespace-pre-wrap text-xs text-start text-muted-foreground overflow-y-auto",
+        isRTL ? "font-sans" : "font-mono",
+        className
+      )}
+    >
+      {children}
+    </pre>
+  );
 }
 
 export default function PromptTab({
@@ -62,27 +77,7 @@ export default function PromptTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Multi-language Selector Box */}
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Prompt language">
-              {LANGUAGE_OPTIONS.map((lang) => (
-                <button
-                  key={lang.value}
-                  type="button"
-                  aria-pressed={selectedLanguage === lang.value}
-                  onClick={() => onLanguageChange?.(lang.value)}
-                  className={cn(
-                    "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer min-h-11",
-                    focusRing,
-                    selectedLanguage === lang.value
-                      ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25"
-                      : "bg-btn-secondary border border-border text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"
-                  )}
-                >
-                  <LanguageFlag language={lang.value} size="sm" />
-                  <span>{lang.name || lang.label.replace(/^\S+\s/, "")}</span>
-                </button>
-              ))}
-            </div>
+            <LanguagePicker label="Prompt language" value={selectedLanguage} onChange={onLanguageChange} />
 
             <button
               type="button"
@@ -100,14 +95,9 @@ export default function PromptTab({
       </div>
 
       {aiPromptLoading ? (
-        <div className="flex flex-col items-center justify-center py-28 gap-4">
-          <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-            <LoadingSpinner size="lg" type="dots" color="blue" />
-          </div>
-          <p className={cn("text-muted-foreground", "text-sm")}>
-            Building full AI prompt in {activeLangOption?.name || selectedLanguage}...
-          </p>
-        </div>
+        <BusyNotice>
+          <p>Building full AI prompt in {activeLangOption?.name || selectedLanguage}...</p>
+        </BusyNotice>
       ) : aiPrompt?.unifiedPrompt ? (
         <div className="space-y-4">
           <p className={cn("text-xs text-muted-foreground")}>
@@ -131,15 +121,9 @@ export default function PromptTab({
               <span>Unified Assignment Generation Prompt ({aiPrompt.languageLabel || selectedLanguage})</span>
               <span className="text-muted-foreground font-mono text-xs">Single Pipeline Execution</span>
             </div>
-            <pre
-              dir={isRTL ? "rtl" : "ltr"}
-              className={cn(
-                "whitespace-pre-wrap text-xs text-muted-foreground p-3.5 bg-muted max-h-[500px] overflow-y-auto leading-relaxed",
-                isRTL ? "font-sans text-start" : "font-mono text-start"
-              )}
-            >
-              {aiPrompt.unifiedPrompt}
-            </pre>
+            <PromptText isRTL={isRTL} className="p-3.5 bg-muted max-h-[500px] leading-relaxed">
+{aiPrompt.unifiedPrompt}
+</PromptText>
           </div>
           {aiPrompt.blocks?.length > 0 && (
             <details className="rounded-xl border border-border/60 overflow-hidden text-xs">
@@ -152,15 +136,9 @@ export default function PromptTab({
                     <p className="font-semibold text-secondary-foreground mb-1">
                       Section {i + 1} — {getSectionTypeLabel(block.questionType, selectedLanguage)} × {block.questionCount} questions
                     </p>
-                    <pre
-                      dir={isRTL ? "rtl" : "ltr"}
-                      className={cn(
-                        "whitespace-pre-wrap text-xs text-muted-foreground max-h-40 overflow-y-auto",
-                        isRTL ? "font-sans text-start" : "font-mono text-start"
-                      )}
-                    >
-                      {block.prompt}
-                    </pre>
+                    <PromptText isRTL={isRTL} className="max-h-40">
+{block.prompt}
+</PromptText>
                   </div>
                 ))}
               </div>
@@ -178,15 +156,9 @@ export default function PromptTab({
               <summary className="px-3 py-2.5 bg-input cursor-pointer text-sm font-semibold text-secondary-foreground">
                 Block {i + 1} — {getSectionTypeLabel(block.questionType, selectedLanguage)} × {block.questionCount} questions
               </summary>
-              <pre
-                dir={isRTL ? "rtl" : "ltr"}
-                className={cn(
-                  "whitespace-pre-wrap text-xs text-muted-foreground p-3 bg-muted max-h-96 overflow-y-auto",
-                  isRTL ? "font-sans text-start" : "font-mono text-start"
-                )}
-              >
-                {block.prompt}
-              </pre>
+              <PromptText isRTL={isRTL} className="p-3 bg-muted max-h-96">
+{block.prompt}
+</PromptText>
             </details>
           ))}
         </div>
@@ -196,15 +168,9 @@ export default function PromptTab({
             Showing preview based on assessment configuration in{" "}
             <span className="font-semibold text-foreground">{activeLangOption?.name || selectedLanguage}</span>:
           </p>
-          <pre
-            dir={isRTL ? "rtl" : "ltr"}
-            className={cn(
-              "whitespace-pre-wrap text-xs text-muted-foreground p-3.5 bg-muted rounded border border-border max-h-96 overflow-y-auto",
-              isRTL ? "font-sans text-start" : "font-mono text-start"
-            )}
-          >
-            {fallbackPrompt || assessment?.prompt || "No prompt generated yet."}
-          </pre>
+          <PromptText isRTL={isRTL} className="p-3.5 bg-muted rounded border border-border max-h-96">
+{fallbackPrompt || assessment?.prompt || "No prompt generated yet."}
+</PromptText>
         </>
       )}
     </div>

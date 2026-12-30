@@ -4,10 +4,16 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
-import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
+import BusyNotice from "@/components/ui/BusyNotice.jsx";
 import { FaCheckCircle, FaTimesCircle, FaEnvelope, FaArrowRight } from "react-icons/fa";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
+
+const SUGGESTIONS = [
+  "Check if you have a newer verification email",
+  "Try signing up again if needed",
+  "Contact support if the issue persists",
+];
 
 function VerifyEmail() {
   const searchParams = useSearchParams();
@@ -55,37 +61,6 @@ function VerifyEmail() {
     result?.success ||
     ["already_verified", "just_verified", "already_used"].includes(result?.status);
 
-  if (loading) {
-    return (
-      <div className={cn(page, "flex", "items-center", "justify-center", "px-4", "py-12")}>
-        <AmbientBackground />
-
-        <MainLandmark className={cn("relative", "w-full", "max-w-md", card, "p-5 sm:p-8", "shadow-2xl", "text-center")}>
-          <div className="mb-8 text-center">
-            <div className={cn("inline-flex", "items-center", "justify-center", "w-16", "h-16", "rounded-2xl", iconBadge, "mb-4", "mx-auto")}>
-              <FaEnvelope className="text-white text-2xl" />
-            </div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              <span className={headingGradient}>
-                Email Verification
-              </span>
-            </h1>
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex flex-col items-center justify-center py-6 gap-4">
-              <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-                <LoadingSpinner size="lg" type="dots" color="blue" />
-              </div>
-              <p className={cn("text-secondary-foreground", "font-semibold")}>Verifying your email...</p>
-              <p className={cn("text-muted-foreground", "text-sm")}>Please wait a moment</p>
-            </div>
-          </div>
-        </MainLandmark>
-      </div>
-    );
-  }
-
   return (
     <div className={cn(page, "flex", "items-center", "justify-center", "px-4", "py-12")}>
       <AmbientBackground />
@@ -102,7 +77,12 @@ function VerifyEmail() {
           </h1>
         </div>
 
-        {isSuccess ? (
+        {loading ? (
+          <BusyNotice className="py-6">
+            <p className="text-base font-semibold text-secondary-foreground">Verifying your email...</p>
+            <p>Please wait a moment</p>
+          </BusyNotice>
+        ) : isSuccess ? (
           <div className="space-y-6">
             <div className="flex items-center justify-center">
               <div className={cn("p-2.5 rounded-xl shadow-lg shadow-emerald-500/25", gradient.emerald)}>
@@ -161,18 +141,12 @@ function VerifyEmail() {
                 What to try
               </p>
               <ul className={cn("text-muted-foreground", "text-sm", "space-y-2")}>
-                <li className="flex items-start gap-2">
-                  <span className="text-indigo-600 dark:text-indigo-400 mt-0.5">&#8226;</span>
-                  <span>Check if you have a newer verification email</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-indigo-600 dark:text-indigo-400 mt-0.5">&#8226;</span>
-                  <span>Try signing up again if needed</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-indigo-600 dark:text-indigo-400 mt-0.5">&#8226;</span>
-                  <span>Contact support if the issue persists</span>
-                </li>
+                {SUGGESTIONS.map((suggestion) => (
+                  <li key={suggestion} className="flex items-start gap-2">
+                    <span className="text-indigo-600 dark:text-indigo-400 mt-0.5">&#8226;</span>
+                    <span>{suggestion}</span>
+                  </li>
+                ))}
               </ul>
             </div>
 

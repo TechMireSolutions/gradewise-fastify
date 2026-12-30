@@ -7,7 +7,7 @@ const SuperAdminDashboard = dynamic(() => import("@/views/SuperAdmin/SuperAdminD
 
 export default function Page() {
   return (
-    <ProtectedRoute requiredRole={"super_admin"}>
+    <ProtectedRoute requiredRole="super_admin">
       <SuperAdminDashboard />
     </ProtectedRoute>
   );

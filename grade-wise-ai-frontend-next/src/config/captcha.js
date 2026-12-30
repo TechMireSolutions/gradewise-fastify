@@ -1,45 +1,38 @@
-export const loadRecaptcha = (siteKey) => {
-  return new Promise((resolve) => {
-    if (!siteKey || siteKey === 'undefined' || siteKey === 'dummy-key') {
-      return resolve();
-    }
+const SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+const IS_ENABLED = Boolean(SITE_KEY) && SITE_KEY !== "undefined" && SITE_KEY !== "dummy-key";
+/** Sent when reCAPTCHA is off or unavailable; the backend decides whether to accept it. */
+const FALLBACK_TOKEN = "dummy-captcha-token";
 
-    if (window.recaptchaLoaded) return resolve();
+export const loadRecaptcha = () => {
+  return new Promise((resolve) => {
+    if (!IS_ENABLED || window.recaptchaLoaded) return resolve();
 
     const script = document.createElement("script");
-    script.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
+    script.src = `https://www.google.com/recaptcha/api.js?render=${SITE_KEY}`;
     script.onload = () => {
       window.recaptchaLoaded = true;
 
-      // HIDE BADGE AFTER LOAD
-      const badge = document.querySelector('.grecaptcha-badge');
-      if (badge) badge.style.visibility = 'hidden';
+      // Hide the badge once loaded
+      const badge = document.querySelector(".grecaptcha-badge");
+      if (badge) badge.style.visibility = "hidden";
 
       resolve();
     };
-    script.onerror = () => {
-      resolve(); // Resolve anyway to not block the app
-    };
+    // Resolve anyway so a blocked script does not block the app
+    script.onerror = () => resolve();
     document.head.appendChild(script);
   });
 };
 
-export const getCaptchaToken = (siteKey, action) => {
+export const getCaptchaToken = (action) => {
   return new Promise((resolve) => {
-    if (!siteKey || siteKey === 'undefined' || siteKey === 'dummy-key') {
-      return resolve("dummy-captcha-token");
-    }
-
-    if (!window.grecaptcha) {
-      return resolve("dummy-captcha-token");
-    }
+    if (!IS_ENABLED || !window.grecaptcha) return resolve(FALLBACK_TOKEN);
 
     window.grecaptcha.ready(() => {
       window.grecaptcha
-        .execute(siteKey, { action })
-        .catch(() => {
-          resolve("dummy-captcha-token");
-        });
+        .execute(SITE_KEY, { action })
+        .then(resolve)
+        .catch(() => resolve(FALLBACK_TOKEN));
     });
   });
 };

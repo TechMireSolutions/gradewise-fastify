@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { alignMatchingRows } from "@/utils/matchingColumns.js";
 import InteractiveMatchingBoard from "./InteractiveMatchingBoard.jsx";
+import { assignMatch, clearMatch } from "@/utils/matchingBoardUtils.js";
 
 /**
  * Interactive matching preview: users can drag from any Column A item (or its
@@ -17,38 +18,8 @@ export default function MatchingPreview({ question, selectedLanguage = "en" }) {
     setMatches({});
   }, [resetKey]);
 
-  const handleAssignMatch = (leftIdx, rightOrigIdx) => {
-    setMatches((prev) => {
-      const next = { ...prev };
-      for (const [k, v] of Object.entries(next)) {
-        if (v === rightOrigIdx && Number(k) !== leftIdx) {
-          delete next[k];
-        }
-      }
-      next[leftIdx] = rightOrigIdx;
-      return next;
-    });
-  };
-
-  const handleClearLeft = (leftIdx) => {
-    setMatches((prev) => {
-      if (!(leftIdx in prev)) return prev;
-      const next = { ...prev };
-      delete next[leftIdx];
-      return next;
-    });
-  };
-
   const handleShowAnswers = () => {
-    const allCorrect = {};
-    leftItems.forEach((_, idx) => {
-      allCorrect[idx] = idx;
-    });
-    setMatches(allCorrect);
-  };
-
-  const handleReset = () => {
-    setMatches({});
+    setMatches(Object.fromEntries(leftItems.map((_, idx) => [idx, idx])));
   };
 
   return (
@@ -58,9 +29,9 @@ export default function MatchingPreview({ question, selectedLanguage = "en" }) {
       language={selectedLanguage}
       matches={matches}
       resetKey={resetKey}
-      onAssignMatch={handleAssignMatch}
-      onClearLeft={handleClearLeft}
-      onReset={handleReset}
+      onAssignMatch={(leftIdx, rightIdx) => setMatches((prev) => assignMatch(prev, leftIdx, rightIdx))}
+      onClearLeft={(leftIdx) => setMatches((prev) => clearMatch(prev, leftIdx))}
+      onReset={() => setMatches({})}
       onShowAnswers={handleShowAnswers}
       mode="preview"
       testId="matching-preview"

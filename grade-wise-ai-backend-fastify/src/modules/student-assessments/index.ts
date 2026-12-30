@@ -53,7 +53,7 @@ export default async function studentAssessmentsModule(app: FastifyInstance) {
     return reply.send({ success: true, data: result });
   });
 
-  // GET, PUT and DELETE /api/taking/byok/key: the student's saved key for grading.
+  // GET, PUT and DELETE /api/taking/byok/key, and POST …/test: the student's saved key for grading.
   registerGeminiKeyRoutes(app, { path: "/byok/key", guard: requireStudent });
 
   // POST /api/taking/assessments/:assessmentId/submit

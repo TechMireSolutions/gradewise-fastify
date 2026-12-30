@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-dvh bg-background">
-        <LoadingSpinner size="lg" type="spinner" color="blue" />
+        <LoadingSpinner size="lg" />
       </div>
     }>
       <VerifyEmail />

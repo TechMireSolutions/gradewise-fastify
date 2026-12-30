@@ -4,30 +4,21 @@ import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { Button } from "@/components/ui";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import QuestionOptionList from "@/components/assessments/QuestionOptionList.jsx";
 import RubricBreakdown from "@/components/assessments/RubricBreakdown.jsx";
 import {
   formatQuestionType,
   formatScore,
-  getAnswerOutcome,
-  normalizeQuestionResult,
+  getReviewQuestions,
 } from "@/utils/questionResult.js";
 import { FaTable, FaArrowUp } from "react-icons/fa";
-
-function displayAnswer(questionType, value) {
-  if (questionType === "true_false") {
-    if (value === true || String(value).toLowerCase() === "true") return "True";
-    if (value === false || String(value).toLowerCase() === "false") return "False";
-  }
-  return value || "—";
-}
 
 export default function AnalyticsQuestionReview({
   studentQuestions = [],
   onScrollToAssessments,
 }) {
-  if (!Array.isArray(studentQuestions) || studentQuestions.length === 0) return null;
-
-  const questions = studentQuestions.map(normalizeQuestionResult);
+  const questions = getReviewQuestions(studentQuestions);
+  if (questions.length === 0) return null;
 
   return (
     <div className="animate-fade-in relative">
@@ -53,30 +44,23 @@ export default function AnalyticsQuestionReview({
         </div>
 
         <div className="p-6 sm:p-8 space-y-6">
-          {questions.map((question, index) => {
-            const outcome = getAnswerOutcome(
-              question.isCorrect,
-              question.score,
-              question.isPendingGrading
-            );
-
-            return (
+          {questions.map((question) => (
               <article
-                key={question.questionId ?? index}
+                key={question.key}
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 180px" }}
                 className="@container bg-input border border-border rounded-xl p-5 sm:p-6 hover:border-indigo-500/30 transition duration-200"
-                aria-label={`Question ${question.questionOrder || index + 1}`}
+                aria-label={`Question ${question.number}`}
               >
                 <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
                   <h4 className="font-bold text-lg text-foreground flex items-center gap-2 flex-wrap">
                     <StatusBadge variant="info">
-                      Question {question.questionOrder || index + 1}
+                      Question {question.number}
                     </StatusBadge>
                     <span className="text-sm font-normal text-muted-foreground capitalize">
                       ({formatQuestionType(question.questionType)})
                     </span>
                   </h4>
-                  <StatusBadge variant={outcome.variant}>{outcome.label}</StatusBadge>
+                  <StatusBadge variant={question.outcome.variant}>{question.outcome.label}</StatusBadge>
                 </div>
 
                 <div className="bg-card border border-border rounded-xl p-4 mb-4">
@@ -93,21 +77,10 @@ export default function AnalyticsQuestionReview({
                     <strong className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-2">
                       Options:
                     </strong>
-                    <ul className="space-y-1.5">
-                      {question.options.map((option, optionIndex) => (
-                        <li
-                          key={`${option}-${optionIndex}`}
-                          className="text-sm text-secondary-foreground flex items-start gap-2"
-                        >
-                          <span className="text-indigo-500 dark:text-indigo-400 font-bold mt-0.5">
-                            •
-                          </span>
-                          <span className="break-words" dir="auto">
-                            {String(option)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                    <QuestionOptionList
+                      options={question.options}
+                      bulletClassName="text-indigo-500 dark:text-indigo-400 font-bold"
+                    />
                   </div>
                 )}
 
@@ -117,10 +90,10 @@ export default function AnalyticsQuestionReview({
                       Correct Answer
                     </strong>
                     <p
-                      className="font-bold text-base text-emerald-700 dark:text-emerald-400 break-words"
+                      className="font-bold text-base text-emerald-700 dark:text-emerald-400 break-words whitespace-pre-wrap"
                       dir="auto"
                     >
-                      {displayAnswer(question.questionType, question.correctAnswer)}
+                      {question.correctAnswer || "—"}
                     </p>
                   </div>
 
@@ -139,7 +112,7 @@ export default function AnalyticsQuestionReview({
                     </strong>
                     <p
                       className={cn(
-                        "font-bold text-base break-words",
+                        "font-bold text-base break-words whitespace-pre-wrap",
                         question.isPendingGrading
                           ? "text-foreground"
                           : question.isCorrect
@@ -148,7 +121,7 @@ export default function AnalyticsQuestionReview({
                       )}
                       dir="auto"
                     >
-                      {displayAnswer(question.questionType, question.studentAnswer)}
+                      {question.studentAnswer || "—"}
                     </p>
                   </div>
 
@@ -168,8 +141,7 @@ export default function AnalyticsQuestionReview({
                   className="mt-4"
                 />
               </article>
-            );
-          })}
+              ))}
         </div>
       </div>
     </div>

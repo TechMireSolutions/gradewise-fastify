@@ -7,6 +7,7 @@ import {
   buildByokPayload,
   createDefaultByok,
   getByokRequirementError,
+  getKeyTestError,
   isLikelyGeminiKey,
   validateByok,
 } from "./gradingProviders.js";
@@ -69,4 +70,12 @@ test("required policy reports a missing key and optional policy does not", () =>
   assert.equal(getByokRequirementError({ apiKey: "" }, "optional"), null);
   assert.equal(getByokRequirementError({ apiKey: GEMINI_KEY }, "required"), null);
   assert.equal(getByokRequirementError({ apiKey: "" }, "required", true), null);
+});
+
+test("getKeyTestError reports a refused key, a failed request, or nothing", () => {
+  const response = (result) => ({ data: { data: { data: result } }, isError: false });
+  assert.equal(getKeyTestError(response({ success: false, error: "Bad key" }), "Fallback"), "Bad key");
+  assert.equal(getKeyTestError(response({ success: true }), "Fallback"), null);
+  assert.equal(getKeyTestError({ isError: true, error: {} }, "Fallback"), "Fallback");
+  assert.equal(getKeyTestError({ isError: false }, "Fallback"), null);
 });

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { AUTH_STORAGE_KEY } from "../config/storageKeys.js";
 import { getLoginPath } from "../utils/redirectByRole.js";
 
 const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL || ""}/api`;
@@ -141,7 +142,7 @@ apiClient.interceptors.response.use(
 
     if (status === 401 && !isAuthFree) {
       if (typeof window !== "undefined") {
-        localStorage.removeItem("auth-storage");
+        localStorage.removeItem(AUTH_STORAGE_KEY);
         if (window.location.pathname !== "/login") {
           window.location.replace(
             getLoginPath(window.location.pathname + window.location.search)

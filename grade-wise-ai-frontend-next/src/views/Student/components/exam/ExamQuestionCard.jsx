@@ -10,6 +10,8 @@ import TrueFalseRenderer from "./types/TrueFalseRenderer.jsx";
 import ShortAnswerRenderer from "./types/ShortAnswerRenderer.jsx";
 import FillInBlankRenderer from "./types/FillInBlankRenderer.jsx";
 import MatchingRenderer from "./types/MatchingRenderer.jsx";
+import InlineBlanks from "@/components/assessments/InlineBlanks.jsx";
+import { getQuestionType } from "@/utils/questionTypes.js";
 
 export default function ExamQuestionCard({
   question,
@@ -22,13 +24,8 @@ export default function ExamQuestionCard({
   const missingWordLabel = getExamTranslation(language, "missingWord");
 
   const rawText = question.question_text || question.questionText || "";
-  const rawType = (question.question_type || question.questionType || "multiple_choice").toLowerCase();
-
-  const isFillInBlank =
-    rawType === "fill_in_the_blank" ||
-    rawType === "fill-in-the-blank" ||
-    rawType === "fill_in_blank" ||
-    rawType === "fill-in-blank";
+  const questionType = getQuestionType(question) || "multiple_choice";
+  const isFillInBlank = questionType === "fill_in_the_blank";
 
   const { parts: blankParts, blankCount } = isFillInBlank
     ? splitBlankSegments(rawText)
@@ -50,30 +47,13 @@ export default function ExamQuestionCard({
       <div className={cn(panel, "text-center px-3 py-5 sm:px-5 sm:py-6")}>
         {isFillInBlank && blankCount > 0 ? (
           <div className="text-lg sm:text-xl font-semibold text-foreground leading-loose text-balance">
-            {blankParts.map((part, partIdx) => {
-              if (partIdx % 2 === 1) {
-                const blankIdx = (partIdx - 1) / 2;
-                const val = blankValues[blankIdx] ?? "";
-                return (
-                  <input
-                    key={partIdx}
-                    type="text"
-                    autoComplete="off"
-                    value={val}
-                    onChange={(e) => handleInlineBlankChange(blankIdx, e.target.value)}
-                    placeholder="________________"
-                    aria-label={`${missingWordLabel} ${blankIdx + 1}`}
-                    style={{ width: `${Math.max(16, Math.min(30, val.length + 4))}ch` }}
-                    className="mx-1.5 inline-block max-w-full min-h-11 border-0 border-b-2 border-indigo-600/80 dark:border-indigo-400/80 bg-transparent px-2 py-1.5 text-center text-lg sm:text-xl font-semibold text-indigo-700 dark:text-indigo-300 placeholder:text-muted-foreground/75 placeholder:tracking-widest focus:border-indigo-600 dark:focus:border-indigo-300 focus:outline-none align-baseline transition"
-                  />
-                );
-              }
-              return (
-                <span key={partIdx} className="whitespace-pre-line">
-                  {part}
-                </span>
-              );
-            })}
+            <InlineBlanks
+              parts={blankParts}
+              values={blankValues}
+              label={missingWordLabel}
+              onChange={handleInlineBlankChange}
+              inputClassName="text-lg sm:text-xl"
+            />
           </div>
         ) : (
           <p className="text-lg sm:text-xl font-semibold text-foreground leading-relaxed text-balance whitespace-pre-line">
@@ -82,15 +62,15 @@ export default function ExamQuestionCard({
         )}
       </div>
 
-      {(rawType === "multiple_choice" || rawType === "multiple-choice") && (
+      {questionType === "multiple_choice" && (
         <MultipleChoiceRenderer question={question} onAnswer={onAnswer} />
       )}
 
-      {(rawType === "true_false" || rawType === "true-false") && (
+      {questionType === "true_false" && (
         <TrueFalseRenderer question={question} onAnswer={onAnswer} />
       )}
 
-      {(rawType === "short_answer" || rawType === "short-answer" || rawType === "essay" || rawType === "long_answer") && (
+      {questionType === "short_answer" && (
         <ShortAnswerRenderer question={question} onAnswer={onAnswer} />
       )}
 
@@ -98,7 +78,7 @@ export default function ExamQuestionCard({
         <FillInBlankRenderer question={question} onAnswer={onAnswer} />
       )}
 
-      {rawType === "matching" && (
+      {questionType === "matching" && (
         <MatchingRenderer question={question} onAnswer={onAnswer} />
       )}
     </div>
