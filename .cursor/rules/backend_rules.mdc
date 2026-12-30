@@ -1,0 +1,62 @@
+---
+description: "Gradewise backend: Fastify routes, services, Drizzle, auth, AI calls, queues and tests."
+paths:
+  - "grade-wise-ai-backend-fastify/**"
+globs: "grade-wise-ai-backend-fastify/**"
+alwaysApply: false
+trigger: glob
+---
+
+# Backend rules
+
+## Structure
+
+- `src/modules/<domain>/`: `index.ts` (routes only), `<domain>.schema.ts` (Zod), `<domain>.service.ts` (logic, or a facade re-exporting `<domain>-*.service.ts`).
+- Routes never contain business logic or SQL. Services never touch `request`/`reply`. Services over ~300 lines are split behind the facade so route imports stay unchanged.
+- Shared code: `utils/`, `ai/`, `queue/`, `constants/roles.ts`, `schemas/common.ts`, `modules/analytics/shared.ts`.
+- Plugin order in `app.ts`: helmet, cors, cookie, rate-limit, jwt.
+
+## TypeScript
+
+- Local imports end in `.js` (NodeNext). `strict` and `noUncheckedIndexedAccess` are on: no `any`, guard indexed access.
+- No `console.log` in production code; `console.error` for failures.
+
+## Routes
+
+- Protect with `preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)]` and validate with a Zod `schema`. `src/route-access.test.ts` lists every public and student route; update it deliberately when adding one.
+- Reply `{ success, message?, data? }`. Services throw `AppError` subclasses; routes map them with `toHttpError()`.
+- Check ownership as well as role: `assessments-common.ts` for assessments, and filter instructor analytics by `instructorId`.
+- Paths are kebab-case plural nouns.
+
+## Auth
+
+- Open every session with `issueSession()` (`utils/session.ts`), then `setAuthCookie()`. The token carries a credential fingerprint, so a password change ends other sessions. `clearAuthCookie()` on logout also clears that account's remember cookie.
+- Email verification and reset tokens are stored only as hashes (`generateOneTimeToken`, `hashOneTimeToken`).
+- One-click sign-in needs the httpOnly `gradewise_remember_<userId>` cookie (`utils/remember-token.ts`). Knowing an email or id is never enough.
+- Google sign-in: the client sends `{ idToken }`; verify with `verifyGoogleIdToken()`. Needs `FIREBASE_PROJECT_ID`.
+- The first super admin is seeded from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` by `npm run db:seed`, only when none exists.
+- Passwords: `PasswordSchema` in `schemas/common.ts` (8+ characters, upper and lower case, a number, a symbol). Keep it matching the frontend `schemas/fields.js`.
+- Never set `trustProxy: true`; only `TRUSTED_PROXIES` (default loopback) may report client IPs.
+- CORS uses the `FRONTEND_URL` allowlist. Production fails closed without `RECAPTCHA_SECRET_KEY`; never set `SKIP_CAPTCHA=true` there.
+
+## Database
+
+- After changing `src/db/schema.ts`, run `npm run db:generate` and commit the SQL and `drizzle/meta/`. Never hand-write migrations. `db:push` is for local experiments only; production uses `db:migrate`.
+- Multi-table writes use `db.transaction()`.
+- `numeric` columns come back as strings: wrap in `Number()` before math.
+- Combine dashboard counts and averages with conditional aggregation (`count(case when … then 1 end)`) instead of sequential queries.
+- No pgvector, embeddings or file storage. Source links live in `assessments.external_links` and are fetched at generation time.
+
+## AI
+
+- Call `generateContent()` and friends from `src/ai/`; never instantiate a provider in a service. `callWithRotation()` handles failover and cooldowns.
+- Use `maxOutputTokens`, and pass an `abortSignal` using the limits in `ai/timeouts.ts`.
+- Student-written text is untrusted: rules go in `system`, answers only as JSON data.
+- Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors and students may supply their own keys (`modules/config/byok.service.ts`). Keys and models live in `system_configs`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
+- Long AI work goes through BullMQ when `USE_ASYNC_JOBS=true`, with a synchronous fallback when Redis is unavailable.
+
+## Tests
+
+- Vitest, `*.test.ts` beside the source. Keep algorithms (grading, matching, timing) free of database access so they can be unit tested.
+- PDF fonts in `src/assets/fonts/` are copied to `dist/` by the build; rebuild if they are missing.
+- Do not reintroduce `sharp`, `@fastify/static` or Express patterns.

@@ -1,197 +1,62 @@
 ---
-description: "Fastify v5 + TypeScript + Drizzle ORM backend: structure, cookie auth, Redis, BullMQ, AI SDK, and DB patterns."
-globs: "grade-wise-ai-backend-fastify/**/*.ts"
-glob: "grade-wise-ai-backend-fastify/**/*.ts"
-alwaysApply: true
-trigger: always_on
+description: "Gradewise backend: Fastify routes, services, Drizzle, auth, AI calls, queues and tests."
+paths:
+  - "grade-wise-ai-backend-fastify/**"
+globs: "grade-wise-ai-backend-fastify/**"
+alwaysApply: false
+trigger: glob
 ---
 
-# Backend Rules — grade-wise-ai-backend-fastify
+# Backend rules
 
-> **Mandatory:** `standards_rules.md` Policies 1–5.
+## Structure
 
-**Stack:** Node ≥24 · Fastify 5 · TypeScript 6 (strict) · Drizzle ORM · PostgreSQL · Redis · BullMQ · Zod 4 · Vercel AI SDK 7 (`ai ^7.0`) · Vitest
+- `src/modules/<domain>/`: `index.ts` (routes only), `<domain>.schema.ts` (Zod), `<domain>.service.ts` (logic, or a facade re-exporting `<domain>-*.service.ts`).
+- Routes never contain business logic or SQL. Services never touch `request`/`reply`. Services over ~300 lines are split behind the facade so route imports stay unchanged.
+- Shared code: `utils/`, `ai/`, `queue/`, `constants/roles.ts`, `schemas/common.ts`, `modules/analytics/shared.ts`.
+- Plugin order in `app.ts`: helmet, cors, cookie, rate-limit, jwt.
 
-## Module System & Imports
+## TypeScript
 
-- `"moduleResolution": "NodeNext"` — local imports **must** end in `.js`.
-- ESM only. Exception: CJS-only packages via `createRequire(import.meta.url)`.
-- `strict: true` — no `any`, guard indexed access.
+- Local imports end in `.js` (NodeNext). `strict` and `noUncheckedIndexedAccess` are on: no `any`, guard indexed access.
+- No `console.log` in production code; `console.error` for failures.
 
-## Project Structure
+## Routes
 
-```
-src/
-  app.ts              # Fastify factory — plugins + routes
-  index.ts            # Env validation + listen (PORT 5005)
-  worker.ts           # BullMQ worker entry
-  health.ts           # Health check aggregation
-  db/                 # postgres client + Drizzle schema
-  ai/                 # providers, generate, build-model, constants
-  plugins/            # cookie, cors, helmet, jwt, rate-limit
-  hooks/              # authenticate, authorize
-  lib/redis.ts        # Redis client singleton
-  queue/              # BullMQ queue + worker
-  modules/<name>/     # index.ts, *.service.ts, *.schema.ts
-  constants/roles.ts
-  schemas/common.ts
-  utils/              # errors, auth-cookie, crypto, captcha, pdf
-drizzle/              # Drizzle migrations + meta journal
-```
+- Protect with `preHandler: [authenticate, authorize(...INSTRUCTOR_ROLES)]` and validate with a Zod `schema`. `src/route-access.test.ts` lists every public and student route; update it deliberately when adding one.
+- Reply `{ success, message?, data? }`. Services throw `AppError` subclasses; routes map them with `toHttpError()`.
+- Check ownership as well as role: `assessments-common.ts` for assessments, and filter instructor analytics by `instructorId`.
+- Paths are kebab-case plural nouns.
 
-## Plugin Registration Order
+## Auth
 
-```
-helmet → cors → cookie → rate-limit → jwt
-```
+- Open every session with `issueSession()` (`utils/session.ts`), then `setAuthCookie()`. The token carries a credential fingerprint, so a password change ends other sessions. `clearAuthCookie()` on logout also clears that account's remember cookie.
+- Email verification and reset tokens are stored only as hashes (`generateOneTimeToken`, `hashOneTimeToken`).
+- One-click sign-in needs the httpOnly `gradewise_remember_<userId>` cookie (`utils/remember-token.ts`). Knowing an email or id is never enough.
+- Google sign-in: the client sends `{ idToken }`; verify with `verifyGoogleIdToken()`. Needs `FIREBASE_PROJECT_ID`.
+- The first super admin is seeded from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` by `npm run db:seed`, only when none exists.
+- Passwords: `PasswordSchema` in `schemas/common.ts` (8+ characters, upper and lower case, a number, a symbol). Keep it matching the frontend `schemas/fields.js`.
+- Never set `trustProxy: true`; only `TRUSTED_PROXIES` (default loopback) may report client IPs.
+- CORS uses the `FRONTEND_URL` allowlist. Production fails closed without `RECAPTCHA_SECRET_KEY`; never set `SKIP_CAPTCHA=true` there.
 
-## Fastify Conventions
+## Database
 
-### Routes
-```typescript
-app.post("/path", {
-  preHandler: [authenticate, authorize("instructor")],
-  schema: { body: MyZodSchema, params: IdParamSchema },
-}, async (request, reply) => {
-  const data = await myService(request.body);
-  return reply.send({ success: true, data });
-});
-```
+- After changing `src/db/schema.ts`, run `npm run db:generate` and commit the SQL and `drizzle/meta/`. Never hand-write migrations. `db:push` is for local experiments only; production uses `db:migrate`.
+- Multi-table writes use `db.transaction()`.
+- `numeric` columns come back as strings: wrap in `Number()` before math.
+- Combine dashboard counts and averages with conditional aggregation (`count(case when … then 1 end)`) instead of sequential queries.
+- No pgvector, embeddings or file storage. Source links live in `assessments.external_links` and are fetched at generation time.
 
-### Error Handling
-- Services throw `AppError` subclasses.
-- Global handler returns `{ success: false, message }`.
-- Route try/catch via `toHttpError()` when needed.
+## AI
 
-### Response Envelope
-```typescript
-reply.send({ success: true, message?: "...", data: { ... } });
-```
+- Call `generateContent()` and friends from `src/ai/`; never instantiate a provider in a service. `callWithRotation()` handles failover and cooldowns.
+- Use `maxOutputTokens`, and pass an `abortSignal` using the limits in `ai/timeouts.ts`.
+- Student-written text is untrusted: rules go in `system`, answers only as JSON data.
+- Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors and students may supply their own keys (`modules/config/byok.service.ts`). Keys and models live in `system_configs`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
+- Long AI work goes through BullMQ when `USE_ASYNC_JOBS=true`, with a synchronous fallback when Redis is unavailable.
 
-## Auth (cookie-based)
+## Tests
 
-- Cookie name: `gradewise_token` (httpOnly, secure in production).
-- Set via `setAuthCookie(reply, token)` on login/signup/google-auth.
-- Open sessions with `issueSession()` (`utils/session.ts`). The token carries a credential fingerprint that `authenticate` checks, so a password change ends other sessions.
-- Clear via `clearAuthCookie(reply)` on logout, which also clears that account's remember cookie.
-- `@fastify/jwt` reads cookie + Authorization header.
-- **`/api/auth/me`** — return current user; **`/api/auth/logout`** — clear session.
-- **Do not** return `token` in JSON responses.
-- **One-time tokens** (email verification, password reset) are emailed in plain form but stored only as `sha256:<hex>` hashes (`generateOneTimeToken` / `hashOneTimeToken` in `utils/crypto.ts`).
-- **Remembered accounts (1-click sign-in)** need the httpOnly `gradewise_remember_<userId>` cookie (path `/api/auth`, 30 days) set at login/google-auth (`utils/remember-token.ts`). It is bound to the user's current password hash, so a password change revokes it. Knowing an email or id is never enough to get a session.
-- **Super admin** is a normal `users` row with `role = 'super_admin'`. Roles always come from the database; never special-case an email address. The first super admin is created by `npm run db:seed` from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` only when none exists.
-
-### Google OAuth
-```typescript
-// Body: { idToken: string }
-// Verify with verifyGoogleIdToken() in utils/crypto.ts
-// Requires FIREBASE_PROJECT_ID or GOOGLE_CLIENT_ID
-```
-
-### Role guards
-```typescript
-preHandler: [authenticate, authorize("admin", "super_admin")]
-// request.user: { id, email, role }
-```
-
-## Database (Drizzle ORM)
-
-- PostgreSQL only.
-- No pgvector, embeddings, or file storage: public links are stored on `assessments.external_links` and fetched/processed at generation time.
-- Schema definitions:
-  - `question_type` enum: `multiple_choice`, `short_answer`, `fill_in_the_blank`, `true_false`, `matching`
-  - `assessments` table includes `language` column (text, default `'en'`)
-- Multi-table writes → `db.transaction()`.
-- `numeric` columns → `string` — use `Number()` for math.
-- **Production migration parity:** Always run `npm run db:generate`, commit generated `drizzle/*.sql` and `drizzle/meta/_journal.json`, and run `npm run db:migrate`.
-- Never create unjournaled or manual migration files outside `drizzle-kit`.
-- **Local dev:** `npm run db:push` acceptable for experimentation only.
-- **Assessment Deep Cloning (`cloneAssessmentService`)**:
-  - Clones assessment metadata (title with `"Clone of "` prefix, description, instructions, language) and all child `question_blocks` in a single `db.transaction()`.
-  - Resets `isExecuted` to `false` on the clone.
-  - Route: `POST /api/assessments/:id/clone` guarded by `[authenticate, authorize(...INSTRUCTOR_ROLES)]`.
-- **Assessment Editing & Cascade Deletion**:
-  - `updateAssessmentService` allows updating assessment metadata (including `maxAttempts`) and question blocks.
-  - `deleteAssessmentService` deletes dependent attempts, generated questions, student answers, enrollments, and question blocks in a single `db.transaction()`. The UI warns instructors clearly in `AssessmentDeleteModal` before deletion.
-- **Instructor Analytics Isolation**:
-  - Aggregations in `modules/instructor-analytics/` (`totalAssessments`, `executedAssessments`, `totalAttempts`, `totalResources`) must strictly filter by `instructorId` to prevent cross-tenant data leakage.
-- **Database Query Consolidation & Aggregation**:
-  - Never execute sequential unindexed queries for dashboard summaries.
-  - Consolidate counts and filters using SQL conditional aggregation: `count(case when role = ... then 1 end)` or `count(case when is_executed then 1 end)`.
-  - Combine related metric queries (`count` + `avg`) into a single join query against PostgreSQL.
-- **Service Decomposition with Facade Pattern**:
-  - Monolithic services (>300 lines) must be decomposed into focused single-responsibility files:
-    - Common / Access Control (e.g., `assessments-common.ts`)
-    - Domain Operations (e.g., `assessments-enrollment.service.ts`, `assessments-preview.service.ts`, `student-attempts.service.ts`, `student-submissions.service.ts`)
-    - Pure Evaluation & Algorithms (e.g., `student-evaluation.service.ts`)
-  - The root `<domain>.service.ts` file acts as a lightweight facade re-exporting all functions with 100% backward-compatible route contracts.
-- **Pure Logic Isolation & Unit Testing**:
-  - Isolate core business algorithms (e.g., `evaluateAnswer`, `normalizeMatchPairs`) from database I/O so they can be thoroughly tested with fast unit tests in `*.test.ts` (covering case insensitivity, whitespace, JSON variations, and multilingual true/false synonyms).
-- **Admin Module (`/api/admin`)**:
-  - `modules/admin/` provides single-query role overview counts and server-side search, pagination, and role filtering. Guarded by `[authenticate, authorize("admin", "super_admin")]`.
-
-## Async Assessment Generation
-
-When `USE_ASYNC_JOBS=true` and `REDIS_URL` set:
-
-1. `startAssessmentService` enqueues BullMQ job → returns `{ status: "generating" }`.
-2. Worker runs `generateQuestionsForAttempt()` in `modules/student-assessments/generation.ts`.
-3. Client polls `GET /api/taking/assessments/:assessmentId/attempts/:attemptId/status`.
-
-Run worker: `npm run dev:worker`.
-
-## AI SDK v7
-
-```typescript
-const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature: 0.7 });
-```
-- Use **`maxOutputTokens`** (not `maxTokens`).
-- Every AI call needs an `abortSignal` using the limits in `ai/timeouts.ts`.
-- Student-written text is untrusted: keep rules in `system` and pass answers only as JSON data.
-- Never instantiate providers in services — use `generateContent` + rotation.
-- AI keys are always encrypted in `system_configs`: `encryptSecret` throws if `ENCRYPTION_KEY` is missing, production boot fails without it, and any legacy plaintext keys are encrypted on boot (`encryptStoredPlaintextKeys`).
-- After key changes: `invalidateConfigCache()`.
-
-## Redis & Rate Limiting
-
-- `REDIS_URL` enables Redis-backed `@fastify/rate-limit` and BullMQ.
-- Without Redis: in-memory rate limit only (single instance).
-
-## File Storage
-
-- No object storage: S3/MinIO is not used. Legacy uploaded resources and `resource_chunks` were retired in favor of public links on `assessments.external_links`. Physical paper PDFs are streamed to the browser and never saved on the server.
-
-## Health Check
-
-`GET /api/health` returns DB status, Redis ping, and feature flags.
-
-## Shared Backend Utilities
-
-| Path | Purpose |
-|------|---------|
-| `utils/auth-cookie.ts` | Cookie set/clear |
-| `utils/crypto.ts` | Encrypt/decrypt keys, verify Google idToken |
-| `constants/roles.ts` | Role arrays |
-| `schemas/common.ts` | Param Zod schemas |
-| `modules/assessments/question-generation.ts` | AI prompt + parse |
-| `modules/student-assessments/generation.ts` | Question generation |
-| `modules/student-assessments/student-evaluation.service.ts` | Pure answer evaluation & matching normalization |
-| `queue/index.ts` | BullMQ enqueue/worker |
-
-## Testing
-
-- Vitest: `npm test` · config: `vitest.config.ts`
-- Place tests alongside source: `*.test.ts`
-- CI runs tests on every push
-
-## Code Style
-
-- Thin routes, fat services.
-- No `console.log` in production; `console.error` for failures.
-- Destructive ops verify ownership/role first.
-
-## Dependency Policy
-
-- Latest stable (`npm outdated` before major work).
-- Removed: `sharp`, `@fastify/static` (unused).
-- Added: `@fastify/cookie`, `bullmq`, `ioredis`, `vitest`. (Firebase ID tokens are verified directly via Node `crypto` + Google x509 certs in `utils/crypto.ts`.)
+- Vitest, `*.test.ts` beside the source. Keep algorithms (grading, matching, timing) free of database access so they can be unit tested.
+- PDF fonts in `src/assets/fonts/` are copied to `dist/` by the build; rebuild if they are missing.
+- Do not reintroduce `sharp`, `@fastify/static` or Express patterns.

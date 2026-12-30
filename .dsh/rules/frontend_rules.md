@@ -1,0 +1,72 @@
+---
+description: "Gradewise frontend: Next.js structure, state, forms, Tailwind tokens, accessibility and RTL."
+paths:
+  - "grade-wise-ai-frontend-next/**"
+globs: "grade-wise-ai-frontend-next/**"
+alwaysApply: false
+trigger: glob
+---
+
+# Frontend rules
+
+Next.js 16 differs from older versions. For framework APIs you are unsure of, check the matching guide in `node_modules/next/dist/docs/`.
+
+## Structure
+
+- `app/**/page.jsx`: thin shells that render a view inside `ProtectedRoute` (`components/auth/`). Route groups: `(auth)`, `(dashboard)`, `(exam)`.
+- `views/<Role>/`: page UI. Keep the main view under ~200 lines: move UI to `components/`, data and handlers to a hook.
+- `features/<domain>/`: `api.js` (via `lib/apiClient.js`) and `store.js` (Zustand). Never call axios from a view. Do not recreate root `src/store/` or `src/api/`.
+- `components/` is reusable UI, `schemas/` is Zod (shared fields in `fields.js`), and `hooks/`, `utils/` and `lib/` hold shared logic.
+- `proxy.js` is the Next.js 16 middleware: it redirects visitors without a session cookie. Add public pages to its `PUBLIC_PATHS`.
+- Normalize dynamic params: `const rawId = params?.id || params?.assessmentId; const id = Array.isArray(rawId) ? rawId[0] : rawId;`
+
+## State and data
+
+- New server data uses TanStack Query; Zustand is for auth, theme and UI state. The auth store persists `user` only.
+- `apiClient` sends cookies (`withCredentials`), retries GETs and handles 401.
+- Never access `window` or `localStorage` at module top level. Use `useHydrated()` before reading persisted state.
+- When starting an exam returns `status: "generating"`, poll until `ready` (`features/student-assessment/store.js`).
+- Show skeletons while `loading && !hasLoaded`; never flash `EmptyState` before the first load finishes.
+
+## Reuse first
+
+- `@/components/ui`: `Button`, `Card`, `Input`, `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `StatusBadge`, `Modal`, `DialogShell`, `LoadingState`, `PageLoader`.
+- `@/components/dashboard/shared`: `DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`, skeletons.
+- `@/components/layout`: `PageShell`, `MainLandmark`, `AuthPageLayout`, `AmbientBackground`, `WelcomeBanner`.
+- Auth: `GoogleAuthButton`, `useLoginForm`, `useSignupForm`, `PasswordRequirements`, `ConfirmPasswordField`.
+- Assessments: `AssessmentActionButtons` (`mode="chips"` or `"grid"`), `AssessmentMetadataCard`. Users: `useUserManagement`, `UserManagementTable`.
+- Read a component's props from its source before using it.
+
+## Styling
+
+- Order of preference: UI primitive, then a token from `lib/ui.js`, then Tailwind utilities. Repeated patterns become a new `ui.js` export, never a CSS class. `globals.css` holds tokens and animations only.
+- Import `cn` from `lib/cn.js`.
+- Semantic colors only (`bg-background`, `bg-card`, `bg-input`, `text-foreground`, `text-muted-foreground`, `border-border`). Never `slate-*`, `gray-*`, `zinc-*`, `neutral-*` or `stone-*`.
+- Status text needs both themes: `text-emerald-700 dark:text-emerald-400`, never a bare `*-400`. Use `StatusBadge` or `statusTone`.
+- `cardInteractive` is only for cards that are a single link, never containers or forms.
+- Page width: `pageInner` for dashboards, `pageInnerNarrow` for forms.
+- `text-balance` on headings, `text-pretty` on paragraphs. Use `@container` queries inside reusable cards.
+- Long lists: `[content-visibility:auto] [contain-intrinsic-size:1px_180px]`.
+- Icons from `react-icons/fa` or `lucide-react`; no emoji in UI. Transitions 150-300ms, respecting reduced motion.
+
+## Accessibility and RTL
+
+- Contrast at least 4.5:1 in both themes. Touch targets at least 44px (`min-h-11`). Visible `focusRing` on interactive elements. `aria-label` on icon-only buttons.
+- Every page has one `MainLandmark`.
+- Logical properties only: `text-start`/`text-end`, `ms-*`/`me-*`, `ps-*`/`pe-*`; never `text-left`/`text-right`. Set `dir` from the assessment language. Exam strings come from `utils/translations.js`.
+- Exam timers: `role="timer"`, `aria-live="polite"`, `font-mono tabular-nums`.
+- Dialogs contain scrolling with `overscroll-behavior: contain`; never change `overflow` on `body`. Give each modal its own state, or use `{ type, data }`.
+- Never set `user-select: none` on readable text.
+
+## Forms
+
+- `react-hook-form` with a Zod schema from `src/schemas/`. Use `react-hot-toast` or `Modal`, never `alert()`.
+- Link errors with `aria-errormessage` and `aria-invalid`; style with `:user-invalid`, not `:invalid`.
+- When handling Enter yourself, first `if (event.nativeEvent?.isComposing) return;`.
+- Password rules live in `schemas/fields.js` and must match the backend. New-password forms show `PasswordRequirements` and live confirm-match feedback.
+
+## Tests
+
+- Unit: `node --test`, `src/**/*.test.js`. E2E: Playwright in `e2e/`.
+- After a build under local PM2, run `npx pm2 restart all`, or stale chunks are served.
+- Do not reintroduce `chart.js`, `recharts`, `lodash`, `html2canvas` or `@react-oauth/google`.
