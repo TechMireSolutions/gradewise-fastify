@@ -77,11 +77,11 @@ export default function AnalyticsStudentTable({
                       <td className="px-6 py-4">
                         <button
                           type="button"
-                          disabled={!studentId}
+                          disabled={!studentId || s.status !== "completed"}
                           onClick={() => studentId && onViewStudentAnswers(studentId)}
-                          className={cn(btn.primary, "px-5 py-2.5 min-h-11 inline-flex items-center gap-2 cursor-pointer disabled:opacity-50")}
+                          className={cn(btn.primary, "px-5 py-2.5 min-h-11 inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed")}
                         >
-                          <FaEye /> View Answers
+                          <FaEye /> {s.status === "completed" ? "View Answers" : "Not Submitted"}
                         </button>
                       </td>
                     </tr>
@@ -145,11 +145,11 @@ export default function AnalyticsStudentTable({
               </div>
               <button
                 type="button"
-                disabled={!studentId}
+                disabled={!studentId || s.status !== "completed"}
                 onClick={() => studentId && onViewStudentAnswers(studentId)}
-                className={cn(btn.primary, "w-full py-3 px-5 min-h-11 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50")}
+                className={cn(btn.primary, "w-full py-3 px-5 min-h-11 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed")}
               >
-                <FaEye /> View Detailed Answers
+                <FaEye /> {s.status === "completed" ? "View Detailed Answers" : "Not Submitted"}
               </button>
             </div>
             );

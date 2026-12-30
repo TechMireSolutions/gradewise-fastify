@@ -23,6 +23,10 @@ export default function AnalyticsAssessmentPicker({
           <div className="space-y-4">
             {assessments.map((assessment) => {
               const isSelected = assessment.id === Number(selectedAssessmentId);
+              const createdRaw = assessment.createdAt ?? assessment.created_at;
+              const createdLabel = createdRaw ? new Date(createdRaw).toLocaleDateString() : "—";
+              const completedCount =
+                assessment.completedCount ?? assessment.completed_attempts ?? 0;
               return (
                 <div
                   key={assessment.id}
@@ -41,13 +45,13 @@ export default function AnalyticsAssessmentPicker({
                       </h4>
                       <div className="flex items-center text-sm text-muted-foreground">
                         <FaCalendarAlt className="me-2 text-indigo-500 dark:text-indigo-400" />
-                        Created: {new Date(assessment.created_at).toLocaleDateString()}
+                        Created: {createdLabel}
                       </div>
                     </div>
                     <div className="text-center sm:text-end bg-gradient-to-br from-indigo-500/20 to-violet-500/20 backdrop-blur-sm border border-indigo-500/30 rounded-xl px-6 py-3">
                       <div className="text-3xl font-bold text-foreground flex items-center justify-center sm:justify-end gap-2 leading-none">
                         <FaCheckCircle className="text-emerald-500 dark:text-emerald-400 text-xl" />
-                        {assessment.completed_attempts}
+                        {completedCount}
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">Completed</p>
                     </div>
