@@ -18,6 +18,7 @@ export default function ShortAnswerRenderer({ question, onAnswer }) {
         onChange={(e) => onAnswer(question.id, e.target.value)}
         placeholder={placeholder}
         rows={6}
+        className="w-full [field-sizing:content] min-h-[8rem] max-h-[24rem]"
       />
     </div>
   );

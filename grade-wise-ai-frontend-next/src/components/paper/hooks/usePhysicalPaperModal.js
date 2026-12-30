@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { sanitizeFileName } from "@/utils/paperUtils.js";
-import { LANGUAGE_OPTIONS, getTranslation, isRTLLanguage } from "@/utils/translations.js";
+import { LANGUAGE_OPTIONS, getTranslation, isRTLLanguage, isQuranicLanguage } from "@/utils/translations.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import {
   STORAGE_KEY,
@@ -55,7 +55,7 @@ export default function usePhysicalPaperModal({
 
   const t = (key) => getTranslation(selectedLanguage, key);
   const isRTL = isRTLLanguage(selectedLanguage);
-  const isQuranic = ["ar", "fa"].includes(selectedLanguage);
+  const isQuranic = isQuranicLanguage(selectedLanguage);
 
   useEffect(() => {
     if (!isOpen || !assessmentId) return;

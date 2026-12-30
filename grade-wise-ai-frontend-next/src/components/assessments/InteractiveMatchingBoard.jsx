@@ -35,6 +35,10 @@ export default function InteractiveMatchingBoard({
   const columnA = getExamTranslation(language, "columnA");
   const columnB = getExamTranslation(language, "columnB");
   const unavailableMsg = getExamTranslation(language, "matchingUnavailable");
+  const matchingHint = getExamTranslation(language, "matchingHint");
+  const resetLabel = getExamTranslation(language, "resetMatches");
+  const removeMatchLabel = getExamTranslation(language, "removeMatch");
+  const showAnswersLabel = getExamTranslation(language, "showAnswers");
 
   const shuffledRightOrder = deterministicShuffleIndices(rightItems);
 
@@ -205,9 +209,7 @@ export default function InteractiveMatchingBoard({
     <div dir={isRTL ? "rtl" : "ltr"} className="space-y-3" data-testid={testId}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <p className="text-xs text-muted-foreground">
-          {isPreview
-            ? "Drag from a Column A item to its match in Column B (or click A then B)"
-            : "Drag from Column A to Column B (or click A then B)"}
+          {matchingHint}
         </p>
         <div className="flex items-center gap-2">
           {isPreview ? (
@@ -226,11 +228,11 @@ export default function InteractiveMatchingBoard({
               type="button"
               onClick={handleShowAnswersClick}
               className={cn(
-                "rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 transition cursor-pointer",
+                "rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 min-h-11 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 transition cursor-pointer",
                 focusRing
               )}
             >
-              Show Answers
+              {showAnswersLabel}
             </button>
           )}
           {matchedCount > 0 && (
@@ -238,17 +240,17 @@ export default function InteractiveMatchingBoard({
               type="button"
               onClick={handleResetClick}
               className={cn(
-                "rounded-lg border border-border bg-input px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition cursor-pointer",
+                "rounded-xl border border-border bg-input px-3 min-h-11 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition cursor-pointer",
                 focusRing
               )}
             >
-              Reset
+              {resetLabel}
             </button>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-5 sm:gap-12 md:gap-16 px-1">
+      <div className="grid grid-cols-[minmax(0,46%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-4 sm:gap-12 md:gap-16 px-1">
         <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-start">
           {columnA}
         </p>
@@ -257,7 +259,7 @@ export default function InteractiveMatchingBoard({
         </p>
       </div>
 
-      <div ref={boardRef} className="relative select-none">
+      <div ref={boardRef} className={cn("relative", dragState && "select-none")}>
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full overflow-visible z-10"
           aria-hidden="true"
@@ -309,7 +311,7 @@ export default function InteractiveMatchingBoard({
           )}
         </svg>
 
-        <div className="grid grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-5 sm:gap-12 md:gap-16 items-stretch">
+        <div className="grid grid-cols-[minmax(0,46%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-4 sm:gap-12 md:gap-16 items-stretch">
           <div className="flex flex-col justify-between gap-2.5">
             {leftItems.map((leftText, leftIdx) => {
               const matchedRight = matches[leftIdx];
@@ -322,8 +324,20 @@ export default function InteractiveMatchingBoard({
               return (
                 <div
                   key={leftIdx}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  aria-label={`${columnA} ${leftIdx + 1}: ${leftText}`}
                   onPointerDown={(e) => handleLeftPointerDown(e, leftIdx)}
-                  className={`relative flex items-center justify-between gap-2 rounded-xl border p-2.5 sm:p-3 transition touch-pan-y cursor-grab active:cursor-grabbing ${
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedLeft((prev) => (prev === leftIdx ? null : leftIdx));
+                    }
+                  }}
+                  className={cn(
+                    "relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 rounded-xl border p-2.5 sm:p-3 min-h-11 transition touch-pan-y cursor-grab active:cursor-grabbing",
+                    focusRing,
                     isDraggingThis || isSelected
                       ? "border-indigo-400 bg-indigo-500/15 ring-1 ring-indigo-400/40"
                       : isMatched
@@ -333,7 +347,7 @@ export default function InteractiveMatchingBoard({
                             : "border-rose-500/50 bg-rose-500/10"
                           : "border-indigo-500/50 bg-indigo-500/10"
                         : "border-border bg-input hover:border-indigo-500/40 hover:bg-surface-elevated"
-                  }`}
+                  )}
                 >
                   <div className="flex items-start gap-2 min-w-0">
                     <span className="font-semibold text-muted-foreground tabular-nums text-sm">
@@ -348,11 +362,12 @@ export default function InteractiveMatchingBoard({
                     <button
                       type="button"
                       onPointerDown={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
                       onClick={(e) => handleClear(e, leftIdx)}
-                      title="Remove match"
-                      aria-label={`Remove match for item ${leftIdx + 1}`}
+                      title={removeMatchLabel}
+                      aria-label={`${removeMatchLabel} ${leftIdx + 1}`}
                       className={cn(
-                        "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-black/20 hover:text-foreground cursor-pointer",
+                        "shrink-0 self-end sm:self-auto -my-1.5 sm:my-0 min-h-11 min-w-11 -me-1.5 flex items-center justify-center rounded-xl text-xs font-medium text-muted-foreground hover:bg-black/15 dark:hover:bg-white/10 hover:text-foreground cursor-pointer",
                         focusRing
                       )}
                     >
@@ -404,8 +419,19 @@ export default function InteractiveMatchingBoard({
                     if (el) rightCardRefs.current.set(origIdx, el);
                     else rightCardRefs.current.delete(origIdx);
                   }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${columnB} ${String.fromCharCode(65 + displayIdx)}: ${rightText}`}
                   onClick={() => handleRightClick(origIdx)}
-                  className={`relative flex items-center gap-2 rounded-xl border p-2.5 sm:p-3 transition cursor-pointer ${
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleRightClick(origIdx);
+                    }
+                  }}
+                  className={cn(
+                    "relative flex items-center gap-2 rounded-xl border p-2.5 sm:p-3 min-h-11 transition cursor-pointer",
+                    focusRing,
                     isHovered
                       ? "border-indigo-400 bg-indigo-500/20 ring-1 ring-indigo-400/50 scale-[1.01]"
                       : isMatched
@@ -417,7 +443,7 @@ export default function InteractiveMatchingBoard({
                         : selectedLeft !== null
                           ? "border-border bg-input hover:border-indigo-400/60 hover:bg-indigo-500/10"
                           : "border-border bg-input hover:border-border/80"
-                  }`}
+                  )}
                 >
                   <span
                     ref={(el) => {

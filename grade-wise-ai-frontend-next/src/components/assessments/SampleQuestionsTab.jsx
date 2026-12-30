@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn.js";
+import { focusRing } from "@/lib/ui.js";
 import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
 import EmptyState from "@/components/ui/EmptyState.jsx";
 import QuestionCard from "./QuestionCard.jsx";
@@ -22,9 +23,11 @@ function SampleQuestionsTab({ questions, questionError, loading, selectedLanguag
               <button
                 key={lang.value}
                 type="button"
+                aria-pressed={selectedLanguage === lang.value}
                 onClick={() => onLanguageChange?.(lang.value)}
                 className={cn(
-                  "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer",
+                  "inline-flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer",
+                  focusRing,
                   selectedLanguage === lang.value
                     ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25"
                     : "bg-btn-secondary border border-border text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"

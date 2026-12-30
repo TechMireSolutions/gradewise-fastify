@@ -14,6 +14,9 @@ export default function PasswordInput({
   className = "",
   placeholder = "Enter password",
   autoComplete = "current-password",
+  autoCorrect = "off",
+  autoCapitalize = "none",
+  spellCheck = false,
   required = false,
   leftIcon: LeftIcon = FaLock,
   ...props
@@ -34,10 +37,14 @@ export default function PasswordInput({
         id={id}
         name={name}
         type={showPassword ? "text" : "password"}
+        hasIcon={Boolean(LeftIcon)}
         {...(value !== undefined ? { value } : {})}
         onChange={onChange}
         error={error}
         autoComplete={autoComplete}
+        autoCorrect={autoCorrect}
+        autoCapitalize={autoCapitalize}
+        spellCheck={spellCheck}
         placeholder={placeholder}
         required={required}
         className={cn("pe-12", className)}

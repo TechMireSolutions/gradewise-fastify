@@ -46,6 +46,16 @@ export default function StudentAnalytics() {
       setLiveDetails(fallbackItem);
     }
 
+    if (typeof window !== "undefined") {
+      requestAnimationFrame(() => {
+        const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        resultsRef.current?.scrollIntoView({
+          behavior: prefersReduced ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    }
+
     try {
       const res = await apiClient.get(`/taking/submissions/${targetId}`);
       const payload = res.data?.data || res.data || {};

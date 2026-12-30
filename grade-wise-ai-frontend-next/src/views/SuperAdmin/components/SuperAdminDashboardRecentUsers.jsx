@@ -29,7 +29,7 @@ export default function SuperAdminDashboardRecentUsers({
         <Link
           href="/super-admin/users"
           className={cn(
-            "inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline self-start sm:self-auto",
+            "min-h-11 py-2 px-1 rounded-lg inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline self-start sm:self-auto",
             focusRing
           )}
         >
@@ -49,13 +49,16 @@ export default function SuperAdminDashboardRecentUsers({
           canDelete
         />
 
-        <div className="p-3 bg-input/20 border-t border-border flex items-center justify-between">
+        <div className="p-3 bg-input/20 border-t border-border flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">
             Showing {recentUsers.length} of {totalUsers} total users
           </span>
           <Link
             href="/super-admin/users"
-            className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+            className={cn(
+              "inline-flex min-h-11 items-center px-2 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline",
+              focusRing
+            )}
           >
             Go to Users &rarr;
           </Link>

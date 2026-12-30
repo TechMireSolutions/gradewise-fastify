@@ -10,7 +10,7 @@ export default function ProfileCard({ user, theme, RoleIcon }) {
         <div className={cn(accentPanel, "w-20 h-20 sm:w-24 sm:h-24 rounded-full", "flex items-center justify-center mx-auto mb-4 shadow-lg")}>
           <RoleIcon className="text-4xl text-indigo-500 dark:text-indigo-400" />
         </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-1 leading-tight text-wrap-balance">
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-1 leading-tight text-balance">
           {user.name}
         </h2>
         <p className={cn("text-muted-foreground", "text-sm", "break-all", "leading-relaxed")}>

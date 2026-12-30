@@ -16,6 +16,7 @@ export default function FillInBlankRenderer({ question, onAnswer }) {
         id="fill-blank-input"
         type="text"
         hasIcon={false}
+        autoComplete="off"
         value={question.answer || ""}
         onChange={(e) => onAnswer(question.id, e.target.value)}
         placeholder={placeholder}

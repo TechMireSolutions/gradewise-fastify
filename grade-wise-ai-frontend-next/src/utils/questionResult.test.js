@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  formatQuestionType,
   formatScore,
   getAnswerOutcome,
   getRubricStatusMeta,
@@ -161,4 +162,11 @@ test("normalizeQuestionResult parses stringified options and preserves zero-scor
   assert.equal(result.isCorrect, false);
   assert.equal(result.score, 0);
   assert.equal(result.maxScore, 1);
+});
+
+test("formatQuestionType replaces underscores with spaces cleanly", () => {
+  assert.equal(formatQuestionType("multiple_choice"), "multiple choice");
+  assert.equal(formatQuestionType("fill_in_the_blank"), "fill in the blank");
+  assert.equal(formatQuestionType(""), "");
+  assert.equal(formatQuestionType(null), "");
 });

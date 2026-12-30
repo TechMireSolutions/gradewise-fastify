@@ -18,7 +18,7 @@ export default function PaperIssueAlertModal({
       title={issueAlert.title}
       zIndex="z-[120]"
       actions={
-        <div className="flex flex-col sm:flex-row items-center justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}

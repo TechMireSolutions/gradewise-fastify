@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseQuestionOptions, mapQuestionsWithParsedOptions } from "./parseQuestionOptions.js";
+import {
+  parseQuestionOptions,
+  mapQuestionsWithParsedOptions,
+  normalizeQuestionOptionEntries,
+} from "./parseQuestionOptions.js";
 
 test("parseQuestionOptions", async (t) => {
   await t.test("returns null for falsy options", () => {
@@ -51,5 +55,47 @@ test("mapQuestionsWithParsedOptions", async (t) => {
       { id: 2, text: "Q2", options: ["C", "D"] },
       { id: 3, text: "Q3", options: null },
     ]);
+  });
+});
+
+test("normalizeQuestionOptionEntries", async (t) => {
+  await t.test("normalizes arrays and JSON string arrays to letter-keyed entries", () => {
+    assert.deepStrictEqual(normalizeQuestionOptionEntries(["Yes", "No"]), [
+      ["A", "Yes"],
+      ["B", "No"],
+    ]);
+    assert.deepStrictEqual(normalizeQuestionOptionEntries('["One","Two"]'), [
+      ["A", "One"],
+      ["B", "Two"],
+    ]);
+  });
+
+  await t.test("maps numeric object keys to letters and preserves non-numeric keys", () => {
+    assert.deepStrictEqual(
+      normalizeQuestionOptionEntries({ 0: "First", 1: "Second" }),
+      [
+        ["A", "First"],
+        ["B", "Second"],
+      ]
+    );
+    assert.deepStrictEqual(
+      normalizeQuestionOptionEntries({ A: "Alpha", B: "Beta" }),
+      [
+        ["A", "Alpha"],
+        ["B", "Beta"],
+      ]
+    );
+  });
+
+  await t.test("coerces values to string when requested and handles invalid inputs", () => {
+    assert.deepStrictEqual(
+      normalizeQuestionOptionEntries([null, 42], { coerceToString: true }),
+      [
+        ["A", ""],
+        ["B", "42"],
+      ]
+    );
+    assert.deepStrictEqual(normalizeQuestionOptionEntries("{bad"), []);
+    assert.deepStrictEqual(normalizeQuestionOptionEntries(null), []);
   });
 });

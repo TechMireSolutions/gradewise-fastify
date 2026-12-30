@@ -17,7 +17,7 @@ export default function SuperAdminSystemHeader({
       </p>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight text-balance">
               System Health & Diagnostics
             </h1>

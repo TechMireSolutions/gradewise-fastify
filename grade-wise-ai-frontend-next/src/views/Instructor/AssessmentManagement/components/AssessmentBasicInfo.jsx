@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/cn.js";
 import { iconBadge } from "@/lib/ui.js";
+import { formatDateTime } from "@/utils/formatDate.js";
 import { FaInfoCircle, FaCalendarAlt, FaLink } from "react-icons/fa";
 
 export default function AssessmentBasicInfo({ assessment }) {
@@ -54,7 +55,7 @@ export default function AssessmentBasicInfo({ assessment }) {
               Created
             </span>
             <p className="mt-1 text-foreground font-medium text-sm">
-              {new Date(assessment.created_at).toLocaleString()}
+              {formatDateTime(assessment.created_at)}
             </p>
           </div>
           <div className="bg-input rounded-xl border border-border p-4">
@@ -62,9 +63,7 @@ export default function AssessmentBasicInfo({ assessment }) {
               Last Updated
             </span>
             <p className="mt-1 text-foreground font-medium text-sm">
-              {assessment.updated_at
-                ? new Date(assessment.updated_at).toLocaleString()
-                : "—"}
+              {formatDateTime(assessment.updated_at)}
             </p>
           </div>
         </div>

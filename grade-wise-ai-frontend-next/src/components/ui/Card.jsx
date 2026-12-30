@@ -50,7 +50,7 @@ function CardDescription({ children, className = "", ...props }) {
 
 function CardContent({ children, className = "", ...props }) {
   return (
-    <div className={cn("p-6", className)} {...props}>
+    <div className={cn("p-4 sm:p-6", className)} {...props}>
       {children}
     </div>
   );
@@ -59,7 +59,7 @@ function CardContent({ children, className = "", ...props }) {
 function CardFooter({ children, className = "", ...props }) {
   return (
     <div
-      className={cn("flex items-center justify-between gap-3 px-6 py-4 border-t border-border/60", className)}
+      className={cn("flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 border-t border-border/60", className)}
       {...props}
     >
       {children}

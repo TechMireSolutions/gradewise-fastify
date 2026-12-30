@@ -23,6 +23,17 @@ export const translations = {
     missingWord: "Missing Word / Phrase",
     missingWordPlaceholder: "Type the missing word or phrase here...",
     matchingUnavailable: "Matching items unavailable.",
+    matchingHint: "Drag or tap an item in Column A, then tap its match in Column B",
+    resetMatches: "Reset",
+    removeMatch: "Remove match",
+    showAnswers: "Show Answers",
+    confirmSubmitTitle: "Submit Assessment?",
+    confirmSubmitMessage: "Once submitted, you cannot change your answers.",
+    unansweredWarning: "unanswered question(s) remaining",
+    unanswered: "Unanswered",
+    reviewAnswers: "Review Answers",
+    confirmSubmit: "Submit Now",
+    questionNavLabel: "Question navigation",
     selectMatch: "Select match...",
     columnA: "Column A",
     columnB: "Column B",
@@ -66,6 +77,17 @@ export const translations = {
     missingWord: "خالی جگہ / گمشدہ لفظ",
     missingWordPlaceholder: "یہاں خالی جگہ کا لفظ یا فقرہ لکھیں...",
     matchingUnavailable: "میچنگ آئٹمز دستیاب نہیں ہیں۔",
+    matchingHint: "کالم الف سے کسی آئٹم کو گھسیٹیں یا ٹیپ کریں، پھر کالم ب میں اس کا جوڑ ٹیپ کریں",
+    resetMatches: "دوبارہ ترتیب دیں",
+    removeMatch: "جوڑ ہٹائیں",
+    showAnswers: "جوابات دکھائیں",
+    confirmSubmitTitle: "ٹیسٹ جمع کرائیں؟",
+    confirmSubmitMessage: "جمع کرانے کے بعد آپ اپنے جوابات تبدیل نہیں کر سکتے۔",
+    unansweredWarning: "بغیر جواب سوال باقی ہیں",
+    unanswered: "غیر جواب شدہ",
+    reviewAnswers: "جوابات کا جائزہ لیں",
+    confirmSubmit: "ابھی جمع کرائیں",
+    questionNavLabel: "سوالات کی فہرست",
     selectMatch: "مطابقت منتخب کریں...",
     columnA: "کالم الف",
     columnB: "کالم ب",
@@ -109,6 +131,17 @@ export const translations = {
     missingWord: "الكلمة / العبارة المفقودة",
     missingWordPlaceholder: "اكتب الكلمة أو العبارة المفقودة هنا...",
     matchingUnavailable: "عناصر المطابقة غير متوفرة.",
+    matchingHint: "اسحب أو انقر على عنصر في العمود أ، ثم انقر على مطابقته في العمود ب",
+    resetMatches: "إعادة ضبط",
+    removeMatch: "إزالة المطابقة",
+    showAnswers: "إظهار الإجابات",
+    confirmSubmitTitle: "تقديم التقييم؟",
+    confirmSubmitMessage: "بعد التقديم، لا يمكنك تغيير إجاباتك.",
+    unansweredWarning: "سؤال/أسئلة بدون إجابة متبقية",
+    unanswered: "لم يُجب عليه",
+    reviewAnswers: "مراجعة الإجابات",
+    confirmSubmit: "تقديم الآن",
+    questionNavLabel: "التنقل بين الأسئلة",
     selectMatch: "اختر المطابقة...",
     columnA: "العمود أ",
     columnB: "العمود ب",
@@ -152,6 +185,17 @@ export const translations = {
     missingWord: "کلمه / عبارت جا افتاده",
     missingWordPlaceholder: "کلمه یا عبارت جا افتاده را اینجا بنویسید...",
     matchingUnavailable: "موارد تطبیق در دسترس نیستند.",
+    matchingHint: "یک مورد از ستون الف را بکشید یا لمس کنید، سپس مورد متناظر در ستون ب را لمس کنید",
+    resetMatches: "بازنشانی",
+    removeMatch: "حذف تطبیق",
+    showAnswers: "نمایش پاسخ‌ها",
+    confirmSubmitTitle: "ثبت آزمون؟",
+    confirmSubmitMessage: "پس از ثبت، نمی‌توانید پاسخ‌های خود را تغییر دهید.",
+    unansweredWarning: "سوال بدون پاسخ باقی مانده است",
+    unanswered: "بی‌پاسخ",
+    reviewAnswers: "مرور پاسخ‌ها",
+    confirmSubmit: "ثبت نهایی",
+    questionNavLabel: "پیمایش سوالات",
     selectMatch: "انتخاب تطبیق...",
     columnA: "ستون الف",
     columnB: "ستون ب",
@@ -448,9 +492,14 @@ export const LANGUAGE_OPTIONS = [
 ];
 
 export const RTL_LANGUAGES = ["ar", "ur", "fa", "he"];
+export const QURANIC_LANGUAGES = ["ar", "fa"];
 
 export const isRTLLanguage = (language) => {
-  return RTL_LANGUAGES.includes(language);
+  return RTL_LANGUAGES.includes(String(language || "").toLowerCase());
+};
+
+export const isQuranicLanguage = (language) => {
+  return QURANIC_LANGUAGES.includes(String(language || "").toLowerCase());
 };
 
 export const getTranslation = (language, key) => {

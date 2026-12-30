@@ -9,7 +9,7 @@ export default function TrueFalseRenderer({ question, onAnswer }) {
   const language = useStudentAssessmentStore((s) => s.language) || "en";
 
   return (
-    <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4 max-w-xl mx-auto">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 max-w-xl mx-auto">
       {[true, false].map((val) => {
         const isSelected = question.answer === val;
         const label = getExamTranslation(language, val ? "trueVal" : "falseVal");
@@ -19,7 +19,7 @@ export default function TrueFalseRenderer({ question, onAnswer }) {
             type="button"
             onClick={() => onAnswer(question.id, val)}
             className={cn(
-              "py-6 text-xl font-bold rounded-xl border transition text-center cursor-pointer",
+              "min-h-14 py-4 sm:py-6 text-lg sm:text-xl font-bold rounded-xl border transition text-center cursor-pointer",
               isSelected
                 ? "bg-indigo-500/20 border-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/15"
                 : "bg-input border-border text-foreground hover:bg-surface-elevated",

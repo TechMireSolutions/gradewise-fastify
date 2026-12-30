@@ -1,10 +1,10 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, iconBadge, page, pageInner } from "@/lib/ui.js";
+import { card, fab, iconBadge, page, pageInner } from "@/lib/ui.js";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import PageLoader from "@/components/ui/PageLoader.jsx";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
 import { FaChartBar, FaArrowUp, FaExclamationTriangle } from "react-icons/fa";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
@@ -98,30 +98,20 @@ export default function AssessmentAnalytics() {
   };
 
   if (loading && assessments.length === 0) {
-    return (
-      <div className={cn(page, "flex flex-col items-center justify-center")}>
-        <AmbientBackground />
-        <div className="relative flex flex-col items-center justify-center py-32 gap-4">
-          <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-            <LoadingSpinner size="lg" type="spinner" color="blue" />
-          </div>
-          <p className="text-muted-foreground text-sm">Loading analytics...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader message="Loading analytics..." />;
   }
 
   if (error) {
     return (
       <div className={cn(page, "flex items-center justify-center px-4")}>
         <AmbientBackground />
-        <div className={cn("relative w-full max-w-md", card, "shadow-2xl p-8 text-center")}>
+        <MainLandmark className={cn("relative w-full max-w-md", card, "shadow-2xl p-5 sm:p-8 text-center")}>
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500/20 to-rose-500/20 border border-red-500/30 flex items-center justify-center mx-auto mb-5">
             <FaExclamationTriangle className="text-red-500 dark:text-red-400 text-2xl" />
           </div>
           <h3 className="text-xl font-bold text-foreground mb-2">Error</h3>
           <p className="text-red-700 dark:text-red-400 font-medium text-sm">{error}</p>
-        </div>
+        </MainLandmark>
       </div>
     );
   }
@@ -180,8 +170,9 @@ export default function AssessmentAnalytics() {
       {/* Scroll to Top */}
       {showScrollTop && (
         <button
+          type="button"
           onClick={scrollToTop}
-          className="fixed bottom-8 end-8 z-50 p-4 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white rounded-full shadow-2xl shadow-indigo-500/30 transform hover:scale-110 motion-reduce:hover:scale-100 transition duration-300 animate-fade-in cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-teal-400"
+          className={cn(fab, "animate-fade-in")}
           aria-label="Scroll to top"
         >
           <FaArrowUp className="text-xl" aria-hidden="true" />

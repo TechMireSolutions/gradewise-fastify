@@ -21,6 +21,7 @@ export default function BlockTypeFields({
         <Label htmlFor={fieldId}>Options per Question</Label>
         <Input
           type="number"
+          inputMode="numeric"
           id={fieldId}
           name={`numOptions-${index}`}
           hasIcon={false}
@@ -51,6 +52,7 @@ export default function BlockTypeFields({
         <Label htmlFor={fieldId}>Matching Pairs (Left ↔ Right)</Label>
         <Input
           type="number"
+          inputMode="numeric"
           id={fieldId}
           name={`leftCount-${index}`}
           hasIcon={false}

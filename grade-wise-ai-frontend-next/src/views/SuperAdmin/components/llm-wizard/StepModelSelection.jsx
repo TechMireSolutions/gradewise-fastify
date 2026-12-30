@@ -53,7 +53,7 @@ export default function StepModelSelection({
             onClick={onLoadLiveModels}
             disabled={isFetchingModels}
             className={cn(
-              "inline-flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer disabled:opacity-50",
+              "inline-flex min-h-11 px-2 rounded-xl items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer disabled:opacity-50",
               focusRing
             )}
           >
@@ -93,7 +93,7 @@ export default function StepModelSelection({
               type="button"
               variant="secondary"
               onClick={onLoadLiveModels}
-              className="text-xs py-1 px-3 min-h-[32px] w-fit shadow-none bg-amber-500/20 hover:bg-amber-500/30 text-foreground border-amber-500/40"
+              className="text-xs py-2 px-3 w-fit shadow-none bg-amber-500/20 hover:bg-amber-500/30 text-foreground border-amber-500/40"
             >
               <FaSync className="w-3 h-3" /> Retry Fetching
             </Button>
@@ -108,7 +108,7 @@ export default function StepModelSelection({
       {!isFetchingModels && fetchedModels.length > 0 && !isCustomModelMode && (
         <div className="space-y-4 animate-fade-in">
           {/* Live Success Banner */}
-          <div className={cn("p-3 border text-xs flex items-center justify-between gap-2", statusTone.success, shape.panel)}>
+          <div className={cn("p-3 border text-xs flex flex-wrap items-center justify-between gap-2", statusTone.success, shape.panel)}>
             <span className="flex items-center gap-2 font-semibold truncate">
               <FaCheck className="w-3.5 h-3.5 flex-shrink-0" />
               <span>
@@ -119,7 +119,7 @@ export default function StepModelSelection({
               type="button"
               onClick={() => onSetCustomModelMode(true)}
               className={cn(
-                "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer flex-shrink-0",
+                "inline-flex min-h-11 px-2 rounded-xl items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer flex-shrink-0",
                 focusRing
               )}
             >
@@ -224,7 +224,7 @@ export default function StepModelSelection({
               <button
                 type="button"
                 onClick={() => onSetCustomModelMode(false)}
-                className={cn("text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer", focusRing)}
+                className={cn("inline-flex min-h-11 items-center px-2 rounded-xl text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer", focusRing)}
               >
                 Back to fetched list
               </button>
@@ -234,10 +234,14 @@ export default function StepModelSelection({
           <Input
             id="custom-model-input"
             type="text"
+            hasIcon={false}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             value={selectedModel}
             onChange={(e) => onSelectModel(e.target.value)}
             placeholder={`e.g. ${defaultModelMap[selectedProvider] || "model-name"}`}
-            className="font-mono text-sm"
+            className="font-mono"
             autoFocus
           />
 

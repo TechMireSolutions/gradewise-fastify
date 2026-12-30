@@ -53,7 +53,7 @@ export default function EnrolledRosterTable({
             </div>
             <h3 className="text-xl font-bold text-foreground mb-1 text-balance">No Students Enrolled</h3>
             <p className="text-muted-foreground text-sm max-w-xs text-pretty">
-              Use the form on the left to register or enroll students into this assessment.
+              Use the enrollment form to register or enroll students into this assessment.
             </p>
           </div>
         ) : students.length === 0 ? (
@@ -63,7 +63,7 @@ export default function EnrolledRosterTable({
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden sm:block overflow-hidden rounded-xl border border-border">
+            <div className="hidden sm:block overflow-x-auto rounded-xl border border-border" tabIndex={0} role="region" aria-label="Enrolled students roster">
               <table className="min-w-full">
                 <thead className={tableHead}>
                   <tr>

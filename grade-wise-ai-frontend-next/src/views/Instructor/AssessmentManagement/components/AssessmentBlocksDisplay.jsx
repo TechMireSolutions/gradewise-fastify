@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn.js";
 import { accentPanel, card, iconBadge, tableRowHover } from "@/lib/ui.js";
 import { FaQuestionCircle } from "react-icons/fa";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { formatQuestionType } from "@/utils/questionResult.js";
 
 export default function AssessmentBlocksDisplay({ blocks = [] }) {
   return (
@@ -19,7 +20,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
 
         {blocks.length > 0 ? (
           <div className={cn(card, "overflow-hidden")}>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Question blocks table">
               <table className="min-w-full">
                 <thead>
                   <tr className="bg-input">
@@ -48,7 +49,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                     <tr key={i} className={cn("hover:bg-indigo-500/5", tableRowHover, "transition-colors duration-150")}>
                       <td className="px-6 py-4 text-sm text-secondary-foreground">
                         <StatusBadge variant="info" className="capitalize">
-                          {b.question_type?.replace(/_/g, " ") || b.questionType?.replace(/_/g, " ")}
+                          {formatQuestionType(b.question_type || b.questionType)}
                         </StatusBadge>
                       </td>
                       <td className="px-6 py-4 text-sm text-secondary-foreground font-medium">
@@ -111,7 +112,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                   Block {i + 1}
                 </StatusBadge>
                 <StatusBadge variant="neutral" className="capitalize">
-                  {b.question_type?.replace(/_/g, " ") || b.questionType?.replace(/_/g, " ")}
+                  {formatQuestionType(b.question_type || b.questionType)}
                 </StatusBadge>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">

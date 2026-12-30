@@ -1,6 +1,17 @@
 import { alignMatchingRows, buildMatchingAnswerMap } from "@/utils/matchingColumns.js";
+import { formatQuestionType } from "@/utils/questionResult.js";
 
 export const STORAGE_KEY = "gradewise_paper_settings";
+
+export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+
+export const PAPER_QUESTION_TYPES = [
+  { value: "multiple_choice", label: "Multiple Choice (MCQ)" },
+  { value: "matching", label: "Matching (1-to-1 Pairs)" },
+  { value: "short_answer", label: "Short Answer" },
+  { value: "true_false", label: "True / False" },
+  { value: "fill_in_the_blank", label: "Fill in the Blank" },
+];
 
 export const sanitizeTimeValue = (val) => {
   if (!val || typeof val !== "string") return "10:00";
@@ -158,7 +169,7 @@ export function buildFallbackQuestions(targetAssessment) {
       for (let j = 0; j < count; j++) {
         initialList.push({
           questionNumber: counter++,
-          questionText: `Question ${initialList.length + 1} (${(b.question_type || b.questionType || "").replace(/_/g, " ")})`,
+          questionText: `Question ${initialList.length + 1} (${formatQuestionType(b.question_type || b.questionType)})`,
           questionType: b.question_type || b.questionType || "multiple_choice",
           ...((b.question_type || b.questionType) === "matching"
             ? { leftItems: ["", "", ""], rightItems: ["", "", ""], correctAnswer: "{}" }

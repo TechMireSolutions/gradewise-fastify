@@ -214,6 +214,7 @@ export default function QuestionBlockCard({
               <Label htmlFor={countId}>Number of Questions</Label>
               <Input
                 type="number"
+                inputMode="numeric"
                 id={countId}
                 name={countId}
                 hasIcon={false}
@@ -238,6 +239,7 @@ export default function QuestionBlockCard({
               <Label htmlFor={durationId}>Time per Question (seconds)</Label>
               <Input
                 type="number"
+                inputMode="numeric"
                 id={durationId}
                 name={`durationPerQuestion-${index}`}
                 hasIcon={false}
@@ -299,6 +301,7 @@ export default function QuestionBlockCard({
               <Label htmlFor={posId}>Positive Marks (Per Correct)</Label>
               <Input
                 type="number"
+                inputMode="decimal"
                 id={posId}
                 name={posId}
                 hasIcon={false}

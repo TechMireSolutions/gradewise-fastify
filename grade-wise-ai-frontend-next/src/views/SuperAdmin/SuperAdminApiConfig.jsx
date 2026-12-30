@@ -144,14 +144,20 @@ export default function SuperAdminApiConfig() {
         loading={Boolean(actionLoading)}
         actions={
           pendingKeyDelete ? (
-            <div className="flex gap-2 justify-end">
-              <Button variant="secondary" onClick={closeModal} disabled={Boolean(actionLoading)}>
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-2 sm:justify-end">
+              <Button
+                variant="secondary"
+                onClick={closeModal}
+                disabled={Boolean(actionLoading)}
+                className="w-full sm:w-auto"
+              >
                 Cancel
               </Button>
               <Button
                 variant="danger"
                 onClick={confirmDeleteKey}
                 disabled={Boolean(actionLoading)}
+                className="w-full sm:w-auto"
               >
                 {actionLoading ? "Deleting..." : "Delete Key"}
               </Button>

@@ -89,6 +89,7 @@ export default function AssessmentMetadataCard({
             <Label htmlFor="maxAttempts">Number of Attempts</Label>
             <Input
               type="number"
+              inputMode="numeric"
               name="maxAttempts"
               id="maxAttempts"
               hasIcon={false}

@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import {
+  useByokPolicy,
+  useStudentGeminiKeyStatus,
+} from "@/hooks/useByokPolicy.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
-import { getStudentGeminiKeyStatusApi } from "@/features/student-assessment/api.js";
-import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
 import toast from "react-hot-toast";
 import useModal from "@/hooks/useModal.js";
+import { isRTLLanguage, isQuranicLanguage } from "@/utils/translations.js";
 import {
   buildByokPayload,
   createDefaultByok,
@@ -33,7 +35,7 @@ export default function useTakeAssessment() {
   } = useStudentAssessmentStore();
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const { showModal } = useModal();
+  const { modal, showModal, closeModal } = useModal();
   const [selectedLanguage, setSelectedLanguage] = useState("en");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRTL, setIsRTL] = useState(false);
@@ -44,14 +46,7 @@ export default function useTakeAssessment() {
     data: byokPolicyData,
     isLoading: byokPolicyLoading,
     isError: byokPolicyError,
-  } = useQuery({
-    queryKey: ["byok-policy"],
-    queryFn: async () => {
-      const response = await fetchByokPolicyApi();
-      return response.data?.data ?? null;
-    },
-    staleTime: 30_000,
-  });
+  } = useByokPolicy();
   // If the policy lookup itself fails, keep the exam usable; the server still
   // enforces the policy on submission.
   const byokPolicy =
@@ -59,17 +54,10 @@ export default function useTakeAssessment() {
     (byokPolicyError ? { instructor: "optional", student: "optional" } : null);
   const studentByokMode = byokPolicy?.student ?? "optional";
 
-  const { data: savedKeyStatusData } = useQuery({
-    queryKey: ["student-gemini-key-status"],
-    queryFn: async () => {
-      const response = await getStudentGeminiKeyStatusApi();
-      return response.data?.data ?? { hasGeminiApiKey: false };
-    },
-    staleTime: 60_000,
-  });
+  const { data: savedKeyStatusData } = useStudentGeminiKeyStatus();
   const hasSavedGeminiKey = Boolean(savedKeyStatusData?.hasGeminiApiKey);
 
-  const isQuranic = ["ar", "fa"].includes(selectedLanguage);
+  const isQuranic = isQuranicLanguage(selectedLanguage);
 
   const setGradingByok = useCallback((next) => {
     setGradingByokState(next);
@@ -79,7 +67,7 @@ export default function useTakeAssessment() {
   useEffect(() => {
     if (hasStarted) {
       hasAutoSubmittedRef.current = false;
-      setIsRTL(["ur", "ar", "fa"].includes(selectedLanguage));
+      setIsRTL(isRTLLanguage(selectedLanguage));
     }
   }, [hasStarted, selectedLanguage]);
 
@@ -212,6 +200,40 @@ export default function useTakeAssessment() {
     assessmentQuestions.length,
   ]);
 
+  const goToQuestion = useCallback(
+    (index) => {
+      if (assessmentQuestions.length === 0) return;
+      const clamped = Math.max(0, Math.min(index, assessmentQuestions.length - 1));
+      setCurrentQuestionIndex(clamped);
+    },
+    [assessmentQuestions.length]
+  );
+
+  const isQuestionAnswered = useCallback((question) => {
+    if (!question) return false;
+    const raw = question.answer;
+    if (raw === null || raw === undefined) return false;
+    const str = String(raw).trim();
+    if (!str) return false;
+    const rawType = String(question.question_type || question.questionType || "").toLowerCase();
+    if (rawType === "matching") {
+      try {
+        const parsed = JSON.parse(str);
+        if (Array.isArray(parsed)) return parsed.length > 0;
+        if (parsed && typeof parsed === "object") return Object.keys(parsed).length > 0;
+      } catch {
+        return true;
+      }
+    }
+    return true;
+  }, []);
+
+  const answeredCount = assessmentQuestions.reduce(
+    (count, q) => count + (isQuestionAnswered(q) ? 1 : 0),
+    0
+  );
+  const unansweredCount = Math.max(0, assessmentQuestions.length - answeredCount);
+
   const goPrevious = () => {
     if (currentQuestionIndex > 0) {
       setCurrentQuestionIndex((i) => i - 1);
@@ -265,5 +287,11 @@ export default function useTakeAssessment() {
     handleAnswer,
     goPrevious,
     goNext,
+    goToQuestion,
+    isQuestionAnswered,
+    answeredCount,
+    unansweredCount,
+    modal,
+    closeModal,
   };
 }

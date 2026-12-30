@@ -3,11 +3,11 @@
 import { cn } from "@/lib/cn.js";
 import { card, headingGradient, iconBadge } from "@/lib/ui.js";
 import Link from "next/link";
-import { Button, Input, Label, LoadingSpinner, Modal, PasswordInput } from "@/components/ui/index.js";
+import { Button, FormFieldError, Input, Label, LoadingSpinner, Modal, PasswordInput } from "@/components/ui/index.js";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
-import { PasswordRequirements, GoogleAuthButton } from "@/components/auth/index.js";
+import { PasswordRequirements, GoogleAuthButton, AuthDivider } from "@/components/auth/index.js";
 import useSignupForm from "@/hooks/useSignupForm.js";
-import { FaUser, FaEnvelope, FaUserPlus, FaGraduationCap, FaExclamationTriangle } from "react-icons/fa";
+import { FaUser, FaEnvelope, FaUserPlus, FaGraduationCap } from "react-icons/fa";
 
 function Signup() {
   const {
@@ -24,16 +24,16 @@ function Signup() {
 
   return (
     <AuthPageLayout backLabel="Back to Home">
-      <div className={cn(card, "p-8", "shadow-2xl")}>
+      <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
         {/* Logo / brand header */}
         <div className="mb-8 text-center">
           <div className={cn("w-16", "h-16", "rounded-2xl", iconBadge, "flex", "items-center", "justify-center", "mx-auto", "mb-4")}>
             <FaGraduationCap className="text-white text-2xl" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight mb-1 text-wrap-balance">
+          <h1 className="text-3xl font-bold text-foreground tracking-tight mb-1 text-balance">
             Create Account
           </h1>
-          <p className={cn("text-muted-foreground", "text-sm", "text-wrap-pretty")}>
+          <p className={cn("text-muted-foreground", "text-sm", "text-pretty")}>
             Join{" "}
             <span className={headingGradient}>Gradewise AI</span>{" "}
             as a student
@@ -51,17 +51,7 @@ function Signup() {
           />
         </div>
 
-        {/* Divider */}
-        <div className="relative mb-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-border" />
-          </div>
-          <div className="relative flex justify-center">
-            <span className={cn("px-4", "bg-card", "text-muted-foreground", "text-xs", "font-semibold", "uppercase", "tracking-widest")}>
-              Or continue with email
-            </span>
-          </div>
-        </div>
+        <AuthDivider />
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -83,12 +73,7 @@ function Signup() {
                 required
               />
             </div>
-            {errors.name && (
-              <p id="name-error" role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400 flex items-center gap-1.5">
-                <FaExclamationTriangle className="shrink-0" />
-                <span>{errors.name}</span>
-              </p>
-            )}
+            <FormFieldError id="name-error" message={errors.name} />
           </div>
 
           {/* Email */}
@@ -101,6 +86,9 @@ function Signup() {
                 name="email"
                 type="email"
                 autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={formData.email}
                 onChange={handleChange}
                 error={Boolean(errors.email)}
@@ -109,12 +97,7 @@ function Signup() {
                 required
               />
             </div>
-            {errors.email && (
-              <p id="signup-email-error" role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400 flex items-center gap-1.5">
-                <FaExclamationTriangle className="shrink-0" />
-                <span>{errors.email}</span>
-              </p>
-            )}
+            <FormFieldError id="signup-email-error" message={errors.email} />
           </div>
 
           {/* Password */}
@@ -131,12 +114,7 @@ function Signup() {
               placeholder="Create a strong password"
               required
             />
-            {errors.password && (
-              <p id="signup-password-error" role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400 flex items-center gap-1.5">
-                <FaExclamationTriangle className="shrink-0" />
-                <span>{errors.password}</span>
-              </p>
-            )}
+            <FormFieldError id="signup-password-error" message={errors.password} />
             <div id="signup-password-rules" className="mt-2.5">
               <PasswordRequirements password={formData.password} />
             </div>

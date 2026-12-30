@@ -1,11 +1,10 @@
 import { cn } from "@/lib/cn.js";
-import { btn, card, page, pageInner } from "@/lib/ui.js";
+import { btn, card, focusRing, page, pageInner } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { FaArrowLeft, FaExclamationTriangle } from "react-icons/fa";
-import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
+import PageLoader from "@/components/ui/PageLoader.jsx";
 import {
   AssessmentHeader,
   AssessmentInfoCard,
@@ -18,8 +17,7 @@ import { generateAIPrompt } from "@/utils/promptGenerator.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import toast from "react-hot-toast";
-import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
-import { getGeminiKeyStatusApi } from "@/features/auth/api.js";
+import { useByokPolicy, useGeminiKeyStatus } from "@/hooks/useByokPolicy.js";
 
 function AssessmentPreview() {
   const { id } = useParams();
@@ -28,22 +26,8 @@ function AssessmentPreview() {
   const [copied, setCopied] = useState(false);
   const [isCloning, setIsCloning] = useState(false);
   const { cloneAssessment } = useAssessmentStore();
-  const { data: byokPolicy } = useQuery({
-    queryKey: ["byok-policy"],
-    queryFn: async () => {
-      const response = await fetchByokPolicyApi();
-      return response.data?.data ?? null;
-    },
-    staleTime: 30_000,
-  });
-  const { data: geminiKeyStatus } = useQuery({
-    queryKey: ["gemini-key-status"],
-    queryFn: async () => {
-      const response = await getGeminiKeyStatusApi();
-      return response.data?.data ?? null;
-    },
-    staleTime: 30_000,
-  });
+  const { data: byokPolicy } = useByokPolicy();
+  const { data: geminiKeyStatus } = useGeminiKeyStatus();
 
   const {
     assessment,
@@ -111,24 +95,14 @@ function AssessmentPreview() {
   };
 
   if (loading) {
-    return (
-      <div className={cn(page, "flex", "flex-col", "items-center", "justify-center")}>
-        <AmbientBackground />
-        <div className="relative flex flex-col items-center justify-center py-32 gap-4">
-          <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-            <LoadingSpinner size="lg" type="spinner" color="blue" />
-          </div>
-          <p className={cn("text-muted-foreground", "text-sm")}>Loading assessment...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader message="Loading assessment..." />;
   }
 
   if (error) {
     return (
       <div className={cn(page, "flex", "items-center", "justify-center", "px-4")}>
         <AmbientBackground />
-        <MainLandmark className="relative bg-card/60 backdrop-blur-sm border border-red-500/30 rounded-2xl p-8 shadow-2xl text-center max-w-md">
+        <MainLandmark className="relative bg-card/60 backdrop-blur-sm border border-red-500/30 rounded-2xl p-5 sm:p-8 shadow-2xl text-center max-w-md">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 shadow-lg shadow-red-500/25 flex items-center justify-center mx-auto mb-5">
             <FaExclamationTriangle className="text-white text-2xl" />
           </div>
@@ -177,25 +151,35 @@ function AssessmentPreview() {
 
         {/* Tabs */}
         <div className={cn(card, "shadow-2xl", "overflow-hidden")}>
-          <div className="border-b border-border overflow-x-auto bg-input">
-            <div className="flex min-w-max">
+          <div className="border-b border-border bg-input">
+            <div role="tablist" aria-label="Assessment preview tabs" className="grid grid-cols-2 sm:flex">
               <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "prompt"}
                 onClick={() => setTab("prompt")}
-                className={`flex-1 sm:flex-none px-6 sm:px-8 py-4 text-base sm:text-lg font-semibold transition duration-200 whitespace-nowrap cursor-pointer ${
+                className={cn(
+                  "flex-1 sm:flex-none min-h-11 px-3 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base font-semibold transition duration-200 cursor-pointer",
+                  focusRing,
                   tab === "prompt"
                     ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20"
                     : "text-muted-foreground hover:text-foreground hover:bg-btn-secondary"
-                }`}
+                )}
               >
                 Full AI Prompt
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "assessment"}
                 onClick={() => setTab("assessment")}
-                className={`flex-1 sm:flex-none px-6 sm:px-8 py-4 text-base sm:text-lg font-semibold transition duration-200 whitespace-nowrap cursor-pointer ${
+                className={cn(
+                  "flex-1 sm:flex-none min-h-11 px-3 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base font-semibold transition duration-200 cursor-pointer",
+                  focusRing,
                   tab === "assessment"
                     ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20"
                     : "text-muted-foreground hover:text-foreground hover:bg-btn-secondary"
-                }`}
+                )}
               >
                 Sample Assessment
               </button>

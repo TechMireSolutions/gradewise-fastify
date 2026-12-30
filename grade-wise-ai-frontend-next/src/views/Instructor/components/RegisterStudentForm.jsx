@@ -1,18 +1,17 @@
 import {
   Button,
+  FormFieldError,
   Input,
   Label,
   LoadingSpinner,
   PasswordInput,
 } from "@/components/ui/index.js";
-import { PasswordRequirements } from "@/components/auth/index.js";
+import { ConfirmPasswordField, PasswordRequirements } from "@/components/auth/index.js";
 import {
   FaUser,
   FaEnvelope,
   FaUserPlus,
   FaArrowLeft,
-  FaExclamationTriangle,
-  FaCheckCircle,
 } from "react-icons/fa";
 
 export default function RegisterStudentForm({
@@ -24,14 +23,8 @@ export default function RegisterStudentForm({
   compact = false,
   onCancel,
 }) {
-  const isPasswordsMatching =
-    formData.confirmPassword && formData.password === formData.confirmPassword;
-  const isPasswordsMismatched =
-    formData.confirmPassword && formData.password !== formData.confirmPassword;
-
   return (
     <form onSubmit={onSubmit} className={compact ? "space-y-4" : "space-y-5"} noValidate>
-      {/* Full Name */}
       <div>
         <Label htmlFor="student-name">Full Name</Label>
         <div className="relative">
@@ -49,15 +42,9 @@ export default function RegisterStudentForm({
             required
           />
         </div>
-        {errors.name && (
-          <p id="student-name-error" role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400 flex items-center gap-1.5">
-            <FaExclamationTriangle className="shrink-0" aria-hidden="true" />
-            <span>{errors.name}</span>
-          </p>
-        )}
+        <FormFieldError id="student-name-error" message={errors.name} />
       </div>
 
-      {/* Email Address */}
       <div>
         <Label htmlFor="student-email">Email Address</Label>
         <div className="relative">
@@ -67,6 +54,9 @@ export default function RegisterStudentForm({
             name="email"
             type="email"
             autoComplete="email"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             value={formData.email}
             onChange={onChange}
             error={Boolean(errors.email)}
@@ -75,15 +65,9 @@ export default function RegisterStudentForm({
             required
           />
         </div>
-        {errors.email && (
-          <p id="student-email-error" role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400 flex items-center gap-1.5">
-            <FaExclamationTriangle className="shrink-0" aria-hidden="true" />
-            <span>{errors.email}</span>
-          </p>
-        )}
+        <FormFieldError id="student-email-error" message={errors.email} />
       </div>
 
-      {/* Password */}
       <div>
         <Label htmlFor="student-password">Password</Label>
         <PasswordInput
@@ -97,62 +81,23 @@ export default function RegisterStudentForm({
           placeholder="Min. 8 chars (upper, lower, number)"
           required
         />
-        {errors.password && (
-          <p id="student-password-error" role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400 flex items-center gap-1.5">
-            <FaExclamationTriangle className="shrink-0" aria-hidden="true" />
-            <span>{errors.password}</span>
-          </p>
-        )}
+        <FormFieldError id="student-password-error" message={errors.password} />
         <div id="student-password-rules" className="mt-2.5">
           <PasswordRequirements password={formData.password} />
         </div>
       </div>
 
-      {/* Confirm Password */}
-      <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <Label htmlFor="student-confirmPassword" className="mb-0">
-            Confirm Password
-          </Label>
-          {isPasswordsMatching && (
-            <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-              <FaCheckCircle className="w-3 h-3" aria-hidden="true" />
-              <span>Passwords match</span>
-            </span>
-          )}
-        </div>
-        <PasswordInput
-          id="student-confirmPassword"
-          name="confirmPassword"
-          autoComplete="new-password"
-          value={formData.confirmPassword}
-          onChange={onChange}
-          error={Boolean(errors.confirmPassword || isPasswordsMismatched)}
-          aria-describedby={
-            errors.confirmPassword
-              ? "student-confirmPassword-error"
-              : isPasswordsMismatched
-              ? "student-confirmPassword-mismatch"
-              : undefined
-          }
-          placeholder="Re-enter password"
-          required
-        />
-        {errors.confirmPassword && (
-          <p id="student-confirmPassword-error" role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400 flex items-center gap-1.5">
-            <FaExclamationTriangle className="shrink-0" aria-hidden="true" />
-            <span>{errors.confirmPassword}</span>
-          </p>
-        )}
-        {!errors.confirmPassword && isPasswordsMismatched && (
-          <p id="student-confirmPassword-mismatch" role="alert" className="mt-1.5 text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-            <FaExclamationTriangle className="shrink-0" aria-hidden="true" />
-            <span>Passwords do not match yet</span>
-          </p>
-        )}
-      </div>
+      <ConfirmPasswordField
+        id="student-confirmPassword"
+        name="confirmPassword"
+        value={formData.confirmPassword}
+        password={formData.password}
+        onChange={onChange}
+        error={errors.confirmPassword}
+        placeholder="Re-enter password"
+        required
+      />
 
-      {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-border">
         {!compact && onCancel && (
           <Button

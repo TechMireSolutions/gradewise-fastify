@@ -12,6 +12,8 @@ import {
   inputPlain,
   inputError,
   label,
+  select,
+  textarea,
   nav,
   eyebrow,
   eyebrowPill,
@@ -27,6 +29,7 @@ import {
   gradient,
   chip,
   chipTone,
+  fab,
 } from "./ui.js";
 
 test("Design System Layout & Surface Tokens", async (t) => {
@@ -76,6 +79,14 @@ test("Design System Form Tokens", async (t) => {
   await t.test("defines input with left-icon padding and inputPlain without", () => {
     assert.ok(input.includes("ps-11"), "input should include logical ps-11 icon padding (mirrors in RTL)");
     assert.ok(inputPlain.includes("px-4 py-3"), "inputPlain should have standard padding");
+  });
+
+  await t.test("enforces >=44px height and iOS zoom-safe 16px mobile font size on all form fields", () => {
+    for (const [name, token] of Object.entries({ input, inputPlain, select, textarea })) {
+      assert.ok(token.includes("min-h-11"), `${name} should enforce min-h-11 touch target`);
+      assert.ok(token.includes("text-base"), `${name} should use text-base (16px) on mobile to prevent iOS zoom`);
+      assert.ok(token.includes("sm:text-sm"), `${name} should scale to sm:text-sm on larger screens`);
+    }
   });
 
   await t.test("defines input error state with red border styling", () => {
@@ -190,4 +201,15 @@ test("Centralized Action Chip & Tone Tokens", async (t) => {
       "chipTone.danger is missing dark:text-red-400"
     );
   });
+});
+
+test("Floating Action Button (fab) clears mobile bottom nav", () => {
+  assert.ok(
+    fab.includes("safe-area-inset-bottom"),
+    "fab must account for safe-area-inset-bottom above MobileBottomNav"
+  );
+  assert.ok(
+    fab.includes("lg:bottom-8"),
+    "fab should restore lg:bottom-8 on desktop viewports"
+  );
 });

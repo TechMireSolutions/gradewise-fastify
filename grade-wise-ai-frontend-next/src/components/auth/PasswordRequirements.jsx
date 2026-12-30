@@ -108,7 +108,7 @@ export default function PasswordRequirements({
             className={cn(
               "flex items-center gap-2 text-xs transition-colors duration-200",
               req.met
-                ? "text-emerald-600 dark:text-emerald-400 font-medium"
+                ? "text-emerald-700 dark:text-emerald-400 font-medium"
                 : "text-muted-foreground"
             )}
           >
@@ -116,7 +116,7 @@ export default function PasswordRequirements({
               className={cn(
                 "w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200",
                 req.met
-                  ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400"
                   : "bg-border text-muted-foreground/40"
               )}
             >

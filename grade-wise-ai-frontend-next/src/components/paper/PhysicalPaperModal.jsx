@@ -1,5 +1,6 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import Modal from "@/components/ui/Modal.jsx";
@@ -21,6 +22,7 @@ import PaperLanguageStep from "./PaperLanguageStep.jsx";
 import PaperIssueAlertModal from "./PaperIssueAlertModal.jsx";
 import LanguageFlag from "@/components/ui/LanguageFlag.jsx";
 import { LANGUAGE_OPTIONS } from "@/utils/translations.js";
+import { formatQuestionType } from "@/utils/questionResult.js";
 import { INITIAL_NOTIFY, INITIAL_ISSUE, sanitizeTimeValue } from "./paperModalHelpers.js";
 import usePhysicalPaperModal from "./hooks/usePhysicalPaperModal.js";
 
@@ -86,47 +88,61 @@ const PhysicalPaperModal = ({
         onEnterEditMode={handleOpenEditMode}
       />
 
-      <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm p-4 overflow-y-auto overscroll-contain">
-        <div className="min-h-full flex items-center justify-center">
-          <div
+      <Dialog.Root
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open && !notify.isOpen && !issueAlert.isOpen) handleClose();
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm" />
+          <Dialog.Content
+            dir={isRTL ? "rtl" : "ltr"}
+            onInteractOutside={(e) => {
+              if (notify.isOpen || issueAlert.isOpen) e.preventDefault();
+            }}
+            onEscapeKeyDown={(e) => {
+              if (notify.isOpen || issueAlert.isOpen) e.preventDefault();
+            }}
             className={cn(
-              "bg-card border border-border rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-4xl max-h-[95vh] overflow-y-auto overscroll-contain transition duration-300 text-start",
+              "fixed left-1/2 top-1/2 z-[100] -translate-x-1/2 -translate-y-1/2",
+              "bg-card border border-border rounded-2xl sm:rounded-3xl shadow-2xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain transition duration-300 text-start focus-visible:outline-none",
               isQuranic && "font-quran"
             )}
-            dir={isRTL ? "rtl" : "ltr"}
           >
             <div className="sticky top-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 dark:from-indigo-950 dark:via-purple-950 dark:to-indigo-950 text-white px-5 sm:px-6 py-4 sm:py-5 rounded-t-2xl sm:rounded-t-3xl flex justify-between items-center shadow-lg z-10 border-b border-indigo-500/20 dark:border-indigo-800/40">
-              <div className="flex items-center gap-3">
-                <div className="bg-white/20 dark:bg-white/10 backdrop-blur-sm p-2 sm:p-3 rounded-xl">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="bg-white/20 dark:bg-white/10 backdrop-blur-sm p-2 sm:p-3 rounded-xl shrink-0">
                   {step === "language" ? (
-                    <FaGlobe className="text-2xl sm:text-3xl text-indigo-100 dark:text-indigo-300" />
+                    <FaGlobe className="text-2xl sm:text-3xl text-indigo-100 dark:text-indigo-300" aria-hidden="true" />
                   ) : step === "edit-questions" ? (
-                    <FaEdit className="text-2xl sm:text-3xl text-indigo-100 dark:text-indigo-300" />
+                    <FaEdit className="text-2xl sm:text-3xl text-indigo-100 dark:text-indigo-300" aria-hidden="true" />
                   ) : (
-                    <FaFilePdf className="text-2xl sm:text-3xl text-indigo-100 dark:text-indigo-300" />
+                    <FaFilePdf className="text-2xl sm:text-3xl text-indigo-100 dark:text-indigo-300" aria-hidden="true" />
                   )}
                 </div>
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">
+                <div className="min-w-0">
+                  <Dialog.Title className="text-xl sm:text-2xl font-bold text-white text-balance">
                     {step === "edit-questions" ? "Customize Exam Questions" : t("modalTitle")}
-                  </h2>
-                  <p className="text-indigo-100 dark:text-indigo-200 text-xs sm:text-sm truncate max-w-xs sm:max-w-md">
+                  </Dialog.Title>
+                  <Dialog.Description className="text-indigo-100 dark:text-indigo-200 text-xs sm:text-sm truncate max-w-xs sm:max-w-md">
                     {step === "language"
                       ? t("modalSubtitle")
                       : step === "edit-questions"
                       ? `Adjust questions & choices for ${selectedLanguage.toUpperCase()} paper`
                       : assessmentTitle}
-                  </p>
+                  </Dialog.Description>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleClose}
-                aria-label="Close modal"
-                className="flex min-h-11 min-w-11 items-center justify-center text-white/80 hover:text-white hover:bg-white/10 rounded-full p-2 transition duration-200 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <FaTimes className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
-              </button>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Close modal"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center text-white/80 hover:text-white hover:bg-white/10 rounded-full p-2 transition duration-200 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <FaTimes className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
+                </button>
+              </Dialog.Close>
             </div>
 
             <div className="p-4 sm:p-6 space-y-6">
@@ -178,17 +194,20 @@ const PhysicalPaperModal = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={handleOpenEditMode}
                           disabled={loadingQuestions || loading}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 transition cursor-pointer shadow-xs active:scale-95"
+                          className={cn(
+                            "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 transition cursor-pointer shadow-xs active:scale-95",
+                            focusRing
+                          )}
                         >
                           {loadingQuestions ? (
                             <LoadingSpinner size="xs" color="blue" />
                           ) : (
-                            <FaEdit className="text-xs" />
+                            <FaEdit className="text-xs" aria-hidden="true" />
                           )}
                           <span>
                             {customQuestions?.length
@@ -200,9 +219,12 @@ const PhysicalPaperModal = ({
                         <button
                           type="button"
                           onClick={() => setStep("language")}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-btn-secondary hover:bg-surface-elevated hover:border-accent/40 text-secondary-foreground hover:text-foreground transition cursor-pointer shadow-xs active:scale-95"
+                          className={cn(
+                            "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-btn-secondary hover:bg-surface-elevated hover:border-accent/40 text-secondary-foreground hover:text-foreground transition cursor-pointer shadow-xs active:scale-95",
+                            focusRing
+                          )}
                         >
-                          <FaArrowLeft className="text-xs" />
+                          <FaArrowLeft className={cn("text-xs", isRTL && "rotate-180")} aria-hidden="true" />
                           <span>{t("back")}</span>
                         </button>
                       </div>
@@ -215,7 +237,7 @@ const PhysicalPaperModal = ({
                           {t("paperStructure")}:
                         </span>
                         {targetAssessment.question_blocks.map((block, idx) => {
-                          const qType = (block.question_type || block.questionType || "").replace(/_/g, " ");
+                          const qType = formatQuestionType(block.question_type || block.questionType);
                           const qCount = block.question_count || block.questionCount || 0;
                           return (
                             <StatusBadge key={block.id ?? idx} variant="info">
@@ -304,9 +326,9 @@ const PhysicalPaperModal = ({
                 </>
               )}
             </div>
-          </div>
-        </div>
-      </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   );
 };

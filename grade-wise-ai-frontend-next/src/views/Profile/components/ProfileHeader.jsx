@@ -10,10 +10,10 @@ export default function ProfileHeader({ RoleIcon }) {
             <RoleIcon className="text-foreground text-xl" />
           </div>
           <div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight text-wrap-balance">
+            <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight text-balance">
               My Profile
             </h1>
-            <p className={cn("text-muted-foreground", "text-sm", "mt-1", "text-wrap-pretty")}>
+            <p className={cn("text-muted-foreground", "text-sm", "mt-1", "text-pretty")}>
               Manage your account information and settings.
             </p>
           </div>

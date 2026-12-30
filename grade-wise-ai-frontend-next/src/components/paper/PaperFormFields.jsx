@@ -10,7 +10,7 @@ import {
   FaCalculator,
 } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
-import { gradient } from "@/lib/ui.js";
+import { focusRing, gradient } from "@/lib/ui.js";
 import { Label } from "@/components/ui";
 import { getTranslation } from "@/utils/translations.js";
 
@@ -57,7 +57,7 @@ const PaperFormFields = ({
         <Label htmlFor="instituteName">
           {t("instituteName")}
         </Label>
-        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/25 transition duration-200 h-[54px] sm:h-[60px]">
+        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/25 transition duration-200 min-h-[54px]">
           <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.brand)}>
             <FaUniversity className="text-base" />
           </div>
@@ -68,7 +68,7 @@ const PaperFormFields = ({
             placeholder={t("instituteNamePlaceholder")}
             value={form.instituteName || ""}
             onChange={onChange}
-            className="w-full bg-transparent outline-none text-sm sm:text-base placeholder:text-subtle-foreground font-medium text-foreground"
+            className="w-full min-h-11 bg-transparent outline-none text-base sm:text-sm placeholder:text-subtle-foreground font-medium text-foreground"
           />
         </div>
       </div>
@@ -78,7 +78,7 @@ const PaperFormFields = ({
         <Label htmlFor="teacherName">
           {t("teacherName")}
         </Label>
-        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/25 transition duration-200 h-[54px] sm:h-[60px]">
+        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/25 transition duration-200 min-h-[54px]">
           <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.emerald)}>
             <FaChalkboardTeacher className="text-base" />
           </div>
@@ -89,7 +89,7 @@ const PaperFormFields = ({
             placeholder={t("teacherNamePlaceholder")}
             value={form.teacherName || ""}
             onChange={onChange}
-            className="w-full bg-transparent outline-none text-sm sm:text-base placeholder:text-subtle-foreground font-medium text-foreground"
+            className="w-full min-h-11 bg-transparent outline-none text-base sm:text-sm placeholder:text-subtle-foreground font-medium text-foreground"
           />
         </div>
       </div>
@@ -99,7 +99,7 @@ const PaperFormFields = ({
         <Label htmlFor="subjectName">
           {t("subjectName")}
         </Label>
-        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/25 transition duration-200 h-[54px] sm:h-[60px]">
+        <div className="flex items-center gap-3 sm:gap-4 bg-input p-3 rounded-xl border border-border focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/25 transition duration-200 min-h-[54px]">
           <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.primary)}>
             <FaBook className="text-base" />
           </div>
@@ -110,7 +110,7 @@ const PaperFormFields = ({
             placeholder={t("subjectNamePlaceholder")}
             value={form.subjectName || ""}
             onChange={onChange}
-            className="w-full bg-transparent outline-none text-sm sm:text-base placeholder:text-subtle-foreground font-medium text-foreground"
+            className="w-full min-h-11 bg-transparent outline-none text-base sm:text-sm placeholder:text-subtle-foreground font-medium text-foreground"
           />
         </div>
       </div>
@@ -121,7 +121,7 @@ const PaperFormFields = ({
           <Label htmlFor="paperDate">
             {t("paperDate")}
           </Label>
-          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/25 transition duration-200 h-[54px] sm:h-[60px]" dir="ltr">
+          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/25 transition duration-200 min-h-[54px]" dir="ltr">
             <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.amber)}>
               <FaCalendarAlt className="text-base" />
             </div>
@@ -131,7 +131,7 @@ const PaperFormFields = ({
               name="paperDate"
               value={form.paperDate || ""}
               onChange={onChange}
-              className="w-full bg-transparent outline-none text-sm sm:text-base font-medium text-foreground focus:outline-none [color-scheme:light] dark:[color-scheme:dark]"
+              className="w-full min-h-11 bg-transparent outline-none text-base sm:text-sm font-medium text-foreground focus:outline-none [color-scheme:light] dark:[color-scheme:dark]"
             />
           </div>
         </div>
@@ -143,7 +143,7 @@ const PaperFormFields = ({
             </Label>
             <span className="text-xs text-muted-foreground">{t("quickSlots") || "Slots below"}</span>
           </div>
-          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-500/25 transition duration-200 h-[54px] sm:h-[60px]" dir="ltr">
+          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-500/25 transition duration-200 min-h-[54px]" dir="ltr">
             <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.danger)}>
               <FaClock className="text-base" />
             </div>
@@ -153,7 +153,7 @@ const PaperFormFields = ({
               name="paperTime"
               value={form.paperTime || "10:00"}
               onChange={onChange}
-              className="w-full bg-transparent outline-none text-sm sm:text-base font-medium text-foreground focus:outline-none [color-scheme:light] dark:[color-scheme:dark]"
+              className="w-full min-h-11 bg-transparent outline-none text-base sm:text-sm font-medium text-foreground focus:outline-none [color-scheme:light] dark:[color-scheme:dark]"
             />
           </div>
           {/* Quick Time Slots */}
@@ -168,7 +168,8 @@ const PaperFormFields = ({
                   type="button"
                   onClick={() => updateField("paperTime", val)}
                   className={cn(
-                    "text-xs px-2.5 py-1.5 rounded-xl border transition cursor-pointer text-center font-medium min-h-8 inline-flex items-center justify-center",
+                    "text-xs px-2.5 py-1.5 rounded-xl border transition cursor-pointer text-center font-medium min-h-11 sm:min-h-9 inline-flex items-center justify-center",
+                    focusRing,
                     isSelected
                       ? "bg-gradient-to-r from-rose-500 to-red-600 text-white border-rose-500 font-semibold shadow-sm shadow-rose-500/20"
                       : "bg-btn-secondary border-border text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"
@@ -186,7 +187,7 @@ const PaperFormFields = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
         {/* Responsive Duration Picker */}
         <div className="group">
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
             <Label htmlFor="paperDuration" className="mb-0">
               {t("paperDuration") || "Paper Duration"}
             </Label>
@@ -194,7 +195,10 @@ const PaperFormFields = ({
               <button
                 type="button"
                 onClick={() => updateField("paperDuration", calculatedDuration)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
+                className={cn(
+                  "inline-flex min-h-11 px-2 rounded-xl items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer",
+                  focusRing
+                )}
                 title="Populate duration from question blocks"
               >
                 <FaHourglass className="text-xs" />
@@ -204,7 +208,7 @@ const PaperFormFields = ({
               <span className="text-xs text-muted-foreground">{t("quickSelect") || "Quick select"}</span>
             )}
           </div>
-          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/25 transition duration-200 h-[54px] sm:h-[60px]">
+          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/25 transition duration-200 min-h-[54px]">
             <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.teal)}>
               <FaHourglass className="text-base" />
             </div>
@@ -215,7 +219,7 @@ const PaperFormFields = ({
               placeholder={t("durationPlaceholder")}
               value={form.paperDuration || ""}
               onChange={onChange}
-              className="w-full bg-transparent outline-none text-sm sm:text-base placeholder:text-subtle-foreground font-medium text-foreground"
+              className="w-full min-h-11 bg-transparent outline-none text-base sm:text-sm placeholder:text-subtle-foreground font-medium text-foreground"
             />
           </div>
           {/* Duration Preset Chips */}
@@ -226,7 +230,8 @@ const PaperFormFields = ({
                 type="button"
                 onClick={() => updateField("paperDuration", preset)}
                 className={cn(
-                  "text-xs px-2.5 py-1.5 rounded-xl border transition cursor-pointer text-center font-medium min-h-8 inline-flex items-center justify-center",
+                  "text-xs px-2.5 py-1.5 rounded-xl border transition cursor-pointer text-center font-medium min-h-11 sm:min-h-9 inline-flex items-center justify-center",
+                  focusRing,
                   form.paperDuration === preset
                     ? "bg-gradient-to-r from-teal-500 to-emerald-600 text-white border-teal-500 font-semibold shadow-sm shadow-teal-500/20"
                     : "bg-btn-secondary border-border text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"
@@ -240,7 +245,7 @@ const PaperFormFields = ({
 
         {/* Total Marks Input with Auto-Calculation Fallback */}
         <div className="group">
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
             <Label htmlFor="totalMarks" className="mb-0">
               {t("totalMarks") || "Total Marks"}
             </Label>
@@ -248,7 +253,10 @@ const PaperFormFields = ({
               <button
                 type="button"
                 onClick={() => updateField("totalMarks", String(calculatedMarks))}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
+                className={cn(
+                  "inline-flex min-h-11 px-2 rounded-xl items-center gap-1 text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer",
+                  focusRing
+                )}
                 title="Populate total marks from question blocks"
               >
                 <FaCalculator className="text-xs" />
@@ -256,12 +264,13 @@ const PaperFormFields = ({
               </button>
             )}
           </div>
-          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25 transition duration-200 h-[54px] sm:h-[60px]">
+          <div className="flex items-center gap-3 bg-input p-3 rounded-xl border border-border focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25 transition duration-200 min-h-[54px]">
             <div className={cn("text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm", gradient.primary)}>
               <FaStar className="text-base" />
             </div>
             <input
               type="number"
+              inputMode="decimal"
               id="totalMarks"
               name="totalMarks"
               placeholder={calculatedMarks ? `e.g. ${calculatedMarks}` : "e.g. 100"}
@@ -269,7 +278,7 @@ const PaperFormFields = ({
               step="any"
               value={form.totalMarks ?? ""}
               onChange={onChange}
-              className="w-full bg-transparent outline-none text-sm sm:text-base placeholder:text-subtle-foreground font-medium text-foreground"
+              className="w-full min-h-11 bg-transparent outline-none text-base sm:text-sm placeholder:text-subtle-foreground font-medium text-foreground"
             />
           </div>
           <p className="text-xs text-muted-foreground mt-1.5">
@@ -294,7 +303,7 @@ const PaperFormFields = ({
             value={form.notes || ""}
             onChange={onChange}
             placeholder={t("notesPlaceholder")}
-            className="w-full bg-transparent outline-none text-sm sm:text-base resize-none placeholder:text-subtle-foreground font-medium text-foreground"
+            className="w-full [field-sizing:content] min-h-[5.5rem] max-h-[16rem] resize-y bg-transparent outline-none text-base sm:text-sm placeholder:text-subtle-foreground font-medium text-foreground"
           />
         </div>
       </div>

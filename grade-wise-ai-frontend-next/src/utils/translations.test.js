@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isRTLLanguage,
+  isQuranicLanguage,
   LANGUAGE_OPTIONS,
   RTL_LANGUAGES,
+  QURANIC_LANGUAGES,
   getTranslation,
   getExamTranslation,
   translations,
@@ -17,6 +19,16 @@ test("RTL_LANGUAGES and isRTLLanguage", async (t) => {
     assert.strictEqual(isRTLLanguage("ur"), true);
     assert.strictEqual(isRTLLanguage("fa"), true);
     assert.strictEqual(isRTLLanguage("he"), true);
+  });
+
+  await t.test("handles case-insensitive RTL checks and identifies Quranic languages", () => {
+    assert.strictEqual(isRTLLanguage("UR"), true);
+    assert.strictEqual(isRTLLanguage("Ar"), true);
+    assert.deepStrictEqual(QURANIC_LANGUAGES, ["ar", "fa"]);
+    assert.strictEqual(isQuranicLanguage("ar"), true);
+    assert.strictEqual(isQuranicLanguage("FA"), true);
+    assert.strictEqual(isQuranicLanguage("ur"), false);
+    assert.strictEqual(isQuranicLanguage("en"), false);
   });
 
   await t.test("recognizes English and other LTR languages as non-RTL", () => {
@@ -106,6 +118,15 @@ test("translations dictionary completeness", async (t) => {
       "question",
       "loading",
       "instructionsList",
+      "matchingHint",
+      "resetMatches",
+      "removeMatch",
+      "confirmSubmitTitle",
+      "confirmSubmitMessage",
+      "unansweredWarning",
+      "reviewAnswers",
+      "confirmSubmit",
+      "questionNavLabel",
     ];
 
     for (const locale of requiredLocales) {

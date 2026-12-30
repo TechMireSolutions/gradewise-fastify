@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { btn } from "@/lib/ui.js";
+import { btn, focusRing } from "@/lib/ui.js";
 import { useState } from "react";
 import {
   FaPlus,
@@ -13,16 +13,8 @@ import {
 import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
 import MatchingPairsEditor from "./MatchingPairsEditor.jsx";
 import { alignMatchingRows, buildMatchingAnswerMap } from "@/utils/matchingColumns.js";
-
-const QUESTION_TYPES = [
-  { value: "multiple_choice", label: "Multiple Choice (MCQ)" },
-  { value: "matching", label: "Matching (1-to-1 Pairs)" },
-  { value: "short_answer", label: "Short Answer" },
-  { value: "true_false", label: "True / False" },
-  { value: "fill_in_the_blank", label: "Fill in the Blank" },
-];
-
-const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+import { isRTLLanguage } from "@/utils/translations.js";
+import { OPTION_LETTERS, PAPER_QUESTION_TYPES } from "./paperModalHelpers.js";
 
 export default function PaperQuestionsEditor({
   questions = [],
@@ -46,8 +38,8 @@ export default function PaperQuestionsEditor({
     ];
   });
 
-  const isRtl = ["ur", "ar", "fa"].includes(language?.toLowerCase());
-  const isQuranic = ["ar", "fa", "ur"].includes(language?.toLowerCase());
+  const isRtl = isRTLLanguage(language);
+  const isQuranic = isRtl;
 
   const handleUpdate = (updated) => {
     setLocalQuestions(updated);
@@ -223,7 +215,7 @@ export default function PaperQuestionsEditor({
           <div className="h-8 w-px bg-border/80" />
           <div className="text-end">
             <p className="text-xs text-muted-foreground">Total Marks</p>
-            <p className="text-lg font-extrabold text-teal-600 dark:text-teal-400">
+            <p className="text-lg font-extrabold text-teal-700 dark:text-teal-400">
               {totalCalculatedMarks}
             </p>
           </div>
@@ -246,10 +238,14 @@ export default function PaperQuestionsEditor({
 
                 <select
                   value={q.questionType}
+                  aria-label={`Question ${qIdx + 1} type`}
                   onChange={(e) => handleQuestionTypeChange(qIdx, e.target.value)}
-                  className="rounded-xl border border-border bg-input px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:border-accent"
+                  className={cn(
+                    "rounded-xl border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-xs font-semibold text-foreground focus:outline-none focus:border-accent",
+                    focusRing
+                  )}
                 >
-                  {QUESTION_TYPES.map((t) => (
+                  {PAPER_QUESTION_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
                       {t.label}
                     </option>
@@ -259,15 +255,22 @@ export default function PaperQuestionsEditor({
 
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">Marks:</label>
+                  <label htmlFor={`paper-q-marks-${qIdx}`} className="text-xs text-muted-foreground font-medium">
+                    Marks:
+                  </label>
                   <input
+                    id={`paper-q-marks-${qIdx}`}
                     type="number"
+                    inputMode="decimal"
                     min="0.5"
                     max="100"
                     step="0.5"
                     value={q.marks || 1}
                     onChange={(e) => handleMarksChange(qIdx, e.target.value)}
-                    className="w-16 rounded-lg border border-border bg-input px-2 py-1 text-xs text-center font-bold text-foreground focus:outline-none focus:border-accent"
+                    className={cn(
+                      "w-20 rounded-xl border border-border bg-input px-2.5 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-center font-bold text-foreground focus:outline-none focus:border-accent",
+                      focusRing
+                    )}
                   />
                 </div>
 
@@ -275,10 +278,14 @@ export default function PaperQuestionsEditor({
                   <button
                     type="button"
                     onClick={() => handleRemoveQuestion(qIdx)}
-                    className="p-2 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-500/10 transition-colors cursor-pointer"
+                    aria-label={`Delete question ${qIdx + 1}`}
+                    className={cn(
+                      "min-h-11 min-w-11 flex items-center justify-center rounded-xl text-red-700 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer",
+                      focusRing
+                    )}
                     title="Delete Question"
                   >
-                    <FaTrash className="w-3.5 h-3.5" />
+                    <FaTrash className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -288,13 +295,15 @@ export default function PaperQuestionsEditor({
             <div>
               <textarea
                 rows={2}
+                aria-label={`Question ${qIdx + 1} text`}
                 value={q.questionText}
                 onChange={(e) => handleQuestionTextChange(qIdx, e.target.value)}
                 placeholder="Enter question text here..."
                 dir={isRtl ? "rtl" : "ltr"}
                 className={cn(
-                  "w-full rounded-xl border border-border bg-input px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition",
-                  isQuranic && "font-quran text-base"
+                  "w-full [field-sizing:content] min-h-[4.5rem] max-h-[16rem] resize-y rounded-xl border border-border bg-input px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition",
+                  focusRing,
+                  isQuranic && "font-quran text-lg sm:text-base"
                 )}
               />
             </div>
@@ -324,12 +333,14 @@ export default function PaperQuestionsEditor({
                       </span>
                       <input
                         type="text"
+                        aria-label={`Question ${qIdx + 1} option ${OPTION_LETTERS[optIdx] || optIdx + 1}`}
                         value={opt}
                         onChange={(e) => handleOptionChange(qIdx, optIdx, e.target.value)}
                         placeholder={`Option ${optIdx + 1}`}
                         dir={isRtl ? "rtl" : "ltr"}
                         className={cn(
-                          "flex-1 rounded-lg border border-border bg-input px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-accent",
+                          "flex-1 min-w-0 rounded-xl border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-accent",
+                          focusRing,
                           isQuranic && "font-quran"
                         )}
                       />
@@ -337,10 +348,14 @@ export default function PaperQuestionsEditor({
                         <button
                           type="button"
                           onClick={() => handleRemoveOption(qIdx, optIdx)}
-                          className="text-muted-foreground hover:text-red-500 p-1.5 transition-colors cursor-pointer"
+                          aria-label={`Remove option ${OPTION_LETTERS[optIdx] || optIdx + 1} from question ${qIdx + 1}`}
+                          className={cn(
+                            "min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-xl text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer",
+                            focusRing
+                          )}
                           title="Remove this option"
                         >
-                          <FaTrash className="w-3 h-3" />
+                          <FaTrash className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       )}
                     </div>
@@ -351,9 +366,12 @@ export default function PaperQuestionsEditor({
                   <button
                     type="button"
                     onClick={() => handleAddOption(qIdx)}
-                    className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 rounded-lg border border-border bg-btn-secondary hover:bg-surface-elevated text-xs font-semibold text-secondary-foreground hover:text-foreground transition-colors cursor-pointer"
+                    className={cn(
+                      "inline-flex min-h-11 items-center gap-1.5 mt-2 px-3.5 py-2 rounded-xl border border-border bg-btn-secondary hover:bg-surface-elevated text-xs font-semibold text-secondary-foreground hover:text-foreground transition-colors cursor-pointer",
+                      focusRing
+                    )}
                   >
-                    <FaPlus className="w-2.5 h-2.5" />
+                    <FaPlus className="w-3 h-3" aria-hidden="true" />
                     <span>Add Option</span>
                   </button>
                 )}
@@ -367,7 +385,10 @@ export default function PaperQuestionsEditor({
       <button
         type="button"
         onClick={handleAddQuestion}
-        className="w-full py-3 rounded-2xl border-2 border-dashed border-border hover:border-accent/60 bg-card/40 hover:bg-accent/5 flex items-center justify-center gap-2 text-sm font-bold text-secondary-foreground hover:text-foreground transition cursor-pointer active:scale-98"
+        className={cn(
+          "w-full min-h-11 py-3 rounded-2xl border-2 border-dashed border-border hover:border-accent/60 bg-card/40 hover:bg-accent/5 flex items-center justify-center gap-2 text-sm font-bold text-secondary-foreground hover:text-foreground transition cursor-pointer active:scale-98",
+          focusRing
+        )}
       >
         <FaPlus className="w-3.5 h-3.5 text-accent" />
         <span>Add Another Question</span>

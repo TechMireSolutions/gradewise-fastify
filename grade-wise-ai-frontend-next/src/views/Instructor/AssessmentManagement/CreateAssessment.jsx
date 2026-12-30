@@ -12,10 +12,7 @@ import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentTemplatesBar from "./components/AssessmentTemplatesBar.jsx";
-import AssessmentBlueprintSummary from "./components/AssessmentBlueprintSummary.jsx";
-import AssessmentMetadataCard from "./components/AssessmentMetadataCard.jsx";
-import QuestionBlockList from "./components/QuestionBlockList.jsx";
-import AssessmentExternalLinks from "./components/AssessmentExternalLinks.jsx";
+import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 
 export default function CreateAssessment() {
   const router = useRouter();
@@ -143,84 +140,41 @@ export default function CreateAssessment() {
           </Button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-6">
-          {/* Quick-Start Templates & Draft Banner */}
-          <AssessmentTemplatesBar
-            activePreset={activePreset}
-            draftRestored={draftRestored}
-            onApplyPreset={applyPreset}
-            onResetForm={resetForm}
-            disabled={isProcessing}
-          />
-
-          {/* Live Blueprint Summary & Error Summary */}
-          <AssessmentBlueprintSummary
-            formData={formData}
-            questionBlocks={questionBlocks}
-            errors={visibleErrors}
-            hasSubmitted={hasSubmitted}
-          />
-
-          {/* Assessment Metadata Card */}
-          <AssessmentMetadataCard
-            title={formData.title}
-            maxAttempts={formData.maxAttempts}
-            prompt={formData.prompt}
-            errors={visibleErrors}
-            onChange={handleInputChange}
-            onBlur={handleFieldBlur}
-            onToggleDirective={togglePromptDirective}
-            disabled={isProcessing}
-            titlePlaceholder="e.g., Data Structures Midterm Examination"
-          />
-
-          {/* Resource Links */}
-          <AssessmentExternalLinks
-            externalLinks={formData.externalLinks}
-            linkEntries={linkEntries}
-            errors={visibleErrors}
-            onLinkChange={handleLinkChange}
-            onAddLink={addExternalLink}
-            onRemoveLink={removeExternalLink}
-            onBlur={handleFieldBlur}
-            disabled={isProcessing}
-          />
-
-          {/* Question Blocks */}
-          <QuestionBlockList
-            questionBlocks={questionBlocks}
-            errors={visibleErrors}
-            onChange={handleBlockChange}
-            onBlur={handleBlockBlur}
-            onAddBlock={addQuestionBlock}
-            onDuplicateBlock={duplicateQuestionBlock}
-            onMoveBlock={moveQuestionBlock}
-            onRemoveBlock={removeQuestionBlock}
-            disabled={isProcessing}
-          />
-
-          {/* Action Footer */}
-          <div className="flex flex-col sm:flex-row items-center justify-end gap-4 pt-4">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => router.push("/instructor/assessments")}
+        <AssessmentFormSections
+          formData={formData}
+          linkEntries={linkEntries}
+          questionBlocks={questionBlocks}
+          errors={visibleErrors}
+          hasSubmitted={hasSubmitted}
+          isProcessing={isProcessing}
+          onInputChange={handleInputChange}
+          onFieldBlur={handleFieldBlur}
+          onToggleDirective={togglePromptDirective}
+          onLinkChange={handleLinkChange}
+          onAddLink={addExternalLink}
+          onRemoveLink={removeExternalLink}
+          onBlockChange={handleBlockChange}
+          onBlockBlur={handleBlockBlur}
+          onAddBlock={addQuestionBlock}
+          onDuplicateBlock={duplicateQuestionBlock}
+          onMoveBlock={moveQuestionBlock}
+          onRemoveBlock={removeQuestionBlock}
+          onCancel={() => router.push("/instructor/assessments")}
+          onSubmit={handleSubmit}
+          topSlot={
+            <AssessmentTemplatesBar
+              activePreset={activePreset}
+              draftRestored={draftRestored}
+              onApplyPreset={applyPreset}
+              onResetForm={resetForm}
               disabled={isProcessing}
-              className="w-full sm:w-auto min-h-11"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={isProcessing}
-              className="w-full sm:w-auto min-h-11 px-8 py-3 rounded-xl flex items-center justify-center gap-2 font-bold shadow-lg shadow-indigo-500/20"
-            >
-              <FiZap className="text-lg" aria-hidden="true" />
-              {isProcessing ? "Creating Assessment..." : "Create Assessment"}
-            </Button>
-          </div>
-        </form>
+            />
+          }
+          titlePlaceholder="e.g., Data Structures Midterm Examination"
+          submitIcon={<FiZap className="text-lg" aria-hidden="true" />}
+          submitLabel="Create Assessment"
+          submittingLabel="Creating Assessment..."
+        />
       </MainLandmark>
 
       {/* Error Notice Modal */}

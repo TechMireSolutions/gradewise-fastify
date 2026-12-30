@@ -67,7 +67,7 @@ export default function StudentAnalyticsSummary({
             type="button"
             onClick={onDownloadReport}
             disabled={downloadLoading}
-            className={cn(btn.primary, "px-4 py-2 text-xs min-h-[38px] inline-flex items-center gap-2")}
+            className={cn(btn.primary, "px-4 py-2.5 text-xs inline-flex items-center gap-2")}
           >
             <FaFilePdf aria-hidden="true" />
             <span>{downloadLoading ? "Generating PDF..." : "Download Report"}</span>

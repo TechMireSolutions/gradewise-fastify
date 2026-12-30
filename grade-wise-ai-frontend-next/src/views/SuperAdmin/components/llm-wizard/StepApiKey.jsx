@@ -81,8 +81,9 @@ export default function StepApiKey({
             <button
               type="button"
               onClick={onToggleShowKeySecret}
+              aria-pressed={showKeySecret}
               className={cn(
-                "inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer",
+                "inline-flex min-h-11 items-center gap-1.5 px-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer",
                 focusRing
               )}
               aria-label={showKeySecret ? "Hide API key" : "Show API key"}
@@ -95,7 +96,7 @@ export default function StepApiKey({
               target="_blank"
               rel="noopener noreferrer"
               className={cn(
-                "inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer",
+                "inline-flex min-h-11 px-2 rounded-xl items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer",
                 focusRing
               )}
             >
@@ -108,11 +109,14 @@ export default function StepApiKey({
         <Textarea
           id="add-llm-api-key"
           rows={3}
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
           value={apiKey}
           onChange={(e) => onApiKeyChange(e.target.value)}
           placeholder={`Paste your ${currentProviderMeta.name} API key (e.g. ${currentProviderMeta.keyPlaceholder})`}
           className={cn(
-            "font-mono text-sm leading-relaxed transition",
+            "font-mono leading-relaxed transition",
             !showKeySecret && "[-webkit-text-security:disc]",
             apiKey && "border-indigo-500 ring-2 ring-indigo-500/20"
           )}
@@ -153,7 +157,7 @@ export default function StepApiKey({
                 type="button"
                 variant="secondary"
                 onClick={() => onSelectProvider(detectedKeyProvider)}
-                className="text-xs py-1 px-3 min-h-[32px] w-fit shadow-none bg-amber-500/20 hover:bg-amber-500/30 text-foreground border-amber-500/40"
+                className="text-xs py-2 px-3 w-fit shadow-none bg-amber-500/20 hover:bg-amber-500/30 text-foreground border-amber-500/40"
               >
                 Switch to {providerLabels[detectedKeyProvider]}
               </Button>
@@ -179,7 +183,7 @@ export default function StepApiKey({
             variant="secondary"
             onClick={onRunInlineTest}
             disabled={isKeyEmpty || isTesting || configLoading}
-            className="gap-2 min-h-[40px] text-xs font-semibold flex-shrink-0"
+            className="gap-2 text-xs font-semibold flex-shrink-0"
           >
             {isTesting ? (
               <>

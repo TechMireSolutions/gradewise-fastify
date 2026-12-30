@@ -24,7 +24,7 @@ function SetNewPassword() {
 
   return (
     <AuthPageLayout backLabel="Back to Login" backTo="/login">
-      <div className={cn(card, "p-8", "shadow-2xl")}>
+      <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
         <SetNewPasswordHeader />
         <SetNewPasswordForm
           formData={formData}

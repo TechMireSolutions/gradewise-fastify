@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, cardHeader, gradient, iconBadge, page, pageInner } from "@/lib/ui.js";
+import { card, cardHeader, focusRing, gradient, iconBadge, page, pageInner } from "@/lib/ui.js";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Button, Modal } from "@/components/ui";
@@ -58,7 +58,10 @@ export default function EnrollStudents() {
 
           <Link
             href="/instructor/assessments"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-btn-secondary hover:bg-surface-elevated border border-border text-secondary-foreground hover:text-foreground rounded-xl text-sm font-medium transition duration-200 active:scale-95 cursor-pointer self-start sm:self-auto"
+            className={cn(
+              "min-h-11 inline-flex items-center gap-2 px-4 py-2 bg-btn-secondary hover:bg-surface-elevated border border-border text-secondary-foreground hover:text-foreground rounded-xl text-sm font-medium transition duration-200 active:scale-95 cursor-pointer self-start sm:self-auto",
+              focusRing
+            )}
           >
             <FaArrowLeft className="text-xs" aria-hidden="true" />
             <span>Back to Assessments</span>

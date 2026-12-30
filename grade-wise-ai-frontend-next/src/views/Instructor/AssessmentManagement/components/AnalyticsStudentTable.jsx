@@ -25,7 +25,7 @@ export default function AnalyticsStudentTable({
             </h3>
           </div>
           {students.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Student results table">
               <table className="min-w-full">
                 <thead>
                   <tr className={tableHead}>
@@ -113,7 +113,7 @@ export default function AnalyticsStudentTable({
               className={cn(card, "shadow-2xl p-5")}
             >
               <div className={cn(accentPanel, "rounded-xl p-4 mb-4")}>
-                <h4 className="font-bold text-lg text-white">
+                <h4 className="font-bold text-lg text-foreground">
                   {s.name || `Student ${studentId ?? ""}`}
                 </h4>
               </div>

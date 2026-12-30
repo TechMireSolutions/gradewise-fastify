@@ -1,5 +1,6 @@
 import {
   Button,
+  FormFieldError,
   Input,
   Label,
   LoadingSpinner,
@@ -9,7 +10,6 @@ import {
   FaEnvelope,
   FaUserPlus,
   FaArrowLeft,
-  FaExclamationTriangle,
 } from "react-icons/fa";
 
 export default function EnrollStudentForm({
@@ -60,6 +60,9 @@ export default function EnrollStudentForm({
             name="email"
             type="email"
             autoComplete="email"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             value={formData.email}
             onChange={onChange}
             error={Boolean(errors.email)}
@@ -68,12 +71,7 @@ export default function EnrollStudentForm({
             required
           />
         </div>
-        {errors.email && (
-          <p id="enroll-email-error" role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400 flex items-center gap-1.5">
-            <FaExclamationTriangle className="shrink-0" aria-hidden="true" />
-            <span>{errors.email}</span>
-          </p>
-        )}
+        <FormFieldError id="enroll-email-error" message={errors.email} />
       </div>
 
       {/* Action Buttons */}

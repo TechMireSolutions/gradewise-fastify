@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getRoleBadgeColor, getRoleAvatarBg, formatRole } from "./roleDisplay.js";
+import {
+  ROLE_LABELS,
+  getRoleBadgeColor,
+  getRoleAvatarBg,
+  formatRole,
+} from "./roleDisplay.js";
 
 test("getRoleBadgeColor", async (t) => {
   await t.test("returns purple styling for super_admin", () => {
@@ -45,6 +50,15 @@ test("formatRole", async (t) => {
     assert.strictEqual(formatRole("admin"), "Admin");
     assert.strictEqual(formatRole("instructor"), "Instructor");
     assert.strictEqual(formatRole("student"), "Student");
+  });
+
+  await t.test("exposes ROLE_LABELS for all four platform roles", () => {
+    assert.deepStrictEqual(ROLE_LABELS, {
+      super_admin: "Super Admin",
+      admin: "Admin",
+      instructor: "Instructor",
+      student: "Student",
+    });
   });
 
   await t.test("returns Unknown when role is null or undefined", () => {

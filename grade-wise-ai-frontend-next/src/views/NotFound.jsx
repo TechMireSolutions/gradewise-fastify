@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { accentPanel, btn, card, iconBadge, page, shape, statusTone } from "@/lib/ui.js";
+import { accentPanel, btn, card, focusRing, headingGradient, iconBadge, page, shape, statusTone } from "@/lib/ui.js";
 import Link from "next/link";
 import { FaHome, FaArrowLeft, FaQuestionCircle, FaBookOpen } from "react-icons/fa"
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
@@ -27,7 +27,7 @@ function NotFound() {
 
             {/* 404 + Title */}
             <div className="mb-8">
-              <h1 className="text-7xl sm:text-8xl font-extrabold bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent mb-4">
+              <h1 className={cn("text-7xl sm:text-8xl font-extrabold mb-4", headingGradient)}>
                 404
               </h1>
               <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">Page Not Found</h2>
@@ -50,8 +50,9 @@ function NotFound() {
               </Link>
 
               <button
+                type="button"
                 onClick={() => window.history.back()}
-                className={cn("group", "flex", "items-center", "justify-center", "gap-3", "w-full", "px-4", "py-2.5", "bg-btn-secondary", "hover:bg-surface-elevated", "border", "border-border", "text-secondary-foreground", "hover:text-foreground", "rounded-xl", "font-medium", "text-sm", "transition", "duration-200", "active:scale-95", "cursor-pointer")}
+                className={cn(btn.secondary, "group flex items-center justify-center gap-3 w-full", focusRing)}
               >
                 <FaArrowLeft className="group-hover:-translate-x-1 transition-transform" />
                 <span>Go Back</span>

@@ -1,15 +1,15 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, iconBadge } from "@/lib/ui.js";
+import { card, focusRing, iconBadge } from "@/lib/ui.js";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
-import { Button, Input, Label, LoadingSpinner, Modal } from "@/components/ui/index.js";
+import { Button, FormFieldError, Input, Label, LoadingSpinner, Modal } from "@/components/ui/index.js";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
 import useModal from "@/hooks/useModal.js";
-import { FaEnvelope, FaPaperPlane, FaArrowLeft, FaLock, FaExclamationTriangle } from "react-icons/fa";
+import { FaEnvelope, FaPaperPlane, FaArrowLeft, FaLock } from "react-icons/fa";
 import { resetPasswordSchema } from "@/schemas/passwordSchemas.js";
 import { parseZodFieldErrors } from "@/utils/parseZodFieldErrors.js";
 
@@ -68,7 +68,7 @@ function ResetPassword() {
 
   return (
     <AuthPageLayout backLabel="Back to Login" backTo="/login">
-      <div className={cn(card, "p-8", "shadow-2xl")}>
+      <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
         {/* Logo/brand header */}
         <div className="mb-8 text-center">
           <div className={cn("p-3", "rounded-2xl", iconBadge, "w-fit", "mx-auto", "mb-5")}>
@@ -93,6 +93,9 @@ function ResetPassword() {
                 id="forgot-email"
                 name="email"
                 autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={formData.email}
                 onChange={handleChange}
                 error={Boolean(errors.email)}
@@ -101,12 +104,7 @@ function ResetPassword() {
                 required
               />
             </div>
-            {errors.email && (
-              <p id="forgot-email-error" role="alert" className="text-red-500 dark:text-red-400 text-xs mt-1.5 flex items-center gap-1.5">
-                <FaExclamationTriangle className="text-xs flex-shrink-0" />
-                <span>{errors.email}</span>
-              </p>
-            )}
+            <FormFieldError id="forgot-email-error" message={errors.email} />
           </div>
 
           <Button
@@ -134,7 +132,10 @@ function ResetPassword() {
           <div className="text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 font-medium text-sm transition-colors duration-150 cursor-pointer"
+              className={cn(
+                "inline-flex min-h-11 px-3 rounded-lg items-center gap-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 font-medium text-sm transition-colors duration-150 cursor-pointer",
+                focusRing
+              )}
             >
               <FaArrowLeft className="text-xs" />
               <span>Back to Login</span>

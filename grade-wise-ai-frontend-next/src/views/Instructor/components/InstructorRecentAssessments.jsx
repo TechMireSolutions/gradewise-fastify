@@ -33,7 +33,7 @@ export default function InstructorRecentAssessments({
         <Link
           href="/instructor/assessments"
           className={cn(
-            "inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors",
+            "min-h-11 py-2 px-1 rounded-lg inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors",
             focusRing
           )}
         >
@@ -59,7 +59,7 @@ export default function InstructorRecentAssessments({
       ) : (
         <>
           {/* Desktop Table */}
-          <div className="hidden lg:block overflow-hidden rounded-xl border border-border">
+          <div className="hidden lg:block overflow-x-auto rounded-xl border border-border" tabIndex={0} role="region" aria-label="Recent assessments table">
             <table className="min-w-full">
               <thead className={tableHead}>
                 <tr>

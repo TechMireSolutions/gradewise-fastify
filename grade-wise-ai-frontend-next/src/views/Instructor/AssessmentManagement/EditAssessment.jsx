@@ -5,7 +5,7 @@ import { card, page, pageInnerNarrow } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
-import { Button, LoadingSpinner, Modal } from "@/components/ui/index.js";
+import { Button, PageLoader, Modal } from "@/components/ui/index.js";
 import { validateAssessmentForm } from "@/schemas/editAssessmentSchemas.js";
 import {
   FaArrowLeft,
@@ -17,10 +17,7 @@ import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
-import AssessmentBlueprintSummary from "./components/AssessmentBlueprintSummary.jsx";
-import AssessmentMetadataCard from "./components/AssessmentMetadataCard.jsx";
-import QuestionBlockList from "./components/QuestionBlockList.jsx";
-import AssessmentExternalLinks from "./components/AssessmentExternalLinks.jsx";
+import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 
 export default function EditAssessment() {
   const params = useParams();
@@ -161,25 +158,15 @@ export default function EditAssessment() {
   };
 
   if (loading || !currentAssessment || currentAssessment.id !== Number(id)) {
-    return (
-      <div className={cn(page, "flex flex-col justify-center items-center")}>
-        <AmbientBackground />
-        <div className="relative flex flex-col items-center justify-center py-32 gap-4">
-          <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-            <LoadingSpinner size="lg" type="spinner" color="blue" />
-          </div>
-          <p className="text-muted-foreground text-sm">Loading assessment details...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader message="Loading assessment details..." />;
   }
 
   if (error) {
     return (
       <div className={page}>
         <AmbientBackground />
-        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className={cn(card, "shadow-2xl p-8 text-center")}>
+        <MainLandmark className="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className={cn(card, "shadow-2xl p-5 sm:p-8 text-center")}>
             <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-red-500/20 to-rose-500/20 border border-red-500/30 flex items-center justify-center mb-6 mx-auto">
               <FaExclamationTriangle className="text-red-700 dark:text-red-400 text-3xl" aria-hidden="true" />
             </div>
@@ -194,7 +181,7 @@ export default function EditAssessment() {
               Back to Assessments
             </Button>
           </div>
-        </div>
+        </MainLandmark>
         <Modal
           isOpen={modal.isOpen}
           onClose={closeModal}
@@ -247,75 +234,32 @@ export default function EditAssessment() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-6">
-          {/* Live Blueprint Summary & Error Summary */}
-          <AssessmentBlueprintSummary
-            formData={formData}
-            questionBlocks={questionBlocks}
-            errors={visibleErrors}
-            hasSubmitted={hasSubmitted}
-          />
-
-          {/* Assessment Metadata Card */}
-          <AssessmentMetadataCard
-            title={formData.title}
-            maxAttempts={formData.maxAttempts}
-            prompt={formData.prompt}
-            errors={visibleErrors}
-            onChange={handleInputChange}
-            onBlur={handleFieldBlur}
-            onToggleDirective={togglePromptDirective}
-            disabled={isProcessing}
-            titlePlaceholder="e.g., Computer Systems Final Exam"
-          />
-
-          {/* Resource Links */}
-          <AssessmentExternalLinks
-            externalLinks={formData.externalLinks}
-            linkEntries={linkEntries}
-            errors={visibleErrors}
-            onLinkChange={handleLinkChange}
-            onAddLink={addExternalLink}
-            onRemoveLink={removeExternalLink}
-            onBlur={handleFieldBlur}
-            disabled={isProcessing}
-          />
-
-          {/* Question Blocks */}
-          <QuestionBlockList
-            questionBlocks={questionBlocks}
-            errors={visibleErrors}
-            onChange={handleBlockChange}
-            onBlur={handleBlockBlur}
-            onAddBlock={addQuestionBlock}
-            onDuplicateBlock={duplicateQuestionBlock}
-            onMoveBlock={moveQuestionBlock}
-            onRemoveBlock={removeQuestionBlock}
-            disabled={isProcessing}
-          />
-
-          {/* Action Footer */}
-          <div className="flex flex-col sm:flex-row items-center justify-end gap-4 pt-4">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => router.push("/instructor/assessments")}
-              disabled={isProcessing}
-              className="w-full sm:w-auto min-h-11"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={isProcessing}
-              className="w-full sm:w-auto min-h-11 px-8 py-3 rounded-xl flex items-center justify-center gap-2 font-bold shadow-lg shadow-indigo-500/20"
-            >
-              <FaSave aria-hidden="true" />
-              {isProcessing ? "Updating Assessment..." : "Save Changes"}
-            </Button>
-          </div>
-        </form>
+        <AssessmentFormSections
+          formData={formData}
+          linkEntries={linkEntries}
+          questionBlocks={questionBlocks}
+          errors={visibleErrors}
+          hasSubmitted={hasSubmitted}
+          isProcessing={isProcessing}
+          onInputChange={handleInputChange}
+          onFieldBlur={handleFieldBlur}
+          onToggleDirective={togglePromptDirective}
+          onLinkChange={handleLinkChange}
+          onAddLink={addExternalLink}
+          onRemoveLink={removeExternalLink}
+          onBlockChange={handleBlockChange}
+          onBlockBlur={handleBlockBlur}
+          onAddBlock={addQuestionBlock}
+          onDuplicateBlock={duplicateQuestionBlock}
+          onMoveBlock={moveQuestionBlock}
+          onRemoveBlock={removeQuestionBlock}
+          onCancel={() => router.push("/instructor/assessments")}
+          onSubmit={handleSubmit}
+          titlePlaceholder="e.g., Computer Systems Final Exam"
+          submitIcon={<FaSave aria-hidden="true" />}
+          submitLabel="Save Changes"
+          submittingLabel="Updating Assessment..."
+        />
       </MainLandmark>
 
       <Modal

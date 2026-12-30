@@ -1,8 +1,9 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
+import { focusRing } from "@/lib/ui.js";
 import { FaGlobe, FaArrowRight, FaCheck } from "react-icons/fa";
-import { LANGUAGE_OPTIONS } from "@/utils/translations.js";
+import { LANGUAGE_OPTIONS, isRTLLanguage } from "@/utils/translations.js";
 import LanguageFlag, { FlagUK, FlagPK, FlagSA, FlagIR } from "@/components/ui/LanguageFlag.jsx";
 
 export default function PaperLanguageStep({
@@ -30,9 +31,11 @@ export default function PaperLanguageStep({
       {allOption && (
         <button
           type="button"
+          aria-pressed={selectedLanguage === "all"}
           onClick={() => onSelectLanguage(allOption.value)}
           className={cn(
             "w-full text-start p-5 sm:p-6 rounded-2xl border-2 transition duration-200 cursor-pointer group relative overflow-hidden",
+            focusRing,
             selectedLanguage === "all"
               ? "border-accent bg-accent/10 shadow-lg shadow-teal-500/10 ring-2 ring-accent/30"
               : "border-border bg-card/70 hover:bg-card hover:border-accent/50 hover:shadow-lg"
@@ -104,9 +107,11 @@ export default function PaperLanguageStep({
             <button
               key={lang.value}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelectLanguage(lang.value)}
               className={cn(
                 "group relative p-4 sm:p-5 rounded-2xl border-2 transition duration-200 cursor-pointer text-start flex items-center justify-between gap-3",
+                focusRing,
                 isSelected
                   ? "border-accent bg-accent/10 shadow-md shadow-teal-500/10 ring-2 ring-accent/30"
                   : "border-border bg-card/70 hover:bg-card hover:border-accent/50 hover:shadow-md"
@@ -118,14 +123,14 @@ export default function PaperLanguageStep({
                 </div>
 
                 <div className="min-w-0">
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex flex-wrap items-baseline gap-2">
                     <h5 className="text-base sm:text-lg font-bold text-foreground group-hover:text-accent transition-colors truncate">
                       {lang.name || lang.label.split(" ").slice(1).join(" ")}
                     </h5>
                     <span
                       className={cn(
                         "text-sm font-semibold text-secondary-foreground shrink-0",
-                        ["ar", "fa", "ur"].includes(lang.value) && "font-quran"
+                        isRTLLanguage(lang.value) && "font-quran"
                       )}
                     >
                       ({lang.nativeName || ""})

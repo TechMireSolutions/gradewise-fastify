@@ -127,7 +127,7 @@ function Modal({
           <Dialog.Overlay className={cn("fixed inset-0 bg-black/50 backdrop-blur-sm", zIndex)} />
           <Dialog.Content
             className={cn(
-              "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg",
+              "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto",
               "bg-card backdrop-blur-md border border-border border-s-4 rounded-2xl shadow-2xl p-5 sm:p-6 overscroll-contain",
               styles.borderAccent,
               zIndex,
@@ -146,7 +146,7 @@ function Modal({
             </Dialog.Close>
 
             <div className="flex items-start gap-4 mb-3">
-              <div className={cn("flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-foreground text-xl sm:text-2xl font-bold", styles.iconBg)}>
+              <div className={cn("flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white text-xl sm:text-2xl font-bold", styles.iconBg)}>
                 {styles.icon}
               </div>
               <div className="flex-1 min-w-0 pe-8">
@@ -161,7 +161,7 @@ function Modal({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 mt-5 pt-4 border-t border-border">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 mt-5 pt-4 border-t border-border">
               {actions ?? (
                 <>
                   <button
@@ -227,7 +227,7 @@ function Modal({
               <div
                 className={`
                   flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl ${styles.iconBg}
-                  flex items-center justify-center text-foreground text-xl sm:text-2xl font-bold
+                  flex items-center justify-center text-white text-xl sm:text-2xl font-bold
                 `}
               >
                 {styles.icon}
