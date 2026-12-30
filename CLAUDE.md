@@ -90,6 +90,7 @@ npm run build        # tsc + copy fonts to dist/assets/fonts/
 npm test             # Vitest (src/**/*.test.ts)
 npm run db:push      # push schema changes (local)
 npm run db:migrate   # run migrations (production)
+npm run db:regrade   # preview grade corrections for past exams (-- --apply to save)
 npm run db:seed      # seed system_configs (+ super admin if bootstrap env vars are set)
 ```
 
@@ -125,14 +126,16 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 - **AI key encryption** — AES-256-GCM via `encryptSecret`/`decryptSecret`; keys stored as `enc:iv:tag:data` in `system_configs` table. `ENCRYPTION_KEY` is mandatory (boot fails in production without it; plaintext keys are never written)
 - **One-time tokens** — verification and reset tokens are stored as SHA-256 hashes only
 - **Super admin** — a regular `users` row; roles come from the DB, never from a hard-coded email. First one is seeded from `SUPER_ADMIN_EMAIL`/`SUPER_ADMIN_PASSWORD`
-- **Remembered accounts** — localStorage holds display info only; 1-click sign-in requires the httpOnly `gradewise_remember_<userId>` cookie
-- **Provider rotation** — `callWithRotation()` tries up to 4 providers with cooldown (60s rate limit, 15s other errors)
+- **Remembered accounts** — localStorage holds display info only; 1-click sign-in requires the httpOnly `gradewise_remember_<userId>` cookie, which signing out also clears
+- **Session validity** — always open sessions with `issueSession()` (`src/utils/session.ts`); the token carries a credential fingerprint, so changing the password ends every other session
+- **Client IPs** — only proxies in `TRUSTED_PROXIES` (default: loopback) may set `X-Forwarded-For`; never use `trustProxy: true`
+- **Provider rotation** — `callWithRotation()` tries up to 4 providers with cooldown (60s rate limit, 15s other errors); every AI call has a time limit from `src/ai/timeouts.ts`
 - **Services throw `AppError`** — routes stay thin, business logic in services
 - **Config cache** — `system_configs` cached 60s in memory; call `invalidateConfigCache()` after writes
 - **Fonts** — PDFKit fonts in `src/assets/fonts/`, auto-copied to `dist/assets/fonts/` during build
 - **Database Parity** — Drizzle migrations in `drizzle/` maintained via `npm run db:generate` to guarantee exact match with `src/db/schema.ts` (including `question_block_type` enum `'fill_in_the_blank'` and `assessments` `language` column)
 - **Assessment Deep Cloning** — `cloneAssessmentService` transactionally copies assessment metadata and all question blocks in `db.transaction()` (`POST /api/assessments/:id/clone`), resetting `is_executed: false`
-- **Assessment Immutability** — Executed assessments (`is_executed === true`) cannot be edited or deleted; updates/deletions throw `400 Bad Request`
+- **Assessment Editing & Deletion** — Executed assessments can be edited and deleted. Deleting one also removes its attempts, questions, answers and enrollments in a single `db.transaction()`; `AssessmentDeleteModal` warns first
 - **Service Decomposition & Facades** — Monolithic services (>300 lines) are decomposed into focused sub-services (`*-common.ts`, `*-attempts.service.ts`, `*-submissions.service.ts`, `*-evaluation.service.ts`) while keeping `<domain>.service.ts` as a 100% backward-compatible facade
 - **Database Query Consolidation** — Use SQL conditional aggregation (`count(case when role = ... then 1 end)`) and combined joins (`count` + `avg`) to eliminate sequential unindexed queries in dashboard analytics
 
@@ -142,7 +145,7 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 - **Middleware** — `proxy.js` (Next.js 16 convention) checks `gradewise_token` cookie; redirects unauthenticated to `/login?next=<path>` (with `/_not-found` whitelisted)
 - **View Modularization (< 200 lines)** — Orchestrator views in `src/views/` must not exceed ~200 lines. Extract UI to `<View>/components/` and data/state logic to custom hooks (`<View>/hooks/` or `src/hooks/`)
 - **Shared Dashboard Primitives** — Reuse `@/components/dashboard/shared/` (`DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`, `DashboardSkeletons`)
-- **Shared Assessment Primitives** — Reuse `AssessmentActionButtons` (chips vs grid modes), `AssessmentMetadataCard`, and `AssessmentLockedNotice`
+- **Shared Assessment Primitives** — Reuse `AssessmentActionButtons` (chips vs grid modes) and `AssessmentMetadataCard`
 - **Auth Primitives** — Use `GoogleAuthButton`, `useLoginForm`, and `useSignupForm`
 - **State management** — TanStack Query (server state) + Zustand (UI/auth/theme state)
 - **Feature modules** — `features/<domain>/api.js` (API calls) + `features/<domain>/store.js` (Zustand store)
@@ -156,8 +159,8 @@ cd grade-wise-ai-frontend-next && npm run test:unit && npm run build && npm run 
 - **Dark mode** — class-based (`.dark` on `<html>`); theme tokens in `globals.css` `@theme inline {}`
 - **RTL & Multilingual Layout** — Exam layout and instructor assessment preview/prompt components (`PromptTab`, `QuestionCard`) dynamically apply `dir="rtl"` for Urdu, Arabic, and Persian; text displays and inputs must strictly use CSS logical properties (`text-start` / `text-end`, `ms-*`, `me-*`, `ps-*`, `pe-*`) without physical `text-left` or `text-right` classes; use pure semantic border tokens (`border-border`) with zero raw grayscale classes (`border-slate-600` is forbidden)
 - **Physical Paper Persistence** — User-configured font sizes (`headerFontSize`, `questionFontSize`, `optionFontSize`) saved to `localStorage` (`gradewise_paper_settings`)
-- **Google Auth** — Firebase redirect flow (`signInWithRedirect` on click + `getRedirectResult` in `Login`/`Signup` `useEffect`) → `getIdToken()` → POST to `/api/auth/google-auth` → instant role-based redirect (`router.replace`, no success modal/delay)
-- **Auto logout** — 1h inactivity idle timer in `src/components/AutoLogout.jsx`, mounted in `Providers.jsx`
+- **Google Auth** — Firebase popup flow (`signInWithPopup` on click, plus `getRedirectResult` support in `Login`/`Signup`) → `getIdToken()` → POST to `/api/auth/google-auth` → instant role-based redirect (`router.replace`, no success modal/delay)
+- **Auto logout** — 1h inactivity idle timer in `src/components/auth/AutoLogout.jsx`, mounted in `Providers.jsx`
 - **Form Standards & Accessibility** — shared form primitives across all 4 role portals, linked errors (`aria-errormessage`), `:user-invalid` styling, 5-point password requirement checklist, and IME-safe Enter submissions
 - **Timers** — Question countdowns use `role="timer"` with `tabular-nums` for rock-steady numeral layout in LTR and RTL
 - **Modern Web Standards** — `text-wrap: balance` for headings, `text-wrap: pretty` for body paragraphs, pure CSS overscroll containment on dialogs (`overscroll-behavior: contain`), no body scroll locking, and `content-visibility: auto` for heavy question rendering
@@ -213,6 +216,7 @@ Resource links are stored on `assessments.external_links`; there is no resource 
 | `FIREBASE_PROJECT_ID` | Yes | Must match frontend Firebase project |
 | `SKIP_CAPTCHA` | Optional | Set `true` only for local testing; production requires `RECAPTCHA_SECRET_KEY` |
 | `FRONTEND_URL` | Yes | Comma-separated allowed origins |
+| `TRUSTED_PROXIES` | No | Proxies allowed to report client IPs (default: loopback; add CDN ranges if one is used) |
 | `USE_ASYNC_JOBS` | No | Enable BullMQ async generation |
 | `REDIS_URL` | If async | Redis for BullMQ + rate limiting |
 | `TEXT_GEMINI_KEYS` | Optional | Comma-separated Gemini API keys |

@@ -374,7 +374,7 @@ npx pm2 restart all                 # restart all services after Next.js build
 
 | Check | Command | When |
 |-------|---------|------|
-| Backend unit tests | `npm test` (340+ Vitest tests) | Every backend change |
+| Backend unit tests | `npm test` (Vitest) | Every backend change |
 | Backend typecheck | `npm run typecheck` | Every backend change |
 | Backend build | `npm run build` | Every backend change |
 | Frontend unit tests | `npm run test:unit` | Every frontend change |

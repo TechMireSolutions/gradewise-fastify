@@ -42,11 +42,10 @@ description: "Gradewise AI business domain — RBAC, assessments, async generati
 
 ### Business Rules
 
-- **Edit/delete assessment** only if no student attempt exists (`is_executed === false`). Executed assessments are immutable to preserve evaluation and audit history.
+- **Edit/delete assessment** is allowed at any time, including after students attempt it. Deleting also removes all attempts and results in one transaction, after a warning (`AssessmentDeleteModal`).
 - **Assessment Cloning ("Clone & Version")**: Instructors duplicate existing assessments via `POST /api/assessments/:id/clone`, performing a deep transactional copy (`db.transaction`) of assessment details and question blocks, resetting `is_executed: false`.
-- **Locked Edit Guard**: If an instructor attempts to edit an executed assessment, the form inputs are disabled and banner CTAs route to "Clone Assessment" or "View Analytics".
 - **Assessment Action Suite**: Standardized via `AssessmentActionButtons` supporting `chips` (table) and `grid` (cards) modes for Edit, Clone, Preview, Analytics, Enroll, Paper, and Delete.
-- **Assessment Metadata Standard**: Forms use `AssessmentMetadataCard` unifying Title, Language, and AI Prompt with RTL awareness, and render `AssessmentLockedNotice` when executed.
+- **Assessment Metadata Standard**: Forms use `AssessmentMetadataCard` unifying Title, Language, and AI Prompt with RTL awareness.
 - **Answer Evaluation & Scoring Engine**:
   - MCQ, Short Answer, Fill in Blank: exact match after case/whitespace trimming.
   - Matching: JSON normalization across array of tuples, array of objects, or key-value map. Evaluated symmetrically.
@@ -90,7 +89,7 @@ Shared: count (5), duration (60s), +marks (1), −marks (0.25)
 
 - Sessions are **httpOnly cookies** (`gradewise_token`) — not bearer tokens in browser storage.
 - Google sign-in requires verified **idToken** on backend via `google-auth-library`.
-- **Password policy standard (5 points):** $\ge 8$ chars, at least one uppercase letter, one lowercase letter, one number, and one special character (`@$!%*?&`). Enforced in Zod schemas and visually verified via live requirement checklists across login, signup, reset password, and user creation/editing.
+- **Password policy standard (5 points):** $\ge 8$ chars, at least one uppercase letter, one lowercase letter, one number, and one special character (any symbol, not a space). Enforced in Zod schemas and visually verified via live requirement checklists across login, signup, reset password, and user creation/editing.
 - **Form design standard:** All forms across all 4 portals use shared UI primitives (`PasswordInput`, `Select`, `Textarea`, `Label`), accessible error linking (`aria-errormessage`), `:user-invalid` styling, and IME-safe Enter submissions.
 - AI keys encrypted in `system_configs` when `ENCRYPTION_KEY` configured.
 

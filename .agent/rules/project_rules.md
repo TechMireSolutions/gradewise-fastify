@@ -72,7 +72,7 @@ pm2 stop all
 | Dev worker | `npm run dev:worker` (when `USE_ASYNC_JOBS=true`) |
 | Typecheck | `npm run typecheck` |
 | Build | `npm run build` |
-| Unit tests | `npm test` (340+ Vitest tests) |
+| Unit tests | `npm test` (Vitest) |
 | DB push (local) | `npm run db:push` |
 | DB migrate (prod) | `npm run db:migrate` |
 | DB seed | `npm run db:seed` |

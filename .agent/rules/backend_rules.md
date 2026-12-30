@@ -72,7 +72,8 @@ reply.send({ success: true, message?: "...", data: { ... } });
 
 - Cookie name: `gradewise_token` (httpOnly, secure in production).
 - Set via `setAuthCookie(reply, token)` on login/signup/google-auth.
-- Clear via `clearAuthCookie(reply)` on logout.
+- Open sessions with `issueSession()` (`utils/session.ts`). The token carries a credential fingerprint that `authenticate` checks, so a password change ends other sessions.
+- Clear via `clearAuthCookie(reply)` on logout, which also clears that account's remember cookie.
 - `@fastify/jwt` reads cookie + Authorization header.
 - **`/api/auth/me`** — return current user; **`/api/auth/logout`** — clear session.
 - **Do not** return `token` in JSON responses.
@@ -145,6 +146,8 @@ Run worker: `npm run dev:worker`.
 const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature: 0.7 });
 ```
 - Use **`maxOutputTokens`** (not `maxTokens`).
+- Every AI call needs an `abortSignal` using the limits in `ai/timeouts.ts`.
+- Student-written text is untrusted: keep rules in `system` and pass answers only as JSON data.
 - Never instantiate providers in services — use `generateContent` + rotation.
 - AI keys are always encrypted in `system_configs`: `encryptSecret` throws if `ENCRYPTION_KEY` is missing, production boot fails without it, and any legacy plaintext keys are encrypted on boot (`encryptStoredPlaintextKeys`).
 - After key changes: `invalidateConfigCache()`.
@@ -177,7 +180,7 @@ const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature:
 
 ## Testing
 
-- Vitest: `npm test` (340+ unit tests) · config: `vitest.config.ts`
+- Vitest: `npm test` · config: `vitest.config.ts`
 - Place tests alongside source: `*.test.ts`
 - CI runs tests on every push
 

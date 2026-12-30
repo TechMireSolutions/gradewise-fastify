@@ -36,7 +36,7 @@ Roles (highest → lowest authority): `super_admin` → `admin` → `instructor`
 
 ### Instructor (`instructor`)
 - Registers student accounts; enrolls students into specific assessments.
-- Uploads course resources (PDF, DOCX, TXT, video URLs, webpage URLs) — system extracts and stores their text for AI analysis.
+- Attaches public links (Google Drive PDFs or web pages) to assessments as AI source material; there are no file uploads.
 - Creates assessments by combining resources + Question Blocks with AI generation rules.
 - Manages enrolled students for each assessment.
 - Cannot change their own role.
@@ -201,7 +201,7 @@ Managed at `/super-admin/api-config`:
 
 ## Platform-Level Features
 
-- **Password Policy**: Registration and password changes enforce 5-point criteria (8+ characters, uppercase, lowercase, number, special character) with real-time UI indicator (`PasswordRequirements`) and confirm-password match feedback
+- **Password Policy**: Registration and password changes enforce 5-point criteria (8+ characters, uppercase, lowercase, number, special character — any symbol) on both the forms and the server (`PasswordSchema`) with real-time UI indicator (`PasswordRequirements`) and confirm-password match feedback
 - **Feedback form** (user-submitted): Rating · Suggestion · Problem faced
 - **Captcha** required at signup to prevent bot registration
 - **Resource alphabet count check** (backend validation on uploaded text resources)

@@ -76,7 +76,7 @@ npx pm2 restart all        # reload PM2 after every frontend Next.js build
 
 All PRs must satisfy the consolidated `ci-gate` job in `.github/workflows/ci.yml`:
 - Backend: typecheck, build, Vitest unit tests, critical security audit
-- Frontend: build, ESLint flat config, unit tests, critical security audit, Playwright E2E smoke tests (9 tests)
+- Frontend: build, ESLint flat config, unit tests, critical security audit, Playwright E2E tests
 
 ## Git
 

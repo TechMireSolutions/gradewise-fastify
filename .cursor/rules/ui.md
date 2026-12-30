@@ -16,7 +16,7 @@ trigger: always_on
 2. **`globals.css` is tokens + animations only** — `:root` / `.dark` CSS variables, `@theme inline`, keyframes, `@utility safe-area-*`, `prefers-reduced-motion`.
 3. **Style in JSX** via Tailwind utilities, `cn()` from `src/lib/cn.js`, and tokens from `src/lib/ui.js`.
 4. **Prefer UI primitives** in `src/components/ui/` before pasting long class strings in views.
-5. **No shadcn/ui** — Gradewise uses a custom primitive layer, not Radix/shadcn copy-paste.
+5. **Gradewise Primitives + Radix/CVA** — Use custom primitives in `src/components/ui/` (built with Radix UI Dialog/Slot and `cva` where appropriate) styled strictly with Gradewise semantic tokens (`ui.js` and `globals.css` variables) without raw `slate-*`/`gray-*` neutrals.
 
 ### Decision order
 
@@ -154,7 +154,7 @@ Per `modern-web-guidance` (`validate-input-after-interaction`, `accessible-error
 - **Validation state**: Use `:user-invalid` and `:user-valid` rather than raw `:invalid` / `:valid` for visual validity indicators. This avoids the hostile pattern of flagging required-empty fields as invalid on initial page load.
 - **Accessibility synchronization**: Screen readers do not automatically sync `:user-invalid`. Synchronize `aria-invalid="true"` and link `aria-errormessage` (or `aria-describedby`) to the error message element upon user blur/input.
 - **Password visibility**: Use `PasswordInput` with an accessible toggle button declaring `aria-label`, `aria-pressed`, and $\ge 44\text{px}$ hit target.
-- **Password criteria**: Auth registration forms must include `PasswordRequirements` (4-bar strength indicator + real-time 5-point checklist).
+- **Password criteria**: Auth registration forms must include `PasswordRequirements` (strength indicator + real-time 5-point checklist).
 - **Confirmation fields**: Confirm-password fields must provide real-time match feedback (e.g. checkmark vs mismatch note).
 - **IME-safe submission**: In input `onKeyDown` handlers for Enter-submit, always guard against IME composition sessions (`if (event.nativeEvent.isComposing) return;`) to prevent premature submission for multilingual users (Urdu, Arabic, Persian, CJK).
 - **Zero raw grayscale in forms**: Use `bg-input`, `text-foreground`, `border-border`, and `bg-surface-elevated` — never raw `slate-*` / `gray-*`.

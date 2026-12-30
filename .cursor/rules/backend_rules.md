@@ -28,7 +28,7 @@ src/
   health.ts           # Health check aggregation
   db/                 # postgres client + Drizzle schema
   ai/                 # providers, generate, build-model, constants
-  plugins/            # cookie, cors, helmet, jwt, rate-limit, multipart
+  plugins/            # cookie, cors, helmet, jwt, rate-limit
   hooks/              # authenticate, authorize
   lib/redis.ts        # Redis client singleton
   queue/              # BullMQ queue + worker
@@ -42,7 +42,7 @@ drizzle/              # Drizzle migrations + meta journal
 ## Plugin Registration Order
 
 ```
-helmet → cors → cookie → rate-limit → multipart → jwt
+helmet → cors → cookie → rate-limit → jwt
 ```
 
 ## Fastify Conventions
@@ -72,7 +72,8 @@ reply.send({ success: true, message?: "...", data: { ... } });
 
 - Cookie name: `gradewise_token` (httpOnly, secure in production).
 - Set via `setAuthCookie(reply, token)` on login/signup/google-auth.
-- Clear via `clearAuthCookie(reply)` on logout.
+- Open sessions with `issueSession()` (`utils/session.ts`). The token carries a credential fingerprint that `authenticate` checks, so a password change ends other sessions.
+- Clear via `clearAuthCookie(reply)` on logout, which also clears that account's remember cookie.
 - `@fastify/jwt` reads cookie + Authorization header.
 - **`/api/auth/me`** — return current user; **`/api/auth/logout`** — clear session.
 - **Do not** return `token` in JSON responses.
@@ -96,7 +97,7 @@ preHandler: [authenticate, authorize("admin", "super_admin")]
 ## Database (Drizzle ORM)
 
 - PostgreSQL only.
-- No pgvector or embeddings: resource text is stored as plain text in `resource_chunks` (one row per page for Google Drive PDFs).
+- No pgvector, embeddings, or file storage: public links are stored on `assessments.external_links` and fetched/processed at generation time.
 - Schema definitions:
   - `question_type` enum: `multiple_choice`, `short_answer`, `fill_in_the_blank`, `true_false`, `matching`
   - `assessments` table includes `language` column (text, default `'en'`)
@@ -109,8 +110,9 @@ preHandler: [authenticate, authorize("admin", "super_admin")]
   - Clones assessment metadata (title with `"Clone of "` prefix, description, instructions, language) and all child `question_blocks` in a single `db.transaction()`.
   - Resets `isExecuted` to `false` on the clone.
   - Route: `POST /api/assessments/:id/clone` guarded by `[authenticate, authorize(...INSTRUCTOR_ROLES)]`.
-- **Assessment Immutability on Execution**:
-  - `updateAssessmentService` and `deleteAssessmentService` verify `isExecuted === false`. If attempts exist, throw `BadRequestError("Cannot edit or delete an assessment with existing student attempts")`.
+- **Assessment Editing & Cascade Deletion**:
+  - `updateAssessmentService` allows updating assessment metadata (including `maxAttempts`) and question blocks.
+  - `deleteAssessmentService` deletes dependent attempts, generated questions, student answers, enrollments, and question blocks in a single `db.transaction()`. The UI warns instructors clearly in `AssessmentDeleteModal` before deletion.
 - **Instructor Analytics Isolation**:
   - Aggregations in `modules/instructor-analytics/` (`totalAssessments`, `executedAssessments`, `totalAttempts`, `totalResources`) must strictly filter by `instructorId` to prevent cross-tenant data leakage.
 - **Database Query Consolidation & Aggregation**:
@@ -144,6 +146,8 @@ Run worker: `npm run dev:worker`.
 const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature: 0.7 });
 ```
 - Use **`maxOutputTokens`** (not `maxTokens`).
+- Every AI call needs an `abortSignal` using the limits in `ai/timeouts.ts`.
+- Student-written text is untrusted: keep rules in `system` and pass answers only as JSON data.
 - Never instantiate providers in services — use `generateContent` + rotation.
 - AI keys are always encrypted in `system_configs`: `encryptSecret` throws if `ENCRYPTION_KEY` is missing, production boot fails without it, and any legacy plaintext keys are encrypted on boot (`encryptStoredPlaintextKeys`).
 - After key changes: `invalidateConfigCache()`.
@@ -155,7 +159,7 @@ const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature:
 
 ## File Storage
 
-- No object storage: S3/MinIO is not used. Uploaded DOCX/TXT files and Google Drive PDFs are read in memory and only their extracted text is saved (`resource_chunks`). Physical paper PDFs are streamed to the browser and never saved on the server.
+- No object storage: S3/MinIO is not used. Legacy uploaded resources and `resource_chunks` were retired in favor of public links on `assessments.external_links`. Physical paper PDFs are streamed to the browser and never saved on the server.
 
 ## Health Check
 
@@ -176,7 +180,7 @@ const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature:
 
 ## Testing
 
-- Vitest: `npm test` (157 unit tests) · config: `vitest.config.ts`
+- Vitest: `npm test` · config: `vitest.config.ts`
 - Place tests alongside source: `*.test.ts`
 - CI runs tests on every push
 
@@ -190,4 +194,4 @@ const text = await generateContent(prompt, { maxOutputTokens: 4096, temperature:
 
 - Latest stable (`npm outdated` before major work).
 - Removed: `sharp`, `@fastify/static` (unused).
-- Added: `@fastify/cookie`, `bullmq`, `ioredis`, `google-auth-library`, `vitest`.
+- Added: `@fastify/cookie`, `bullmq`, `ioredis`, `vitest`. (Firebase ID tokens are verified directly via Node `crypto` + Google x509 certs in `utils/crypto.ts`.)

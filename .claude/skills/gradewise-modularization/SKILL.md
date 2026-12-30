@@ -10,7 +10,7 @@ description: "Architectural blueprint and patterns for modularizing dashboards, 
 - Refactoring or creating dashboard views (Admin, Instructor, Student, SuperAdmin)
 - Decomposing monolithic frontend views (>200 lines) into subcomponents and custom hooks
 - Reusing or extending shared dashboard primitives (`@/components/dashboard/shared/`)
-- Reusing or extending shared assessment primitives (`AssessmentActionButtons`, `AssessmentMetadataCard`, `AssessmentLockedNotice`)
+- Reusing or extending shared assessment primitives (`AssessmentActionButtons`, `AssessmentMetadataCard`)
 - Reusing shared authentication components (`GoogleAuthButton`, `useSignupForm`, `useLoginForm`)
 - Decomposing backend Fastify services (>300 lines) into focused sub-services using the **Facade Pattern**
 - Consolidating database queries (SQL conditional aggregation, single-query metrics) to prevent sequential round-trips
@@ -165,18 +165,6 @@ Consolidates Title input, Language selector (with dynamic RTL awareness), and AI
 />
 ```
 
-### `AssessmentLockedNotice`
-Renders a prominent warning banner when `isExecuted === true`, disabling inputs and providing CTAs to "Clone Assessment" or "View Analytics":
-```jsx
-{isExecuted && (
-  <AssessmentLockedNotice
-    assessmentId={id}
-    onClone={handleClone}
-    isCloning={isCloning}
-  />
-)}
-```
-
 ---
 
 ## 4. Shared Auth Primitives
@@ -217,7 +205,7 @@ graph TD
 ```
 
 ### File Responsibilities
-1. **`*-common.ts`**: Pure access control predicates, ownership checks, and immutability assertions (`verifyAssessmentOwner`, `assertNotExecuted`).
+1. **`*-common.ts`**: Pure access control predicates, ownership checks and assessment loading (`assertCanManageAssessment`, `loadAssessmentForManagement`).
 2. **`*-<operation>.service.ts`**: Domain operations interacting with PostgreSQL / Drizzle (e.g. `startAssessmentService`, `submitAssessmentService`).
 3. **`*-evaluation.service.ts`**: Pure algorithmic logic free from database I/O (`evaluateAnswer`, `normalizeMatchPairs`).
 4. **`<domain>.service.ts`**: Pure facade re-exporting all sub-services.

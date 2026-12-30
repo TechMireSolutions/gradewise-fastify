@@ -78,7 +78,7 @@ export default function RegisterStudentForm({
           onChange={onChange}
           error={Boolean(errors.password)}
           aria-describedby={errors.password ? "student-password-error" : "student-password-rules"}
-          placeholder="Min. 8 chars (upper, lower, number)"
+          placeholder="Min. 8 chars (upper, lower, number, symbol)"
           required
         />
         <FormFieldError id="student-password-error" message={errors.password} />
