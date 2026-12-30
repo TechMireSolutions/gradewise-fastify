@@ -160,4 +160,10 @@ jobs:
             curl -fsS -o /dev/null -H "Host: gradewiseai.techmiresolutions.com" http://127.0.0.1 || echo "⚠️ Domain proxy check note"
             curl -kfsS -o /dev/null -H "Host: gradewiseai.techmiresolutions.com" https://127.0.0.1 || echo "⚠️ HTTPS local proxy check note"
 
+            # Save the process list so a server reboot restores this setup. It
+            # covers every PM2 app on the host, so only save a healthy state.
+            run_pm2 save || echo "⚠️ Could not save the PM2 process list"
+            # Informational: restoring at boot also needs PM2's startup service.
+            echo "PM2 startup service: $(systemctl is-enabled "pm2-$(whoami)" 2>/dev/null || echo "not found")"
+
             echo "✅ Deployment complete and healthy!"
