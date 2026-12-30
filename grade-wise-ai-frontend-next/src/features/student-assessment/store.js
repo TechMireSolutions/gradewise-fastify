@@ -106,7 +106,12 @@ const useStudentAssessmentStore = create((set, get) => ({
     try {
       const answers = assessmentQuestions.map((q) => ({
         questionId: q.id,
-        answer: q.answer,
+        answer:
+          q.answer == null
+            ? ""
+            : typeof q.answer === "string"
+              ? q.answer
+              : String(q.answer),
       }));
 
       const payload = {

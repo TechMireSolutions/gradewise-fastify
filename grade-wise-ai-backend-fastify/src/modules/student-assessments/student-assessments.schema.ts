@@ -8,7 +8,10 @@ export type StartAssessmentInput = z.infer<typeof StartAssessmentSchema>;
 
 export const SubmitAnswerItemSchema = z.object({
   questionId: z.number().int().positive(),
-  answer: z.string(),
+  answer: z
+    .union([z.string(), z.boolean(), z.number(), z.null()])
+    .optional()
+    .transform((v) => (v == null ? "" : String(v))),
 });
 export type SubmitAnswerItem = z.infer<typeof SubmitAnswerItemSchema>;
 
