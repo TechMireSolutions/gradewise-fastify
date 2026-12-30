@@ -40,6 +40,38 @@ describe("BullMQ Assessment Generation Queue", () => {
   });
 
   describe("when Redis is enabled", () => {
+    const pingRedis = vi.fn();
+
+    beforeEach(() => {
+      pingRedis.mockReset().mockResolvedValue(true);
+      vi.doMock("../lib/redis.js", () => ({ isRedisEnabled: () => true, pingRedis }));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      vi.doUnmock("../lib/redis.js");
+    });
+
+    it("falls back when Redis is down or stops answering", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const add = vi.fn(() => new Promise(() => {}));
+      vi.doMock("bullmq", () => ({ Queue: class { add = add; }, Worker: class {} }));
+      process.env["REDIS_URL"] = "redis://127.0.0.1:6379";
+      const { enqueueAssessmentGeneration } = await import("./index.js");
+      const job = { attemptId: 1, assessmentId: 1, studentId: 1, language: "en" };
+
+      pingRedis.mockResolvedValueOnce(false);
+      expect(await enqueueAssessmentGeneration(job)).toBe(false);
+      expect(add).not.toHaveBeenCalled();
+
+      vi.useFakeTimers();
+      const result = enqueueAssessmentGeneration(job);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await result).toBe(false);
+      expect(add).toHaveBeenCalledTimes(1);
+    });
+
     it("enqueues jobs to BullMQ queue and creates worker", async () => {
       const mockAdd = vi.fn().mockResolvedValue({ id: "job-123" });
       const mockOn = vi.fn();

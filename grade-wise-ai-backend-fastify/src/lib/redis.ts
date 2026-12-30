@@ -7,8 +7,13 @@ export function getRedis(): Redis | null {
   const url = process.env["REDIS_URL"];
   if (!url) return null;
 
+  // Requests wait on this client, so commands must fail at once while Redis is
+  // down instead of queueing until it returns. It keeps reconnecting by itself.
   redis = new Redis(url, {
-    maxRetriesPerRequest: null,
+    maxRetriesPerRequest: 1,
+    enableOfflineQueue: false,
+    connectTimeout: 5_000,
+    commandTimeout: 1_000,
     enableReadyCheck: true,
   });
 

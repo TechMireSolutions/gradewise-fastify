@@ -1,7 +1,21 @@
 import fp from "fastify-plugin";
 import rateLimit from "@fastify/rate-limit";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { getRedis } from "../lib/redis.js";
+
+/**
+ * Route limit counted per signed-in user, because a whole campus can share one
+ * IP address. Runs after the route's own `authenticate` preHandler.
+ */
+export function perUserRateLimit(max: number, timeWindow: string) {
+  return {
+    max,
+    timeWindow,
+    hook: "preHandler" as const,
+    keyGenerator: (request: FastifyRequest) =>
+      `user-${(request.user as { id: number }).id}`,
+  };
+}
 
 export default fp(async function rateLimitPlugin(app: FastifyInstance) {
   const redis = getRedis();
@@ -13,6 +27,8 @@ export default fp(async function rateLimitPlugin(app: FastifyInstance) {
     // limits. Do not ban IPs (which turns throttling into blanket 403s).
     max: 1000,
     timeWindow: "1 minute",
+    // A Redis outage must not take the API down. Limits pause until it returns.
+    skipOnError: true,
     ...(redis ? { redis: redis as never } : {}),
     errorResponseBuilder(_req, context) {
       return {

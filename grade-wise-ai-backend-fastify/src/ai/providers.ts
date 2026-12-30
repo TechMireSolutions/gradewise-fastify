@@ -206,11 +206,28 @@ export async function pickPdfProvider(): Promise<ProviderInstance | null> {
   return pickNext(providers, "pdf");
 }
 
-function isRateLimitError(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
+/** Reads the HTTP status, looking inside the AI SDK's retry wrapper. */
+function errorStatus(err: unknown): number | null {
+  if (!err || typeof err !== "object") return null;
   const e = err as Record<string, unknown>;
-  const status = e["statusCode"] ?? e["status"] ?? (e["cause"] as Record<string, unknown> | undefined)?.["status"];
-  return status === 429 || status === 503 || status === 529;
+  const status = e["statusCode"] ?? e["status"];
+  if (typeof status === "number") return status;
+  return errorStatus(e["lastError"]) ?? errorStatus(e["cause"]);
+}
+
+const KEY_PROBLEM_STATUSES = new Set([401, 402, 403, 429, 503, 529]);
+
+/**
+ * How long other requests should avoid a key after this error. Limits and
+ * rejected keys affect everyone. A request the provider refused (other 4xx)
+ * says nothing about the key. Outages and timeouts pause it only when another
+ * key can take over, so one slow request cannot stop all AI work.
+ */
+function cooldownFor(err: unknown, hasOtherKeys: boolean): number {
+  const status = errorStatus(err);
+  if (status !== null && KEY_PROBLEM_STATUSES.has(status)) return 60_000;
+  if (status !== null && status >= 400 && status < 500 && status !== 408) return 0;
+  return hasOtherKeys ? 15_000 : 0;
 }
 
 export async function callWithRotation<T>(
@@ -229,18 +246,22 @@ export async function callWithRotation<T>(
   }
 
   const startedAt = Date.now();
+  const tried = new Set<string>();
   let lastError: unknown;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const provider = pickNext(providers, purpose);
+    const provider = pickNext(providers.filter((p) => !tried.has(p.id)), purpose);
     if (!provider) {
-      throw new Error("All AI providers are on cooldown. Please wait and try again.");
+      // Report what went wrong in this request rather than the pause it caused.
+      throw lastError ?? new Error("All AI providers are on cooldown. Please wait and try again.");
     }
     try {
       return await fn(provider);
     } catch (error) {
       console.error(`[AI Rotation Error] Provider ${provider.type}/${provider.modelName} failed:`, error);
       lastError = error;
-      markCooldown(provider.id, isRateLimitError(error) ? 60_000 : 15_000);
+      tried.add(provider.id);
+      const cooldown = cooldownFor(error, providers.length > 1);
+      if (cooldown > 0) markCooldown(provider.id, cooldown);
       if (Date.now() - startedAt >= AI_TIMEOUTS_MS[purpose].giveUpAfter) break;
     }
   }
