@@ -257,6 +257,7 @@ Protected by `authenticate` (JWT verify) + `authorize(...roles)` preHandler hook
 - **Trigger**: CI passing on a push to `main` (deploys the exact tested commit)
 - **Pipeline**: Git sync → `npm install --ignore-engines` → build → migrate → PM2 restart → health check
 - **Server**: Ubuntu (aaPanel), PM2, nginx reverse proxy
+- **Node on the server**: the host is shared, so the deploy installs its own Node 24 in the deploy user's home and runs only the Gradewise PM2 apps with it. To upgrade, change `NODE_VERSION` and both checksums in `deploy.yml`; never change the server's default Node
 - **Important**: `ENCRYPTION_KEY` must match between environments or encrypted AI keys fail to decrypt
 
 ---

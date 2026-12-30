@@ -31,6 +31,39 @@ jobs:
             set -euo pipefail
             echo "🚀 Pipeline Triggered Successfully..."
 
+            # ---------------------------------------------
+            # 0. NODE.JS (Gradewise only)
+            # ---------------------------------------------
+            # This server is shared and its default Node belongs to other apps.
+            # Gradewise uses its own copy in the deploy user's home folder. This
+            # runs first so a failed install stops before the live site changes.
+            NODE_VERSION=24.24.0
+            NODE_DIR="$HOME/.local/share/gradewise-node/v${NODE_VERSION}"
+            if [ ! -x "$NODE_DIR/bin/node" ]; then
+              echo "Installing Node ${NODE_VERSION} for Gradewise..."
+              case "$(uname -m)" in
+                x86_64) node_arch=x64; node_sha=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17 ;;
+                aarch64) node_arch=arm64; node_sha=1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31 ;;
+                *) echo "❌ ERROR: unsupported CPU $(uname -m)"; exit 1 ;;
+              esac
+              node_file="node-v${NODE_VERSION}-linux-${node_arch}.tar.xz"
+              mkdir -p "$(dirname "$NODE_DIR")"
+              node_tmp="$(mktemp -d "$(dirname "$NODE_DIR")/install.XXXXXX")"
+              trap 'rm -rf "$node_tmp"' EXIT
+              curl -fsSL --retry 3 -o "$node_tmp/$node_file" "https://nodejs.org/dist/v${NODE_VERSION}/${node_file}"
+              echo "${node_sha}  ${node_tmp}/${node_file}" | sha256sum -c -
+              mkdir "$node_tmp/node"
+              tar -xJf "$node_tmp/$node_file" -C "$node_tmp/node" --strip-components=1
+              mv "$node_tmp/node" "$NODE_DIR"
+            fi
+            # PM2 also manages the other apps here, so always run it with the
+            # server's own Node; only Gradewise processes get the new one.
+            SYSTEM_PATH="$PATH"
+            run_pm2() { PATH="$SYSTEM_PATH" npx pm2 "$@"; }
+            export PATH="$NODE_DIR/bin:$PATH"
+            [ "$(node -v)" = "v${NODE_VERSION}" ] || { echo "❌ ERROR: expected Node ${NODE_VERSION}, got $(node -v)"; exit 1; }
+            echo "Using Node $(node -v), npm $(npm -v)"
+
             cd /www/wwwroot/gradewiseai.techmiresolutions.com
 
             # Force sync to the tested commit (handles local drift).
@@ -72,7 +105,9 @@ jobs:
             # Kill any orphaned process squatting on port 8000 (survives pm2 delete)
             fuser -k 8000/tcp 2>/dev/null || true
             sleep 1
-            PORT=8000 NODE_ENV=production npx pm2 restart gradewise-api --update-env || PORT=8000 NODE_ENV=production npx pm2 start dist/index.js --name "gradewise-api"
+            # Recreate instead of restart: PM2 keeps the old Node on a restart.
+            run_pm2 delete gradewise-api 2>/dev/null || true
+            PORT=8000 NODE_ENV=production run_pm2 start dist/index.js --name "gradewise-api" --interpreter "$NODE_DIR/bin/node"
             # Only run the worker when async jobs are actually configured;
             # worker.ts exits immediately without REDIS_URL and PM2 would loop.
             redis_enabled=false
@@ -84,9 +119,10 @@ jobs:
               fi
             done
             if [ "$redis_enabled" = true ] && [ "$use_async" = true ]; then
-              npx pm2 restart gradewise-worker || NODE_ENV=production USE_ASYNC_JOBS=true npx pm2 start dist/worker.js --name "gradewise-worker"
+              run_pm2 delete gradewise-worker 2>/dev/null || true
+              NODE_ENV=production USE_ASYNC_JOBS=true run_pm2 start dist/worker.js --name "gradewise-worker" --interpreter "$NODE_DIR/bin/node"
             else
-              npx pm2 delete gradewise-worker >/dev/null 2>&1 || true
+              run_pm2 delete gradewise-worker >/dev/null 2>&1 || true
             fi
             cd ..
 
@@ -105,8 +141,8 @@ jobs:
             # Kill orphaned next-server holding port 3000 (pm2 delete can't kill it)
             fuser -k 3000/tcp 2>/dev/null || true
             sleep 1
-            npx pm2 delete gradewise-frontend 2>/dev/null || true
-            npx pm2 start node_modules/next/dist/bin/next --name "gradewise-frontend" -- start -p 3000
+            run_pm2 delete gradewise-frontend 2>/dev/null || true
+            run_pm2 start node_modules/next/dist/bin/next --name "gradewise-frontend" --interpreter "$NODE_DIR/bin/node" -- start -p 3000
             cd ..
 
             # ---------------------------------------------
