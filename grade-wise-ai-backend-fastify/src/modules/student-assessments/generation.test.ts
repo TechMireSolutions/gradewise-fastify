@@ -1,37 +1,27 @@
-import { describe, it, expect } from "vitest";
-import {
-  createFallbackQuestion,
-  sanitizeQuestion,
-} from "./generation.js";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  select: vi.fn(),
+  transaction: vi.fn(),
+  generateContent: vi.fn(),
+}));
+vi.mock("../../db/index.js", () => ({
+  db: { select: mocks.select, transaction: mocks.transaction },
+}));
+vi.mock("../../ai/generate.js", () => ({
+  generateContent: mocks.generateContent,
+  mapLanguageCode: () => "English",
+}));
+vi.mock("../config/byok.service.js", () => ({ getInstructorEphemeralProvider: async () => null }));
+vi.mock("../assessments/question-generation.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../assessments/question-generation.js")>()),
+  gatherAssessmentContext: async () => ({ text: "", assignments: [], forQuestions: () => "" }),
+}));
+
+import { generateQuestionsForAttempt, sanitizeQuestion, studentSafeOptions } from "./generation.js";
 import type { GeneratedQuestion } from "../../db/schema.js";
 
 describe("Student Assessment Generation Helpers", () => {
-  describe("createFallbackQuestion", () => {
-    it("creates multiple choice fallback question with 4 options", () => {
-      const q = createFallbackQuestion("multiple_choice", 1);
-      expect(q.question_text).toBe("Question 1 (generation failed)");
-      expect(q.question_type).toBe("multiple_choice");
-      expect(q.options).toEqual(["Option A", "Option B", "Option C", "Option D"]);
-      expect(q.correct_answer).toBe("N/A");
-    });
-
-    it("creates true/false fallback question with True as correct answer", () => {
-      const q = createFallbackQuestion("true_false", 2);
-      expect(q.question_text).toBe("Question 2 (generation failed)");
-      expect(q.question_type).toBe("true_false");
-      expect(q.options).toBeUndefined();
-      expect(q.correct_answer).toBe("True");
-    });
-
-    it("creates short_answer fallback question without options", () => {
-      const q = createFallbackQuestion("short_answer", 3);
-      expect(q.question_text).toBe("Question 3 (generation failed)");
-      expect(q.question_type).toBe("short_answer");
-      expect(q.options).toBeUndefined();
-      expect(q.correct_answer).toBe("N/A");
-    });
-  });
-
   describe("sanitizeQuestion", () => {
     it("strips correctAnswer and attemptId to protect exam integrity", () => {
       const mockDbQuestion: GeneratedQuestion = {
@@ -64,6 +54,81 @@ describe("Student Assessment Generation Helpers", () => {
       // Stripped sensitive fields (must NOT exist on returned object)
       expect((sanitized as Record<string, unknown>).correctAnswer).toBeUndefined();
       expect((sanitized as Record<string, unknown>).attemptId).toBeUndefined();
+    });
+  });
+
+  describe("studentSafeOptions", () => {
+    const columns = (rightItems: string[]) => {
+      const options = studentSafeOptions({
+        questionType: "matching",
+        options: [JSON.stringify({ leftItems: ["France", "Japan", "Egypt"], rightItems })],
+        correctAnswer: "{}",
+      });
+      return JSON.parse(options?.[0] ?? "{}");
+    };
+
+    it("sends the same column order whatever the correct pairing is", () => {
+      const sent = columns(["Paris", "Tokyo", "Cairo"]);
+      expect(sent).toEqual({
+        leftItems: ["France", "Japan", "Egypt"],
+        rightItems: ["Cairo", "Paris", "Tokyo"],
+      });
+      expect(columns(["Tokyo", "Cairo", "Paris"])).toEqual(sent);
+    });
+  });
+
+  describe("generateQuestionsForAttempt", () => {
+    const block = {
+      id: 1,
+      questionType: "short_answer",
+      questionCount: 2,
+      durationPerQuestion: 60,
+      positiveMarks: "1.00",
+      negativeMarks: "0.25",
+    };
+    const query = (rows: unknown[]) => {
+      const chain: Record<string, unknown> = {
+        then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
+      };
+      for (const method of ["from", "where", "limit", "for", "set"]) chain[method] = () => chain;
+      return chain;
+    };
+    const input = { attemptId: 1, assessmentId: 1, language: "en" };
+
+    beforeEach(() => {
+      vi.resetAllMocks();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      mocks.select
+        .mockImplementationOnce(() => query([block]))
+        .mockImplementationOnce(() => query([{ id: 1, instructorId: 2, title: "T", prompt: "" }]));
+    });
+
+    it("fails without saving anything when the AI is unavailable", async () => {
+      mocks.generateContent.mockRejectedValue(new Error("down"));
+      await expect(generateQuestionsForAttempt(input)).rejects.toMatchObject({ statusCode: 503 });
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it("requests only the missing questions and saves a complete exam", async () => {
+      mocks.generateContent
+        .mockResolvedValueOnce('{"questions":[{"question_text":"Q1?","correct_answer":"A1"}]}')
+        .mockResolvedValueOnce('[{"question_text":"Q2?","correct_answer":"A2"}]');
+      const values = vi.fn(async () => undefined);
+      mocks.transaction.mockImplementation(async (run: (trx: unknown) => Promise<void>) => {
+        const select = vi
+          .fn()
+          .mockImplementationOnce(() => query([{ id: 1, status: "pending" }]))
+          .mockImplementationOnce(() => query([]));
+        await run({ select, insert: () => ({ values }), update: () => query([]) });
+      });
+
+      await generateQuestionsForAttempt(input);
+
+      expect(mocks.generateContent.mock.calls[1]?.[0]).toContain("- Q1?");
+      expect(values).toHaveBeenCalledWith([
+        expect.objectContaining({ questionOrder: 0, questionText: "Q1?" }),
+        expect.objectContaining({ questionOrder: 1, questionText: "Q2?" }),
+      ]);
     });
   });
 });

@@ -3,6 +3,7 @@ import {
   type EphemeralProviderConfig,
 } from "../../ai/generate.js";
 import type { GeneratedQuestion, RubricBreakdown } from "../../db/schema.js";
+import { parseTrueFalse } from "../assessments/true-false.js";
 import type { BookIdentityCard } from "../assessments/source-pages.js";
 
 /**
@@ -77,13 +78,8 @@ export function evaluateAnswer(
   }
 
   if (question.questionType === "true_false") {
-    const trueSynonyms = ["true", "yes", "correct", "right", "ا"];
-    const falseSynonyms = ["false", "no", "incorrect", "wrong", "ب"];
-    const correctIsTrue = trueSynonyms.includes(correct);
-    const givenIsTrue = trueSynonyms.includes(given);
-    const givenIsFalse = falseSynonyms.includes(given);
-    if (correctIsTrue) return givenIsTrue;
-    return givenIsFalse;
+    const expected = parseTrueFalse(question.correctAnswer);
+    return expected !== null && expected === parseTrueFalse(studentAnswer);
   }
 
   return false;
@@ -119,7 +115,8 @@ export interface GradingResult {
 
 export interface GradedAnswer {
   score: number;
-  isCorrect: boolean;
+  /** null when the AI grader was unavailable and the answer awaits regrading. */
+  isCorrect: boolean | null;
   rubricBreakdown: RubricBreakdown | null;
 }
 
@@ -348,7 +345,7 @@ export function redactEphemeralKey(message: string, apiKey?: string): string {
 /**
  * Pass 2: sends all ungraded open-ended answers in exactly ONE LLM call. Never
  * throws — a provider/parse failure returns an empty map so the caller can
- * fall back to deterministic grading for those answers.
+ * leave those answers ungraded.
  */
 export async function gradeOpenEndedAnswers(
   items: GradingItem[],
@@ -374,7 +371,7 @@ export async function gradeOpenEndedAnswers(
       options.ephemeralProvider?.apiKey
     );
     console.warn(
-      "[Grading] Open-ended batch failed; using deterministic fallback:",
+      "[Grading] Open-ended batch failed; answers left for regrading:",
       message
     );
     return new Map();
@@ -396,8 +393,26 @@ export function deterministicGrade(
   const isCorrect = evaluateAnswer(question, answer);
   const negativeMarks = Number(question.negativeMarks ?? 0);
   const penalty = Number.isFinite(negativeMarks) ? Math.abs(negativeMarks) : 0;
-  const score = isCorrect ? maxPoints : answer.trim() ? -penalty : 0;
+  // A True/False key we cannot interpret is our fault, never the student's.
+  const keyIsUnreadable =
+    question.questionType === "true_false" && parseTrueFalse(question.correctAnswer) === null;
+  const score = isCorrect ? maxPoints : answer.trim() && !keyIsUnreadable ? -penalty : 0;
   return { score, isCorrect, rubricBreakdown: null };
+}
+
+/** Converts one LLM result into the grade stored with the student's answer. */
+export function toGradedAnswer(result: GradingResult, maxPoints: number): GradedAnswer {
+  const score = roundScore(Math.max(0, Math.min(maxPoints, result.score)));
+  return {
+    score,
+    isCorrect: score >= maxPoints - 0.005,
+    rubricBreakdown: {
+      awardedScore: score,
+      maxScore: maxPoints,
+      criteria: [],
+      ...(result.feedback ? { feedback: result.feedback } : {}),
+    },
+  };
 }
 
 /**
@@ -407,7 +422,8 @@ export function deterministicGrade(
  * any exact-match answer are scored locally via evaluateAnswer().
  * Pass 2 (one LLM call): only the remaining non-empty open-ended answers are
  * sent as one minified JSON payload with compact rubrics and a BookIdentityCard
- * domain hint. The LLM never receives source PDF pages or chunk text.
+ * domain hint. Answers the LLM did not grade stay ungraded (isCorrect: null)
+ * instead of being penalized. The LLM never receives source PDF pages or chunk text.
  */
 export async function gradeAnswers(
   questions: GeneratedQuestion[],
@@ -424,30 +440,17 @@ export async function gradeAnswers(
     if (!question) continue;
 
     const maxPoints = positiveScore(question);
-    const fallback = deterministicGrade(question, answer);
-    if (!isOpenEndedQuestion(question) || fallback.isCorrect || !answer.trim()) {
-      grades.set(questionId, fallback);
+    const local = deterministicGrade(question, answer);
+    if (!isOpenEndedQuestion(question) || local.isCorrect || !answer.trim()) {
+      grades.set(questionId, local);
       continue;
     }
 
     const llm = llmResults.get(questionId);
-    if (!llm || !Number.isFinite(llm.score)) {
-      grades.set(questionId, fallback);
-      continue;
-    }
-
-    const score = roundScore(Math.max(0, Math.min(maxPoints, llm.score)));
-    const isCorrect = score >= maxPoints - 0.005;
-    grades.set(questionId, {
-      score,
-      isCorrect,
-      rubricBreakdown: {
-        awardedScore: score,
-        maxScore: maxPoints,
-        criteria: [],
-        ...(llm.feedback ? { feedback: llm.feedback } : {}),
-      },
-    });
+    grades.set(
+      questionId,
+      llm ? toGradedAnswer(llm, maxPoints) : { score: 0, isCorrect: null, rubricBreakdown: null }
+    );
   }
 
   return grades;

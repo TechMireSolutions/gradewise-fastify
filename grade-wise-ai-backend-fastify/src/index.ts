@@ -1,6 +1,7 @@
 import "./lib/load-env.js";
 import { buildApp } from "./app.js";
 import { encryptStoredPlaintextKeys } from "./modules/config/config.service.js";
+import { startRegradeSweep } from "./modules/student-assessments/student-regrade.service.js";
 
 const PORT = Number(process.env["PORT"] ?? 5005);
 const HOST = process.env["HOST"] ?? "0.0.0.0";
@@ -53,6 +54,7 @@ async function start() {
     console.log(`  Environment : ${NODE_ENV}`);
     console.log(`  Listening   : ${address}`);
     console.log(`  Health      : ${address}/api/health\n`);
+    startRegradeSweep();
   } catch (err) {
     app.log.error(err);
     process.exit(1);

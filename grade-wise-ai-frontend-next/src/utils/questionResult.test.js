@@ -170,3 +170,14 @@ test("formatQuestionType replaces underscores with spaces cleanly", () => {
   assert.equal(formatQuestionType(""), "");
   assert.equal(formatQuestionType(null), "");
 });
+
+test("answers without a verdict show as awaiting grading, unanswered ones do not", () => {
+  const pending = normalizeQuestionResult({ studentAnswer: "A paraphrase.", correctAnswer: "Model.", isCorrect: null });
+  assert.equal(pending.isPendingGrading, true);
+  assert.deepEqual(getAnswerOutcome(pending.isCorrect, pending.score, pending.isPendingGrading), {
+    label: "Awaiting grading",
+    variant: "neutral",
+  });
+  assert.equal(normalizeQuestionResult({ studentAnswer: null, isCorrect: null }).isPendingGrading, false);
+  assert.equal(normalizeQuestionResult({ studentAnswer: "x", isCorrect: false }).isPendingGrading, false);
+});

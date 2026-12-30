@@ -7,6 +7,7 @@ import {
 } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import { NotFoundError, ForbiddenError } from "../../utils/errors.js";
+import { studentSafeOptions } from "./generation.js";
 
 // ─── Get Submission Details ──────────────────────────────────────────────────
 
@@ -53,12 +54,15 @@ export async function getSubmissionDetailsService(
 
   let correctAnswersCount = 0;
   let totalPossibleMarks = 0;
+  let pendingGradingCount = 0;
   const canRevealAnswerMaterial =
     role !== "student" || attempt[0].status === "completed";
 
   const results = questions.map((q) => {
     const answer = answerMap.get(q.id);
-    const isCorrect = answer?.isCorrect ?? false;
+    // A stored answer without a verdict is still awaiting AI grading.
+    const isCorrect = answer ? answer.isCorrect : false;
+    if (isCorrect === null) pendingGradingCount++;
     if (isCorrect) correctAnswersCount++;
 
     totalPossibleMarks += Number(q.positiveMarks ?? 1);
@@ -67,7 +71,7 @@ export async function getSubmissionDetailsService(
       questionId: q.id,
       questionText: q.questionText,
       questionType: q.questionType,
-      options: q.options,
+      options: canRevealAnswerMaterial ? q.options : studentSafeOptions(q),
       maxScore: Number(q.positiveMarks ?? 1),
       studentAnswer: answer?.studentAnswer ?? null,
       isCorrect,
@@ -97,6 +101,7 @@ export async function getSubmissionDetailsService(
     scorePercentage: calculatedScorePercentage,
     totalQuestionsCount: questions.length,
     correctAnswersCount,
+    pendingGradingCount,
     totalPossibleMarks,
     status: attempt[0].status,
     startedAt: attempt[0].startedAt,

@@ -1,15 +1,12 @@
-import { describe, it, expect, vi } from "vitest";
-
-vi.mock("../../db/index.js", () => ({
-  db: {},
-}));
+import { describe, it, expect } from "vitest";
 
 import {
+  computeRemainingSeconds,
   SUBMISSION_GRACE_SECONDS,
   computeTotalDurationSeconds,
   resolveEffectiveStartTime,
   isAttemptExpired,
-} from "./student-attempts.service.js";
+} from "./attempt-timing.js";
 
 describe("student-attempts duration and deadline helpers", () => {
   describe("computeTotalDurationSeconds", () => {
@@ -59,6 +56,21 @@ describe("student-attempts duration and deadline helpers", () => {
         {},
       ]);
       expect(effective.toISOString()).toBe(attemptStart.toISOString());
+    });
+  });
+
+  describe("computeRemainingSeconds", () => {
+    const start = new Date("2026-12-30T10:00:00.000Z");
+    const at = (seconds: number) => new Date(start.getTime() + seconds * 1000);
+
+    it("continues the original countdown instead of restarting it", () => {
+      expect(computeRemainingSeconds(start, 600, start)).toBe(600);
+      expect(computeRemainingSeconds(start, 600, at(400))).toBe(200);
+    });
+
+    it("never goes below zero or above the allotted time", () => {
+      expect(computeRemainingSeconds(start, 600, at(601))).toBe(0);
+      expect(computeRemainingSeconds(start, 600, at(-30))).toBe(600);
     });
   });
 

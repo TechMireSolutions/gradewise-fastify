@@ -822,6 +822,7 @@ export function normalizeQuestionsForBlocks(
           question_type: block.questionType,
           options: block.questionType === "multiple_choice" ? ["Option A", "Option B", "Option C", "Option D"] : undefined,
           correct_answer: block.questionType === "true_false" ? "True" : "Model answer",
+          is_placeholder: true,
         };
       }
 
@@ -848,6 +849,10 @@ export function normalizeQuestionsForBlocks(
       const questionText = String(
         q["question_text"] ?? q["questionText"] ?? q["question"] ?? `Question ${finalQuestions.length + 1}`
       );
+
+      const isPlaceholder =
+        q["is_placeholder"] === true ||
+        !String(q["question_text"] ?? q["questionText"] ?? q["question"] ?? "").trim();
 
       const translations =
         q["translations"] && typeof q["translations"] === "object"
@@ -881,6 +886,8 @@ export function normalizeQuestionsForBlocks(
         question_order: finalQuestions.length + 1,
         question_type: block.questionType,
         question_text: questionText,
+        // Lets exam generation reject entries the AI never actually wrote.
+        ...(isPlaceholder ? { is_placeholder: true } : {}),
         options: isMatching && leftItems.length > 0 && rightItems.length > 0
           ? [JSON.stringify({ leftItems, rightItems })]
           : Array.isArray(q["options"])

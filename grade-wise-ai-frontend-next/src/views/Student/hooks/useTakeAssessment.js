@@ -28,6 +28,7 @@ export default function useTakeAssessment() {
     error,
     startAssessment,
     updateAnswer,
+    tickTimer,
     submitAssessment,
     isSubmitted,
     hasStarted,
@@ -90,6 +91,7 @@ export default function useTakeAssessment() {
     }
     try {
       await startAssessment(assessmentId, selectedLanguage);
+      setSelectedLanguage(useStudentAssessmentStore.getState().language);
       toast.success("Assessment started!");
     } catch (err) {
       clearError();
@@ -123,7 +125,13 @@ export default function useTakeAssessment() {
       await submitAssessment(assessmentId, byok);
       setGradingByokState((prev) => ({ ...prev, apiKey: "" }));
       setByokError(null);
-      toast.success("Submitted successfully!");
+      const pendingCount =
+        useStudentAssessmentStore.getState().submission?.pendingGradingCount ?? 0;
+      toast.success(
+        pendingCount > 0
+          ? `Submitted! ${pendingCount} written answer(s) are still being graded, so your score may change.`
+          : "Submitted successfully!"
+      );
       router.replace("/student/dashboard");
     } catch (err) {
       clearError();
@@ -143,16 +151,12 @@ export default function useTakeAssessment() {
     clearError,
   ]);
 
-  // Overall Exam Timer — single interval per exam session, pure state updater
+  // Overall Exam Timer — counts down to the server deadline
   useEffect(() => {
     if (!hasStarted || isSubmitted) return;
-    const timer = setInterval(() => {
-      useStudentAssessmentStore.setState((prev) =>
-        prev.timeRemaining > 0 ? { timeRemaining: prev.timeRemaining - 1 } : prev
-      );
-    }, 1000);
+    const timer = setInterval(tickTimer, 1000);
     return () => clearInterval(timer);
-  }, [hasStarted, isSubmitted]);
+  }, [hasStarted, isSubmitted, tickTimer]);
 
   // Auto-submit once when the overall timer reaches 0
   useEffect(() => {

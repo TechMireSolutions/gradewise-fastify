@@ -13,6 +13,7 @@ import {
   buildGradingPayload,
   capGradingFeedback,
   collectUngradedOpenEndedItems,
+  deterministicGrade,
   evaluateAnswer,
   gradeAnswers,
   gradeOpenEndedAnswers,
@@ -122,6 +123,23 @@ describe("student-evaluation.service", () => {
       expect(evaluateAnswer(qFalse, "wrong")).toBe(true);
       expect(evaluateAnswer(qFalse, "ب")).toBe(true);
       expect(evaluateAnswer(qFalse, "true")).toBe(false);
+    });
+
+    it.each([
+      ["درست", "true", "false"],
+      ["صواب", "true", "false"],
+      ["صحیح", "true", "false"],
+      ["غلط", "false", "true"],
+      ["خطأ", "false", "true"],
+    ])("grades localized true/false key %s correctly", (correctAnswer, right, wrong) => {
+      const question = mockQuestion({ questionType: "true_false", correctAnswer });
+      expect(evaluateAnswer(question, right)).toBe(true);
+      expect(evaluateAnswer(question, wrong)).toBe(false);
+    });
+
+    it("does not penalize the student when a true/false key is unreadable", () => {
+      const question = mockQuestion({ questionType: "true_false", correctAnswer: "maybe" });
+      expect(deterministicGrade(question, "true")).toMatchObject({ score: 0, isCorrect: false });
     });
   });
 });
@@ -372,7 +390,7 @@ describe("strict two-pass grading", () => {
     expect(parsed.has(99)).toBe(false);
   });
 
-  it("falls back to deterministic grading when the LLM response is invalid", async () => {
+  it("leaves the answer ungraded without a penalty when the LLM response is invalid", async () => {
     const question = mockQuestion({
       id: 51,
       questionType: "short_answer",
@@ -390,8 +408,8 @@ describe("strict two-pass grading", () => {
     );
 
     expect(grades.get(51)).toEqual({
-      score: -0.25,
-      isCorrect: false,
+      score: 0,
+      isCorrect: null,
       rubricBreakdown: null,
     });
   });
@@ -429,7 +447,7 @@ describe("strict two-pass grading", () => {
     expect(JSON.stringify(Array.from(grades.entries()))).not.toContain(apiKey);
   });
 
-  it("falls back deterministically and redacts the key from provider errors", async () => {
+  it("leaves the answer ungraded and redacts the key from provider errors", async () => {
     const apiKey = "sk-test-secret-key-99999";
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const question = mockQuestion({
@@ -452,8 +470,8 @@ describe("strict two-pass grading", () => {
     );
 
     expect(grades.get(31)).toEqual({
-      score: -0.25,
-      isCorrect: false,
+      score: 0,
+      isCorrect: null,
       rubricBreakdown: null,
     });
     expect(JSON.stringify(Array.from(grades.entries()))).not.toContain(apiKey);

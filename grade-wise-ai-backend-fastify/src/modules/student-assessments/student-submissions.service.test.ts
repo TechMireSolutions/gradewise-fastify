@@ -87,6 +87,21 @@ describe("getSubmissionDetailsService — student visibility", () => {
     });
   });
 
+  it("does not reveal matching pairs through a pending attempt", async () => {
+    const matching = {
+      ...question,
+      questionType: "matching",
+      options: [JSON.stringify({ leftItems: ["a", "b"], rightItems: ["z", "y"] })],
+    };
+    mocks.select
+      .mockReturnValueOnce(attemptChain({ id: 99, assessmentId: 7, studentId: 1, status: "pending" }))
+      .mockReturnValueOnce(questionChain([matching]))
+      .mockReturnValueOnce(answerChain([]));
+
+    const result = await getSubmissionDetailsService(1, 99, "student");
+    expect(JSON.parse(result.results[0]!.options![0]!).rightItems).toEqual(["y", "z"]);
+  });
+
   it("shows rubric material to a student after the attempt is completed", async () => {
     mocks.select
       .mockReturnValueOnce(

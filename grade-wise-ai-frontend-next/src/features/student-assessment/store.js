@@ -6,10 +6,19 @@ import {
   getSubmissionDetailsApi,
 } from "./api.js";
 import { mapQuestionsWithParsedOptions } from "@/utils/parseQuestionOptions.js";
+import {
+  clearExamDraft,
+  pruneExamDrafts,
+  resolveRemainingSeconds,
+  restoreExamDraft,
+  saveExamDraft,
+  secondsUntil,
+} from "@/utils/examSession.js";
 
 const useStudentAssessmentStore = create((set, get) => ({
   assessmentQuestions: [],
   timeRemaining: 0,
+  deadlineAt: null,
   loading: false,
   error: null,
   isSubmitted: false,
@@ -32,7 +41,8 @@ const useStudentAssessmentStore = create((set, get) => ({
         throw new Error(response.data.message);
       }
 
-      let { questions, duration, durationSeconds, attemptId, status } = response.data.data;
+      let session = response.data.data;
+      const { attemptId, status } = session;
 
       if (status === "generating" && attemptId) {
         for (let i = 0; i < 60; i += 1) {
@@ -45,41 +55,32 @@ const useStudentAssessmentStore = create((set, get) => ({
             );
           }
           if (payload.status === "ready") {
-            questions = payload.questions;
-            durationSeconds = payload.durationSeconds;
-            duration = payload.duration;
-            status = "pending";
+            session = payload;
             break;
           }
         }
       }
 
-      if (!questions?.length) {
+      if (!session.questions?.length) {
         throw new Error("Questions are still being generated. Please try again shortly.");
       }
 
-      const parsedQuestions = mapQuestionsWithParsedOptions(questions).map((q) => ({
-        ...q,
-        answer: null,
-      }));
+      pruneExamDrafts();
+      const parsedQuestions = restoreExamDraft(
+        attemptId,
+        mapQuestionsWithParsedOptions(session.questions).map((q) => ({ ...q, answer: null }))
+      );
 
-      const summedSeconds = parsedQuestions.reduce((sum, q) => {
-        const perQuestion = Number(q.durationPerQuestion ?? q.duration_per_question);
-        return sum + (Number.isFinite(perQuestion) && perQuestion > 0 ? perQuestion : 60);
-      }, 0);
-      const initialSeconds =
-        Number.isFinite(Number(durationSeconds)) && Number(durationSeconds) > 0
-          ? Number(durationSeconds)
-          : summedSeconds > 0
-            ? summedSeconds
-            : (duration || 15) * 60;
+      const remainingSeconds = resolveRemainingSeconds(session, parsedQuestions);
 
       set({
         assessmentQuestions: parsedQuestions,
-        timeRemaining: initialSeconds,
+        timeRemaining: remainingSeconds,
+        deadlineAt: Date.now() + remainingSeconds * 1000,
         isSubmitted: false,
         attemptId,
-        language,
+        // A resumed attempt keeps the language it was generated in.
+        language: session.language || language,
         hasStarted: true,
         loading: false,
       });
@@ -107,7 +108,15 @@ const useStudentAssessmentStore = create((set, get) => ({
         q.id === questionId ? { ...q, answer } : q
       ),
     }));
+    const { attemptId, assessmentQuestions } = get();
+    saveExamDraft(attemptId, assessmentQuestions);
   },
+
+  tickTimer: () =>
+    set((state) => {
+      const next = secondsUntil(state.deadlineAt ?? 0);
+      return next === state.timeRemaining ? state : { timeRemaining: next };
+    }),
 
   /* =========================
      Submit Assessment
@@ -150,6 +159,7 @@ const useStudentAssessmentStore = create((set, get) => ({
         throw new Error(response.data.message);
       }
 
+      clearExamDraft(attemptId);
       set({
         isSubmitted: true,
         submission: response.data.data,
@@ -204,6 +214,7 @@ const useStudentAssessmentStore = create((set, get) => ({
     set({
       assessmentQuestions: [],
       timeRemaining: 0,
+      deadlineAt: null,
       loading: false,
       error: null,
       isSubmitted: false,

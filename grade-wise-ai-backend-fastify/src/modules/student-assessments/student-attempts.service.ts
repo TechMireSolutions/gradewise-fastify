@@ -5,17 +5,23 @@ import {
   generatedQuestions,
   studentAnswers,
   enrollments,
+  type GeneratedQuestion,
 } from "../../db/schema.js";
 import { eq, and, sql } from "drizzle-orm";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import { enqueueAssessmentGeneration } from "../../queue/index.js";
 import {
   generateQuestionsForAttempt,
-  getAttemptQuestions,
-  countAttemptQuestions,
-  type sanitizeQuestion,
+  loadAttemptQuestions,
+  sanitizeQuestion,
 } from "./generation.js";
 import { gradeAnswers } from "./student-evaluation.service.js";
+import {
+  computeRemainingSeconds,
+  computeTotalDurationSeconds,
+  isAttemptExpired,
+  resolveEffectiveStartTime,
+} from "./attempt-timing.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import {
   enforceStudentByokPolicy,
@@ -25,53 +31,30 @@ import {
 const useAsyncJobs = () =>
   process.env["USE_ASYNC_JOBS"] === "true" && Boolean(process.env["REDIS_URL"]);
 
-export const SUBMISSION_GRACE_SECONDS = 120;
-
-export function computeTotalDurationSeconds(
-  questions: Array<{ durationPerQuestion?: number | null }>
-): number {
-  if (questions.length === 0) return 0;
-  return questions.reduce((sum, q) => {
-    const perQuestion = Number(q.durationPerQuestion);
-    return sum + (Number.isFinite(perQuestion) && perQuestion > 0 ? perQuestion : 60);
-  }, 0);
+/** Questions plus the authoritative timing the client needs to run the exam. */
+function buildExamSession(startedAt: Date, questions: GeneratedQuestion[]) {
+  const durationSeconds = computeTotalDurationSeconds(questions);
+  const effectiveStart = resolveEffectiveStartTime(startedAt, questions);
+  return {
+    questions: questions.map(sanitizeQuestion),
+    durationSeconds,
+    duration: Math.max(1, Math.ceil(durationSeconds / 60)),
+    remainingSeconds: computeRemainingSeconds(effectiveStart, durationSeconds),
+  };
 }
 
-/**
- * Resolves the effective exam start timestamp as the latest of attempt creation
- * and generated question creation so async BullMQ generation time does not eat
- * into the student's allotted exam duration.
- */
-export function resolveEffectiveStartTime(
-  attemptStartedAt: Date | string,
-  questions: Array<{ createdAt?: Date | string | null }>
-): Date {
-  let latestMs = new Date(attemptStartedAt).getTime();
-  for (const q of questions) {
-    if (!q.createdAt) continue;
-    const ms = new Date(q.createdAt).getTime();
-    if (Number.isFinite(ms) && ms > latestMs) {
-      latestMs = ms;
-    }
-  }
-  return new Date(latestMs);
+function isExamExpired(startedAt: Date, questions: GeneratedQuestion[]): boolean {
+  return isAttemptExpired(
+    resolveEffectiveStartTime(startedAt, questions),
+    computeTotalDurationSeconds(questions)
+  );
 }
 
-export function isAttemptExpired(
-  startedAt: Date | string,
-  totalDurationSeconds: number,
-  now: Date = new Date(),
-  graceSeconds: number = SUBMISSION_GRACE_SECONDS
-): boolean {
-  if (!Number.isFinite(totalDurationSeconds) || totalDurationSeconds <= 0) {
-    return false;
-  }
-  const startedMs = new Date(startedAt).getTime();
-  const nowMs = now.getTime();
-  if (!Number.isFinite(startedMs) || !Number.isFinite(nowMs)) {
-    return false;
-  }
-  return nowMs > startedMs + (totalDurationSeconds + graceSeconds) * 1000;
+async function abandonAttempt(attemptId: number): Promise<void> {
+  await db
+    .update(assessmentAttempts)
+    .set({ status: "abandoned" })
+    .where(and(eq(assessmentAttempts.id, attemptId), eq(assessmentAttempts.status, "pending")));
 }
 
 // ─── Start Assessment ────────────────────────────────────────────────────────
@@ -83,7 +66,7 @@ export async function startAssessmentService(
 ) {
   // Serialize concurrent starts for the same enrollment: locking the
   // enrollment row guarantees only one pending attempt can be created.
-  const attemptId = await db.transaction(async (trx) => {
+  const attempt = await db.transaction(async (trx) => {
     const [enrollment] = await trx
       .select()
       .from(enrollments)
@@ -112,7 +95,7 @@ export async function startAssessmentService(
       )
       .limit(1);
 
-    if (pending) return pending.id;
+    if (pending) return pending;
 
     const [assessment] = await trx
       .select({ id: assessments.id, maxAttempts: assessments.maxAttempts })
@@ -138,26 +121,33 @@ export async function startAssessmentService(
       );
     }
 
-    const [attempt] = await trx
+    // startedAt is set here rather than by the database default so exam
+    // deadlines do not depend on the database session timezone.
+    const [created] = await trx
       .insert(assessmentAttempts)
-      .values({ assessmentId, studentId, language, status: "pending" })
-      .returning({ id: assessmentAttempts.id });
+      .values({ assessmentId, studentId, language, status: "pending", startedAt: new Date() })
+      .returning();
 
-    if (!attempt) throw new AppError("CREATE_FAILED", "Failed to start assessment", 500);
-    return attempt.id;
+    if (!created) throw new AppError("CREATE_FAILED", "Failed to start assessment", 500);
+    return created;
   });
+  const attemptId = attempt.id;
 
-  const questionCount = await countAttemptQuestions(attemptId);
-  if (questionCount > 0) {
-    const questions = await getAttemptQuestions(attemptId);
-    const durationSeconds = computeTotalDurationSeconds(questions);
+  const existingQuestions = await loadAttemptQuestions(attemptId);
+  if (existingQuestions.length > 0) {
+    if (isExamExpired(attempt.startedAt, existingQuestions)) {
+      await abandonAttempt(attemptId);
+      throw new AppError(
+        "ATTEMPT_EXPIRED",
+        "The time limit for this attempt has passed, so it has been closed.",
+        400
+      );
+    }
     return {
       attemptId,
-      questions,
-      durationSeconds,
-      duration: Math.max(1, Math.ceil(durationSeconds / 60)),
+      ...buildExamSession(attempt.startedAt, existingQuestions),
       status: "pending",
-      language,
+      language: attempt.language,
     };
   }
 
@@ -196,14 +186,9 @@ export async function startAssessmentService(
     language,
   });
 
-  const questions = await getAttemptQuestions(attemptId);
-  const durationSeconds = computeTotalDurationSeconds(questions);
-
   return {
     attemptId,
-    questions,
-    durationSeconds,
-    duration: Math.max(1, Math.ceil(durationSeconds / 60)),
+    ...buildExamSession(attempt.startedAt, await loadAttemptQuestions(attemptId)),
     status: "pending",
     language,
   };
@@ -238,20 +223,16 @@ export async function getAssessmentGenerationStatusService(
     };
   }
 
-  const questionCount = await countAttemptQuestions(attemptId);
-  if (questionCount === 0) {
+  const questions = await loadAttemptQuestions(attemptId);
+  if (questions.length === 0) {
     return { attemptId, status: "generating", questions: [] as ReturnType<typeof sanitizeQuestion>[] };
   }
-
-  const questions = await getAttemptQuestions(attemptId);
-  const durationSeconds = computeTotalDurationSeconds(questions);
 
   return {
     attemptId,
     status: "ready",
-    questions,
-    durationSeconds,
-    duration: Math.max(1, Math.ceil(durationSeconds / 60)),
+    ...buildExamSession(attempt[0].startedAt, questions),
+    language: attempt[0].language,
   };
 }
 
@@ -294,13 +275,8 @@ export async function submitAssessmentService(
     throw new AppError("NO_QUESTIONS", "No questions found for this attempt", 400);
   }
 
-  const totalDurationSeconds = computeTotalDurationSeconds(questions);
-  const effectiveStart = resolveEffectiveStartTime(attempt.startedAt, questions);
-  if (isAttemptExpired(effectiveStart, totalDurationSeconds)) {
-    await db
-      .update(assessmentAttempts)
-      .set({ status: "abandoned" })
-      .where(and(eq(assessmentAttempts.id, attemptId), eq(assessmentAttempts.status, "pending")));
+  if (isExamExpired(attempt.startedAt, questions)) {
+    await abandonAttempt(attemptId);
     throw new AppError(
       "ATTEMPT_EXPIRED",
       "Submission rejected because the exam time limit has expired.",
@@ -320,7 +296,8 @@ export async function submitAssessmentService(
   // Strict two-pass grading runs outside the transaction so the attempt row
   // is not locked while the AI provider is being called. Objective questions
   // are graded locally; only ungraded open-ended answers are sent in one
-  // batched LLM call. Missing grades fall back to deterministic grading.
+  // batched LLM call. Answers the AI could not grade are stored as ungraded
+  // (isCorrect = null, no marks) and picked up by the regrade sweep.
   const effectiveByok = await enforceStudentByokPolicy(byok, studentId);
   const grades = await gradeAnswers(questions, dedupedAnswers, {
     ephemeralProvider: effectiveByok,
@@ -346,6 +323,7 @@ export async function submitAssessmentService(
     const questionMap = new Map(questions.map((q) => [q.id, q]));
     let totalScore = 0;
     let correctCount = 0;
+    let pendingGradingCount = 0;
     const answerRows: Array<typeof studentAnswers.$inferInsert> = [];
 
     for (const [questionId, answer] of dedupedAnswers) {
@@ -355,6 +333,8 @@ export async function submitAssessmentService(
       const grade = grades.get(questionId);
       if (!grade) continue;
       const { score, isCorrect, rubricBreakdown } = grade;
+      const isUngraded = isCorrect === null;
+      if (isUngraded) pendingGradingCount++;
       if (isCorrect) correctCount++;
       totalScore += score;
 
@@ -363,7 +343,7 @@ export async function submitAssessmentService(
         questionId,
         studentAnswer: answer,
         isCorrect,
-        score: String(score),
+        score: isUngraded ? null : String(score),
         rubricBreakdown,
       });
     }
@@ -388,6 +368,7 @@ export async function submitAssessmentService(
       score: finalScore,
       totalQuestions: questions.length,
       correctAnswers: correctCount,
+      pendingGradingCount,
       status: "completed",
     };
   });
