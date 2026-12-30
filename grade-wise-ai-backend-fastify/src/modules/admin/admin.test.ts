@@ -204,13 +204,14 @@ describe("Admin Service Logic", () => {
     const mockAssessmentCounts = { total: 4, executed: 2 };
     const mockAttemptCounts = { total: 20, completed: 18, avgScore: "78.4" };
 
+    const where = vi.fn().mockReturnValue([mockUserCounts]);
     let callCount = 0;
     vi.spyOn(db, "select").mockImplementation(() => {
-      callCount++;
+      callCount = (callCount % 3) + 1;
       return {
         from: vi.fn().mockReturnValue(
           callCount === 1
-            ? [mockUserCounts]
+            ? { where }
             : callCount === 2
             ? [mockAssessmentCounts]
             : [mockAttemptCounts]
@@ -218,10 +219,15 @@ describe("Admin Service Logic", () => {
       } as never;
     });
 
-    const overview = await getAdminOverviewService();
+    const overview = await getAdminOverviewService("super_admin");
+    expect(where).toHaveBeenLastCalledWith(undefined);
     expect(overview.users.total).toBe(10);
     expect(overview.users.admins).toBe(2);
     expect(overview.assessments.total).toBe(4);
     expect(overview.attempts.averageScore).toBe(78.4);
+
+    // An admin's user list leaves super admins out, so the totals must too.
+    await getAdminOverviewService("admin");
+    expect(where.mock.lastCall?.[0]).toBeDefined();
   });
 });

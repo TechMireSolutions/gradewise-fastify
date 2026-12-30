@@ -18,6 +18,7 @@ const PUBLIC_ROUTES = [
   "POST /api/auth/login",
   "POST /api/auth/logout",
   "POST /api/auth/remembered-login",
+  "POST /api/auth/resend-verification",
   "POST /api/auth/signup",
 ];
 

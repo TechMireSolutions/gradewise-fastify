@@ -18,6 +18,7 @@ import { generateOneTimeToken, hashOneTimeToken, verifyGoogleIdToken } from "../
 
 export {
   verifyEmailService,
+  resendVerificationService,
   forgotPasswordService,
   changePasswordService,
 } from "./auth-recovery.service.js";

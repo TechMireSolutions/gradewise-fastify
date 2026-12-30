@@ -4,7 +4,7 @@ import { db } from "../../db/index.js";
 import type { User } from "../../db/schema.js";
 import { verifyGoogleIdToken } from "../../utils/crypto.js";
 import { sendVerificationEmail } from "../../utils/email.js";
-import { googleAuthService, loginService, signupService } from "./auth.service.js";
+import { googleAuthService, loginService, resendVerificationService, signupService } from "./auth.service.js";
 
 vi.mock("../../utils/email.js", () => ({
   sendVerificationEmail: vi.fn(),
@@ -189,5 +189,45 @@ describe("signupService", () => {
     ).rejects.toThrow("Could not send the verification email");
 
     expect(deleteWhere).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("resendVerificationService", () => {
+  function mockUpdateUser() {
+    const set = vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
+    vi.spyOn(db, "update").mockReturnValue({ set } as never);
+    return set;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("replaces the token and sends a new link to an unverified account", async () => {
+    vi.mocked(sendVerificationEmail).mockResolvedValue(undefined);
+    mockSelectUsers([makeUser({ verified: false, verificationToken: "old-hash" })]);
+    const set = mockUpdateUser();
+
+    await expect(resendVerificationService("test@example.com")).resolves.toEqual({ sent: true });
+
+    const sentToken = vi.mocked(sendVerificationEmail).mock.calls[0]?.[2];
+    const stored = set.mock.calls[0]?.[0].verificationToken;
+    expect(sentToken).toBeTruthy();
+    expect(stored).toBeTruthy();
+    expect(stored).not.toBe("old-hash");
+    expect(stored).not.toBe(sentToken);
+  });
+
+  it.each([
+    ["an unknown email", []],
+    ["a verified account", [makeUser({ verified: true })]],
+    ["a Google account", [makeUser({ verified: false, provider: "google" })]],
+  ])("sends nothing for %s", async (_name, rows) => {
+    mockSelectUsers(rows);
+    const set = mockUpdateUser();
+
+    await expect(resendVerificationService("test@example.com")).resolves.toEqual({ sent: false });
+    expect(set).not.toHaveBeenCalled();
+    expect(sendVerificationEmail).not.toHaveBeenCalled();
   });
 });

@@ -16,6 +16,7 @@ vi.mock("../../db/index.js", () => ({
 
 import {
   getStudentAssessmentDetail,
+  latestPerAssessment,
   summarizeAssessmentAttempts,
 } from "./student-analytics.service.js";
 import { computeAttemptPercentage } from "../../utils/scores.js";
@@ -26,6 +27,17 @@ describe("getStudentAssessmentDetail", () => {
     select.mockReturnValue(chain);
     expect(await getStudentAssessmentDetail(1, 3)).toEqual({ assessment: { id: 3 }, attempt: { id: 9 } });
     expect(Object.keys(select.mock.calls[0]?.[0] ?? {})).toEqual(["id", "title", "language", "maxAttempts"]);
+  });
+});
+
+describe("latestPerAssessment", () => {
+  it("drops older attempts, so a better retake replaces a weak first try", () => {
+    const newestFirst = [
+      { assessmentId: 1, score: 90 },
+      { assessmentId: 2, score: 40 },
+      { assessmentId: 1, score: 30 },
+    ];
+    expect(latestPerAssessment(newestFirst)).toEqual(newestFirst.slice(0, 2));
   });
 });
 
