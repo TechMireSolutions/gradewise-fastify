@@ -2,9 +2,10 @@
 
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
-import { Modal } from "@/components/ui/index.js";
+import { NoticeModal } from "@/components/ui/index.js";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
-import SetNewPasswordHeader from "./components/SetNewPasswordHeader.jsx";
+import { AuthCardHeader } from "@/components/auth/LoginFormFields.jsx";
+import { FaKey } from "react-icons/fa";
 import SetNewPasswordForm from "./components/SetNewPasswordForm.jsx";
 import SetNewPasswordFooter from "./components/SetNewPasswordFooter.jsx";
 import useSetNewPassword from "./hooks/useSetNewPassword.js";
@@ -18,29 +19,28 @@ function SetNewPassword() {
     closeModal,
     handleChange,
     handleSubmit,
-    isPasswordsMatching,
-    isPasswordsMismatched,
   } = useSetNewPassword();
 
   return (
     <AuthPageLayout backLabel="Back to Login" backTo="/login">
       <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
-        <SetNewPasswordHeader />
+        <AuthCardHeader
+          compact
+          icon={FaKey}
+          title="Set New Password"
+          subtitle="Enter your new password below to complete the reset"
+        />
         <SetNewPasswordForm
           formData={formData}
           errors={errors}
           loading={loading}
-          isPasswordsMatching={isPasswordsMatching}
-          isPasswordsMismatched={isPasswordsMismatched}
           handleChange={handleChange}
           handleSubmit={handleSubmit}
         />
         <SetNewPasswordFooter />
       </div>
 
-      <Modal isOpen={modal.isOpen} onClose={closeModal} type={modal.type} title={modal.title}>
-        {modal.message}
-      </Modal>
+      <NoticeModal modal={modal} onClose={closeModal} />
     </AuthPageLayout>
   );
 }

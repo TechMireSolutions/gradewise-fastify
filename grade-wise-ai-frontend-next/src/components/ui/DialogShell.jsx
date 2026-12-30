@@ -43,7 +43,7 @@ export default function DialogShell({
           onEscapeKeyDown={(e) => {
             if (preventClose) e.preventDefault();
           }}
-          aria-describedby={subtitle ? undefined : undefined}
+          {...(subtitle ? {} : { "aria-describedby": undefined })}
           className={cn(
             "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2",
             "w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-h-[92dvh] overflow-y-auto overscroll-contain",
@@ -78,13 +78,9 @@ export default function DialogShell({
                   </Dialog.Title>
                   {badge}
                 </div>
-                {subtitle ? (
+                {subtitle && (
                   <Dialog.Description className="mt-0.5 truncate text-xs text-muted-foreground">
                     {subtitle}
-                  </Dialog.Description>
-                ) : (
-                  <Dialog.Description className="sr-only">
-                    {title}
                   </Dialog.Description>
                 )}
               </div>

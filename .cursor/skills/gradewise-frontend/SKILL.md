@@ -33,6 +33,5 @@ Search the changed files and fix:
 | ad-hoc status `<span>` | `StatusBadge` |
 | hand-made empty state | `EmptyState` |
 | raw `<button>`, `<select>`, password `<input>` | `Button`, `Select`, `PasswordInput` |
-| `cardInteractive` on a container | `card` |
 
 Then check: light and dark, an RTL language, 375px width, keyboard only, and the loading and empty states.

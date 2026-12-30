@@ -1,56 +1,51 @@
-// assessmentSchemas.js
 import { z } from "zod";
+import { ASSESSMENT_LIMITS as LIMITS, QUESTION_TYPES } from "../config/assessmentRules.js";
+import { EXAM_LANGUAGES } from "../utils/translations.js";
 
-export const assessmentLanguages = [
-  { value: "en", label: "English" },
-  { value: "ur", label: "اردو (Urdu)" },
-  { value: "ar", label: "العربية (Arabic)" },
-  { value: "fa", label: "فارسی (Persian)" },
-];
-
-export const createAssessmentSchema = z
+/** Checks what the create and edit forms submit. */
+export const assessmentSchema = z
   .object({
-    title: z.string().trim().min(3, "Title is required").max(200, "Title cannot exceed 200 characters"),
-    prompt: z.string().max(5000, "Prompt cannot exceed 5000 characters").optional(),
-    language: z.enum(["en", "ur", "ar", "fa"]).default("en"),
+    title: z.string().trim().min(LIMITS.MIN_TITLE, "Title is required").max(LIMITS.MAX_TITLE, `Title cannot exceed ${LIMITS.MAX_TITLE} characters`),
+    prompt: z.string().max(LIMITS.MAX_PROMPT, `Prompt cannot exceed ${LIMITS.MAX_PROMPT} characters`).optional(),
+    language: z.enum(EXAM_LANGUAGES.map((language) => language.value)).default("en"),
     maxAttempts: z.coerce
       .number()
       .int("Number of attempts must be a whole number")
-      .min(1, "Number of attempts must be at least 1")
-      .max(20, "Number of attempts cannot exceed 20")
+      .min(LIMITS.MIN_ATTEMPTS, `Number of attempts must be at least ${LIMITS.MIN_ATTEMPTS}`)
+      .max(LIMITS.MAX_ATTEMPTS, `Number of attempts cannot exceed ${LIMITS.MAX_ATTEMPTS}`)
       .default(1),
     externalLinks: z
       .array(z.string().url("Invalid URL"))
-      .max(10, "Maximum 10 resource links allowed")
+      .max(LIMITS.MAX_LINKS, `Maximum ${LIMITS.MAX_LINKS} resource links allowed`)
       .optional(),
 
     questionBlocks: z
       .array(
         z
           .object({
-            questionType: z.enum(["multiple_choice", "short_answer", "true_false", "matching", "fill_in_the_blank"]),
+            questionType: z.enum(QUESTION_TYPES),
             questionCount: z.coerce
               .number()
               .int("Question count must be a whole number")
-              .min(1, "Question count must be at least 1")
-              .max(50, "Question count cannot exceed 50"),
+              .min(LIMITS.MIN_QUESTIONS, `Question count must be at least ${LIMITS.MIN_QUESTIONS}`)
+              .max(LIMITS.MAX_QUESTIONS, `Question count cannot exceed ${LIMITS.MAX_QUESTIONS}`),
             durationPerQuestion: z.coerce
               .number()
               .int("Duration must be a whole number")
-              .min(30, "Duration must be at least 30 seconds")
-              .max(600, "Duration cannot exceed 600 seconds"),
-            numOptions: z.coerce.number().int().min(2).max(6).optional(),
-            leftCount: z.coerce.number().int().min(2).max(10).optional(),
-            rightCount: z.coerce.number().int().min(2).max(10).optional(),
+              .min(LIMITS.MIN_DURATION, `Duration must be at least ${LIMITS.MIN_DURATION} seconds`)
+              .max(LIMITS.MAX_DURATION, `Duration cannot exceed ${LIMITS.MAX_DURATION} seconds`),
+            numOptions: z.coerce.number().int().min(LIMITS.MIN_OPTIONS).max(LIMITS.MAX_OPTIONS).optional(),
+            leftCount: z.coerce.number().int().min(LIMITS.MIN_PAIRS).max(LIMITS.MAX_PAIRS).optional(),
+            rightCount: z.coerce.number().int().min(LIMITS.MIN_PAIRS).max(LIMITS.MAX_PAIRS).optional(),
             positiveMarks: z.coerce
               .number()
               .transform((v) => Math.abs(v))
               .refine((v) => v > 0, "Positive marks must be greater than 0")
-              .refine((v) => v <= 100, "Positive marks cannot exceed 100")
+              .refine((v) => v <= LIMITS.MAX_MARKS, `Positive marks cannot exceed ${LIMITS.MAX_MARKS}`)
               .default(1),
             negativeMarks: z.coerce
               .number()
-              .refine((v) => Math.abs(v) <= 100, "Negative marks deduction cannot exceed 100")
+              .refine((v) => Math.abs(v) <= LIMITS.MAX_MARKS, `Negative marks deduction cannot exceed ${LIMITS.MAX_MARKS}`)
               .default(0.25),
           })
           .refine(
@@ -60,9 +55,13 @@ export const createAssessmentSchema = z
               path: ["negativeMarks"],
             }
           )
+          .refine((b) => b.questionType !== "multiple_choice" || b.numOptions !== undefined, {
+            message: "Number of options is required for multiple choice questions",
+            path: ["numOptions"],
+          })
       )
-      .min(1, "At least one question block is required")
-      .max(10, "Maximum 10 question blocks allowed"),
+      .min(LIMITS.MIN_BLOCKS, "At least one question block is required")
+      .max(LIMITS.MAX_BLOCKS, `Maximum ${LIMITS.MAX_BLOCKS} question blocks allowed`),
   })
   .superRefine((data, ctx) => {
     const hasPrompt = data.prompt?.trim();

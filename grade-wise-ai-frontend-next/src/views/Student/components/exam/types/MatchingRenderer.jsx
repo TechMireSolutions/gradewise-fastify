@@ -2,7 +2,7 @@
 
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import { alignMatchingRows } from "@/utils/matchingColumns.js";
-import { parseSavedMatches } from "@/utils/matchingBoardUtils.js";
+import { assignMatch, clearMatch, parseSavedMatches } from "@/utils/matchingBoardUtils.js";
 import InteractiveMatchingBoard from "@/components/assessments/InteractiveMatchingBoard.jsx";
 
 export default function MatchingRenderer({ question, onAnswer }) {
@@ -17,22 +17,9 @@ export default function MatchingRenderer({ question, onAnswer }) {
     onAnswer(question.id, JSON.stringify(pairs));
   };
 
-  const handleAssignMatch = (leftIdx, rightOrigIdx) => {
-    const next = { ...matches };
-    for (const [k, v] of Object.entries(next)) {
-      if (v === rightOrigIdx && Number(k) !== leftIdx) {
-        delete next[k];
-      }
-    }
-    next[leftIdx] = rightOrigIdx;
-    commitMatches(next);
-  };
-
   const handleClearLeft = (leftIdx) => {
-    if (!(leftIdx in matches)) return;
-    const next = { ...matches };
-    delete next[leftIdx];
-    commitMatches(next);
+    const next = clearMatch(matches, leftIdx);
+    if (next !== matches) commitMatches(next);
   };
 
   const handleReset = () => {
@@ -46,7 +33,7 @@ export default function MatchingRenderer({ question, onAnswer }) {
       language={language}
       matches={matches}
       resetKey={`${question?.id ?? ""}-${language}`}
-      onAssignMatch={handleAssignMatch}
+      onAssignMatch={(leftIdx, rightIdx) => commitMatches(assignMatch(matches, leftIdx, rightIdx))}
       onClearLeft={handleClearLeft}
       onReset={handleReset}
       mode="exam"

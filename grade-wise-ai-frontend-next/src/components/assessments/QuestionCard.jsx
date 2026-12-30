@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn.js";
-import { card } from "@/lib/ui.js";
+import { card, focusRing } from "@/lib/ui.js";
 import { Input, Label, Textarea } from "@/components/ui";
 import { isRTLLanguage, getExamTranslation } from "@/utils/translations.js";
 import { splitBlankSegments } from "@/utils/blankSegments.js";
 import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
+import { getQuestionType } from "@/utils/questionTypes.js";
+import InlineBlanks from "./InlineBlanks.jsx";
 import MatchingPreview from "./MatchingPreview.jsx";
 
 // Question fields (text / options) may arrive as plain strings or as objects
@@ -45,10 +47,39 @@ function getLocalizedQuestion(question, selectedLanguage) {
   };
 }
 
+function PreviewOption({ optionKey, selected, onSelect, className, children }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(optionKey)}
+      aria-pressed={selected}
+      className={cn(
+        "group w-full flex items-center gap-3 p-3 rounded-xl border transition duration-150 cursor-pointer text-start",
+        focusRing,
+        selected
+          ? "bg-indigo-500/15 border-indigo-500/60 shadow-md shadow-indigo-500/10"
+          : "bg-input border-border hover:bg-surface-elevated hover:border-accent/30"
+      )}
+    >
+      <span
+        className={cn(
+          "w-8 h-8 border-2 rounded-full flex items-center justify-center font-semibold flex-shrink-0 transition",
+          selected
+            ? "border-indigo-400 bg-indigo-500 text-white"
+            : "border-border group-hover:border-accent/50 text-secondary-foreground"
+        )}
+      >
+        {optionKey}
+      </span>
+      <span className={cn("text-secondary-foreground", className)}>{children}</span>
+    </button>
+  );
+}
+
 function QuestionCard({ question, index, selectedLanguage }) {
   const { text: questionText, options: questionOptions } = getLocalizedQuestion(question, selectedLanguage);
-  const rawType = (question?.question_type || question?.questionType || "").toLowerCase();
-  const isRTL = isRTLLanguage(selectedLanguage);
+  const questionType = getQuestionType(question);
+  const dir = isRTLLanguage(selectedLanguage) ? "rtl" : "ltr";
   const lang = selectedLanguage && selectedLanguage !== "all" ? selectedLanguage : "en";
 
   const [previewAnswer, setPreviewAnswer] = useState("");
@@ -61,19 +92,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
   const missingWordLabel = getExamTranslation(lang, "missingWord");
   const missingWordPlaceholder = getExamTranslation(lang, "missingWordPlaceholder");
 
-  const isMatching = rawType === "matching";
-  const isTrueFalse = rawType === "true_false" || rawType === "true-false";
-  const isShortAnswer =
-    rawType === "short_answer" ||
-    rawType === "short-answer" ||
-    rawType === "essay" ||
-    rawType === "long_answer" ||
-    rawType === "long-answer";
-  const isFillInBlank =
-    rawType === "fill_in_the_blank" ||
-    rawType === "fill-in-the-blank" ||
-    rawType === "fill_in_blank" ||
-    rawType === "fill-in-blank";
+  const isFillInBlank = questionType === "fill_in_the_blank";
 
   const optionEntries = normalizeQuestionOptionEntries(questionOptions);
   const rawQuestionStr = displayText(questionText);
@@ -89,82 +108,45 @@ function QuestionCard({ question, index, selectedLanguage }) {
       <div className="min-w-0">
         {isFillInBlank && blankCount > 0 ? (
           <div
-            dir={isRTL ? "rtl" : "ltr"}
+            dir={dir}
             className="text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-loose text-start"
           >
-            {blankParts.map((part, partIdx) => {
-              if (partIdx % 2 === 1) {
-                const blankIdx = (partIdx - 1) / 2;
-                const val = blankAnswers[blankIdx] ?? "";
-                return (
-                  <input
-                    key={partIdx}
-                    type="text"
-                    autoComplete="off"
-                    value={val}
-                    onChange={(e) =>
-                      setBlankAnswers((prev) => ({ ...prev, [blankIdx]: e.target.value }))
-                    }
-                    placeholder="________________"
-                    aria-label={`${missingWordLabel} ${blankIdx + 1}`}
-                    style={{ width: `${Math.max(16, Math.min(30, val.length + 4))}ch` }}
-                    className="mx-1.5 inline-block max-w-full min-h-11 border-0 border-b-2 border-indigo-600/80 dark:border-indigo-400/80 bg-transparent px-2 py-1.5 text-center text-base sm:text-lg font-semibold text-indigo-700 dark:text-indigo-300 placeholder:text-muted-foreground/75 placeholder:tracking-widest focus:border-indigo-600 dark:focus:border-indigo-300 focus:outline-none align-baseline transition"
-                  />
-                );
-              }
-              return (
-                <span key={partIdx} className="whitespace-pre-line">
-                  {part}
-                </span>
-              );
-            })}
+            <InlineBlanks
+              parts={blankParts}
+              values={blankAnswers}
+              label={missingWordLabel}
+              onChange={(blankIdx, value) => setBlankAnswers((prev) => ({ ...prev, [blankIdx]: value }))}
+              inputClassName="text-base sm:text-lg"
+            />
           </div>
         ) : (
-          <p dir={isRTL ? "rtl" : "ltr"} className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-relaxed whitespace-pre-line text-start")}>
+          <p dir={dir} className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-relaxed whitespace-pre-line text-start")}>
             {rawQuestionStr}
           </p>
         )}
 
         {/* Options / Answer Input Display */}
-        {isMatching ? (
+        {questionType === "matching" ? (
           <MatchingPreview question={question} selectedLanguage={selectedLanguage} />
-        ) : isTrueFalse ? (
-          <div className="space-y-3" dir={isRTL ? "rtl" : "ltr"}>
+        ) : questionType === "true_false" ? (
+          <div className="space-y-3" dir={dir}>
             {[
-              { key: "T", label: trueLabel },
-              { key: "F", label: falseLabel },
-            ].map((opt) => {
-              const isSelected = previewAnswer === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setPreviewAnswer(opt.key)}
-                  aria-pressed={isSelected}
-                  className={cn(
-                    "group w-full flex items-center gap-3 p-3 rounded-xl border transition duration-150 cursor-pointer text-start",
-                    isSelected
-                      ? "bg-indigo-500/15 border-indigo-500/60 shadow-md shadow-indigo-500/10"
-                      : "bg-input border-border hover:bg-surface-elevated hover:border-accent/30"
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "w-8 h-8 border-2 rounded-full flex items-center justify-center font-semibold flex-shrink-0 transition",
-                      isSelected
-                        ? "border-indigo-400 bg-indigo-500 text-white"
-                        : "border-border group-hover:border-accent/50 text-secondary-foreground"
-                    )}
-                  >
-                    {opt.key}
-                  </div>
-                  <span className="text-secondary-foreground font-medium">{opt.label}</span>
-                </button>
-              );
-            })}
+              ["T", trueLabel],
+              ["F", falseLabel],
+            ].map(([key, label]) => (
+              <PreviewOption
+                key={key}
+                optionKey={key}
+                selected={previewAnswer === key}
+                onSelect={setPreviewAnswer}
+                className="font-medium"
+              >
+                {label}
+              </PreviewOption>
+            ))}
           </div>
-        ) : isShortAnswer ? (
-          <div dir={isRTL ? "rtl" : "ltr"} className="space-y-1.5">
+        ) : questionType === "short_answer" ? (
+          <div dir={dir} className="space-y-1.5">
             <Label htmlFor={`preview-short-answer-${index}`}>{yourAnswerLabel}</Label>
             <Textarea
               id={`preview-short-answer-${index}`}
@@ -176,7 +158,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
           </div>
         ) : isFillInBlank ? (
           blankCount === 0 ? (
-            <div dir={isRTL ? "rtl" : "ltr"} className="space-y-1.5">
+            <div dir={dir} className="space-y-1.5">
               <Label htmlFor={`preview-fill-blank-${index}`}>{missingWordLabel}</Label>
               <Input
                 id={`preview-fill-blank-${index}`}
@@ -189,38 +171,18 @@ function QuestionCard({ question, index, selectedLanguage }) {
             </div>
           ) : null
         ) : optionEntries.length > 0 ? (
-          <div className="space-y-2" dir={isRTL ? "rtl" : "ltr"}>
-            {optionEntries.map(([key, text]) => {
-              const isSelected = previewAnswer === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setPreviewAnswer(key)}
-                  aria-pressed={isSelected}
-                  className={cn(
-                    "group w-full flex items-center gap-3 p-3 rounded-xl border transition duration-150 cursor-pointer text-start",
-                    isSelected
-                      ? "bg-indigo-500/15 border-indigo-500/60 shadow-md shadow-indigo-500/10"
-                      : "bg-input border-border hover:bg-surface-elevated hover:border-accent/30"
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "w-8 h-8 border-2 rounded-full flex items-center justify-center font-semibold flex-shrink-0 transition",
-                      isSelected
-                        ? "border-indigo-400 bg-indigo-500 text-white"
-                        : "border-border group-hover:border-accent/50 text-secondary-foreground"
-                    )}
-                  >
-                    {key}
-                  </div>
-                  <span dir={isRTL ? "rtl" : "ltr"} className="text-secondary-foreground break-words whitespace-pre-line">
-                    {displayText(text)}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="space-y-2" dir={dir}>
+            {optionEntries.map(([key, text]) => (
+              <PreviewOption
+                key={key}
+                optionKey={key}
+                selected={previewAnswer === key}
+                onSelect={setPreviewAnswer}
+                className="break-words whitespace-pre-line"
+              >
+                {displayText(text)}
+              </PreviewOption>
+            ))}
           </div>
         ) : null}
       </div>

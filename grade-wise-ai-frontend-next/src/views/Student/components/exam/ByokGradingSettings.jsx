@@ -7,7 +7,7 @@ import { FaKey } from "react-icons/fa";
 import { Button, FormFieldError, Label, PasswordInput } from "@/components/ui";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import GeminiApiKeyGuide from "@/components/assessments/GeminiApiKeyGuide.jsx";
-import { STUDENT_GEMINI_KEY_STATUS_QUERY_KEY } from "@/hooks/useByokPolicy.js";
+import { SAVED_GEMINI_KEY } from "@/hooks/useByokPolicy.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import {
@@ -15,7 +15,7 @@ import {
   saveStudentGeminiKeyApi,
   testGeminiKeyApi,
 } from "@/features/student-assessment/api.js";
-import { GEMINI_MODEL, validateByok } from "@/utils/gradingProviders.js";
+import { GEMINI_MODEL, getKeyTestError, validateByok } from "@/utils/gradingProviders.js";
 
 export default function ByokGradingSettings({
   value,
@@ -31,7 +31,7 @@ export default function ByokGradingSettings({
   const required = mode === "required";
 
   const refreshSavedStatus = () =>
-    queryClient.invalidateQueries({ queryKey: STUDENT_GEMINI_KEY_STATUS_QUERY_KEY });
+    queryClient.invalidateQueries({ queryKey: SAVED_GEMINI_KEY.student.queryKey });
 
   const testMutation = useMutation({
     mutationFn: ({ key, model }) => testGeminiKeyApi(key, model),
@@ -56,12 +56,7 @@ export default function ByokGradingSettings({
   });
 
   const testResult = testMutation.data?.data?.data;
-  const testError =
-    testResult?.success === false
-      ? testResult.error
-      : testMutation.isError
-        ? testMutation.error?.message || "Could not verify the Gemini API key."
-        : null;
+  const testError = getKeyTestError(testMutation, "Could not verify the Gemini API key.");
   const keyError = error || validateByok({ ...value, apiKey });
 
   const handleKeyChange = (event) => {

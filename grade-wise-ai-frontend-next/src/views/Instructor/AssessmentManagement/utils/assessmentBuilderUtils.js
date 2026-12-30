@@ -1,27 +1,6 @@
-/**
- * Pure dynamic builder utilities for Instructor Assessment Create & Edit flows.
- * Limits mirror backend `src/modules/assessments/assessments.schema.ts`.
- */
+import { ASSESSMENT_LIMITS } from "../../../../config/assessmentRules.js";
 
-export const ASSESSMENT_LIMITS = {
-  MIN_TITLE: 3,
-  MAX_TITLE: 200,
-  MAX_PROMPT: 5000,
-  MIN_BLOCKS: 1,
-  MAX_BLOCKS: 10,
-  MIN_QUESTIONS: 1,
-  MAX_QUESTIONS: 50,
-  MIN_DURATION: 30,
-  MAX_DURATION: 600,
-  MIN_OPTIONS: 2,
-  MAX_OPTIONS: 6,
-  MIN_PAIRS: 2,
-  MAX_PAIRS: 10,
-  MIN_ATTEMPTS: 1,
-  MAX_ATTEMPTS: 20,
-  MAX_LINKS: 10,
-  MAX_MARKS: 100,
-};
+/** Pure helpers for the instructor create and edit assessment forms. */
 
 export const DRAFT_STORAGE_KEY = "gradewise_create_assessment_draft_v1";
 
@@ -121,6 +100,22 @@ export const PROMPT_DIRECTIVE_CHIPS = [
   "Test common misconceptions and edge cases.",
 ];
 
+/** A preset's question block: the type's defaults plus what the preset changes. */
+function presetBlock(questionType, questionCount, overrides = {}) {
+  const meta = QUESTION_TYPE_META[questionType];
+  return {
+    questionType,
+    questionCount,
+    durationPerQuestion: meta.defaultDuration,
+    numOptions: meta.numOptions,
+    leftCount: meta.leftCount,
+    rightCount: meta.rightCount,
+    positiveMarks: meta.defaultPositiveMarks,
+    negativeMarks: meta.defaultNegativeMarks,
+    ...overrides,
+  };
+}
+
 export const ASSESSMENT_PRESETS = [
   {
     id: "quick_quiz",
@@ -131,26 +126,8 @@ export const ASSESSMENT_PRESETS = [
     starterPrompt:
       "Create a concise diagnostic quiz focusing on core definitions and foundational understanding.",
     blocks: [
-      {
-        questionType: "multiple_choice",
-        questionCount: 5,
-        durationPerQuestion: 45,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: 0,
-      },
-      {
-        questionType: "true_false",
-        questionCount: 3,
-        durationPerQuestion: 30,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: 0,
-      },
+      presetBlock("multiple_choice", 5, { durationPerQuestion: 45 }),
+      presetBlock("true_false", 3),
     ],
   },
   {
@@ -162,36 +139,9 @@ export const ASSESSMENT_PRESETS = [
     starterPrompt:
       "Generate a balanced midterm covering conceptual mastery and practical application across topics.",
     blocks: [
-      {
-        questionType: "multiple_choice",
-        questionCount: 8,
-        durationPerQuestion: 60,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: -0.25,
-      },
-      {
-        questionType: "fill_in_the_blank",
-        questionCount: 4,
-        durationPerQuestion: 45,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: 0,
-      },
-      {
-        questionType: "short_answer",
-        questionCount: 3,
-        durationPerQuestion: 140,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 3,
-        negativeMarks: 0,
-      },
+      presetBlock("multiple_choice", 8, { negativeMarks: -0.25 }),
+      presetBlock("fill_in_the_blank", 4),
+      presetBlock("short_answer", 3, { durationPerQuestion: 140, positiveMarks: 3 }),
     ],
   },
   {
@@ -203,36 +153,9 @@ export const ASSESSMENT_PRESETS = [
     starterPrompt:
       "Emphasize accurate terminology, definitions, and relationships between key concepts.",
     blocks: [
-      {
-        questionType: "fill_in_the_blank",
-        questionCount: 5,
-        durationPerQuestion: 45,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: 0,
-      },
-      {
-        questionType: "matching",
-        questionCount: 2,
-        durationPerQuestion: 90,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 2,
-        negativeMarks: 0,
-      },
-      {
-        questionType: "true_false",
-        questionCount: 4,
-        durationPerQuestion: 30,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: 0,
-      },
+      presetBlock("fill_in_the_blank", 5),
+      presetBlock("matching", 2),
+      presetBlock("true_false", 4),
     ],
   },
   {
@@ -244,56 +167,11 @@ export const ASSESSMENT_PRESETS = [
     starterPrompt:
       "Design a comprehensive exam spanning all difficulty tiers with conceptual, analytical, and terminology questions.",
     blocks: [
-      {
-        questionType: "multiple_choice",
-        questionCount: 10,
-        durationPerQuestion: 60,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: -0.25,
-      },
-      {
-        questionType: "true_false",
-        questionCount: 4,
-        durationPerQuestion: 30,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: 0,
-      },
-      {
-        questionType: "fill_in_the_blank",
-        questionCount: 4,
-        durationPerQuestion: 45,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 1,
-        negativeMarks: 0,
-      },
-      {
-        questionType: "matching",
-        questionCount: 2,
-        durationPerQuestion: 90,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 2,
-        negativeMarks: 0,
-      },
-      {
-        questionType: "short_answer",
-        questionCount: 4,
-        durationPerQuestion: 180,
-        numOptions: 4,
-        leftCount: 4,
-        rightCount: 4,
-        positiveMarks: 3,
-        negativeMarks: 0,
-      },
+      presetBlock("multiple_choice", 10, { negativeMarks: -0.25 }),
+      presetBlock("true_false", 4),
+      presetBlock("fill_in_the_blank", 4),
+      presetBlock("matching", 2),
+      presetBlock("short_answer", 4, { durationPerQuestion: 180, positiveMarks: 3 }),
     ],
   },
 ];

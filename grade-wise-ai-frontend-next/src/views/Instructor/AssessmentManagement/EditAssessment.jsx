@@ -5,8 +5,8 @@ import { card, page, pageInnerNarrow } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
-import { Button, PageLoader, Modal } from "@/components/ui/index.js";
-import { validateAssessmentForm } from "@/schemas/editAssessmentSchemas.js";
+import { Button, PageLoader, NoticeModal } from "@/components/ui/index.js";
+import { assessmentSchema } from "@/schemas/assessmentSchemas.js";
 import {
   FaArrowLeft,
   FaExclamationTriangle,
@@ -18,6 +18,8 @@ import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
+import AssessmentPageHeader from "./components/AssessmentPageHeader.jsx";
+import useCloneAssessment from "./hooks/useCloneAssessment.js";
 
 export default function EditAssessment() {
   const params = useParams();
@@ -30,69 +32,27 @@ export default function EditAssessment() {
     error,
     getAssessmentById,
     updateAssessment,
-    cloneAssessment,
   } = useAssessmentStore();
 
   const { modal, showModal, closeModal } = useModal();
-  const [isCloning, setIsCloning] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const {
-    formData,
-    linkEntries,
-    handleInputChange,
-    handleFieldBlur,
-    togglePromptDirective,
-    handleLinkChange,
-    addExternalLink,
-    removeExternalLink,
-    questionBlocks,
-    handleBlockChange,
-    handleBlockBlur,
-    addQuestionBlock,
-    duplicateQuestionBlock,
-    moveQuestionBlock,
-    removeQuestionBlock,
-    hydrateFromAssessment,
-    getSanitizedBlocks,
-    visibleErrors,
-    hasSubmitted,
-    validateForSubmit,
-  } = useAssessmentForm();
+  const { hydrateFromAssessment, getSubmission, validateForSubmit, sectionProps } = useAssessmentForm();
+  const { cloningId, handleClone } = useCloneAssessment({ showModal, openClone: true });
+  const isLoaded = Boolean(currentAssessment) && currentAssessment.id === Number(id);
 
   useEffect(() => {
     if (id) {
-      getAssessmentById(id);
+      // The store keeps the message, which the error screen below shows.
+      getAssessmentById(id).catch(() => {});
     }
   }, [id, getAssessmentById]);
 
   useEffect(() => {
-    if (currentAssessment && currentAssessment.id === Number(id)) {
+    if (isLoaded) {
       hydrateFromAssessment(currentAssessment);
     }
-  }, [currentAssessment, id, hydrateFromAssessment]);
-
-  const handleClone = async () => {
-    if (!id || isCloning) return;
-    setIsCloning(true);
-    try {
-      const cloned = await cloneAssessment(id);
-      if (cloned?.id) {
-        showModal(
-          "success",
-          "Success",
-          "Assessment cloned successfully. Redirecting to new draft..."
-        );
-        setTimeout(() => {
-          router.push(`/instructor/assessments/${cloned.id}/edit`);
-        }, 1000);
-      }
-    } catch (err) {
-      showModal("error", "Cloning Failed", err.message || "Failed to clone assessment.");
-    } finally {
-      setIsCloning(false);
-    }
-  };
+  }, [currentAssessment, isLoaded, hydrateFromAssessment]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -100,54 +60,22 @@ export default function EditAssessment() {
     const builderCheck = validateForSubmit();
     if (!builderCheck.valid) return;
 
-    const sanitizedBlocks = getSanitizedBlocks();
-    const cleanLinks = (formData.externalLinks || []).map((l) => l.trim()).filter(Boolean);
-
-    // Map to edit validation schema expectations
-    const validationBlocks = sanitizedBlocks.map((b) => ({
-      question_type: b.questionType,
-      question_count: b.questionCount,
-      duration_per_question: b.durationPerQuestion,
-      num_options: b.questionType === "multiple_choice" ? b.numOptions : null,
-      positive_marks: b.positiveMarks,
-      negative_marks: b.negativeMarks,
-    }));
-
-    const validation = validateAssessmentForm({
-      title: formData.title.trim(),
-      prompt: formData.prompt.trim(),
-      externalLinks: cleanLinks,
-      max_attempts: Number(formData.maxAttempts) || 1,
-      questionBlocks: validationBlocks,
-    });
-
+    // The form has no language field, so keep the one the assessment already has.
+    const submission = { ...getSubmission(), language: currentAssessment.language ?? "en" };
+    const validation = assessmentSchema.safeParse(submission);
     if (!validation.success) {
-      showModal("error", "Validation Error", validation.error);
+      showModal(
+        "error",
+        "Validation Error",
+        validation.error.issues?.[0]?.message || "Invalid assessment form data."
+      );
       return;
     }
 
     setIsProcessing(true);
 
-    const assessmentData = {
-      title: formData.title.trim(),
-      prompt: formData.prompt !== undefined ? formData.prompt.trim() : "",
-      language: "en",
-      maxAttempts: Number(formData.maxAttempts) || 1,
-      externalLinks: cleanLinks,
-      questionBlocks: sanitizedBlocks.map((b) => ({
-        questionType: b.questionType,
-        questionCount: b.questionCount,
-        durationPerQuestion: b.durationPerQuestion,
-        numOptions: b.questionType === "multiple_choice" ? b.numOptions : 4,
-        leftCount: b.questionType === "matching" ? (Number(b.leftCount) || 3) : 3,
-        rightCount: b.questionType === "matching" ? (Number(b.rightCount) || 4) : 4,
-        positiveMarks: b.positiveMarks,
-        negativeMarks: b.negativeMarks,
-      })),
-    };
-
     try {
-      await updateAssessment(parseInt(id, 10), assessmentData);
+      await updateAssessment(parseInt(id, 10), submission);
       showModal("success", "Success!", "Assessment updated successfully!");
       setTimeout(() => router.push("/instructor/assessments"), 1500);
     } catch (err) {
@@ -157,11 +85,11 @@ export default function EditAssessment() {
     }
   };
 
-  if (loading || !currentAssessment || currentAssessment.id !== Number(id)) {
+  if (loading || (!isLoaded && !error)) {
     return <PageLoader message="Loading assessment details..." />;
   }
 
-  if (error) {
+  if (!isLoaded) {
     return (
       <div className={page}>
         <AmbientBackground />
@@ -182,13 +110,6 @@ export default function EditAssessment() {
             </Button>
           </div>
         </MainLandmark>
-        <Modal
-          isOpen={modal.isOpen}
-          onClose={closeModal}
-          type={modal.type}
-          title={modal.title}
-          message={modal.message}
-        />
       </div>
     );
   }
@@ -198,29 +119,19 @@ export default function EditAssessment() {
       <AmbientBackground />
 
       <MainLandmark className={pageInnerNarrow}>
-        {/* Header Section */}
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">
-              Instructor Portal
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight mb-2 text-balance">
-              Edit Assessment
-            </h1>
-            <p className="text-muted-foreground leading-relaxed text-pretty">
-              Update assessment parameters, reorder or duplicate question blocks, or adjust resource links
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+        <AssessmentPageHeader
+          title="Edit Assessment"
+          description="Update assessment parameters, reorder or duplicate question blocks, or adjust resource links"
+        >
             <Button
               type="button"
               variant="secondary"
-              onClick={handleClone}
-              disabled={isCloning}
+              onClick={() => handleClone(id)}
+              disabled={Boolean(cloningId)}
               className="inline-flex items-center gap-2 min-h-11"
             >
               <FaCopy aria-hidden="true" />
-              <span>{isCloning ? "Cloning..." : "Clone Assessment"}</span>
+              <span>{cloningId ? "Cloning..." : "Clone Assessment"}</span>
             </Button>
             <Button
               type="button"
@@ -231,28 +142,11 @@ export default function EditAssessment() {
               <FaArrowLeft aria-hidden="true" />
               <span>Back</span>
             </Button>
-          </div>
-        </div>
+        </AssessmentPageHeader>
 
         <AssessmentFormSections
-          formData={formData}
-          linkEntries={linkEntries}
-          questionBlocks={questionBlocks}
-          errors={visibleErrors}
-          hasSubmitted={hasSubmitted}
+          {...sectionProps}
           isProcessing={isProcessing}
-          onInputChange={handleInputChange}
-          onFieldBlur={handleFieldBlur}
-          onToggleDirective={togglePromptDirective}
-          onLinkChange={handleLinkChange}
-          onAddLink={addExternalLink}
-          onRemoveLink={removeExternalLink}
-          onBlockChange={handleBlockChange}
-          onBlockBlur={handleBlockBlur}
-          onAddBlock={addQuestionBlock}
-          onDuplicateBlock={duplicateQuestionBlock}
-          onMoveBlock={moveQuestionBlock}
-          onRemoveBlock={removeQuestionBlock}
           onCancel={() => router.push("/instructor/assessments")}
           onSubmit={handleSubmit}
           titlePlaceholder="e.g., Computer Systems Final Exam"
@@ -262,13 +156,7 @@ export default function EditAssessment() {
         />
       </MainLandmark>
 
-      <Modal
-        isOpen={modal.isOpen}
-        onClose={closeModal}
-        type={modal.type}
-        title={modal.title}
-        message={modal.message}
-      />
+      <NoticeModal modal={modal} onClose={closeModal} />
     </div>
   );
 }

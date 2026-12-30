@@ -5,7 +5,7 @@ import StudentAnalytics from "@/views/Student/StudentAnalytics";
 
 export default function Page() {
   return (
-    <ProtectedRoute requiredRole={"student"}>
+    <ProtectedRoute requiredRole="student">
       <StudentAnalytics />
     </ProtectedRoute>
   );

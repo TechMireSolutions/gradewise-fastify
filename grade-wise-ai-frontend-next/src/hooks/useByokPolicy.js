@@ -2,12 +2,38 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { fetchByokPolicyApi } from "@/features/ai-config/api.js";
-import { getGeminiKeyStatusApi } from "@/features/auth/api.js";
-import { getStudentGeminiKeyStatusApi } from "@/features/student-assessment/api.js";
+import {
+  deleteGeminiKeyApi,
+  getGeminiKeyStatusApi,
+  saveGeminiKeyApi,
+  testSavedGeminiKeyApi,
+} from "@/features/auth/api.js";
+import {
+  deleteStudentGeminiKeyApi,
+  getStudentGeminiKeyStatusApi,
+  saveStudentGeminiKeyApi,
+  testSavedStudentGeminiKeyApi,
+} from "@/features/student-assessment/api.js";
 
 export const BYOK_POLICY_QUERY_KEY = ["byok-policy"];
-export const GEMINI_KEY_STATUS_QUERY_KEY = ["gemini-key-status"];
-export const STUDENT_GEMINI_KEY_STATUS_QUERY_KEY = ["student-gemini-key-status"];
+
+/** Requests for a user's own saved Gemini key. The names match the roles in the BYOK policy. */
+export const SAVED_GEMINI_KEY = {
+  instructor: {
+    queryKey: ["gemini-key-status"],
+    getStatus: getGeminiKeyStatusApi,
+    save: saveGeminiKeyApi,
+    remove: deleteGeminiKeyApi,
+    test: testSavedGeminiKeyApi,
+  },
+  student: {
+    queryKey: ["student-gemini-key-status"],
+    getStatus: getStudentGeminiKeyStatusApi,
+    save: saveStudentGeminiKeyApi,
+    remove: deleteStudentGeminiKeyApi,
+    test: testSavedStudentGeminiKeyApi,
+  },
+};
 
 export function useByokPolicy(options = {}) {
   return useQuery({
@@ -21,26 +47,16 @@ export function useByokPolicy(options = {}) {
   });
 }
 
-export function useGeminiKeyStatus(options = {}) {
+/** Whether the signed-in user has a saved key; `owner` is "instructor" or "student". */
+export function useGeminiKeyStatus(owner, options = {}) {
+  const { queryKey, getStatus } = SAVED_GEMINI_KEY[owner];
   return useQuery({
-    queryKey: GEMINI_KEY_STATUS_QUERY_KEY,
+    queryKey,
     queryFn: async () => {
-      const response = await getGeminiKeyStatusApi();
+      const response = await getStatus();
       return response.data?.data ?? { hasGeminiApiKey: false };
     },
     staleTime: 30_000,
-    ...options,
-  });
-}
-
-export function useStudentGeminiKeyStatus(options = {}) {
-  return useQuery({
-    queryKey: STUDENT_GEMINI_KEY_STATUS_QUERY_KEY,
-    queryFn: async () => {
-      const response = await getStudentGeminiKeyStatusApi();
-      return response.data?.data ?? { hasGeminiApiKey: false };
-    },
-    staleTime: 60_000,
     ...options,
   });
 }

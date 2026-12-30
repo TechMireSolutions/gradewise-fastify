@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { accentPanel, btn, card, statSurface, tableHead, tableRowHover } from "@/lib/ui.js";
+import { accentPanel, btn, card, statSurface, tableHead, tableHeadCell, tableRowHover } from "@/lib/ui.js";
 import EmptyState from "@/components/ui/EmptyState";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { FaUsers, FaEye } from "react-icons/fa";
@@ -15,11 +15,60 @@ function PendingGradingNote({ count }) {
   );
 }
 
+/** One attempt as the table row and the mobile card both show it. */
+function toRow(student, index) {
+  const id = student.studentId ?? student.student_id ?? student.id;
+  const isCompleted = student.status === "completed";
+  return {
+    id,
+    key: student.attemptId ?? student.attempt_id ?? `${id ?? index}-${index}`,
+    name: student.name || `Student ${id ?? ""}`,
+    questionCount: student.total_questions ?? student.totalQuestions ?? 0,
+    correctCount: student.correct_answers ?? student.correctAnswers ?? 0,
+    score: student.percentage != null ? `${student.percentage}%` : (student.score ?? "—"),
+    timeUsed: student.time_used ?? student.timeUsed ?? "—",
+    pendingGrading: student.pendingGrading,
+    isCompleted,
+    canView: Boolean(id) && isCompleted,
+  };
+}
+
+function ViewAnswersButton({ row, label, onView, className }) {
+  return (
+    <button
+      type="button"
+      disabled={!row.canView}
+      onClick={() => onView(row.id)}
+      className={cn(
+        btn.primary,
+        "px-5 min-h-11 items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+        className
+      )}
+    >
+      <FaEye aria-hidden="true" /> {row.isCompleted ? label : "Not Submitted"}
+    </button>
+  );
+}
+
+function StatTile({ label, value, surfaceClassName, valueClassName = "text-foreground", children }) {
+  return (
+    <div className={cn(surfaceClassName ?? "bg-input rounded-xl border border-border", "p-3")}>
+      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
+        {label}
+      </span>
+      <span className={cn("text-xl font-bold", valueClassName)}>{value}</span>
+      {children}
+    </div>
+  );
+}
+
 export default function AnalyticsStudentTable({
   students = [],
   assessmentTitle = "",
   onViewStudentAnswers,
 }) {
+  const rows = students.map(toRow);
+
   return (
     <div>
       {/* Desktop Table */}
@@ -38,65 +87,51 @@ export default function AnalyticsStudentTable({
               <table className="min-w-full">
                 <thead>
                   <tr className={tableHead}>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className={tableHeadCell}>
                       Student
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className={tableHeadCell}>
                       Questions
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className={tableHeadCell}>
                       Correct
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className={tableHeadCell}>
                       Score
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className={tableHeadCell}>
                       Time Used
                     </th>
-                    <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className={tableHeadCell}>
                       Actions
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {students.map((s, idx) => {
-                    const studentId = s.studentId ?? s.student_id ?? s.id;
-                    const rowKey = s.attemptId ?? s.attempt_id ?? `${studentId ?? idx}-${idx}`;
-                    return (
-                    <tr key={rowKey} className={cn(tableRowHover, "transition-colors duration-150")}>
-                      <td className="px-6 py-4 font-semibold text-foreground text-sm">
-                        {s.name || `Student ${studentId ?? ""}`}
-                      </td>
+                  {rows.map((row) => (
+                    <tr key={row.key} className={tableRowHover}>
+                      <td className="px-6 py-4 font-semibold text-foreground text-sm">{row.name}</td>
                       <td className="px-6 py-4 text-secondary-foreground font-medium text-sm">
-                        {s.total_questions ?? s.totalQuestions ?? 0}
+                        {row.questionCount}
                       </td>
                       <td className="px-6 py-4">
-                        <StatusBadge variant="success">
-                          {s.correct_answers ?? s.correctAnswers ?? 0}
-                        </StatusBadge>
+                        <StatusBadge variant="success">{row.correctCount}</StatusBadge>
                       </td>
                       <td className="px-6 py-4">
-                        <StatusBadge variant="info">
-                          {s.percentage != null ? `${s.percentage}%` : s.score != null ? s.score : "—"}
-                        </StatusBadge>
-                        <PendingGradingNote count={s.pendingGrading} />
+                        <StatusBadge variant="info">{row.score}</StatusBadge>
+                        <PendingGradingNote count={row.pendingGrading} />
                       </td>
-                      <td className="px-6 py-4 text-secondary-foreground text-sm">
-                        {s.time_used ?? s.timeUsed ?? "—"}
-                      </td>
+                      <td className="px-6 py-4 text-secondary-foreground text-sm">{row.timeUsed}</td>
                       <td className="px-6 py-4">
-                        <button
-                          type="button"
-                          disabled={!studentId || s.status !== "completed"}
-                          onClick={() => studentId && onViewStudentAnswers(studentId)}
-                          className={cn(btn.primary, "px-5 py-2.5 min-h-11 inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed")}
-                        >
-                          <FaEye /> {s.status === "completed" ? "View Answers" : "Not Submitted"}
-                        </button>
+                        <ViewAnswersButton
+                          row={row}
+                          label="View Answers"
+                          onView={onViewStudentAnswers}
+                          className="inline-flex py-2.5"
+                        />
                       </td>
                     </tr>
-                    );
-                  })}
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -113,58 +148,41 @@ export default function AnalyticsStudentTable({
       {/* Mobile Cards */}
       <div className="lg:hidden space-y-4 mb-10">
         {students.length > 0 ? (
-          students.map((s, idx) => {
-            const studentId = s.studentId ?? s.student_id ?? s.id;
-            const rowKey = s.attemptId ?? s.attempt_id ?? `${studentId ?? idx}-${idx}`;
-            return (
+          rows.map((row) => (
             <div
-              key={rowKey}
+              key={row.key}
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 240px" }}
               className={cn(card, "shadow-2xl p-5")}
             >
               <div className={cn(accentPanel, "rounded-xl p-4 mb-4")}>
-                <h4 className="font-bold text-lg text-foreground">
-                  {s.name || `Student ${studentId ?? ""}`}
-                </h4>
+                <h4 className="font-bold text-lg text-foreground">{row.name}</h4>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm mb-4">
-                <div className="bg-input rounded-xl border border-border p-3">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
-                    Questions
-                  </span>
-                  <span className="text-xl font-bold text-foreground">{s.total_questions ?? s.totalQuestions ?? 0}</span>
-                </div>
-                <div className={cn(statSurface.emerald, "p-3")}>
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
-                    Correct
-                  </span>
-                  <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">{s.correct_answers ?? s.correctAnswers ?? 0}</span>
-                </div>
-                <div className={cn(statSurface.indigo, "p-3")}>
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
-                    Score
-                  </span>
-                  <span className="text-xl font-bold text-indigo-700 dark:text-indigo-400">{s.percentage != null ? `${s.percentage}%` : s.score ?? "—"}</span>
-                  <PendingGradingNote count={s.pendingGrading} />
-                </div>
-                <div className="bg-input rounded-xl border border-border p-3">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
-                    Time
-                  </span>
-                  <span className="text-xl font-bold text-foreground">{s.time_used ?? s.timeUsed ?? "—"}</span>
-                </div>
+                <StatTile label="Questions" value={row.questionCount} />
+                <StatTile
+                  label="Correct"
+                  value={row.correctCount}
+                  surfaceClassName={statSurface.emerald}
+                  valueClassName="text-emerald-700 dark:text-emerald-400"
+                />
+                <StatTile
+                  label="Score"
+                  value={row.score}
+                  surfaceClassName={statSurface.indigo}
+                  valueClassName="text-indigo-700 dark:text-indigo-400"
+                >
+                  <PendingGradingNote count={row.pendingGrading} />
+                </StatTile>
+                <StatTile label="Time" value={row.timeUsed} />
               </div>
-              <button
-                type="button"
-                disabled={!studentId || s.status !== "completed"}
-                onClick={() => studentId && onViewStudentAnswers(studentId)}
-                className={cn(btn.primary, "w-full py-3 px-5 min-h-11 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed")}
-              >
-                <FaEye /> {s.status === "completed" ? "View Detailed Answers" : "Not Submitted"}
-              </button>
+              <ViewAnswersButton
+                row={row}
+                label="View Detailed Answers"
+                onView={onViewStudentAnswers}
+                className="flex w-full justify-center py-3"
+              />
             </div>
-            );
-          })
+          ))
         ) : (
           <EmptyState
             icon={FaUsers}

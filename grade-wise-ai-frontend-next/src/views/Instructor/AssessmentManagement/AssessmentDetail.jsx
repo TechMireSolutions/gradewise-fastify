@@ -3,15 +3,15 @@
 import { cn } from "@/lib/cn.js";
 import { btn, card, page, pageInner } from "@/lib/ui.js";
 import Link from "next/link";
-import { PageLoader, Modal } from "@/components/ui/index.js";
+import { PageLoader } from "@/components/ui/index.js";
 import { FaExclamationCircle, FaArrowLeft } from "react-icons/fa";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
-import { PhysicalPaperModal } from "@/components/paper/index.js";
 import useAssessmentDetail from "./hooks/useAssessmentDetail.js";
 import AssessmentDetailHeader from "./components/AssessmentDetailHeader.jsx";
 import AssessmentBasicInfo from "./components/AssessmentBasicInfo.jsx";
 import AssessmentBlocksDisplay from "./components/AssessmentBlocksDisplay.jsx";
+import AssessmentDialogs from "./components/AssessmentDialogs.jsx";
 
 export default function AssessmentDetail() {
   const {
@@ -20,9 +20,7 @@ export default function AssessmentDetail() {
     error,
     isCloning,
     handleClone,
-    paperModal,
-    openPaperModal,
-    closePaperModal,
+    dialogs,
     modal,
     closeModal,
   } = useAssessmentDetail();
@@ -69,7 +67,7 @@ export default function AssessmentDetail() {
             assessment={currentAssessment}
             isCloning={isCloning}
             onClone={handleClone}
-            onOpenPaper={openPaperModal}
+            onOpenPaper={dialogs.openPaper}
           />
 
           <div className="p-6 sm:p-8 space-y-8">
@@ -84,25 +82,7 @@ export default function AssessmentDetail() {
         </div>
       </MainLandmark>
 
-      {/* Physical Paper Modal */}
-      {paperModal.isOpen && (
-        <PhysicalPaperModal
-          isOpen={paperModal.isOpen}
-          onClose={closePaperModal}
-          assessmentId={paperModal.assessmentId}
-          assessmentTitle={paperModal.title}
-          assessment={currentAssessment}
-        />
-      )}
-
-      {/* Feedback Modal */}
-      <Modal
-        isOpen={modal.isOpen}
-        onClose={closeModal}
-        type={modal.type}
-        title={modal.title}
-        message={modal.message}
-      />
+      <AssessmentDialogs dialogs={dialogs} modal={modal} onCloseModal={closeModal} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useEnrollStudents from "./hooks/useEnrollStudents.js";
 import EnrolledRosterTable from "./components/EnrolledRosterTable.jsx";
+import NoticeModal from "@/components/ui/NoticeModal.jsx";
 
 export default function EnrollStudents() {
   const params = useParams();
@@ -122,13 +123,7 @@ export default function EnrollStudents() {
       />
 
       {/* General Feedback Modal */}
-      <Modal
-        isOpen={modal.isOpen}
-        onClose={closeModal}
-        type={modal.type}
-        title={modal.title}
-        message={modal.message}
-      />
+      <NoticeModal modal={modal} onClose={closeModal} />
     </div>
   );
 }

@@ -7,6 +7,9 @@ export const PAIR_PALETTE = [
   "#fbbf24", // amber-400
 ];
 
+/** The color of the pair that starts at a Column A row. */
+export const getPairColor = (leftIdx) => PAIR_PALETTE[leftIdx % PAIR_PALETTE.length];
+
 /**
  * Deterministic shuffle so Column B isn't trivially aligned with Column A
  * on every row, while remaining hydration-safe across renders.
@@ -100,4 +103,17 @@ export function parseSavedMatches(rawAnswer, leftItems, rightItems) {
     }
   }
   return map;
+}
+
+/** Pairs a left item with a right item, releasing any other left item that held it. */
+export function assignMatch(matches, leftIdx, rightIdx) {
+  const others = Object.entries(matches).filter(([, right]) => right !== rightIdx);
+  return { ...Object.fromEntries(others), [leftIdx]: rightIdx };
+}
+
+export function clearMatch(matches, leftIdx) {
+  if (!(leftIdx in matches)) return matches;
+  const next = { ...matches };
+  delete next[leftIdx];
+  return next;
 }

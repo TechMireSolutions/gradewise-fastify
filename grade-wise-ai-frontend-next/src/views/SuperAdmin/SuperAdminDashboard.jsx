@@ -13,22 +13,7 @@ import SuperAdminDashboardModals from "./components/SuperAdminDashboardModals.js
 
 export default function SuperAdminDashboard() {
   const {
-    user,
-    users,
-    totalUsers,
-    loading: usersLoading,
-    actionLoading,
-    modal,
-    closeModal,
-    handleRoleChange,
-    handleCreateUser,
-    handleDeleteUser,
-    confirmDeleteUser,
-    activeModal,
-    selectedUser,
-    openCreateModal,
-    openRoleModal,
-    closeActiveModal,
+    management,
     apiConfig,
     healthStatus,
     assessments,
@@ -36,6 +21,7 @@ export default function SuperAdminDashboard() {
     configuredKeyCount,
     recentUsers,
   } = useSuperAdminDashboard();
+  const { user, users, totalUsers, loading: usersLoading, actionLoading } = management;
 
   if (usersLoading && users.length === 0) {
     return <PageLoader message="Loading Super Admin Command Center..." />;
@@ -49,7 +35,7 @@ export default function SuperAdminDashboard() {
         <SuperAdminDashboardHeader
           user={user}
           healthStatus={healthStatus}
-          onOpenCreateModal={openCreateModal}
+          onOpenCreateModal={management.openCreateModal}
           onOpenSettingsModal={apiConfig.openSettingsModal}
         />
 
@@ -73,23 +59,12 @@ export default function SuperAdminDashboard() {
           recentUsers={recentUsers}
           totalUsers={totalUsers}
           actionLoading={actionLoading}
-          onOpenRoleModal={openRoleModal}
-          onDelete={handleDeleteUser}
+          onOpenRoleModal={management.openRoleModal}
+          onDelete={management.handleDeleteUser}
         />
       </MainLandmark>
 
-      <SuperAdminDashboardModals
-        activeModal={activeModal}
-        closeActiveModal={closeActiveModal}
-        handleCreateUser={handleCreateUser}
-        actionLoading={actionLoading}
-        selectedUser={selectedUser}
-        handleRoleChange={handleRoleChange}
-        confirmDeleteUser={confirmDeleteUser}
-        apiConfig={apiConfig}
-        modal={modal}
-        closeModal={closeModal}
-      />
+      <SuperAdminDashboardModals management={management} apiConfig={apiConfig} />
     </div>
   );
 }

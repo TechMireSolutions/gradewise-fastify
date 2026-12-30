@@ -1,9 +1,23 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { accentPanel, card, cardHeader, chip, chipTone, focusRing, iconBadge, tableHead, tableRowHover } from "@/lib/ui.js";
+import { accentPanel, card, cardHeader, chip, chipTone, focusRing, iconBadge, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
 import { LoadingSpinner, SearchField } from "@/components/ui";
 import { FaUsers, FaUserGraduate, FaUserMinus } from "react-icons/fa";
+
+function UnenrollButton({ student, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onClick(student)}
+      className={cn(chip, chipTone.danger, "shrink-0", focusRing)}
+      aria-label={`Unenroll ${student?.name}`}
+    >
+      <FaUserMinus className="text-xs" aria-hidden="true" />
+      <span>Unenroll</span>
+    </button>
+  );
+}
 
 export default function EnrolledRosterTable({
   students = [],
@@ -42,7 +56,7 @@ export default function EnrolledRosterTable({
         {loading && students.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 gap-4">
             <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-              <LoadingSpinner size="lg" type="spinner" color="blue" />
+              <LoadingSpinner size="lg" />
             </div>
             <p className="text-muted-foreground text-sm">Loading enrolled students...</p>
           </div>
@@ -67,36 +81,28 @@ export default function EnrolledRosterTable({
               <table className="min-w-full">
                 <thead className={tableHead}>
                   <tr>
-                    <th className="px-5 py-3 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <th className={tableHeadCell}>
                       Student Name
                     </th>
-                    <th className="px-5 py-3 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <th className={tableHeadCell}>
                       Email
                     </th>
-                    <th className="px-5 py-3 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <th className={tableHeadCellEnd}>
                       Action
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border bg-card/40">
                   {students.map((s) => (
-                    <tr key={s?.id} className={cn(tableRowHover, "transition-colors duration-150")}>
-                      <td className="px-5 py-3.5 text-sm font-medium text-foreground">
+                    <tr key={s?.id} className={tableRowHover}>
+                      <td className="px-6 py-3.5 text-sm font-medium text-foreground">
                         {s?.name}
                       </td>
-                      <td className="px-5 py-3.5 text-sm text-muted-foreground">
+                      <td className="px-6 py-3.5 text-sm text-muted-foreground">
                         {s?.email}
                       </td>
-                      <td className="px-5 py-3.5 text-end">
-                        <button
-                          type="button"
-                          onClick={() => onRequestUnenroll(s)}
-                          className={cn(chip, chipTone.danger, focusRing)}
-                          aria-label={`Unenroll ${s?.name}`}
-                        >
-                          <FaUserMinus className="text-xs" aria-hidden="true" />
-                          <span>Unenroll</span>
-                        </button>
+                      <td className="px-6 py-3.5 text-end">
+                        <UnenrollButton student={s} onClick={onRequestUnenroll} />
                       </td>
                     </tr>
                   ))}
@@ -116,15 +122,7 @@ export default function EnrolledRosterTable({
                     <p className="font-semibold text-foreground text-sm truncate">{s?.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{s?.email}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onRequestUnenroll(s)}
-                    className={cn(chip, chipTone.danger, "shrink-0", focusRing)}
-                    aria-label={`Unenroll ${s?.name}`}
-                  >
-                    <FaUserMinus className="text-xs" aria-hidden="true" />
-                    <span>Unenroll</span>
-                  </button>
+                  <UnenrollButton student={s} onClick={onRequestUnenroll} />
                 </div>
               ))}
             </div>

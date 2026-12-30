@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import toast from "react-hot-toast";
+import { createStoreRequest } from "@/lib/storeRequest.js";
 import {
   fetchInstructorAssessmentsAPI,
   fetchAssessmentStudentsAPI,
@@ -7,89 +8,69 @@ import {
   fetchInstructorOverviewAPI,
 } from "./api.js";
 
-const useInstructorAnalyticsStore = create((set) => ({
-  overview: {
-    assessments: 0,
-    executedAssessments: 0,
-    totalStudents: 0,
-    completedAttempts: 0,
-    averageScore: 0,
-  },
-  loading: false,
-  hasLoaded: false,
-  error: null,
-  assessments: [],
-  students: [],
-  studentQuestions: [],
-  selectedAssessmentId: null,
-  selectedStudentId: null,
+const useInstructorAnalyticsStore = create((set) => {
+  const request = createStoreRequest(set);
+  /** For views that read `error` from the store instead of catching it. */
+  const load = (...args) => request(...args).catch(() => {});
+  const onError = (message) => toast.error(message);
 
-  getInstructorOverview: async (silent = false) => {
-    try {
-      if (!silent) set({ loading: true, error: null });
-      const res = await fetchInstructorOverviewAPI();
-      const data = res.data.data || {};
-      
-      // Mapping Backend Keys to Frontend UI Keys
-      set({
-        overview: {
-          assessments: data.totalAssessments ?? 0,
-          executedAssessments: data.executedAssessments ?? data.completedAttempts ?? 0,
-          totalStudents: data.totalStudents ?? 0,
-          completedAttempts: data.completedAttempts ?? 0,
-          averageScore: data.averageScore ?? 0,
-        },
-        loading: false,
-        hasLoaded: true,
-      });
-      return data;
-    } catch (err) {
-      const msg = err.message || "Failed to fetch overview";
-      set({ error: msg, loading: false });
-      toast.error(msg);
-      throw err;
-    }
-  },
+  return {
+    overview: {
+      assessments: 0,
+      executedAssessments: 0,
+      totalStudents: 0,
+      completedAttempts: 0,
+      averageScore: 0,
+    },
+    loading: false,
+    hasLoaded: false,
+    error: null,
+    assessments: [],
+    students: [],
+    studentQuestions: [],
+    selectedAssessmentId: null,
+    selectedStudentId: null,
 
-  fetchAssessments: async () => {
-    try {
-      set({ loading: true, error: null, students: [], studentQuestions: [], selectedAssessmentId: null, selectedStudentId: null });
-      const res = await fetchInstructorAssessmentsAPI();
-      set({ assessments: res.data.data || [], loading: false });
-    } catch (err) {
-      const msg = err.message || "Failed to fetch assessments";
-      set({ error: msg, loading: false });
-      toast.error(msg);
-    }
-  },
+    getInstructorOverview: (silent = false) =>
+      request("Failed to fetch overview", async () => {
+        const data = (await fetchInstructorOverviewAPI()).data.data || {};
+        return {
+          overview: {
+            assessments: data.totalAssessments ?? 0,
+            executedAssessments: data.executedAssessments ?? data.completedAttempts ?? 0,
+            totalStudents: data.totalStudents ?? 0,
+            completedAttempts: data.completedAttempts ?? 0,
+            averageScore: data.averageScore ?? 0,
+          },
+          hasLoaded: true,
+          result: data,
+        };
+      }, { silent, onError }),
 
-  fetchAssessmentStudents: async (assessmentId) => {
-    try {
-      set({ loading: true, error: null, students: [], studentQuestions: [], selectedStudentId: null });
-      const res = await fetchAssessmentStudentsAPI(assessmentId);
-      set({ students: res.data.data || [], selectedAssessmentId: assessmentId, loading: false });
-    } catch (err) {
-      const msg = err.message || "Failed to fetch students";
-      set({ error: msg, loading: false });
-      toast.error(msg);
-    }
-  },
+    fetchAssessments: () =>
+      load("Failed to fetch assessments", async () => {
+        const res = await fetchInstructorAssessmentsAPI();
+        return { assessments: res.data.data || [] };
+      }, {
+        reset: { students: [], studentQuestions: [], selectedAssessmentId: null, selectedStudentId: null },
+        onError,
+      }),
 
-  fetchStudentQuestions: async (assessmentId, studentId) => {
-    try {
-      set({ loading: true, error: null, studentQuestions: [], selectedStudentId: null });
-      const res = await fetchStudentQuestionsAPI(assessmentId, studentId);
-      const payload = res.data.data;
-      const questions = Array.isArray(payload) ? payload : payload?.questions || [];
-      set({ studentQuestions: questions, selectedStudentId: studentId, loading: false });
-    } catch (err) {
-      const msg = err.message || "Failed to load answers";
-      set({ error: msg, studentQuestions: [], selectedStudentId: null, loading: false });
-      toast.error(msg);
-    }
-  },
+    fetchAssessmentStudents: (assessmentId) =>
+      load("Failed to fetch students", async () => {
+        const res = await fetchAssessmentStudentsAPI(assessmentId);
+        return { students: res.data.data || [], selectedAssessmentId: assessmentId };
+      }, { reset: { students: [], studentQuestions: [], selectedStudentId: null }, onError }),
 
-  clearError: () => set({ error: null }),
-}));
+    fetchStudentQuestions: (assessmentId, studentId) =>
+      load("Failed to load answers", async () => {
+        const payload = (await fetchStudentQuestionsAPI(assessmentId, studentId)).data.data;
+        return {
+          studentQuestions: Array.isArray(payload) ? payload : payload?.questions || [],
+          selectedStudentId: studentId,
+        };
+      }, { reset: { studentQuestions: [], selectedStudentId: null }, onError }),
+  };
+});
 
 export default useInstructorAnalyticsStore;

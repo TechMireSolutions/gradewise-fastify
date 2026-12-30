@@ -19,3 +19,5 @@ export const deleteAdminUserAPI = async (userId) => {
 export const createAdminUserAPI = async (data) => {
   return apiClient.post("/admin/users", data);
 };
+
+export const fetchHealthAPI = () => apiClient.get("/health");

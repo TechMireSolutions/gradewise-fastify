@@ -14,7 +14,7 @@ export default function ExamLayout({ children }) {
   if (!hydrated) {
     return (
       <div className="min-h-dvh flex items-center justify-center bg-background">
-        <LoadingSpinner size="lg" type="spinner" color="blue" />
+        <LoadingSpinner size="lg" />
       </div>
     );
   }

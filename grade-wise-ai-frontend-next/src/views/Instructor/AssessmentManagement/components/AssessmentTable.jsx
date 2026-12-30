@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, tableHead, tableRowHover } from "@/lib/ui.js";
+import { card, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { formatDate } from "@/utils/formatDate.js";
 import { FaClipboardList, FaCalendarAlt } from "react-icons/fa";
@@ -13,30 +13,32 @@ export default function AssessmentTable({
   onClone,
   onOpenPaper,
   onRequestDelete,
+  label = "Assessments table",
+  className = cn(card, "overflow-hidden shadow-xl"),
 }) {
   return (
-    <div className={cn(card, "overflow-hidden shadow-xl")}>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Assessments table">
+    <div className={className}>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
         <table className="w-full text-start border-collapse min-w-[700px]">
           <thead>
             <tr className={tableHead}>
-              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+              <th className={tableHeadCell}>
                 Assessment Title
               </th>
-              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+              <th className={tableHeadCell}>
                 Created On
               </th>
-              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
+              <th className={tableHeadCell}>
                 Status
               </th>
-              <th className="px-6 py-3.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border pe-8">
+              <th className={cn(tableHeadCellEnd, "pe-8")}>
                 Actions
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border bg-card/40">
             {assessments.map((assessment) => (
-              <tr key={assessment.id} className={cn(tableRowHover, "transition-colors duration-150")}>
+              <tr key={assessment.id} className={tableRowHover}>
                 <td className="px-6 py-4 text-sm font-semibold text-foreground">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20 shrink-0">

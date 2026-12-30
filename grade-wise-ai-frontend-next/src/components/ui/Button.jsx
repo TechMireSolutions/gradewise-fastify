@@ -3,7 +3,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/cn.js";
 import { btn, focusRing } from "@/lib/ui.js";
 
-export const buttonVariants = cva(focusRing, {
+const buttonVariants = cva(focusRing, {
   variants: {
     variant: {
       primary: btn.primary,

@@ -1,16 +1,6 @@
-import {
-  Button,
-  FormFieldError,
-  Input,
-  Label,
-  LoadingSpinner,
-  Select,
-} from "@/components/ui/index.js";
-import {
-  FaEnvelope,
-  FaUserPlus,
-  FaArrowLeft,
-} from "react-icons/fa";
+import { IconField, Label, Select } from "@/components/ui/index.js";
+import { FaEnvelope } from "react-icons/fa";
+import StudentFormActions from "./StudentFormActions.jsx";
 
 export default function EnrollStudentForm({
   formData,
@@ -96,60 +86,27 @@ export default function EnrollStudentForm({
           </div>
         )}
 
-        <div>
-          <Label htmlFor="enroll-email">Student Email Address</Label>
-        <div className="relative">
-          <FaEnvelope className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none z-10" aria-hidden="true" />
-          <Input
-            id="enroll-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={formData.email}
-            onChange={onChange}
-            error={Boolean(errors.email)}
-            aria-describedby={errors.email ? "enroll-email-error" : undefined}
-            placeholder="student@example.com"
-            required
-          />
-        </div>
-        <FormFieldError id="enroll-email-error" message={errors.email} />
-      </div>
+        <IconField
+          id="enroll-email"
+          name="email"
+          type="email"
+          label="Student Email Address"
+          icon={FaEnvelope}
+          value={formData.email}
+          onChange={onChange}
+          error={errors.email}
+          placeholder="student@example.com"
+          required
+        />
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-border">
-        {!compact && onCancel && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onCancel}
-          >
-            <FaArrowLeft className="shrink-0" aria-hidden="true" />
-            <span>Cancel</span>
-          </Button>
-        )}
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <>
-              <LoadingSpinner size="sm" color="white" type="dots" />
-              <span>Enrolling...</span>
-            </>
-          ) : (
-            <>
-              <FaUserPlus className="shrink-0" aria-hidden="true" />
-              <span>Enroll Student</span>
-            </>
-          )}
-        </Button>
-      </div>
+      <StudentFormActions
+        onCancel={compact ? undefined : onCancel}
+        loading={isLoading}
+        loadingText="Enrolling..."
+      >
+        Enroll Student
+      </StudentFormActions>
     </form>
   );
 }

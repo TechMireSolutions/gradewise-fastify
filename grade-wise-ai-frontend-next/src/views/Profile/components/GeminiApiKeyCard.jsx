@@ -9,33 +9,39 @@ import { card, cardHeader } from "@/lib/ui.js";
 import { Button, FormFieldError, Label, Modal, PasswordInput } from "@/components/ui";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import GeminiApiKeyGuide from "@/components/assessments/GeminiApiKeyGuide.jsx";
-import {
-  deleteGeminiKeyApi,
-  saveGeminiKeyApi,
-  testSavedGeminiKeyApi,
-} from "@/features/auth/api.js";
-import {
-  GEMINI_KEY_STATUS_QUERY_KEY,
-  useByokPolicy,
-  useGeminiKeyStatus,
-} from "@/hooks/useByokPolicy.js";
-import { GEMINI_MODEL, validateByok } from "@/utils/gradingProviders.js";
+import { SAVED_GEMINI_KEY, useByokPolicy, useGeminiKeyStatus } from "@/hooks/useByokPolicy.js";
+import { GEMINI_MODEL, getKeyTestError, validateByok } from "@/utils/gradingProviders.js";
 
-export default function GeminiApiKeyCard() {
+/** What the key is used for, by key owner. */
+const PURPOSE = {
+  instructor: {
+    name: "AI generation",
+    saveHint: "Save your own Gemini API key to use it for AI question generation.",
+  },
+  student: {
+    name: "exam grading",
+    saveHint: "Save your own Gemini API key to use it for grading your exams.",
+  },
+};
+
+/** The signed-in user's own Gemini key. `owner` is "instructor" (all staff) or "student". */
+export default function GeminiApiKeyCard({ owner }) {
+  const savedKey = SAVED_GEMINI_KEY[owner];
+  const purpose = PURPOSE[owner];
   const queryClient = useQueryClient();
   const [apiKey, setApiKey] = useState("");
   const [error, setError] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
-  const statusQuery = useGeminiKeyStatus();
+  const statusQuery = useGeminiKeyStatus(owner);
   const policyQuery = useByokPolicy();
 
   const hasKey = Boolean(statusQuery.data?.hasGeminiApiKey);
-  const mode = policyQuery.data?.instructor ?? "optional";
+  const mode = policyQuery.data?.[owner] ?? "optional";
   const isLoading = statusQuery.isLoading || policyQuery.isLoading;
 
   const saveMutation = useMutation({
-    mutationFn: (key) => saveGeminiKeyApi(key),
+    mutationFn: (key) => savedKey.save(key),
     onSuccess: (response) => {
       if (!response.data?.success) {
         setError(response.data?.message || "Could not save the Gemini API key.");
@@ -43,7 +49,7 @@ export default function GeminiApiKeyCard() {
       }
       setApiKey("");
       setError(null);
-      queryClient.invalidateQueries({ queryKey: GEMINI_KEY_STATUS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: savedKey.queryKey });
       toast.success("Gemini API key saved.");
     },
     onError: (err) => {
@@ -54,13 +60,13 @@ export default function GeminiApiKeyCard() {
   });
 
   const removeMutation = useMutation({
-    mutationFn: () => deleteGeminiKeyApi(),
+    mutationFn: () => savedKey.remove(),
     onSuccess: (response) => {
       if (!response.data?.success) {
         toast.error(response.data?.message || "Could not remove the Gemini API key.");
         return;
       }
-      queryClient.invalidateQueries({ queryKey: GEMINI_KEY_STATUS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: savedKey.queryKey });
       toast.success("Gemini API key removed.");
       setConfirmRemove(false);
     },
@@ -70,15 +76,10 @@ export default function GeminiApiKeyCard() {
   });
 
   const testMutation = useMutation({
-    mutationFn: () => testSavedGeminiKeyApi(),
+    mutationFn: () => savedKey.test(),
   });
   const testResult = testMutation.data?.data?.data;
-  const testError =
-    testResult?.success === false
-      ? testResult.error
-      : testMutation.isError
-        ? testMutation.error?.message || "Could not verify the saved Gemini API key."
-        : null;
+  const testError = getKeyTestError(testMutation, "Could not verify the saved Gemini API key.");
 
   const handleSave = () => {
     const trimmed = apiKey.trim();
@@ -114,7 +115,7 @@ export default function GeminiApiKeyCard() {
         ) : mode === "disabled" ? (
           <p className="text-sm text-muted-foreground text-pretty">
             Super Admin has disabled personal Gemini API keys. The platform&apos;s configured
-            provider is used for AI generation.
+            provider is used for {purpose.name}.
           </p>
         ) : (
           <>
@@ -128,7 +129,7 @@ export default function GeminiApiKeyCard() {
               )}
               {mode === "required" && (
                 <span className="text-xs text-muted-foreground">
-                  Super Admin requires your own Gemini key for AI generation.
+                  Super Admin requires your own Gemini key for {purpose.name}.
                 </span>
               )}
             </div>
@@ -136,7 +137,7 @@ export default function GeminiApiKeyCard() {
             <p className="text-sm text-secondary-foreground text-pretty">
               {hasKey
                 ? "A Gemini API key is saved for your account. It is encrypted at rest and never shown again."
-                : "Save your own Gemini API key to use it for AI question generation."}{" "}
+                : purpose.saveHint}{" "}
               Model: <span className="font-mono">{GEMINI_MODEL}</span>.
             </p>
 
@@ -217,7 +218,7 @@ export default function GeminiApiKeyCard() {
         onClose={() => setConfirmRemove(false)}
         type="warning"
         title="Remove Gemini API key?"
-        message="AI generation will use the platform provider or require a new key, depending on Super Admin policy."
+        message={`The platform provider will be used for ${purpose.name}, or a new key will be required, depending on Super Admin policy.`}
         onConfirm={() => removeMutation.mutateAsync()}
         confirmText="Remove key"
         cancelText="Cancel"

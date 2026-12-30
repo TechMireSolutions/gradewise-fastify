@@ -5,46 +5,24 @@ import { useRouter, useParams } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
 import useModal from "@/hooks/useModal.js";
 import { setNewPasswordSchema } from "@/schemas/passwordSchemas.js";
-import { parseZodFieldErrors } from "@/utils/parseZodFieldErrors.js";
+import useFormFields from "@/hooks/useFormFields.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 export default function useSetNewPassword() {
   const router = useRouter();
   const { resetId } = useParams();
   const changePassword = useAuthStore((state) => state.changePassword);
 
-  const [formData, setFormData] = useState({
+  const { formData, errors, handleChange, validate } = useFormFields({
     newPassword: "",
     confirmPassword: "",
   });
-  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const { modal, showModal, closeModal } = useModal();
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prevErrors) => ({ ...prevErrors, [name]: undefined }));
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrors({});
-
-    try {
-      setNewPasswordSchema.parse(formData);
-    } catch (error) {
-      const fieldErrors = parseZodFieldErrors(error);
-      if (fieldErrors) {
-        setErrors(fieldErrors);
-        const firstKey = Object.keys(fieldErrors)[0];
-        if (firstKey) {
-          document.getElementById(firstKey)?.focus();
-        }
-        return;
-      }
-    }
+    if (!validate(setNewPasswordSchema)) return;
 
     setLoading(true);
 
@@ -61,17 +39,12 @@ export default function useSetNewPassword() {
       showModal(
         "error",
         "Reset Failed",
-        error.response?.data?.message || "Failed to reset password. The link may be invalid or expired. Please request a new reset link."
+        getErrorMessage(error, "Failed to reset password. The link may be invalid or expired. Please request a new reset link.")
       );
     } finally {
       setLoading(false);
     }
   };
-
-  const isPasswordsMatching =
-    formData.confirmPassword && formData.newPassword === formData.confirmPassword;
-  const isPasswordsMismatched =
-    formData.confirmPassword && formData.newPassword !== formData.confirmPassword;
 
   return {
     formData,
@@ -81,7 +54,5 @@ export default function useSetNewPassword() {
     closeModal,
     handleChange,
     handleSubmit,
-    isPasswordsMatching,
-    isPasswordsMismatched,
   };
 }

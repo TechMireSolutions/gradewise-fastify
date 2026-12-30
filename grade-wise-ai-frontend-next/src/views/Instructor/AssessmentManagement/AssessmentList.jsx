@@ -11,16 +11,15 @@ import {
   pageDesc,
 } from "@/lib/ui.js";
 import Link from "next/link";
-import { EmptyState, PageLoader, Button, Modal } from "@/components/ui/index.js";
+import { EmptyState, PageLoader, Button } from "@/components/ui/index.js";
 import { FaPlus, FaClipboardList } from "react-icons/fa";
-import { PhysicalPaperModal } from "@/components/paper/index.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useAssessmentList from "./hooks/useAssessmentList.js";
 import AssessmentSearchControls from "./components/AssessmentSearchControls.jsx";
 import AssessmentTable from "./components/AssessmentTable.jsx";
 import AssessmentGrid from "./components/AssessmentGrid.jsx";
-import AssessmentDeleteModal from "./components/AssessmentDeleteModal.jsx";
+import AssessmentDialogs from "./components/AssessmentDialogs.jsx";
 
 export default function AssessmentList() {
   const {
@@ -32,15 +31,8 @@ export default function AssessmentList() {
     viewMode,
     setViewMode,
     cloningId,
-    handleCloneAssessment,
-    isDeleting,
-    deleteConfirm,
-    requestDelete,
-    cancelDelete,
-    handleDeleteConfirm,
-    paperModal,
-    openPaperModal,
-    closePaperModal,
+    handleClone,
+    dialogs,
     modal,
     closeModal,
   } = useAssessmentList();
@@ -95,7 +87,7 @@ export default function AssessmentList() {
             }
             action={
               searchTerm ? (
-                <Button variant="secondary" size="sm" onClick={() => setSearchTerm("")}>
+                <Button variant="secondary" onClick={() => setSearchTerm("")}>
                   Clear Search
                 </Button>
               ) : (
@@ -116,9 +108,9 @@ export default function AssessmentList() {
               <AssessmentGrid
                 assessments={filteredAssessments}
                 cloningId={cloningId}
-                onClone={handleCloneAssessment}
-                onOpenPaper={openPaperModal}
-                onRequestDelete={requestDelete}
+                onClone={handleClone}
+                onOpenPaper={dialogs.openPaper}
+                onRequestDelete={dialogs.requestDelete}
               />
             </div>
 
@@ -128,17 +120,17 @@ export default function AssessmentList() {
                 <AssessmentTable
                   assessments={filteredAssessments}
                   cloningId={cloningId}
-                  onClone={handleCloneAssessment}
-                  onOpenPaper={openPaperModal}
-                  onRequestDelete={requestDelete}
+                  onClone={handleClone}
+                  onOpenPaper={dialogs.openPaper}
+                  onRequestDelete={dialogs.requestDelete}
                 />
               ) : (
                 <AssessmentGrid
                   assessments={filteredAssessments}
                   cloningId={cloningId}
-                  onClone={handleCloneAssessment}
-                  onOpenPaper={openPaperModal}
-                  onRequestDelete={requestDelete}
+                  onClone={handleClone}
+                  onOpenPaper={dialogs.openPaper}
+                  onRequestDelete={dialogs.requestDelete}
                 />
               )}
             </div>
@@ -146,34 +138,7 @@ export default function AssessmentList() {
         )}
       </MainLandmark>
 
-      {/* Delete Confirmation Modal */}
-      <AssessmentDeleteModal
-        isOpen={deleteConfirm.isOpen}
-        title={deleteConfirm.title}
-        onClose={cancelDelete}
-        onConfirm={handleDeleteConfirm}
-        isDeleting={isDeleting}
-      />
-
-      {/* Physical Paper Generation Modal */}
-      {paperModal.isOpen && (
-        <PhysicalPaperModal
-          isOpen={paperModal.isOpen}
-          onClose={closePaperModal}
-          assessmentId={paperModal.assessmentId}
-          assessmentTitle={paperModal.title}
-          assessment={paperModal.assessment}
-        />
-      )}
-
-      {/* General Feedback Modal */}
-      <Modal
-        isOpen={modal.isOpen}
-        onClose={closeModal}
-        type={modal.type}
-        title={modal.title}
-        message={modal.message}
-      />
+      <AssessmentDialogs dialogs={dialogs} modal={modal} onCloseModal={closeModal} />
     </div>
   );
 }

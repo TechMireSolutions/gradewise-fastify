@@ -5,8 +5,11 @@ import { cn } from "@/lib/cn.js";
 import { card as uiCard, focusRing, statusTone } from "@/lib/ui.js";
 import { FaChevronDown, FaClipboardCheck, FaFileAlt, FaPencilAlt, FaPlus } from "react-icons/fa";
 import { Button } from "@/components/ui/index.js";
-import { ALL_PROVIDERS, PROVIDER_META } from "../hooks/useSuperAdminApiConfig.js";
-import { getPurposeLabel } from "../constants/superAdminConstants.js";
+import {
+  ALL_PROVIDERS,
+  PROVIDER_META,
+  getPurposeLabel,
+} from "../constants/superAdminConstants.js";
 
 export default function ApiConfigSidebar({
   purpose,

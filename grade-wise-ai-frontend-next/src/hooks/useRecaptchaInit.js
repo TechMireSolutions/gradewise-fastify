@@ -1,11 +1,8 @@
-// hooks/useRecaptchaInit.js
 import { useEffect } from "react";
-import { loadRecaptcha } from "../config/captcha";
+import { loadRecaptcha } from "@/config/captcha.js";
 
-export default function useRecaptchaInit(siteKey) {
+export default function useRecaptchaInit() {
   useEffect(() => {
-    if (siteKey && siteKey !== "dummy-key" && siteKey !== "undefined") {
-      loadRecaptcha(siteKey).catch(() => {});
-    }
-  }, [siteKey]);
+    loadRecaptcha();
+  }, []);
 }

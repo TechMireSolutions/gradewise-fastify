@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
 import { Button, Modal } from "@/components/ui/index.js";
-import { createAssessmentSchema } from "@/schemas/assessmentSchemas.js";
+import { assessmentSchema } from "@/schemas/assessmentSchemas.js";
 import { FiArrowLeft, FiZap, FiEye, FiUsers, FiPlusCircle, FiList } from "react-icons/fi";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -13,6 +13,8 @@ import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentTemplatesBar from "./components/AssessmentTemplatesBar.jsx";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
+import NoticeModal from "@/components/ui/NoticeModal.jsx";
+import AssessmentPageHeader from "./components/AssessmentPageHeader.jsx";
 
 export default function CreateAssessment() {
   const router = useRouter();
@@ -22,31 +24,15 @@ export default function CreateAssessment() {
   const [createdAssessment, setCreatedAssessment] = useState(null);
 
   const {
-    formData,
-    linkEntries,
-    handleInputChange,
-    handleFieldBlur,
-    togglePromptDirective,
-    handleLinkChange,
-    addExternalLink,
-    removeExternalLink,
-    questionBlocks,
-    handleBlockChange,
-    handleBlockBlur,
-    addQuestionBlock,
-    duplicateQuestionBlock,
-    moveQuestionBlock,
-    removeQuestionBlock,
     activePreset,
     applyPreset,
     draftRestored,
     clearDraft,
     resetForm,
-    getSanitizedBlocks,
-    visibleErrors,
-    hasSubmitted,
+    getSubmission,
     validateForSubmit,
-  } = useAssessmentForm(null, { enableDraft: true });
+    sectionProps,
+  } = useAssessmentForm({ enableDraft: true });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -54,17 +40,8 @@ export default function CreateAssessment() {
     const builderCheck = validateForSubmit();
     if (!builderCheck.valid) return;
 
-    const sanitizedBlocks = getSanitizedBlocks();
-    const cleanLinks = formData.externalLinks.map((l) => l.trim()).filter(Boolean);
-
-    const validationResult = createAssessmentSchema.safeParse({
-      title: formData.title.trim(),
-      prompt: formData.prompt.trim(),
-      language: "en",
-      maxAttempts: Number(formData.maxAttempts) || 1,
-      externalLinks: cleanLinks,
-      questionBlocks: sanitizedBlocks,
-    });
+    const submission = getSubmission();
+    const validationResult = assessmentSchema.safeParse(submission);
 
     if (!validationResult.success) {
       showModal(
@@ -78,12 +55,8 @@ export default function CreateAssessment() {
     setIsProcessing(true);
 
     const payload = {
-      title: formData.title.trim(),
-      prompt: formData.prompt.trim(),
-      language: "en",
-      maxAttempts: Number(formData.maxAttempts) || 1,
-      externalLinks: cleanLinks,
-      questionBlocks: sanitizedBlocks.map((block) => ({
+      ...submission,
+      questionBlocks: submission.questionBlocks.map((block) => ({
         questionType: block.questionType,
         questionCount: block.questionCount,
         durationPerQuestion: block.durationPerQuestion,
@@ -116,49 +89,24 @@ export default function CreateAssessment() {
       <AmbientBackground />
 
       <MainLandmark className={pageInnerNarrow}>
-        {/* Header Section */}
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">
-              Instructor Portal
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight mb-2 text-balance">
-              Create New Assessment
-            </h1>
-            <p className="text-muted-foreground leading-relaxed text-pretty">
-              Start from a template or build a custom assessment with live blueprint metrics
-            </p>
-          </div>
+        <AssessmentPageHeader
+          title="Create New Assessment"
+          description="Start from a template or build a custom assessment with live blueprint metrics"
+        >
           <Button
             type="button"
             variant="secondary"
             onClick={() => router.push("/instructor/assessments")}
-            className="self-start sm:self-auto inline-flex items-center gap-2 min-h-11"
+            className="inline-flex items-center gap-2 min-h-11"
           >
             <FiArrowLeft className="text-base" aria-hidden="true" />
             Back to Assessments
           </Button>
-        </div>
+        </AssessmentPageHeader>
 
         <AssessmentFormSections
-          formData={formData}
-          linkEntries={linkEntries}
-          questionBlocks={questionBlocks}
-          errors={visibleErrors}
-          hasSubmitted={hasSubmitted}
+          {...sectionProps}
           isProcessing={isProcessing}
-          onInputChange={handleInputChange}
-          onFieldBlur={handleFieldBlur}
-          onToggleDirective={togglePromptDirective}
-          onLinkChange={handleLinkChange}
-          onAddLink={addExternalLink}
-          onRemoveLink={removeExternalLink}
-          onBlockChange={handleBlockChange}
-          onBlockBlur={handleBlockBlur}
-          onAddBlock={addQuestionBlock}
-          onDuplicateBlock={duplicateQuestionBlock}
-          onMoveBlock={moveQuestionBlock}
-          onRemoveBlock={removeQuestionBlock}
           onCancel={() => router.push("/instructor/assessments")}
           onSubmit={handleSubmit}
           topSlot={
@@ -178,13 +126,7 @@ export default function CreateAssessment() {
       </MainLandmark>
 
       {/* Error Notice Modal */}
-      <Modal
-        isOpen={modal.isOpen}
-        onClose={closeModal}
-        type={modal.type}
-        title={modal.title}
-        message={modal.message}
-      />
+      <NoticeModal modal={modal} onClose={closeModal} />
 
       {/* Actionable Post-Creation Modal */}
       <Modal

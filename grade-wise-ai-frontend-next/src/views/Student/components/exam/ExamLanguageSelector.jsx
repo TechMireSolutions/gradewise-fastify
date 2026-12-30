@@ -5,7 +5,7 @@ import { FaArrowLeft } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing, panel } from "@/lib/ui.js";
 import { Button, Label, Select } from "@/components/ui";
-import { getExamTranslation, isRTLLanguage, translations } from "@/utils/translations.js";
+import { EXAM_LANGUAGES, getExamTranslation, isRTLLanguage, translations } from "@/utils/translations.js";
 
 export default function ExamLanguageSelector({
   selectedLanguage,
@@ -56,10 +56,11 @@ export default function ExamLanguageSelector({
             onChange={(e) => onLanguageChange(e.target.value)}
             disabled={loading}
           >
-            <option value="en">English (LTR)</option>
-            <option value="ur">Urdu - اردو (RTL)</option>
-            <option value="ar">Arabic - العربية (RTL)</option>
-            <option value="fa">Persian - فارسی (RTL)</option>
+            {EXAM_LANGUAGES.map(({ value, name, nativeName, rtl }) => (
+              <option key={value} value={value}>
+                {name === nativeName ? name : `${name} - ${nativeName}`} ({rtl ? "RTL" : "LTR"})
+              </option>
+            ))}
           </Select>
         </div>
 

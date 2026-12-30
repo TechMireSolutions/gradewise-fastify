@@ -4,6 +4,7 @@ import {
   formatQuestionType,
   formatScore,
   getAnswerOutcome,
+  getReviewQuestions,
   getRubricStatusMeta,
   normalizeQuestionResult,
   normalizeRubricBreakdown,
@@ -180,4 +181,35 @@ test("answers without a verdict show as awaiting grading, unanswered ones do not
   });
   assert.equal(normalizeQuestionResult({ studentAnswer: null, isCorrect: null }).isPendingGrading, false);
   assert.equal(normalizeQuestionResult({ studentAnswer: "x", isCorrect: false }).isPendingGrading, false);
+});
+
+test("getReviewQuestions numbers questions from 1 although the backend counts from 0", () => {
+  const results = [{ questionOrder: 0 }, { questionOrder: 1 }, { questionOrder: 2 }];
+  assert.deepEqual(getReviewQuestions(results).map((question) => question.number), [1, 2, 3]);
+});
+
+test("getReviewQuestions shows matching answers as pairs, not JSON", () => {
+  const [question] = getReviewQuestions([
+    {
+      questionType: "matching",
+      options: ['{"leftItems":["Cat","Dog"],"rightItems":["Bark","Meow"]}'],
+      correctAnswer: '{"Cat":"Meow","Dog":"Bark"}',
+      studentAnswer: '[["Cat","Bark"]]',
+    },
+  ]);
+  assert.deepEqual(question.options, []);
+  assert.equal(question.correctAnswer, "Cat - Meow\nDog - Bark");
+  assert.equal(question.studentAnswer, "Cat - Bark");
+});
+
+test("getReviewQuestions shows true/false answers in the exam's language", () => {
+  const read = (options, correctAnswer, studentAnswer) => {
+    const [question] = getReviewQuestions([
+      { questionType: "true_false", options, correctAnswer, studentAnswer },
+    ]);
+    return [question.correctAnswer, question.studentAnswer];
+  };
+  assert.deepEqual(read(["درست", "غلط"], "True", "false"), ["درست", "غلط"]);
+  assert.deepEqual(read(null, false, "true"), ["False", "True"]);
+  assert.deepEqual(read(["True", "False"], "True", null), ["True", ""]);
 });

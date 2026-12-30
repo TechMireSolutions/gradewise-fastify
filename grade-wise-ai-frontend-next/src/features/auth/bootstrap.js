@@ -5,189 +5,99 @@ import useAuthStore from "./store.js";
 import useStudentAnalyticsStore from "@/features/student-analytics/store.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
-import { getAiSummary } from "@/features/ai-config/api.js";
 import { getPostLoginRoute } from "@/utils/redirectByRole.js";
 import { saveRememberedAccount } from "./rememberedAccounts.js";
 
-/**
- * Executes a blocking Promise.all pipeline that pre-fetches and populates
- * ALL required initial app data into global stores before navigating to dashboard.
- */
-export async function bootstrapAppData(initialUser, onProgress) {
-  onProgress?.("Validating user session and permissions...", 25);
+/** Refreshes the signed-in user and pre-fetches the data their dashboard needs. */
+async function bootstrapAppData(user) {
+  const requests = [
+    // Verifies the session cookie. The user from sign-in stands if this fails.
+    useAuthStore.getState().fetchMe().catch(() => {}),
+  ];
 
-  // 1. Fetch fresh user profile from /auth/me to verify session cookie
-  const mePromise = meApi()
-    .then((res) => {
-      const freshUser = res.data?.user || initialUser;
-      useAuthStore.setState({ user: freshUser });
-      return freshUser;
-    })
-    .catch((err) => {
-      if (initialUser?.role) {
-        useAuthStore.setState({ user: initialUser });
-        return initialUser;
-      }
-      throw err;
-    });
-
-  const resolvedUser = initialUser?.role ? initialUser : await mePromise;
-  const role = resolvedUser?.role;
-
-  // 2. Assemble role-specific pre-fetch promises
-  const prefetchPromises = [mePromise];
-
-  if (role === "student") {
-    onProgress?.("Pre-fetching student assessments and performance metrics...", 55);
-    prefetchPromises.push(
-      useStudentAnalyticsStore.getState().fetchStudentDashboardData()
-    );
-  } else if (role === "instructor") {
-    onProgress?.("Pre-fetching instructor assessments and analytics...", 55);
-    prefetchPromises.push(
+  if (user.role === "student") {
+    requests.push(useStudentAnalyticsStore.getState().fetchStudentDashboardData());
+  } else if (user.role === "instructor") {
+    requests.push(
       useAssessmentStore.getState().getInstructorAssessments(false),
       useInstructorAnalyticsStore.getState().getInstructorOverview(false)
     );
-  } else if (role === "super_admin") {
-    onProgress?.("Pre-fetching system control configurations...", 55);
-    prefetchPromises.push(
-      getAiSummary()
-        .then((res) => {
-          if (res?.summary) {
-            useAuthStore.setState({ aiSummary: res.summary });
-          }
-        })
-        .catch(() => {})
-    );
   }
 
-  // 3. Block until ALL pre-fetch promises resolve 100%
-  const [freshUser] = await Promise.all(prefetchPromises);
-  const finalUser = freshUser || resolvedUser;
-
-  onProgress?.("Hydrating workspace state...", 85);
-
-  // 4. Mark store state as fully bootstrapped & hydrated
-  useAuthStore.setState({ user: finalUser, isBootstrapped: true });
-
-  // 5. Synchronize localStorage auth-storage immediately
-  if (typeof window !== "undefined") {
-    try {
-      localStorage.setItem(
-        "auth-storage",
-        JSON.stringify({
-          state: { user: finalUser },
-          version: 0,
-        })
-      );
-    } catch {
-      // Ignore localStorage quota/private mode errors
-    }
-  }
-
-  onProgress?.("Workspace loaded! Launching dashboard...", 100);
-
-  return { user: finalUser, role: finalUser?.role };
+  await Promise.all(requests);
 }
 
-/**
- * Clears any partial session on error or abort.
- */
+/** Stores the user, opens their page and pre-fetches its data without blocking the UI. */
+function enterApp(user, router, shouldNavigate) {
+  useAuthStore.setState({ user });
+
+  const destination = getPostLoginRoute(user.role);
+  router.prefetch(destination);
+  if (shouldNavigate()) router.replace(destination);
+
+  bootstrapAppData(user).catch((err) => {
+    console.warn("Background data prefetch warning:", err);
+  });
+}
+
+/** Clears any partial session after a failed or aborted sign-in. */
 export async function clearPartialSession() {
   try {
     await logoutApi();
   } catch {
     // Ignore network failure when clearing session
   }
-  useAuthStore.setState({
-    user: null,
-    isBootstrapped: false,
-    aiSummary: null,
-  });
-  if (typeof window !== "undefined") {
-    try {
-      localStorage.removeItem("auth-storage");
-    } catch {
-      // Ignore
-    }
-  }
+  useAuthStore.setState({ user: null });
+}
+
+/** Opens the app for a browser that already holds a valid session cookie. */
+export async function resumeSession({ router, shouldNavigate = () => true }) {
+  const user = (await meApi()).data?.user;
+  if (!user?.role) return null;
+  enterApp(user, router, shouldNavigate);
+  return user;
 }
 
 /**
- * Unified Google Auth pipeline orchestrator.
- * Handles popup or redirect token acquisition, server session exchange,
- * blocking data bootstrap, and final navigation.
+ * Google sign-in for every page: gets the Google token, exchanges it for a
+ * session, then opens the user's page. Resolves to null when `mode` is
+ * "redirect" and the browser is not returning from Google.
  */
-export async function executeGoogleAuthBootstrap({
+export async function signInWithGoogle({
   mode = "popup",
   router,
-  onStepChange,
-  onProgress,
+  onAccountReceived,
+  shouldNavigate = () => true,
 }) {
-  onStepChange?.("Connecting to Google authentication...");
-  onProgress?.(15);
-
-  let idToken = null;
-  let photo = null;
-
-  if (mode === "popup") {
-    if (!auth) {
-      throw new Error(
-        "Google sign-in is not configured. Please set up Firebase environment variables."
-      );
-    }
-    const result = await signInWithPopup(auth, googleProvider);
-    if (!result?.user) {
-      throw new Error("No user returned from Google sign-in.");
-    }
-    photo = result.user.photoURL;
-    idToken = await result.user.getIdToken();
-  } else if (mode === "redirect") {
-    if (!auth) return null;
-    const result = await getRedirectResult(auth);
-    if (!result?.user) return null;
-    photo = result.user.photoURL;
-    idToken = await result.user.getIdToken();
-  }
-
-  onStepChange?.("Verifying Google credentials with Gradewise...");
-  onProgress?.(35);
-
-  const authResponse = await googleAuthApi({ idToken });
-  const initialUser = authResponse.data?.user;
-  if (!initialUser) {
+  if (!auth) {
+    if (mode === "redirect") return null;
     throw new Error(
-      authResponse.data?.message || "Failed to authenticate session with server."
+      "Google sign-in is not configured. Please set up Firebase environment variables."
     );
   }
 
-  if (photo && !initialUser.avatar) {
-    initialUser.avatar = photo;
+  const result =
+    mode === "redirect"
+      ? await getRedirectResult(auth)
+      : await signInWithPopup(auth, googleProvider);
+  if (!result?.user) {
+    if (mode === "redirect") return null;
+    throw new Error("No user returned from Google sign-in.");
+  }
+  onAccountReceived?.();
+
+  const idToken = await result.user.getIdToken();
+  const response = await googleAuthApi({ idToken });
+  const user = response.data?.user;
+  if (!user) {
+    throw new Error(response.data?.message || "Failed to authenticate session with server.");
   }
 
-  // Pre-seed user in auth store and remember verified account
-  useAuthStore.setState({ user: initialUser });
-  saveRememberedAccount(initialUser);
-
-  // Pre-fetch destination route chunks
-  const destination = getPostLoginRoute(initialUser.role);
-  if (router?.prefetch) {
-    router.prefetch(destination);
+  if (result.user.photoURL && !user.avatar) {
+    user.avatar = result.user.photoURL;
   }
 
-  // Navigate immediately so the UI transitions straight to dashboard without delay
-  if (router) {
-    router.replace(destination);
-  }
-
-  // Pre-fetch workspace data silently in background without blocking the UI
-  bootstrapAppData(initialUser, (msg, pct) => {
-    onStepChange?.(msg);
-    onProgress?.(pct);
-  }).catch((err) => {
-    console.warn("Background data prefetch warning:", err);
-  });
-
-  return initialUser;
+  saveRememberedAccount(user);
+  enterApp(user, router, shouldNavigate);
+  return user;
 }
-

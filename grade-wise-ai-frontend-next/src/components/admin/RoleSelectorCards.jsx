@@ -2,18 +2,18 @@
 
 import { FaCheck } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
-import { focusRing, statusTone } from "@/lib/ui.js";
-import { ROLE_LABELS } from "@/utils/roleDisplay.js";
+import { focusRing } from "@/lib/ui.js";
+import { ROLE_LABELS, getRoleBadgeColor } from "@/utils/roleDisplay.js";
 import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
 
-export const ASSIGNABLE_ROLES = [
+const ROLE_CARDS = [
   {
     id: "student",
     name: ROLE_LABELS.student,
     shortDesc: "Takes timed assessments, receives AI feedback and study guides.",
     longDesc:
       "Can take assigned timed exams, review XAI justifications, and access personalized study guides.",
-    badgeClass: statusTone.success,
+    badgeClass: getRoleBadgeColor("student"),
     activeClass: "border-emerald-500 bg-emerald-500/10 shadow-emerald-500/10",
   },
   {
@@ -22,7 +22,7 @@ export const ASSIGNABLE_ROLES = [
     shortDesc: "Links resources, designs assessments, enrolls students.",
     longDesc:
       "Can author assessments, attach course resource links, enroll students, and view performance analytics.",
-    badgeClass: statusTone.info,
+    badgeClass: getRoleBadgeColor("instructor"),
     activeClass: "border-indigo-500 bg-indigo-500/10 shadow-indigo-500/10",
   },
   {
@@ -31,7 +31,7 @@ export const ASSIGNABLE_ROLES = [
     shortDesc: "Platform administration, KPI monitoring, user management.",
     longDesc:
       "Can manage platform users, promote/demote roles, inspect system KPIs, and audit assessments.",
-    badgeClass: statusTone.danger,
+    badgeClass: getRoleBadgeColor("admin"),
     activeClass: "border-red-500 bg-red-500/10 shadow-red-500/10",
   },
 ];
@@ -46,7 +46,7 @@ export default function RoleSelectorCards({
   if (layout === "list") {
     return (
       <div role="radiogroup" aria-label={ariaLabel} className="space-y-3">
-        {ASSIGNABLE_ROLES.map((roleOpt) => {
+        {ROLE_CARDS.map((roleOpt) => {
           const isSelected = value === roleOpt.id;
           const isCurrent = currentRole === roleOpt.id;
           const IconComponent = ROLE_ICON_MAP[roleOpt.id];
@@ -113,7 +113,7 @@ export default function RoleSelectorCards({
       aria-label={ariaLabel}
       className="grid grid-cols-1 sm:grid-cols-3 gap-3"
     >
-      {ASSIGNABLE_ROLES.map((opt) => {
+      {ROLE_CARDS.map((opt) => {
         const isSelected = value === opt.id;
         const IconComponent = ROLE_ICON_MAP[opt.id];
         return (

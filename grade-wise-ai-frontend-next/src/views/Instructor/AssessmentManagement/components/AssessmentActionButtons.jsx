@@ -17,6 +17,61 @@ import {
   FaEllipsisH,
 } from "react-icons/fa";
 
+const ACTIONS = {
+  view: { path: "", label: "View", describe: "View", icon: FaEye, tone: "indigo" },
+  enroll: { path: "/enroll", label: "Enroll", describe: "Enroll in", icon: FaUserPlus, tone: "emerald" },
+  edit: { path: "/edit", label: "Edit", describe: "Edit", icon: FaEdit, tone: "violet" },
+  preview: { path: "/preview", label: "Preview", describe: "Preview", icon: FaBinoculars, tone: "sky" },
+  analytics: { path: "/analytics", label: "Analytics", describe: "Analytics for", icon: FaChartBar, tone: "amber" },
+  paper: { label: "Paper", describe: "Physical paper for", icon: FaFilePdf, tone: "sky" },
+  clone: { label: "Clone", describe: "Clone", icon: FaCopy, tone: "violet" },
+  delete: { label: "Delete", describe: "Delete", icon: FaTrash, tone: "danger" },
+};
+
+const actionHref = (action, assessment) => `/instructor/assessments/${assessment.id}${ACTIONS[action].path}`;
+
+/** One chip: a link for page actions, a button when `onClick` is given. */
+function ActionChip({ action, assessment, label, className, onClick, disabled }) {
+  const { icon: Icon, tone, describe, label: defaultLabel } = ACTIONS[action];
+  const props = {
+    className: cn(chip, chipTone[tone], className, focusRing),
+    "aria-label": `${describe} ${assessment.title}`,
+    children: (
+      <>
+        <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+        <span>{label ?? defaultLabel}</span>
+      </>
+    ),
+  };
+
+  return onClick ? (
+    <button type="button" onClick={onClick} disabled={disabled} {...props} />
+  ) : (
+    <Link href={actionHref(action, assessment)} {...props} />
+  );
+}
+
+/** One row of the "More" menu: a link when `href` is given, otherwise a button. */
+function MenuItem({ action, label, iconClassName, className, href, ...props }) {
+  const { icon: Icon, label: defaultLabel } = ACTIONS[action];
+  const Component = href ? Link : "button";
+  return (
+    <Component
+      role="menuitem"
+      {...(href ? { href } : { type: "button" })}
+      {...props}
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 min-h-11 text-sm font-medium transition-colors cursor-pointer text-start disabled:opacity-50 disabled:cursor-not-allowed",
+        className ?? "text-secondary-foreground hover:text-foreground hover:bg-surface-elevated",
+        focusRing
+      )}
+    >
+      <Icon className={cn("w-3.5 h-3.5 shrink-0", iconClassName)} aria-hidden="true" />
+      <span>{label ?? defaultLabel}</span>
+    </Component>
+  );
+}
+
 export default function AssessmentActionButtons({
   assessment,
   mode = "chips",
@@ -90,100 +145,59 @@ export default function AssessmentActionButtons({
   const canClone = Boolean(onClone);
   const isCloning = cloningId === assessment.id;
 
-  const menuItemClass = cn(
-    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 min-h-11 text-sm font-medium text-secondary-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer text-start",
-    focusRing
-  );
+  const closeMenuAnd = (run) => () => {
+    setMenuOpen(false);
+    run?.();
+  };
 
   // Mobile & Card Grid layout — keeps Delete isolated at the bottom
   if (isGrid) {
     return (
       <div className={cn("space-y-2 pt-2 border-t border-border/60 text-sm", className)}>
         <div className="grid grid-cols-2 gap-2">
-          <Link
-            href={`/instructor/assessments/${assessment.id}`}
-            className={cn(chip, chipTone.indigo, "min-h-11 justify-center", focusRing)}
-            aria-label={`View ${assessment.title}`}
-          >
-            <FaEye className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>View</span>
-          </Link>
-
-          <Link
-            href={`/instructor/assessments/${assessment.id}/enroll`}
-            className={cn(chip, chipTone.emerald, "min-h-11 justify-center", focusRing)}
-            aria-label={`Enroll in ${assessment.title}`}
-          >
-            <FaUserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Enroll</span>
-          </Link>
-
-          <Link
-            href={`/instructor/assessments/${assessment.id}/edit`}
-            className={cn(chip, chipTone.violet, "min-h-11 justify-center", focusRing)}
-            aria-label={`Edit ${assessment.title}`}
-          >
-            <FaEdit className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Edit</span>
-          </Link>
-
-          <Link
-            href={`/instructor/assessments/${assessment.id}/preview`}
-            className={cn(chip, chipTone.sky, "min-h-11 justify-center", focusRing)}
-            aria-label={`Preview ${assessment.title}`}
-          >
-            <FaBinoculars className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Preview</span>
-          </Link>
+          <ActionChip action="view" assessment={assessment} className="min-h-11 justify-center" />
+          <ActionChip action="enroll" assessment={assessment} className="min-h-11 justify-center" />
+          <ActionChip action="edit" assessment={assessment} className="min-h-11 justify-center" />
+          <ActionChip action="preview" assessment={assessment} className="min-h-11 justify-center" />
 
           {assessment.is_executed && (
-            <Link
-              href={`/instructor/assessments/${assessment.id}/analytics`}
-              className={cn(chip, chipTone.amber, "col-span-2 min-h-11 justify-center", focusRing)}
-              aria-label={`Analytics for ${assessment.title}`}
-            >
-              <FaChartBar className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Student Analytics</span>
-            </Link>
+            <ActionChip
+              action="analytics"
+              label="Student Analytics"
+              assessment={assessment}
+              className="col-span-2 min-h-11 justify-center"
+            />
           )}
 
           {canPaper && (
-            <button
-              type="button"
+            <ActionChip
+              action="paper"
+              assessment={assessment}
               onClick={() => onOpenPaper(assessment)}
-              className={cn(chip, chipTone.sky, "min-h-11 justify-center", !canClone && "col-span-2", focusRing)}
-              aria-label={`Physical paper for ${assessment.title}`}
-            >
-              <FaFilePdf className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Paper</span>
-            </button>
+              className={cn("min-h-11 justify-center", !canClone && "col-span-2")}
+            />
           )}
 
           {canClone && (
-            <button
-              type="button"
+            <ActionChip
+              action="clone"
+              label={isCloning ? "Cloning..." : undefined}
+              assessment={assessment}
               onClick={() => onClone(assessment.id)}
               disabled={isCloning}
-              className={cn(chip, chipTone.violet, "min-h-11 justify-center", !canPaper && "col-span-2", focusRing)}
-              aria-label={`Clone ${assessment.title}`}
-            >
-              <FaCopy className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{isCloning ? "Cloning..." : "Clone"}</span>
-            </button>
+              className={cn("min-h-11 justify-center", !canPaper && "col-span-2")}
+            />
           )}
         </div>
 
         {canDelete && (
           <div className="pt-2 border-t border-border/60">
-            <button
-              type="button"
+            <ActionChip
+              action="delete"
+              assessment={assessment}
               onClick={() => onRequestDelete(assessment)}
-              className={cn(chip, chipTone.danger, "w-full min-h-11 justify-center", focusRing)}
-              aria-label={`Delete ${assessment.title}`}
-            >
-              <FaTrash className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Delete</span>
-            </button>
+              className="w-full min-h-11 justify-center"
+            />
           </div>
         )}
       </div>
@@ -193,43 +207,9 @@ export default function AssessmentActionButtons({
   // Desktop Table row layout — primary actions inline + More (⋯) overflow menu
   return (
     <div className={cn("flex items-center gap-1.5 whitespace-nowrap", className)}>
-      <Link
-        href={`/instructor/assessments/${assessment.id}`}
-        className={cn(chip, chipTone.indigo, focusRing)}
-        aria-label={`View ${assessment.title}`}
-      >
-        <FaEye className="w-3.5 h-3.5" aria-hidden="true" />
-        <span>View</span>
-      </Link>
-
-      <Link
-        href={`/instructor/assessments/${assessment.id}/enroll`}
-        className={cn(chip, chipTone.emerald, focusRing)}
-        aria-label={`Enroll in ${assessment.title}`}
-      >
-        <FaUserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-        <span>Enroll</span>
-      </Link>
-
-      {assessment.is_executed ? (
-        <Link
-          href={`/instructor/assessments/${assessment.id}/analytics`}
-          className={cn(chip, chipTone.amber, focusRing)}
-          aria-label={`Analytics for ${assessment.title}`}
-        >
-          <FaChartBar className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Analytics</span>
-        </Link>
-      ) : (
-        <Link
-          href={`/instructor/assessments/${assessment.id}/preview`}
-          className={cn(chip, chipTone.sky, focusRing)}
-          aria-label={`Preview ${assessment.title}`}
-        >
-          <FaBinoculars className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Preview</span>
-        </Link>
-      )}
+      <ActionChip action="view" assessment={assessment} />
+      <ActionChip action="enroll" assessment={assessment} />
+      <ActionChip action={assessment.is_executed ? "analytics" : "preview"} assessment={assessment} />
 
       <button
         ref={triggerRef}
@@ -260,77 +240,49 @@ export default function AssessmentActionButtons({
             }}
             className="z-[90] rounded-xl border border-border bg-card/95 p-1.5 shadow-2xl backdrop-blur-xl"
           >
-            <Link
-              role="menuitem"
-              href={`/instructor/assessments/${assessment.id}/edit`}
-              onClick={() => setMenuOpen(false)}
-              className={menuItemClass}
-            >
-              <FaEdit className="w-3.5 h-3.5 text-violet-700 dark:text-violet-400 shrink-0" aria-hidden="true" />
-              <span>Edit</span>
-            </Link>
+            <MenuItem
+              action="edit"
+              href={actionHref("edit", assessment)}
+              onClick={closeMenuAnd()}
+              iconClassName="text-violet-700 dark:text-violet-400"
+            />
 
             {assessment.is_executed && (
-              <Link
-                role="menuitem"
-                href={`/instructor/assessments/${assessment.id}/preview`}
-                onClick={() => setMenuOpen(false)}
-                className={menuItemClass}
-              >
-                <FaBinoculars className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400 shrink-0" aria-hidden="true" />
-                <span>Preview</span>
-              </Link>
+              <MenuItem
+                action="preview"
+                href={actionHref("preview", assessment)}
+                onClick={closeMenuAnd()}
+                iconClassName="text-sky-700 dark:text-sky-400"
+              />
             )}
 
             {canPaper && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenPaper(assessment);
-                }}
-                className={menuItemClass}
-              >
-                <FaFilePdf className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400 shrink-0" aria-hidden="true" />
-                <span>Physical Paper</span>
-              </button>
+              <MenuItem
+                action="paper"
+                label="Physical Paper"
+                onClick={closeMenuAnd(() => onOpenPaper(assessment))}
+                iconClassName="text-indigo-700 dark:text-indigo-400"
+              />
             )}
 
             {canClone && (
-              <button
-                type="button"
-                role="menuitem"
+              <MenuItem
+                action="clone"
+                label={isCloning ? "Cloning..." : undefined}
                 disabled={isCloning}
-                onClick={() => {
-                  setMenuOpen(false);
-                  onClone(assessment.id);
-                }}
-                className={cn(menuItemClass, "disabled:opacity-50 disabled:cursor-not-allowed")}
-              >
-                <FaCopy className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" aria-hidden="true" />
-                <span>{isCloning ? "Cloning..." : "Clone"}</span>
-              </button>
+                onClick={closeMenuAnd(() => onClone(assessment.id))}
+                iconClassName="text-teal-700 dark:text-teal-400"
+              />
             )}
 
             {canDelete && (
               <>
                 <div className="my-1 border-t border-border" role="separator" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onRequestDelete(assessment);
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 min-h-11 text-sm font-medium text-red-700 dark:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer text-start",
-                    focusRing
-                  )}
-                >
-                  <FaTrash className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Delete</span>
-                </button>
+                <MenuItem
+                  action="delete"
+                  onClick={closeMenuAnd(() => onRequestDelete(assessment))}
+                  className="text-red-700 dark:text-red-400 hover:bg-red-500/15"
+                />
               </>
             )}
           </div>,

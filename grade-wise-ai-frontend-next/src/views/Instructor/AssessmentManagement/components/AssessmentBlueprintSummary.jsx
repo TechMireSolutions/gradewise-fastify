@@ -11,10 +11,8 @@ import {
   FiAward,
   FiRepeat,
 } from "react-icons/fi";
-import {
-  ASSESSMENT_LIMITS,
-  computeAssessmentSummary,
-} from "../utils/assessmentBuilderUtils.js";
+import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { computeAssessmentSummary } from "../utils/assessmentBuilderUtils.js";
 
 const FIELD_LABELS = {
   title: "Assessment Title",

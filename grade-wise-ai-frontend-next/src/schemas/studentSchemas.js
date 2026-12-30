@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailField, nameField, passwordField } from "./fields.js";
+import { emailField, matchesConfirmPassword, nameField, passwordField } from "./fields.js";
 
 export const registerStudentSchema = z
   .object({
@@ -8,10 +8,7 @@ export const registerStudentSchema = z
     password: passwordField,
     confirmPassword: z.string(),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "Passwords do not match",
-  });
+  .refine(...matchesConfirmPassword());
 
 export const enrollStudentSchema = z.object({
   email: emailField,

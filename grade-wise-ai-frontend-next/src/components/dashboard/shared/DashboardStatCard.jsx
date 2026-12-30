@@ -3,15 +3,15 @@ import { statSurface } from "@/lib/ui.js";
 
 const toneStyles = {
   indigo: {
-    surface: statSurface?.indigo ?? "rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/20 to-violet-500/20 p-4 sm:p-5 backdrop-blur-sm",
+    surface: statSurface.indigo,
     icon: "bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/25",
   },
   emerald: {
-    surface: statSurface?.emerald ?? "rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 p-4 sm:p-5 backdrop-blur-sm",
+    surface: statSurface.emerald,
     icon: "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25",
   },
   amber: {
-    surface: statSurface?.amber ?? "rounded-xl border border-amber-500/30 bg-gradient-to-br from-amber-500/20 to-orange-500/20 p-4 sm:p-5 backdrop-blur-sm",
+    surface: statSurface.amber,
     icon: "bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/25",
   },
   purple: {
@@ -65,11 +65,7 @@ export default function DashboardStatCard({
         </div>
         {Icon && (
           <div className={cn("p-2.5 rounded-xl text-white shadow-lg shrink-0", selectedTone.icon)}>
-            {typeof Icon === "function" ? (
-              <Icon className="w-5 h-5" aria-hidden="true" />
-            ) : (
-              Icon
-            )}
+            <Icon className="w-5 h-5" aria-hidden="true" />
           </div>
         )}
       </div>

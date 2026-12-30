@@ -16,6 +16,7 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 - `app/**/page.jsx`: thin shells that render a view inside `ProtectedRoute` (`components/auth/`). Route groups: `(auth)`, `(dashboard)`, `(exam)`.
 - `views/<Role>/`: page UI. Keep the main view under ~200 lines: move UI to `components/`, data and handlers to a hook.
 - `features/<domain>/`: `api.js` (via `lib/apiClient.js`) and `store.js` (Zustand). Never call axios from a view. Do not recreate root `src/store/` or `src/api/`.
+- `config/` holds constants with one source: `roles.js`, `storageKeys.js`, `assessmentRules.js` (limits and question types). Do not repeat their values.
 - `components/` is reusable UI, `schemas/` is Zod (shared fields in `fields.js`), and `hooks/`, `utils/` and `lib/` hold shared logic.
 - `proxy.js` is the Next.js 16 middleware: it redirects visitors without a session cookie. Add public pages to its `PUBLIC_PATHS`.
 - Normalize dynamic params: `const rawId = params?.id || params?.assessmentId; const id = Array.isArray(rawId) ? rawId[0] : rawId;`
@@ -30,11 +31,14 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 
 ## Reuse first
 
-- `@/components/ui`: `Button`, `Card`, `Input`, `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `StatusBadge`, `Modal`, `DialogShell`, `LoadingState`, `PageLoader`.
+- `@/components/ui`: `Button`, `SubmitButton`, `Input`, `IconField` (label, icon, input and error), `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `StatusBadge`, `Modal`, `NoticeModal` (renders `useModal`), `DialogShell`, `DialogActions`, `PageLoader`, `BusyNotice` (import from its file).
 - `@/components/dashboard/shared`: `DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`, skeletons.
-- `@/components/layout`: `PageShell`, `MainLandmark`, `AuthPageLayout`, `AmbientBackground`, `WelcomeBanner`.
-- Auth: `GoogleAuthButton`, `useLoginForm`, `useSignupForm`, `PasswordRequirements`, `ConfirmPasswordField`.
-- Assessments: `AssessmentActionButtons` (`mode="chips"` or `"grid"`), `AssessmentMetadataCard`. Users: `useUserManagement`, `UserManagementTable`.
+- `@/components/layout`: `MainLandmark`, `StatusPage`, `AuthPageLayout`, `AmbientBackground`, `WelcomeBanner`.
+- Auth: `GoogleAuthButton`, `useLoginForm`, `useSignupForm`, `NewPasswordField`, `ConfirmPasswordField`, `AuthCardHeader`, `BackToLoginLink`.
+- Assessments: `AssessmentActionButtons` (`mode="chips"` or `"grid"`), `AssessmentMetadataCard`, `useAssessmentDialogs` with `AssessmentDialogs`, `useCloneAssessment`. Users: `useUserManagement` with `UserManagementModals`, `UserManagementTable`.
+- Logic: `getErrorMessage(error, fallback)` for API errors, `createStoreRequest` for store loading and error state, `getQuestionType(question)` for a question's type, `getReviewQuestions(results)` for graded answers, `getAttemptSummary(details)` for an attempt's figures.
+- `utils/studentReport.js` builds the student PDF. jsPDF's own fonts cannot print Urdu, Arabic or Persian, so it embeds `public/fonts/NotoSansArabic-Regular.ttf`. Its fixed text is in `utils/reportLabels.js`, in every exam language.
+- Import components from their file or barrel; do not add barrels for `views/`, `features/`, `hooks/`, `schemas/` or `utils/`.
 - Read a component's props from its source before using it.
 
 ## Styling
@@ -43,11 +47,10 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 - Import `cn` from `lib/cn.js`.
 - Semantic colors only (`bg-background`, `bg-card`, `bg-input`, `text-foreground`, `text-muted-foreground`, `border-border`). Never `slate-*`, `gray-*`, `zinc-*`, `neutral-*` or `stone-*`.
 - Status text needs both themes: `text-emerald-700 dark:text-emerald-400`, never a bare `*-400`. Use `StatusBadge` or `statusTone`.
-- `cardInteractive` is only for cards that are a single link, never containers or forms.
 - Page width: `pageInner` for dashboards, `pageInnerNarrow` for forms.
 - `text-balance` on headings, `text-pretty` on paragraphs. Use `@container` queries inside reusable cards.
 - Long lists: `[content-visibility:auto] [contain-intrinsic-size:1px_180px]`.
-- Icons from `react-icons/fa` or `lucide-react`; no emoji in UI. Transitions 150-300ms, respecting reduced motion.
+- Icons from `react-icons/fa` or `react-icons/fi`; no emoji in UI. Transitions 150-300ms, respecting reduced motion.
 
 ## Accessibility and RTL
 
@@ -60,10 +63,10 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 
 ## Forms
 
-- `react-hook-form` with a Zod schema from `src/schemas/`. Use `react-hot-toast` or `Modal`, never `alert()`.
+- `react-hook-form` with a Zod schema from `src/schemas/`; existing small forms use `hooks/useFormFields.js`. Use `react-hot-toast` or `Modal`, never `alert()`.
 - Link errors with `aria-errormessage` and `aria-invalid`; style with `:user-invalid`, not `:invalid`.
 - When handling Enter yourself, first `if (event.nativeEvent?.isComposing) return;`.
-- Password rules live in `schemas/fields.js` and must match the backend. New-password forms show `PasswordRequirements` and live confirm-match feedback.
+- Password rules live in `schemas/fields.js` and must match the backend. New-password forms use `NewPasswordField` and live confirm-match feedback.
 
 ## Tests
 

@@ -8,7 +8,7 @@ import InstructorHeader from "./components/InstructorHeader.jsx";
 import InstructorStats from "./components/InstructorStats.jsx";
 import InstructorQuickActions from "./components/InstructorQuickActions.jsx";
 import InstructorRecentAssessments from "./components/InstructorRecentAssessments.jsx";
-import InstructorModals from "./components/InstructorModals.jsx";
+import AssessmentDialogs from "./AssessmentManagement/components/AssessmentDialogs.jsx";
 
 function InstructorDashboard() {
   const {
@@ -16,16 +16,9 @@ function InstructorDashboard() {
     assessments,
     overview,
     isInitialLoading,
-    isDeleting,
     modal,
     closeModal,
-    deleteConfirm,
-    openDeleteConfirm,
-    closeDeleteConfirm,
-    handleDeleteConfirm,
-    paperModal,
-    openPaperModal,
-    closePaperModal,
+    dialogs,
   } = useInstructorDashboard();
 
   return (
@@ -45,21 +38,12 @@ function InstructorDashboard() {
         <InstructorRecentAssessments
           assessments={assessments}
           loading={isInitialLoading}
-          onOpenDelete={openDeleteConfirm}
-          onOpenPaper={openPaperModal}
+          onOpenDelete={dialogs.requestDelete}
+          onOpenPaper={dialogs.openPaper}
         />
       </MainLandmark>
 
-      <InstructorModals
-        paperModal={paperModal}
-        onClosePaperModal={closePaperModal}
-        deleteConfirm={deleteConfirm}
-        onCloseDeleteConfirm={closeDeleteConfirm}
-        onConfirmDelete={handleDeleteConfirm}
-        isDeleting={isDeleting}
-        modal={modal}
-        onCloseModal={closeModal}
-      />
+      <AssessmentDialogs dialogs={dialogs} modal={modal} onCloseModal={closeModal} />
     </div>
   );
 }

@@ -1,26 +1,30 @@
 import apiClient from "@/lib/apiClient.js";
 
+const fetchSummaryEntries = async () => {
+  const { data: body } = await apiClient.get("/config/ai-summary");
+  return body.success && Array.isArray(body.data) ? body.data : null;
+};
+
 export const listAiKeys = async (purpose, provider) => {
-  const response = await apiClient.get("/config/ai-summary");
-  const raw = response.data;
-  if (!raw.success || !Array.isArray(raw.data)) return { success: false, keys: [], model: null };
-  const entry = raw.data.find((e) => e.provider === provider);
-  const p = entry?.purposes.find((pur) => pur.purpose === purpose);
+  const entries = await fetchSummaryEntries();
+  if (!entries) return { success: false, keys: [], model: null };
+  const pool = entries
+    .find((entry) => entry.provider === provider)
+    ?.purposes.find((item) => item.purpose === purpose);
   return {
     success: true,
-    keys: (p?.maskedKeys || []).map((snippet, i) => ({ index: i, snippet })),
-    model: p?.model || null,
+    keys: (pool?.maskedKeys || []).map((snippet, index) => ({ index, snippet })),
+    model: pool?.model || null,
   };
 };
 
 export const getAiSummary = async () => {
-  const response = await apiClient.get("/config/ai-summary");
-  const raw = response.data;
-  if (!raw.success || !Array.isArray(raw.data)) return { success: false, summary: {} };
+  const entries = await fetchSummaryEntries();
+  if (!entries) return { success: false, summary: {} };
   const summary = { text: {}, pdf: {}, grading: {} };
-  for (const entry of raw.data) {
-    for (const p of entry.purposes) {
-      summary[p.purpose][entry.provider] = { count: p.keyCount, model: p.model };
+  for (const { provider, purposes } of entries) {
+    for (const { purpose, keyCount, model } of purposes) {
+      summary[purpose][provider] = { count: keyCount, model };
     }
   }
   return { success: true, summary };

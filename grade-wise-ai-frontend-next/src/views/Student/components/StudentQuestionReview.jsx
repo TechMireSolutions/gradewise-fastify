@@ -1,18 +1,17 @@
 import { FaClipboardList } from "react-icons/fa";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import QuestionOptionList from "@/components/assessments/QuestionOptionList.jsx";
 import RubricBreakdown from "@/components/assessments/RubricBreakdown.jsx";
 import {
   formatQuestionType,
   formatScore,
-  getAnswerOutcome,
-  normalizeQuestionResult,
+  getReviewQuestions,
 } from "@/utils/questionResult.js";
 
 export default function StudentQuestionReview({ results = [] }) {
-  if (!Array.isArray(results) || results.length === 0) return null;
-
-  const questions = results.map(normalizeQuestionResult);
+  const questions = getReviewQuestions(results);
+  if (questions.length === 0) return null;
 
   return (
     <DashboardSectionCard
@@ -22,23 +21,17 @@ export default function StudentQuestionReview({ results = [] }) {
       className="max-w-5xl mx-auto"
     >
       <div className="space-y-4">
-        {questions.map((question, index) => {
-          const outcome = getAnswerOutcome(
-            question.isCorrect,
-            question.score,
-            question.isPendingGrading
-          );
-          return (
-            <article
-            key={question.questionId ?? index}
+        {questions.map((question) => (
+          <article
+            key={question.key}
             style={{ contentVisibility: "auto", containIntrinsicSize: "auto 180px" }}
             className="@container rounded-2xl border border-border bg-card p-4 sm:p-5"
-            aria-label={`Question ${question.questionOrder || index + 1}`}
+            aria-label={`Question ${question.number}`}
           >
             <header className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <StatusBadge variant="info">
-                  Question {question.questionOrder || index + 1}
+                  Question {question.number}
                 </StatusBadge>
                 <span className="text-xs text-muted-foreground capitalize">
                   {formatQuestionType(question.questionType)}
@@ -48,8 +41,8 @@ export default function StudentQuestionReview({ results = [] }) {
                 <span className="text-xs font-semibold text-foreground tabular-nums">
                   {formatScore(question.score, question.maxScore)} pts
                 </span>
-                <StatusBadge variant={outcome.variant}>
-                  {outcome.label}
+                <StatusBadge variant={question.outcome.variant}>
+                  {question.outcome.label}
                 </StatusBadge>
               </div>
             </header>
@@ -62,21 +55,11 @@ export default function StudentQuestionReview({ results = [] }) {
             </p>
 
             {question.options.length > 0 && (
-              <ul className="mb-3 space-y-1.5 rounded-xl border border-border bg-input p-3">
-                {question.options.map((option, optionIndex) => (
-                  <li
-                    key={`${option}-${optionIndex}`}
-                    className="text-sm text-secondary-foreground flex items-start gap-2"
-                  >
-                    <span aria-hidden="true" className="mt-0.5 text-muted-foreground">
-                      •
-                    </span>
-                    <span className="break-words" dir="auto">
-                      {String(option)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <QuestionOptionList
+                options={question.options}
+                className="mb-3 rounded-xl border border-border bg-input p-3"
+                bulletClassName="text-muted-foreground"
+              />
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -108,9 +91,8 @@ export default function StudentQuestionReview({ results = [] }) {
               rubricPoints={question.rubricPoints}
               rubricBreakdown={question.rubricBreakdown}
             />
-            </article>
-          );
-        })}
+          </article>
+            ))}
       </div>
     </DashboardSectionCard>
   );

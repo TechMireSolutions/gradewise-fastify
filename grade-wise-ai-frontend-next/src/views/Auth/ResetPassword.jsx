@@ -1,51 +1,31 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, focusRing, iconBadge } from "@/lib/ui.js";
+import { card } from "@/lib/ui.js";
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
-import { Button, FormFieldError, Input, Label, LoadingSpinner, Modal } from "@/components/ui/index.js";
+import { IconField, NoticeModal, SubmitButton } from "@/components/ui/index.js";
+import { BackToLoginLink } from "@/components/auth/index.js";
+import { AuthCardHeader } from "@/components/auth/LoginFormFields.jsx";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
 import useModal from "@/hooks/useModal.js";
-import { FaEnvelope, FaPaperPlane, FaArrowLeft, FaLock } from "react-icons/fa";
+import { FaEnvelope, FaPaperPlane, FaLock } from "react-icons/fa";
 import { resetPasswordSchema } from "@/schemas/passwordSchemas.js";
-import { parseZodFieldErrors } from "@/utils/parseZodFieldErrors.js";
+import useFormFields from "@/hooks/useFormFields.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 function ResetPassword() {
   const router = useRouter();
   const forgotPassword = useAuthStore((state) => state.forgotPassword);
 
-  const [formData, setFormData] = useState({
-    email: "",
-  });
-  const [errors, setErrors] = useState({});
+  const { formData, errors, handleChange, validate } = useFormFields({ email: "" }, { email: "forgot-email" });
   const [loading, setLoading] = useState(false);
   const { modal, showModal, closeModal } = useModal();
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prevErrors) => ({ ...prevErrors, [name]: undefined }));
-    }
-  };
-
   const handleForgotSubmit = async (e) => {
     e.preventDefault();
-    setErrors({});
-
-    try {
-      resetPasswordSchema.parse(formData);
-    } catch (error) {
-      const fieldErrors = parseZodFieldErrors(error);
-      if (fieldErrors) {
-        setErrors(fieldErrors);
-        document.getElementById("forgot-email")?.focus();
-        return;
-      }
-    }
+    if (!validate(resetPasswordSchema)) return;
 
     setLoading(true);
 
@@ -59,7 +39,7 @@ function ResetPassword() {
 
       setTimeout(() => router.push("/login"), 5000);
     } catch (error) {
-      const errorMessage = error.response?.data?.message || error.message || "Failed to send reset link.";
+      const errorMessage = getErrorMessage(error, "Failed to send reset link.");
       showModal("error", "Request Failed", errorMessage);
     } finally {
       setLoading(false);
@@ -69,77 +49,42 @@ function ResetPassword() {
   return (
     <AuthPageLayout backLabel="Back to Login" backTo="/login">
       <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
-        {/* Logo/brand header */}
-        <div className="mb-8 text-center">
-          <div className={cn("p-3", "rounded-2xl", iconBadge, "w-fit", "mx-auto", "mb-5")}>
-            <FaLock className="text-white text-2xl" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground mb-2 tracking-tight">
-            Forgot Password
-          </h1>
-          <p className={cn("text-muted-foreground", "text-sm", "leading-relaxed")}>
-            Enter your email address and we&apos;ll send you a link to reset your password.
-          </p>
-        </div>
+        <AuthCardHeader
+          compact
+          icon={FaLock}
+          title="Forgot Password"
+          subtitle="Enter your email address and we'll send you a link to reset your password."
+        />
 
         {/* Form */}
         <form onSubmit={handleForgotSubmit} className="space-y-5" noValidate>
-          <div>
-            <Label htmlFor="forgot-email">Email Address</Label>
-            <div className="relative">
-              <FaEnvelope className={cn("absolute", "start-4", "top-1/2", "-translate-y-1/2", "text-muted-foreground", "text-sm", "pointer-events-none", "z-10")} aria-hidden="true" />
-              <Input
-                type="email"
-                id="forgot-email"
-                name="email"
-                autoComplete="email"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={formData.email}
-                onChange={handleChange}
-                error={Boolean(errors.email)}
-                aria-describedby={errors.email ? "forgot-email-error" : undefined}
-                placeholder="Enter your email"
-                required
-              />
-            </div>
-            <FormFieldError id="forgot-email-error" message={errors.email} />
-          </div>
+          <IconField
+            id="forgot-email"
+            name="email"
+            type="email"
+            label="Email Address"
+            icon={FaEnvelope}
+            value={formData.email}
+            onChange={handleChange}
+            error={errors.email}
+            placeholder="Enter your email"
+            required
+          />
 
-          <Button
-            type="submit"
-            variant="primary"
+          <SubmitButton
+            loading={loading}
+            loadingText="Sending Reset Link..."
+            icon={FaPaperPlane}
             className="w-full"
-            disabled={loading}
           >
-            {loading ? (
-              <>
-                <LoadingSpinner size="sm" color="white" type="dots" />
-                <span>Sending Reset Link...</span>
-              </>
-            ) : (
-              <>
-                <FaPaperPlane className="shrink-0" />
-                <span>Send Reset Link</span>
-              </>
-            )}
-          </Button>
+            Send Reset Link
+          </SubmitButton>
         </form>
 
         {/* Footer */}
         <div className="mt-6 pt-6 border-t border-border space-y-4">
           <div className="text-center">
-            <Link
-              href="/login"
-              className={cn(
-                "inline-flex min-h-11 px-3 rounded-lg items-center gap-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 font-medium text-sm transition-colors duration-150 cursor-pointer",
-                focusRing
-              )}
-            >
-              <FaArrowLeft className="text-xs" />
-              <span>Back to Login</span>
-            </Link>
+            <BackToLoginLink />
           </div>
 
           <div className="bg-input/60 rounded-xl border border-border p-4">
@@ -150,9 +95,7 @@ function ResetPassword() {
         </div>
       </div>
 
-      <Modal isOpen={modal.isOpen} onClose={closeModal} type={modal.type} title={modal.title}>
-        {modal.message}
-      </Modal>
+      <NoticeModal modal={modal} onClose={closeModal} />
     </AuthPageLayout>
   );
 }

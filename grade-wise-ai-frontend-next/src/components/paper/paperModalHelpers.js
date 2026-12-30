@@ -1,9 +1,21 @@
-import { alignMatchingRows, buildMatchingAnswerMap } from "@/utils/matchingColumns.js";
-import { formatQuestionType } from "@/utils/questionResult.js";
+import { alignMatchingRows, buildMatchingAnswerMap } from "../../utils/matchingColumns.js";
+import { getQuestionType } from "../../utils/questionTypes.js";
+import { formatQuestionType } from "../../utils/questionResult.js";
 
 export const STORAGE_KEY = "gradewise_paper_settings";
 
 export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+
+export const createDefaultOptions = () =>
+  OPTION_LETTERS.slice(0, 4).map((letter) => `Option ${letter}`);
+
+export const createBlankQuestion = (questionNumber) => ({
+  questionNumber,
+  questionText: "",
+  questionType: "multiple_choice",
+  options: createDefaultOptions(),
+  marks: 1,
+});
 
 export const PAPER_QUESTION_TYPES = [
   { value: "multiple_choice", label: "Multiple Choice (MCQ)" },
@@ -120,9 +132,49 @@ export function calculatePaperDefaults(targetAssessment) {
   return { derivedMarks, calculatedTotalMarks, calculatedDurationStr };
 }
 
+/**
+ * A matching question's rows for editing, or three blank ones when it has none.
+ * Rows already being edited are kept as they are, blanks included.
+ */
+export function getEditableRows(question, language) {
+  const { leftItems, rightItems } =
+    question.leftItems?.length > 0 && question.rightItems?.length > 0
+      ? question
+      : alignMatchingRows(question, language);
+  return {
+    leftItems: leftItems.length > 0 ? leftItems : ["", "", ""],
+    rightItems: rightItems.length > 0 ? rightItems : ["", "", ""],
+  };
+}
+
+/** The rows to print: those filled in on both sides. */
+export function getCompleteRows(question, language) {
+  const { leftItems, rightItems } = getEditableRows(question, language);
+  const pairs = leftItems
+    .map((left, index) => [left.trim(), (rightItems[index] ?? "").trim()])
+    .filter(([left, right]) => left && right);
+  return { leftItems: pairs.map(([left]) => left), rightItems: pairs.map(([, right]) => right) };
+}
+
+/** A generated question's marks: its own, or those of the block it came from. */
+function getLoadedMarks(question, questionType, assessment) {
+  const block = assessment?.question_blocks?.find(
+    (candidate) => (candidate.question_type || candidate.questionType) === questionType
+  );
+  return (
+    Number(
+      question.marks ??
+        question.positive_marks ??
+        question.positiveMarks ??
+        block?.positive_marks ??
+        block?.positiveMarks
+    ) || 1
+  );
+}
+
 export function normalizeLoadedQuestions(loaded, targetAssessment, selectedLanguage = "en") {
   return loaded.map((q, i) => {
-    const questionType = String(q.question_type || q.questionType || "multiple_choice");
+    const questionType = getQuestionType(q) || "multiple_choice";
     if (questionType === "matching") {
       const { leftItems, rightItems } = alignMatchingRows(q, selectedLanguage);
       if (leftItems.length > 0 && rightItems.length > 0) {
@@ -133,7 +185,7 @@ export function normalizeLoadedQuestions(loaded, targetAssessment, selectedLangu
           leftItems,
           rightItems,
           correctAnswer: buildMatchingAnswerMap(leftItems, rightItems),
-          marks: Number(q.marks || targetAssessment?.question_blocks?.[0]?.positiveMarks || 1),
+          marks: getLoadedMarks(q, questionType, targetAssessment),
         };
       }
     }
@@ -143,7 +195,7 @@ export function normalizeLoadedQuestions(loaded, targetAssessment, selectedLangu
       try {
         options = JSON.parse(options);
       } catch {
-        options = ["Option A", "Option B", "Option C", "Option D"];
+        options = createDefaultOptions();
       }
     }
     if (Array.isArray(options)) {
@@ -153,8 +205,8 @@ export function normalizeLoadedQuestions(loaded, targetAssessment, selectedLangu
       questionNumber: i + 1,
       questionText: String(q.question_text || q.questionText || `Question ${i + 1}`),
       questionType,
-      options: options || ["Option A", "Option B", "Option C", "Option D"],
-      marks: Number(q.marks || targetAssessment?.question_blocks?.[0]?.positiveMarks || 1),
+      options: options || createDefaultOptions(),
+      marks: getLoadedMarks(q, questionType, targetAssessment),
     };
   });
 }
@@ -173,7 +225,7 @@ export function buildFallbackQuestions(targetAssessment) {
           questionType: b.question_type || b.questionType || "multiple_choice",
           ...((b.question_type || b.questionType) === "matching"
             ? { leftItems: ["", "", ""], rightItems: ["", "", ""], correctAnswer: "{}" }
-            : { options: ["Option A", "Option B", "Option C", "Option D"] }),
+            : { options: createDefaultOptions() }),
           marks: Number(b.positive_marks || b.positiveMarks || 1),
         });
       }
@@ -182,15 +234,7 @@ export function buildFallbackQuestions(targetAssessment) {
 
   return initialList.length > 0
     ? initialList
-    : [
-        {
-          questionNumber: 1,
-          questionText: "",
-          questionType: "multiple_choice",
-          options: ["Option A", "Option B", "Option C", "Option D"],
-          marks: 1,
-        },
-      ];
+    : [createBlankQuestion(1)];
 }
 
 export function sanitizeSubmittedQuestions(activeQuestions, selectedLanguage = "en") {

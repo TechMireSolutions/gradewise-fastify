@@ -51,8 +51,3 @@ export const getPostLoginRoute = (
 ) =>
   pathInSections(new URLSearchParams(search).get("next"), ROLE_SECTIONS[role] ?? []) ??
   getDestinationRoute(role);
-
-export const redirectByRole = (role, navigate) => {
-  navigate(getDestinationRoute(role));
-};
-

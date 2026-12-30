@@ -5,12 +5,9 @@ import { card, focusRing, iconBadge } from "@/lib/ui.js";
 import { Input, Label, Textarea } from "@/components/ui/index.js";
 import { FaFileAlt } from "react-icons/fa";
 import { FiPlus, FiCheck } from "react-icons/fi";
-import FormFieldError from "./FormFieldError.jsx";
-import {
-  ASSESSMENT_LIMITS,
-  ATTEMPT_PRESETS,
-  PROMPT_DIRECTIVE_CHIPS,
-} from "../utils/assessmentBuilderUtils.js";
+import FormFieldError from "@/components/ui/FormFieldError.jsx";
+import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { ATTEMPT_PRESETS, PROMPT_DIRECTIVE_CHIPS } from "../utils/assessmentBuilderUtils.js";
 
 export default function AssessmentMetadataCard({
   title = "",

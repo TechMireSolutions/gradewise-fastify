@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import apiClient from "@/lib/apiClient.js";
+import { fetchHealthAPI } from "@/features/admin/api.js";
 
 export default function useSystemHealth() {
   const [healthData, setHealthData] = useState(null);
@@ -12,7 +12,7 @@ export default function useSystemHealth() {
 
   const fetchHealth = useCallback(async () => {
     try {
-      const res = await apiClient.get("/health");
+      const res = await fetchHealthAPI();
       setHealthData(res.data);
     } catch (err) {
       setHealthData({
