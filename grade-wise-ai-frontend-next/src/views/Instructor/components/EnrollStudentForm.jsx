@@ -38,7 +38,7 @@ export default function EnrollStudentForm({
             <option value="">-- Choose an assessment to enroll into --</option>
             {assessments.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.title} {a.is_executed ? "(Executed)" : "(Draft)"}
+                {a.title} {a.is_executed ? "(In use)" : "(Draft)"}
               </option>
             ))}
           </Select>

@@ -103,10 +103,10 @@ export default function GeminiApiKeyCard({ owner }) {
   return (
     <div className={cn(card, "shadow-2xl")}>
       <div className={cardHeader}>
-        <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
+        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
           <FaKey className="text-indigo-500 dark:text-indigo-400" />
           Gemini API key
-        </h3>
+        </h2>
       </div>
 
       <div className="p-6 sm:p-8 space-y-4">
@@ -180,7 +180,6 @@ export default function GeminiApiKeyCard({ owner }) {
                   variant="secondary"
                   onClick={() => setConfirmRemove(true)}
                   disabled={removeMutation.isPending}
-                  className="gap-2"
                 >
                   <FaTrash aria-hidden="true" />
                   Remove key

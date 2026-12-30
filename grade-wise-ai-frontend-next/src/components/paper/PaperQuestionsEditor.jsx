@@ -92,7 +92,7 @@ export default function PaperQuestionsEditor({
           type="button"
           onClick={onCancel}
           disabled={loading}
-          className={cn(btn.secondary, "font-bold w-full sm:w-auto")}
+          className={cn(btn.secondary, "w-full sm:w-auto")}
         >
           <FaArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Paper Settings</span>
@@ -102,7 +102,7 @@ export default function PaperQuestionsEditor({
           type="button"
           onClick={editor.submit}
           disabled={loading}
-          className={cn(btn.success, "font-bold w-full sm:w-auto text-sm sm:text-base py-3 sm:py-3.5 shadow-lg shadow-emerald-500/20")}
+          className={cn(btn.success, "w-full sm:w-auto shadow-lg shadow-emerald-500/20")}
         >
           {loading ? (
             <>

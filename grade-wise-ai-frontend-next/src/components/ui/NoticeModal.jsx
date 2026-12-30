@@ -2,8 +2,8 @@
 
 import Modal from "./Modal.jsx";
 
-/** Shows the notice held by the `useModal` hook. */
-export default function NoticeModal({ modal, onClose }) {
+/** Shows the notice held by the `useModal` hook. Other props go to `Modal`. */
+export default function NoticeModal({ modal, onClose, ...props }) {
   return (
     <Modal
       isOpen={modal.isOpen}
@@ -11,6 +11,7 @@ export default function NoticeModal({ modal, onClose }) {
       type={modal.type}
       title={modal.title}
       message={modal.message}
+      {...props}
     />
   );
 }

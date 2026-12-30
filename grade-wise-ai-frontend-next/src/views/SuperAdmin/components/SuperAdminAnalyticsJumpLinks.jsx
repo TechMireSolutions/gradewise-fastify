@@ -5,7 +5,7 @@ import { FaUsers, FaCrown, FaArrowRight } from "react-icons/fa";
 
 export default function SuperAdminAnalyticsJumpLinks() {
   return (
-    /* Quick Portal Jump Banners */
+    /* Links to related pages */
     <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
       <Link
         href="/super-admin/users"
@@ -20,8 +20,8 @@ export default function SuperAdminAnalyticsJumpLinks() {
             <FaUsers className="w-4 h-4" />
           </span>
           <div>
-            <h3 className="text-sm font-bold text-foreground">User Directory</h3>
-            <p className="text-xs text-muted-foreground">Manage accounts, invites & role privileges</p>
+            <h2 className="text-sm font-bold text-foreground">Users</h2>
+            <p className="text-xs text-muted-foreground">Manage accounts and roles</p>
           </div>
         </div>
         <FaArrowRight className="w-4 h-4 text-indigo-500 group-hover:translate-x-1 transition-transform" />
@@ -40,8 +40,8 @@ export default function SuperAdminAnalyticsJumpLinks() {
             <FaCrown className="w-4 h-4" />
           </span>
           <div>
-            <h3 className="text-sm font-bold text-foreground">AI Key Vault</h3>
-            <p className="text-xs text-muted-foreground">Inspect multi-provider LLM rotation pools</p>
+            <h2 className="text-sm font-bold text-foreground">AI Keys</h2>
+            <p className="text-xs text-muted-foreground">Manage provider keys and models</p>
           </div>
         </div>
         <FaArrowRight className="w-4 h-4 text-violet-500 group-hover:translate-x-1 transition-transform" />

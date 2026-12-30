@@ -14,7 +14,7 @@ import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentTemplatesBar from "./components/AssessmentTemplatesBar.jsx";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 import NoticeModal from "@/components/ui/NoticeModal.jsx";
-import AssessmentPageHeader from "./components/AssessmentPageHeader.jsx";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 
 export default function CreateAssessment() {
   const router = useRouter();
@@ -89,7 +89,8 @@ export default function CreateAssessment() {
       <AmbientBackground />
 
       <MainLandmark className={pageInnerNarrow}>
-        <AssessmentPageHeader
+        <PageHeader
+          eyebrow="Instructor Portal"
           title="Create New Assessment"
           description="Start from a template or build a custom assessment with live blueprint metrics"
         >
@@ -97,12 +98,11 @@ export default function CreateAssessment() {
             type="button"
             variant="secondary"
             onClick={() => router.push("/instructor/assessments")}
-            className="inline-flex items-center gap-2 min-h-11"
           >
             <FiArrowLeft className="text-base" aria-hidden="true" />
             Back to Assessments
           </Button>
-        </AssessmentPageHeader>
+        </PageHeader>
 
         <AssessmentFormSections
           {...sectionProps}
@@ -145,7 +145,7 @@ export default function CreateAssessment() {
               type="button"
               variant="secondary"
               onClick={handleCreateAnother}
-              className="min-h-11 inline-flex items-center gap-1.5 text-xs font-semibold"
+              size="sm"
             >
               <FiPlusCircle aria-hidden="true" />
               Create Another
@@ -154,7 +154,7 @@ export default function CreateAssessment() {
               type="button"
               variant="secondary"
               onClick={() => router.push("/instructor/assessments")}
-              className="min-h-11 inline-flex items-center gap-1.5 text-xs font-semibold"
+              size="sm"
             >
               <FiList aria-hidden="true" />
               All Assessments
@@ -165,7 +165,7 @@ export default function CreateAssessment() {
                   type="button"
                   variant="secondary"
                   onClick={() => router.push(`/instructor/assessments/${createdAssessment.id}/enroll`)}
-                  className="min-h-11 inline-flex items-center gap-1.5 text-xs font-semibold"
+                  size="sm"
                 >
                   <FiUsers aria-hidden="true" />
                   Enroll Students
@@ -174,7 +174,7 @@ export default function CreateAssessment() {
                   type="button"
                   variant="primary"
                   onClick={() => router.push(`/instructor/assessments/${createdAssessment.id}/preview`)}
-                  className="min-h-11 inline-flex items-center gap-1.5 text-xs font-semibold"
+                  size="sm"
                 >
                   <FiEye aria-hidden="true" />
                   Preview Questions

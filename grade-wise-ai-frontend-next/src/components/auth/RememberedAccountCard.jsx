@@ -40,70 +40,62 @@ export default function RememberedAccountCard({
 
   return (
     <div
-      role="button"
-      tabIndex={0}
-      onClick={() => {
-        if (!disabled) onSelect(account);
-      }}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && !disabled) {
-          e.preventDefault();
-          onSelect(account);
-        }
-      }}
       className={cn(
-        "group relative flex w-full items-center justify-between gap-3.5",
-        "rounded-xl border border-border bg-card/90 px-3.5 py-3 shadow-md backdrop-blur-sm",
-        "transition duration-200 cursor-pointer select-none",
-        "hover:border-indigo-500/50 hover:bg-card hover:shadow-indigo-500/10 hover:shadow-lg",
-        "active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30",
-        disabled && "opacity-60 pointer-events-none cursor-not-allowed"
+        "group flex w-full items-center rounded-xl border border-border bg-card/90 shadow-md backdrop-blur-sm transition duration-200",
+        "hover:border-indigo-500/50 hover:bg-card hover:shadow-lg hover:shadow-indigo-500/10",
+        disabled && "opacity-60"
       )}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+      <button
+        type="button"
+        onClick={() => onSelect(account)}
+        disabled={disabled}
+        className={cn(
+          "flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl py-3 ps-3.5 pe-2 text-start cursor-pointer disabled:cursor-not-allowed",
+          focusRing
+        )}
+      >
         {account.avatar && !imgError ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={account.avatar}
-            alt={account.name || "User"}
+            alt=""
             onError={() => setImgError(true)}
-            className="w-10 h-10 rounded-full object-cover border border-border/80 flex-shrink-0 shadow-sm"
+            className="w-10 h-10 rounded-full object-cover border border-border/80 shrink-0 shadow-sm"
           />
         ) : (
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-bold flex items-center justify-center flex-shrink-0 text-sm shadow-md">
-            {account.name ? account.name.charAt(0).toUpperCase() : <FaUserCircle className="w-6 h-6" />}
-          </div>
-        )}
-
-        <div className="min-w-0 flex-1 text-start">
-          <p className="text-sm font-semibold text-foreground group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
-            Sign in as {firstName}
-          </p>
-          <p className="text-xs text-muted-foreground truncate">{account.email}</p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 flex-shrink-0 ps-2">
-        <GoogleColorIcon className="w-5 h-5" />
-
-        {onRemove && (
-          <button
-            type="button"
-            title="Remove account"
-            aria-label="Remove remembered account"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemove(account.email);
-            }}
-            className={cn(
-              "p-1.5 rounded-xl text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/15 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 cursor-pointer min-h-11 min-w-11 flex items-center justify-center",
-              focusRing
-            )}
+          <span
+            className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-bold flex items-center justify-center shrink-0 text-sm shadow-md"
+            aria-hidden="true"
           >
-            <FaTimes className="w-3 h-3" />
-          </button>
+            {account.name ? account.name.charAt(0).toUpperCase() : <FaUserCircle className="w-6 h-6" />}
+          </span>
         )}
-      </div>
+
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-foreground group-hover:text-indigo-700 dark:group-hover:text-indigo-400 transition-colors truncate">
+            Sign in as {firstName}
+          </span>
+          <span className="block text-xs text-muted-foreground truncate">{account.email}</span>
+        </span>
+
+        {account.provider === "google" && <GoogleColorIcon className="w-5 h-5 shrink-0" />}
+      </button>
+
+      {onRemove && (
+        <button
+          type="button"
+          onClick={() => onRemove(account.email)}
+          disabled={disabled}
+          aria-label={`Remove ${account.email} from this browser`}
+          className={cn(
+            "me-1.5 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer disabled:cursor-not-allowed",
+            focusRing
+          )}
+        >
+          <FaTimes className="w-3 h-3" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

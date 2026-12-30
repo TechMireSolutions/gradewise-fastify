@@ -1,7 +1,6 @@
 "use client";
 
 import { page, pageInner } from "@/lib/ui.js";
-import PageLoader from "@/components/ui/PageLoader.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import UserStatsGrid from "@/components/admin/UserStatsGrid.jsx";
@@ -30,10 +29,6 @@ export default function SuperAdminUsers() {
     handleExportCsv,
   } = management;
 
-  if (loading && users.length === 0) {
-    return <PageLoader message="Loading users..." />;
-  }
-
   return (
     <div className={page}>
       <AmbientBackground />
@@ -41,6 +36,7 @@ export default function SuperAdminUsers() {
       <MainLandmark className={pageInner}>
         <SuperAdminUsersHeader
           onExportCsv={handleExportCsv}
+          exporting={management.exporting}
           onOpenCreateModal={openCreateModal}
         />
 
@@ -53,6 +49,15 @@ export default function SuperAdminUsers() {
 
         <SuperAdminUsersSection
           users={users}
+          matchCount={management.matchCount}
+          currentPage={management.currentPage}
+          pageSize={management.pageSize}
+          onPageChange={management.handlePageChange}
+          loading={loading}
+          hasLoaded={management.hasLoaded}
+          loadError={management.loadError}
+          exporting={management.exporting}
+          onClearFilters={management.handleClearFilters}
           currentUserId={user?.id}
           actionLoading={actionLoading}
           onRefresh={handleRefresh}

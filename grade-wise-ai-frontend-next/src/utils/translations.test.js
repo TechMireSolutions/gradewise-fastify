@@ -140,6 +140,18 @@ test("translations dictionary completeness", async (t) => {
     }
   });
 
+  await t.test("every locale has the same strings", () => {
+    const keys = (locale) => Object.keys(translations[locale]).sort();
+    for (const locale of ["ur", "ar", "fa"]) assert.deepStrictEqual(keys(locale), keys("en"), locale);
+  });
+
+  await t.test("placeholders are filled in, in every locale", () => {
+    for (const locale of ["en", "ur", "ar", "fa"]) {
+      assert.match(getExamTranslation(locale, "questionTimeUp", { number: 4 }), /4/);
+      assert.doesNotMatch(getExamTranslation(locale, "submittedPending", { count: 2 }), /[{}]/);
+    }
+  });
+
   await t.test("instructionsList is an array of strings in each locale", () => {
     for (const locale of ["en", "ur", "ar", "fa"]) {
       const list = translations[locale].instructionsList;

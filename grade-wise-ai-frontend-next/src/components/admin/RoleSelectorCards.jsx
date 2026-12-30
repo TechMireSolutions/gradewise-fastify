@@ -1,6 +1,7 @@
 "use client";
 
 import { FaCheck } from "react-icons/fa";
+import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { ROLE_LABELS, getRoleBadgeColor } from "@/utils/roleDisplay.js";
@@ -10,9 +11,9 @@ const ROLE_CARDS = [
   {
     id: "student",
     name: ROLE_LABELS.student,
-    shortDesc: "Takes timed assessments, receives AI feedback and study guides.",
+    shortDesc: "Takes timed assessments, sees AI feedback and study tips.",
     longDesc:
-      "Can take assigned timed exams, review XAI justifications, and access personalized study guides.",
+      "Can take assigned timed exams, read the AI feedback on their answers, and get study tips.",
     badgeClass: getRoleBadgeColor("student"),
     activeClass: "border-emerald-500 bg-emerald-500/10 shadow-emerald-500/10",
   },
@@ -28,9 +29,9 @@ const ROLE_CARDS = [
   {
     id: "admin",
     name: ROLE_LABELS.admin,
-    shortDesc: "Platform administration, KPI monitoring, user management.",
+    shortDesc: "Manages users and sees platform figures.",
     longDesc:
-      "Can manage platform users, promote/demote roles, inspect system KPIs, and audit assessments.",
+      "Can manage users, change roles, and see all assessments and figures.",
     badgeClass: getRoleBadgeColor("admin"),
     activeClass: "border-red-500 bg-red-500/10 shadow-red-500/10",
   },
@@ -41,12 +42,14 @@ export default function RoleSelectorCards({
   onChange,
   currentRole,
   layout = "grid",
-  ariaLabel = "Platform Role Selection",
+  ariaLabel = "Role",
 }) {
+  const hasSelection = ROLE_CARDS.some((role) => role.id === value);
+
   if (layout === "list") {
     return (
-      <div role="radiogroup" aria-label={ariaLabel} className="space-y-3">
-        {ROLE_CARDS.map((roleOpt) => {
+      <div role="radiogroup" onKeyDown={(event) => moveFocusWithArrows(event, "radio", { activate: true })} aria-label={ariaLabel} className="space-y-3">
+        {ROLE_CARDS.map((roleOpt, index) => {
           const isSelected = value === roleOpt.id;
           const isCurrent = currentRole === roleOpt.id;
           const IconComponent = ROLE_ICON_MAP[roleOpt.id];
@@ -56,6 +59,7 @@ export default function RoleSelectorCards({
               type="button"
               role="radio"
               aria-checked={isSelected}
+              tabIndex={isSelected || (!hasSelection && index === 0) ? 0 : -1}
               onClick={() => onChange(roleOpt.id)}
               className={cn(
                 "w-full p-4 rounded-xl border text-start transition duration-200 cursor-pointer flex items-start gap-3.5 relative",
@@ -109,11 +113,11 @@ export default function RoleSelectorCards({
 
   return (
     <div
-      role="radiogroup"
+      role="radiogroup" onKeyDown={(event) => moveFocusWithArrows(event, "radio", { activate: true })}
       aria-label={ariaLabel}
       className="grid grid-cols-1 sm:grid-cols-3 gap-3"
     >
-      {ROLE_CARDS.map((opt) => {
+      {ROLE_CARDS.map((opt, index) => {
         const isSelected = value === opt.id;
         const IconComponent = ROLE_ICON_MAP[opt.id];
         return (
@@ -122,6 +126,7 @@ export default function RoleSelectorCards({
             type="button"
             role="radio"
             aria-checked={isSelected}
+              tabIndex={isSelected || (!hasSelection && index === 0) ? 0 : -1}
             onClick={() => onChange(opt.id)}
             className={cn(
               "p-3 rounded-xl border text-start transition duration-200 cursor-pointer relative",

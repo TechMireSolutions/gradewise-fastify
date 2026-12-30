@@ -1,5 +1,6 @@
 "use client";
 
+import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { FaFileAlt, FaPencilAlt, FaClipboardCheck, FaCheck } from "react-icons/fa";
@@ -51,7 +52,7 @@ export default function StepPurpose({
         </p>
       </div>
 
-      <div role="radiogroup" aria-label="API Purpose Selection" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div role="radiogroup" onKeyDown={(event) => moveFocusWithArrows(event, "radio", { activate: true })} aria-label="API Purpose Selection" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {PURPOSE_CARDS.map(({ purpose, title, description, icon: Icon }) => {
           const isSelected = selectedPurpose === purpose;
           const keyCount = keyCounts[purpose];

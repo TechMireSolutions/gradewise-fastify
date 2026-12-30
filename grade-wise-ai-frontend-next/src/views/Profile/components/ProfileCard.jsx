@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn.js";
 import { accentPanel, card } from "@/lib/ui.js";
-import { FaCheckCircle } from "react-icons/fa";
+import StatusBadge from "@/components/ui/StatusBadge.jsx";
 
 export default function ProfileCard({ user, theme, RoleIcon }) {
   return (
@@ -26,15 +26,13 @@ export default function ProfileCard({ user, theme, RoleIcon }) {
             {theme.label}
           </span>
 
-          {/* Verified indicator */}
-          <div className="w-full pt-4 border-t border-border">
-            <div className="flex items-center justify-center gap-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3">
-              <FaCheckCircle className="text-emerald-500 dark:text-emerald-400 text-base flex-shrink-0" />
-              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-                Email Verified
-              </span>
-            </div>
-          </div>
+          {typeof user.verified === "boolean" && (
+            <StatusBadge
+              size="md"
+              variant={user.verified ? "success" : "warning"}
+              label={user.verified ? "Email verified" : "Email not verified"}
+            />
+          )}
         </div>
       </div>
     </div>

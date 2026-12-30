@@ -3,12 +3,13 @@
 import { page, pageInner } from "@/lib/ui.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import ErrorState from "@/components/ui/ErrorState.jsx";
 import PageLoader from "@/components/ui/PageLoader.jsx";
 import SystemDiagnosticsModal from "./components/SystemDiagnosticsModal.jsx";
 import SuperAdminSystemHeader from "./components/SuperAdminSystemHeader.jsx";
 import SuperAdminSystemBanner from "./components/SuperAdminSystemBanner.jsx";
 import SuperAdminSystemServices from "./components/SuperAdminSystemServices.jsx";
-import SuperAdminSystemSecurity from "./components/SuperAdminSystemSecurity.jsx";
+import { getHealthStatus } from "./constants/systemServices.js";
 import useSystemHealth from "./hooks/useSystemHealth.js";
 
 export default function SuperAdminSystem() {
@@ -16,8 +17,8 @@ export default function SuperAdminSystem() {
     healthData,
     loading,
     refreshing,
-    autoProbe,
-    toggleAutoProbe,
+    autoRefresh,
+    toggleAutoRefresh,
     handleRefresh,
     showDiagnosticsModal,
     openDiagnosticsModal,
@@ -25,11 +26,10 @@ export default function SuperAdminSystem() {
   } = useSystemHealth();
 
   if (loading && !healthData) {
-    return <PageLoader message="Probing infrastructure health..." />;
+    return <PageLoader message="Checking system health..." />;
   }
 
-  const isHealthy = healthData?.status === "ok";
-  const checks = healthData?.checks || {};
+  const healthStatus = getHealthStatus(healthData);
 
   return (
     <div className={page}>
@@ -37,16 +37,26 @@ export default function SuperAdminSystem() {
 
       <MainLandmark className={pageInner}>
         <SuperAdminSystemHeader
-          isHealthy={isHealthy}
-          autoProbe={autoProbe}
+          healthStatus={healthStatus}
+          autoRefresh={autoRefresh}
           refreshing={refreshing}
-          onToggleAutoProbe={toggleAutoProbe}
+          onToggleAutoRefresh={toggleAutoRefresh}
           onRefresh={handleRefresh}
           onOpenDiagnostics={openDiagnosticsModal}
         />
-        <SuperAdminSystemBanner isHealthy={isHealthy} healthData={healthData} />
-        <SuperAdminSystemServices checks={checks} />
-        <SuperAdminSystemSecurity />
+        {healthStatus === "unreachable" ? (
+          <ErrorState
+            title="Cannot reach the server"
+            message={healthData?.error}
+            onRetry={handleRefresh}
+            retrying={refreshing}
+          />
+        ) : (
+          <>
+            <SuperAdminSystemBanner isHealthy={healthStatus === "ok"} healthData={healthData} />
+            <SuperAdminSystemServices checks={healthData.checks} />
+          </>
+        )}
         <SystemDiagnosticsModal
           isOpen={showDiagnosticsModal}
           onClose={closeDiagnosticsModal}

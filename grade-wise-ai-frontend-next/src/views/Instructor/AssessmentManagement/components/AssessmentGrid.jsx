@@ -31,15 +31,15 @@ export default function AssessmentGrid({
                 <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20 shrink-0">
                   <FaClipboardList className="w-4 h-4 text-indigo-500 dark:text-indigo-400" aria-hidden="true" />
                 </div>
-                <h3 className="font-semibold text-foreground text-base truncate">
+                <h2 className="font-semibold text-foreground text-base truncate">
                   {assessment.title}
-                </h3>
+                </h2>
               </div>
               <StatusBadge
                 variant={assessment.is_executed ? "success" : "warning"}
                 className="shrink-0"
               >
-                {assessment.is_executed ? "Executed" : "Draft"}
+                {assessment.is_executed ? "In use" : "Draft"}
               </StatusBadge>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 ps-1">

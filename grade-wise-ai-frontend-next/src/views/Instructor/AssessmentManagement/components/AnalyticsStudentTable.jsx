@@ -41,7 +41,6 @@ function ViewAnswersButton({ row, label, onView, className }) {
       onClick={() => onView(row.id)}
       className={cn(
         btn.primary,
-        "px-5 min-h-11 items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
         className
       )}
     >
@@ -78,9 +77,9 @@ export default function AnalyticsStudentTable({
             <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20">
               <FaUsers className="text-violet-500 dark:text-violet-400 text-sm" />
             </div>
-            <h3 className="text-xl font-bold text-foreground">
+            <h2 className="text-xl font-bold text-foreground">
               {assessmentTitle || "Enrolled Students Results"}
-            </h3>
+            </h2>
           </div>
           {students.length > 0 ? (
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Student results table">
@@ -155,7 +154,7 @@ export default function AnalyticsStudentTable({
               className={cn(card, "shadow-2xl p-5")}
             >
               <div className={cn(accentPanel, "rounded-xl p-4 mb-4")}>
-                <h4 className="font-bold text-lg text-foreground">{row.name}</h4>
+                <h3 className="font-bold text-lg text-foreground">{row.name}</h3>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm mb-4">
                 <StatTile label="Questions" value={row.questionCount} />

@@ -26,6 +26,29 @@ export function resolveRemainingSeconds({ remainingSeconds, durationSeconds, dur
   return summed > 0 ? summed : (duration || 15) * 60;
 }
 
+/** `m:ss`, or `h:mm:ss` from one hour up. */
+export function formatTime(totalSeconds) {
+  const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const pad = (value) => String(value).padStart(2, "0");
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `${minutes}:${pad(seconds % 60)}`;
+}
+
+/** Seconds left at which students are told the time. Each needs a matching exam translation. */
+export const EXAM_TIME_MARKS = [300, 60, 10];
+export const QUESTION_TIME_MARKS = [10];
+
+/**
+ * The mark passed between two timer readings, or null. A sleeping tab can skip
+ * several at once; the lowest one is then the only one still true.
+ */
+export function crossedTimeMark(previous, current, marks) {
+  if (current <= 0) return null;
+  const crossed = marks.filter((mark) => previous > mark && current <= mark);
+  return crossed.length > 0 ? Math.min(...crossed) : null;
+}
+
 /** Counts down to a fixed deadline, so sleeping or throttled tabs stay accurate. */
 export function secondsUntil(deadlineAt, now = Date.now()) {
   return Math.max(0, Math.ceil((deadlineAt - now) / 1000));

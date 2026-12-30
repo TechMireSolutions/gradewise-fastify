@@ -1,5 +1,4 @@
-import { cn } from "@/lib/cn.js";
-import { btn } from "@/lib/ui.js";
+import { btnSm } from "@/lib/ui.js";
 import { getAttemptSummary } from "@/utils/attemptSummary.js";
 import { FaChartBar, FaClock, FaCheckCircle, FaFilePdf } from "react-icons/fa";
 import {
@@ -13,9 +12,7 @@ export default function StudentAnalyticsSummary({
   onDownloadReport,
   downloadLoading = false,
 }) {
-  if (!liveDetails) return null;
-
-  const { title, scorePercentage, correctCount, questionCount, timeTaken } = getAttemptSummary(liveDetails);
+  const { title, scorePercentage, correctCount, questionCount, pendingCount, timeTaken } = getAttemptSummary(liveDetails);
 
   return (
     <div className="mt-10 max-w-5xl mx-auto space-y-6">
@@ -28,7 +25,7 @@ export default function StudentAnalyticsSummary({
             type="button"
             onClick={onDownloadReport}
             disabled={downloadLoading}
-            className={cn(btn.primary, "px-4 py-2.5 text-xs inline-flex items-center gap-2")}
+            className={btnSm.primary}
           >
             <FaFilePdf aria-hidden="true" />
             <span>{downloadLoading ? "Generating PDF..." : "Download Report"}</span>
@@ -55,6 +52,12 @@ export default function StudentAnalyticsSummary({
             tone="amber"
           />
         </DashboardStatGrid>
+        {pendingCount > 0 && (
+          <p role="status" className="mt-4 text-sm text-muted-foreground">
+            {pendingCount === 1 ? "1 answer is" : `${pendingCount} answers are`} still being graded, so this score may
+            change. This page updates by itself.
+          </p>
+        )}
       </DashboardSectionCard>
     </div>
   );

@@ -17,7 +17,7 @@ export default function HomeFeatures() {
             <span className={headingGradient}>run smarter assessments</span>
           </h2>
           <p className={cn("text-base", "sm:text-lg", "text-muted-foreground", "max-w-2xl", "mx-auto", "px-4", "leading-relaxed")}>
-            Discover the features that make Gradewise AI the perfect solution for modern education.
+            What instructors, students and administrators can do.
           </p>
         </div>
 

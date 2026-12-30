@@ -57,7 +57,7 @@ export default function ExamQuestionCard({
           </div>
         ) : (
           <p className="text-lg sm:text-xl font-semibold text-foreground leading-relaxed text-balance whitespace-pre-line">
-            {rawText || "No Question Text Found"}
+            {rawText || getExamTranslation(language, "questionTextMissing")}
           </p>
         )}
       </div>

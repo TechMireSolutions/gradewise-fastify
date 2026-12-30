@@ -85,7 +85,7 @@ export default function AssessmentFormSections({
           variant="secondary"
           onClick={onCancel}
           disabled={isProcessing}
-          className="w-full sm:w-auto min-h-11"
+          className="w-full sm:w-auto"
         >
           Cancel
         </Button>
@@ -93,7 +93,7 @@ export default function AssessmentFormSections({
           type="submit"
           variant="primary"
           disabled={isProcessing}
-          className="w-full sm:w-auto min-h-11 px-8 py-3 rounded-xl flex items-center justify-center gap-2 font-bold shadow-lg shadow-indigo-500/20"
+          className="w-full sm:w-auto shadow-lg shadow-indigo-500/20"
         >
           {submitIcon}
           <span>{isProcessing ? submittingLabel : submitLabel}</span>

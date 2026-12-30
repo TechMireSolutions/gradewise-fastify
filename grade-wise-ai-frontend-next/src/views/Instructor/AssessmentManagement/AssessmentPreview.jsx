@@ -1,9 +1,11 @@
 import { cn } from "@/lib/cn.js";
-import { btn, card, focusRing, page, pageInner } from "@/lib/ui.js";
+import { btn, card, page, pageInner } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { FaArrowLeft, FaExclamationTriangle } from "react-icons/fa";
+import { FaArrowLeft } from "react-icons/fa";
+import ErrorState from "@/components/ui/ErrorState.jsx";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 import PageLoader from "@/components/ui/PageLoader.jsx";
 import {
   AssessmentHeader,
@@ -14,10 +16,16 @@ import {
 import useAssessmentPreview from "@/hooks/useAssessmentPreview.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import { generateAIPrompt } from "@/utils/promptGenerator.js";
+import { TabList, TabPanel } from "@/components/ui/Tabs.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import toast from "react-hot-toast";
 import { useByokPolicy, useGeminiKeyStatus } from "@/hooks/useByokPolicy.js";
+
+const PREVIEW_TABS = [
+  { value: "prompt", label: "Full AI Prompt" },
+  { value: "assessment", label: "Sample Assessment" },
+];
 
 function AssessmentPreview() {
   const { id } = useParams();
@@ -34,6 +42,7 @@ function AssessmentPreview() {
     questions,
     loading,
     error,
+    loadAssessment,
     questionError,
     questionsLoading,
     aiPrompt,
@@ -100,21 +109,15 @@ function AssessmentPreview() {
 
   if (error) {
     return (
-      <div className={cn(page, "flex", "items-center", "justify-center", "px-4")}>
+      <div className={page}>
         <AmbientBackground />
-        <MainLandmark className="relative bg-card/60 backdrop-blur-sm border border-red-500/30 rounded-2xl p-5 sm:p-8 shadow-2xl text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 shadow-lg shadow-red-500/25 flex items-center justify-center mx-auto mb-5">
-            <FaExclamationTriangle className="text-white text-2xl" />
-          </div>
-          <h2 className="text-xl font-bold text-foreground mb-2">Unable to Load Assessment</h2>
-          <p className={cn("text-muted-foreground", "mb-6")}>{error}</p>
-          <Link
-            href="/instructor/assessments"
-            className={cn(btn.primary, "inline-flex items-center gap-2 px-5 py-3", "cursor-pointer")}
-          >
-            <FaArrowLeft />
-            Back to Assessments
-          </Link>
+        <MainLandmark className={pageInner}>
+          <PageHeader eyebrow="Instructor Portal" title="Assessment Preview">
+            <Link href="/instructor/assessments" className={btn.secondary}>
+              <FaArrowLeft aria-hidden="true" /> Back to Assessments
+            </Link>
+          </PageHeader>
+          <ErrorState title="Could not load this assessment" message={error} onRetry={loadAssessment} />
         </MainLandmark>
       </div>
     );
@@ -151,42 +154,11 @@ function AssessmentPreview() {
 
         {/* Tabs */}
         <div className={cn(card, "shadow-2xl", "overflow-hidden")}>
-          <div className="border-b border-border bg-input">
-            <div role="tablist" aria-label="Assessment preview tabs" className="grid grid-cols-2 sm:flex">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "prompt"}
-                onClick={() => setTab("prompt")}
-                className={cn(
-                  "flex-1 sm:flex-none min-h-11 px-3 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base font-semibold transition duration-200 cursor-pointer",
-                  focusRing,
-                  tab === "prompt"
-                    ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20"
-                    : "text-muted-foreground hover:text-foreground hover:bg-btn-secondary"
-                )}
-              >
-                Full AI Prompt
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "assessment"}
-                onClick={() => setTab("assessment")}
-                className={cn(
-                  "flex-1 sm:flex-none min-h-11 px-3 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base font-semibold transition duration-200 cursor-pointer",
-                  focusRing,
-                  tab === "assessment"
-                    ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20"
-                    : "text-muted-foreground hover:text-foreground hover:bg-btn-secondary"
-                )}
-              >
-                Sample Assessment
-              </button>
-            </div>
+          <div className="border-b border-border bg-input p-3 sm:px-6">
+            <TabList id="preview" label="Assessment preview" tabs={PREVIEW_TABS} value={tab} onChange={setTab} />
           </div>
 
-          <div className="p-4 sm:p-6 lg:p-8">
+          <TabPanel id="preview" value={tab} className="p-4 sm:p-6 lg:p-8">
             {tab === "prompt" && (
               <PromptTab
                 assessment={assessment}
@@ -208,14 +180,14 @@ function AssessmentPreview() {
                 onLanguageChange={selectLanguage}
               />
             )}
-          </div>
+          </TabPanel>
         </div>
 
         {/* Back Button */}
         <div className="mt-6 sm:mt-8 text-center">
           <Link
             href="/instructor/assessments"
-            className={cn(btn.secondary, "inline-flex items-center gap-2 px-6 py-3 rounded-xl")}
+            className={btn.secondary}
           >
             <FaArrowLeft />
             <span>Back to Assessments</span>

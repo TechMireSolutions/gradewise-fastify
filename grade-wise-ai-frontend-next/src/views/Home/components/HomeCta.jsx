@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { btn, eyebrowPill } from "@/lib/ui.js";
+import { btnLg, eyebrowPill } from "@/lib/ui.js";
 import Link from "next/link";
 import { FaBolt, FaRocket, FaArrowRight } from "react-icons/fa";
 
@@ -14,18 +14,18 @@ export default function HomeCta({ user }) {
       <div className="relative max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
         <div className={cn(eyebrowPill, "mb-6", "sm:mb-8")}>
           <FaBolt className="text-amber-500 dark:text-amber-400 text-xs" />
-          <span>Start teaching smarter today</span>
+          <span>For students and instructors</span>
         </div>
         <h2 className={cn("text-2xl", "sm:text-3xl", "md:text-4xl", "font-bold", "text-foreground", "mb-4", "sm:mb-6", "leading-tight", "tracking-tight", "px-4")}>
-          Ready to transform your classroom assessments?
+          Ready to start?
         </h2>
         <p className={cn("text-base", "sm:text-lg", "text-muted-foreground", "mb-8", "sm:mb-10", "max-w-2xl", "mx-auto", "leading-relaxed", "px-4")}>
-          Join educators using Gradewise AI to enhance teaching and save valuable time.
+          Students can create an account here. Instructor accounts are created by an administrator.
         </p>
         {!user && (
-          <Link href="/signup" className={cn(btn.primary, "w-full sm:w-auto px-6 sm:px-12 py-4 text-base")}>
+          <Link href="/signup" className={cn(btnLg.primary, "w-full sm:w-auto")}>
             <FaRocket />
-            Start Your Free Trial
+            Create student account
             <FaArrowRight />
           </Link>
         )}

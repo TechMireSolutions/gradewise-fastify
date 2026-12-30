@@ -25,7 +25,7 @@ export default function DeleteUserModal({
       subtitle="Permanent account removal"
       titleClassName="text-red-700 dark:text-red-400"
       borderClassName="border-red-500/30"
-      iconClassName="bg-gradient-to-br from-red-500 to-rose-600 shadow-red-500/25"
+      iconClassName="bg-gradient-to-br from-red-700 to-rose-700 shadow-red-500/25"
       icon={<FaTrash className="w-4 h-4" aria-hidden="true" />}
       maxWidth="max-w-lg"
       preventClose={loading}

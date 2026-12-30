@@ -35,7 +35,7 @@ export const ROLE_THEME = {
 };
 
 export const DEFAULT_THEME = {
-  gradient: "from-indigo-500 to-violet-600",
+  gradient: "from-indigo-600 to-violet-600",
   darkGradient: "dark:from-indigo-600 dark:to-violet-700",
   badge: statusTone.neutral,
   label: "User",

@@ -1,0 +1,33 @@
+export const student = { id: 1, name: "Student", email: "student@example.test", role: "student", verified: true };
+export const instructor = { id: 2, name: "Teacher", email: "teacher@example.test", role: "instructor", verified: true };
+
+/**
+ * Signs `user` in and answers every API call with the data `respond(url,
+ * request)` returns, or fails it for `{ networkError: true }` / `{ refusal: "…" }`.
+ */
+export async function mockApi({ page, context, baseURL }, respond, user = student) {
+  await context.addCookies([{ name: "gradewise_token", value: "test", url: baseURL }]);
+  await page.addInitScript((signedIn) => {
+    localStorage.setItem("auth-storage", JSON.stringify({ state: { user: signedIn }, version: 0 }));
+  }, user);
+  await page.route(/\/api\//, async (route) => {
+    const request = route.request();
+    const url = request.url();
+    const headers = {
+      "access-control-allow-origin": baseURL,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+      "access-control-allow-methods": "GET,POST,PUT,DELETE",
+    };
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (url.endsWith("/auth/me")) {
+      return route.fulfill({ status: 200, headers, json: { success: true, user } });
+    }
+    const data = respond(url, request) ?? {};
+    if (data.networkError) return route.abort("connectionfailed");
+    if (data.refusal) {
+      return route.fulfill({ status: 400, headers, json: { success: false, message: data.refusal } });
+    }
+    return route.fulfill({ status: 200, headers, json: { success: true, data } });
+  });
+}

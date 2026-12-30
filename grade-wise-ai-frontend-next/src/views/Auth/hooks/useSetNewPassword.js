@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useRouter, useParams } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
 import useModal from "@/hooks/useModal.js";
@@ -28,12 +29,8 @@ export default function useSetNewPassword() {
 
     try {
       await changePassword({ newPassword: formData.newPassword, resetId });
-      showModal(
-        "success",
-        "Password Reset",
-        "Your password has been successfully reset. You can now log in with your new password."
-      );
-      setTimeout(() => router.push("/login"), 3000);
+      toast.success("Password changed. You can sign in with it now.");
+      router.push("/login");
     } catch (error) {
       console.error("Password reset error:", error);
       showModal(

@@ -1,5 +1,6 @@
 "use client";
 
+import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { FaCheck } from "react-icons/fa";
@@ -30,7 +31,7 @@ export default function StepProvider({
         </p>
       </div>
 
-      <div role="radiogroup" aria-label="AI Provider Selection" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <div role="radiogroup" onKeyDown={(event) => moveFocusWithArrows(event, "radio", { activate: true })} aria-label="AI Provider Selection" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {ALL_PROVIDERS.map((prov) => {
           const meta = PROVIDER_META[prov] || PROVIDER_META.gemini;
           const theme = providerTheme[prov] || providerTheme.gemini;

@@ -19,7 +19,10 @@ const amiri = Amiri({
 });
 
 export const metadata = {
-  title: "Gradewise AI - Intelligent Assessment Platform",
+  title: {
+    default: "Gradewise AI - Assessment Platform",
+    template: "%s | Gradewise AI",
+  },
   description: "Automate question generation, evaluation, and explainable feedback using AI.",
 };
 

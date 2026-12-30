@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { btn, card, focusRing, iconBadge } from "@/lib/ui.js";
+import { btnSm, card, focusRing, iconBadge } from "@/lib/ui.js";
 import { Input, Label, StatusBadge } from "@/components/ui/index.js";
 import { FiLink, FiPlus, FiTrash2, FiGlobe, FiFileText, FiAlertTriangle } from "react-icons/fi";
 import FormFieldError from "@/components/ui/FormFieldError.jsx";
@@ -49,8 +49,7 @@ export default function AssessmentExternalLinks({
             onClick={onAddLink}
             disabled={disabled || !canAddMore}
             className={cn(
-              btn.secondary,
-              "min-h-11 py-2 px-3.5 text-xs font-semibold flex items-center gap-1.5 rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+              btnSm.secondary,
               focusRing
             )}
           >

@@ -8,26 +8,6 @@ import {
 } from "./api.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
-const initialOverview = {
-  users: {
-    total: 0,
-    admins: 0,
-    instructors: 0,
-    students: 0,
-    verified: 0,
-    unverified: 0,
-  },
-  assessments: {
-    total: 0,
-    executed: 0,
-  },
-  attempts: {
-    total: 0,
-    completed: 0,
-    averageScore: 0,
-  },
-};
-
 const useAdminStore = create((set, get) => {
   /** Runs a change to the user list, then refreshes the overview counts in the background. */
   const changeUsers = async (fallbackMessage, work) => {
@@ -41,7 +21,8 @@ const useAdminStore = create((set, get) => {
   };
 
   return {
-    overview: initialOverview,
+    /** Platform-wide counts. Null until they load, so a failure never reads as zero. */
+    overview: null,
     users: [],
     totalUsers: 0,
     page: 1,
@@ -53,7 +34,7 @@ const useAdminStore = create((set, get) => {
       try {
         set({ error: null });
         const res = await fetchAdminOverviewAPI();
-        const overviewData = res.data?.data || res.data || initialOverview;
+        const overviewData = res.data?.data ?? null;
         set({ overview: overviewData });
         return overviewData;
       } catch (err) {

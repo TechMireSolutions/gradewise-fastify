@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import useAssessmentStore from "@/features/assessments/store.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 function useAssessmentPreview(assessmentId) {
   const { getAssessmentById, fetchPreviewQuestions, getAIPrompt } = useAssessmentStore();
@@ -17,24 +18,25 @@ function useAssessmentPreview(assessmentId) {
   const [aiPromptsByLang, setAiPromptsByLang] = useState({});
 
   // Load assessment data
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const data = await getAssessmentById(assessmentId);
-        setAssessment(data);
-        const defaultLang = data?.language || "all";
-        setSelectedLanguage((prev) => prev || defaultLang);
-        setPromptLanguage((prev) => prev || "all");
-        setError(null);
-      } catch {
-        setError("Failed to load assessment. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadData();
+  const loadAssessment = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await getAssessmentById(assessmentId);
+      setAssessment(data);
+      const defaultLang = data?.language || "all";
+      setSelectedLanguage((prev) => prev || defaultLang);
+      setPromptLanguage((prev) => prev || "all");
+      setError(null);
+    } catch (err) {
+      setError(getErrorMessage(err, "The assessment could not be loaded."));
+    } finally {
+      setLoading(false);
+    }
   }, [assessmentId, getAssessmentById]);
+
+  useEffect(() => {
+    loadAssessment();
+  }, [loadAssessment]);
 
   // Load real AI prompt blueprint (the exact prompt sent to the AI) in the target language
   const loadAIPrompt = useCallback(async (language) => {
@@ -99,6 +101,7 @@ function useAssessmentPreview(assessmentId) {
     questions,
     loading,
     error,
+    loadAssessment,
     questionError,
     questionsLoading,
     aiPrompt,

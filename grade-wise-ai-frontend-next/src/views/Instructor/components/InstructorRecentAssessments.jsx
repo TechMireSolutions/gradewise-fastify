@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn.js";
 import { btn, focusRing } from "@/lib/ui.js";
 import EmptyState from "@/components/ui/EmptyState.jsx";
+import ErrorState from "@/components/ui/ErrorState.jsx";
 import {
   DashboardSectionCard,
   TableSkeleton,
@@ -16,6 +17,9 @@ import AssessmentTable from "../AssessmentManagement/components/AssessmentTable.
 export default function InstructorRecentAssessments({
   assessments = [],
   loading = false,
+  error = null,
+  onRetry,
+  retrying = false,
   onOpenDelete,
   onOpenPaper,
 }) {
@@ -42,6 +46,8 @@ export default function InstructorRecentAssessments({
     >
       {loading ? (
         <TableSkeleton rows={5} />
+      ) : error ? (
+        <ErrorState title="Could not load your assessments" message={error} onRetry={onRetry} retrying={retrying} />
       ) : displayedAssessments.length === 0 ? (
         <EmptyState
           icon={FaPen}

@@ -29,8 +29,8 @@ export default function SystemDiagnosticsModal({
     <DialogShell
       isOpen={isOpen}
       onClose={onClose}
-      title="System Diagnostics Dump"
-      subtitle="Raw JSON diagnostic report from the backend /api/health probe."
+      title="Raw health report"
+      subtitle="The full answer from the last health check."
       icon={<FaTerminal className="w-4 h-4" aria-hidden="true" />}
       maxWidth="max-w-2xl"
     >
@@ -47,10 +47,10 @@ export default function SystemDiagnosticsModal({
             type="button"
             variant="secondary"
             onClick={handleCopy}
-            className="inline-flex items-center gap-2 w-full sm:w-auto"
+            className="w-full sm:w-auto"
           >
             {copied ? <FaCheck className="text-emerald-700 dark:text-emerald-400" aria-hidden="true" /> : <FaCopy aria-hidden="true" />}
-            {copied ? "Copied Diagnostics" : "Copy to Clipboard"}
+            {copied ? "Copied" : "Copy to Clipboard"}
           </Button>
 
           <Button

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { btn, focusRing } from "@/lib/ui.js";
+import { btnSm, focusRing } from "@/lib/ui.js";
 import { FaCheck, FaCopy, FaFlask, FaTrash } from "react-icons/fa";
 import TestResultBadge from "./TestResultBadge.jsx";
 
@@ -84,7 +84,7 @@ export function KeyActions({ storedKey, isDeleting, onTest, onDelete }) {
         onClick={onDelete}
         disabled={isDeleting}
         aria-label={`Delete ${keyName}`}
-        className={cn(btn.danger, "text-xs px-3 py-2 min-h-11 justify-center")}
+        className={btnSm.danger}
       >
         {isDeleting ? (
           <>

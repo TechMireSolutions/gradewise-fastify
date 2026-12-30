@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { FaUserShield } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader } from "@/lib/ui.js";
-import { Button, Label, Select } from "@/components/ui";
+import { Button, ErrorState, Label, Select } from "@/components/ui";
 import { updateByokPolicyApi } from "@/features/ai-config/api.js";
 import { BYOK_POLICY_QUERY_KEY, useByokPolicy } from "@/hooks/useByokPolicy.js";
 
@@ -66,6 +66,9 @@ export default function ByokPolicyCard() {
       <div className="p-4 sm:p-6 lg:p-8 space-y-4">
         {policyQuery.isLoading ? (
           <p className="text-sm text-muted-foreground">Loading BYOK policy…</p>
+        ) : !policyQuery.data ? (
+          // Without the saved policy the form would show, and could save, the wrong one.
+          <ErrorState title="Could not load the policy" onRetry={policyQuery.refetch} retrying={policyQuery.isFetching} />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

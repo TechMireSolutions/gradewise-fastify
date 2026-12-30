@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { btn, card, focusRing, iconBadge } from "@/lib/ui.js";
+import { btnSm, card, focusRing, iconBadge } from "@/lib/ui.js";
 import { FiList, FiPlus, FiAlertCircle } from "react-icons/fi";
 import QuestionBlockCard from "./QuestionBlockCard.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
@@ -119,8 +119,8 @@ export default function QuestionBlockList({
                 onClick={() => onAddBlock(typeMeta.value)}
                 disabled={disabled || !canAddMore}
                 className={cn(
-                  btn.secondary,
-                  "min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                  btnSm.secondary,
+                  "disabled:opacity-40",
                   focusRing
                 )}
               >

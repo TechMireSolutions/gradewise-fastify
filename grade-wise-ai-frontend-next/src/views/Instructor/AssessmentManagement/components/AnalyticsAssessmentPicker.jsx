@@ -17,7 +17,7 @@ export default function AnalyticsAssessmentPicker({
         <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20">
           <FaList className="text-indigo-500 dark:text-indigo-400 text-sm" />
         </div>
-        <h3 className="text-xl font-bold text-foreground">My Executed Assessments</h3>
+        <h2 className="text-xl font-bold text-foreground">Assessments in Use</h2>
       </div>
       <div className="p-6 sm:p-8">
         {assessments.length > 0 ? (
@@ -44,9 +44,9 @@ export default function AnalyticsAssessmentPicker({
                 >
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
                     <div className="flex-1">
-                      <h4 className="text-lg sm:text-xl font-bold text-foreground mb-2">
+                      <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2">
                         {assessment.title}
-                      </h4>
+                      </h3>
                       <div className="flex items-center text-sm text-muted-foreground">
                         <FaCalendarAlt className="me-2 text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
                         Created: {createdLabel}
@@ -67,8 +67,8 @@ export default function AnalyticsAssessmentPicker({
         ) : (
           <EmptyState
             icon={FaChartBar}
-            title="No Executed Assessments"
-            description="Execute an assessment to see analytics here."
+            title="No results yet"
+            description="Results appear here once a student starts one of your assessments. Enroll students to get going."
           />
         )}
       </div>

@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {
   autoSubmitDelayMs,
   canRetrySubmit,
+  crossedTimeMark,
+  EXAM_TIME_MARKS,
+  formatTime,
   clearExamDraft,
   pruneExamDrafts,
   resolveRemainingSeconds,
@@ -76,4 +79,24 @@ test("automatic submission starts at once and retries well within the grace peri
 test("only failures without a verdict from the server are retried", () => {
   for (const status of [null, 408, 429, 500, 503]) assert.equal(canRetrySubmit({ status }), true);
   for (const status of [400, 401, 403, 404]) assert.equal(canRetrySubmit({ status }), false);
+});
+
+test("formatTime shows hours only when needed", () => {
+  assert.equal(formatTime(0), "0:00");
+  assert.equal(formatTime(65), "1:05");
+  assert.equal(formatTime(3599), "59:59");
+  assert.equal(formatTime(3600), "1:00:00");
+  assert.equal(formatTime(5405), "1:30:05");
+  assert.equal(formatTime(undefined), "0:00");
+});
+
+test("crossedTimeMark reports each mark once, as the time passes it", () => {
+  assert.equal(crossedTimeMark(302, 301, EXAM_TIME_MARKS), null);
+  assert.equal(crossedTimeMark(301, 300, EXAM_TIME_MARKS), 300);
+  assert.equal(crossedTimeMark(300, 299, EXAM_TIME_MARKS), null);
+  // A tab that slept past two marks announces only the one still true.
+  assert.equal(crossedTimeMark(400, 45, EXAM_TIME_MARKS), 60);
+  // Time that ran out, or a timer that starts again, announces nothing.
+  assert.equal(crossedTimeMark(20, 0, EXAM_TIME_MARKS), null);
+  assert.equal(crossedTimeMark(3, 60, EXAM_TIME_MARKS), null);
 });

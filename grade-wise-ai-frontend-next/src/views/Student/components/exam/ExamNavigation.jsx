@@ -27,7 +27,7 @@ export default function ExamNavigation({
         variant="secondary"
         onClick={onPrevious}
         disabled={currentIndex === 0 || isSubmitting}
-        className="flex-1 sm:flex-none min-h-11"
+        className="flex-1 sm:flex-none"
       >
         {prevText}
       </Button>
@@ -44,7 +44,7 @@ export default function ExamNavigation({
           variant="success"
           onClick={onSubmit}
           disabled={isSubmitting}
-          className="flex-1 sm:flex-none px-6 font-bold min-h-11"
+          className="flex-1 sm:flex-none"
         >
           {isSubmitting ? submittingText : submitText}
         </Button>
@@ -54,7 +54,7 @@ export default function ExamNavigation({
           variant="primary"
           onClick={onNext}
           disabled={isSubmitting}
-          className="flex-1 sm:flex-none min-h-11"
+          className="flex-1 sm:flex-none"
         >
           {nextText}
         </Button>

@@ -4,6 +4,8 @@ import { cn } from "@/lib/cn.js";
 import { card, cardHeader, focusRing, page } from "@/lib/ui.js";
 import { useRouter } from "next/navigation";
 import { NoticeModal, Select, StatusBadge } from "@/components/ui/index.js";
+import UnenrollStudentModal from "@/components/assessments/UnenrollStudentModal.jsx";
+import { TabList, TabPanel } from "@/components/ui/Tabs.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import WelcomeBanner from "@/components/layout/WelcomeBanner.jsx";
@@ -16,15 +18,13 @@ import StudentListCard from "./components/StudentListCard.jsx";
 const MODES = [
   {
     value: "register",
-    tab: "Register New Student",
+    label: "Register New Student",
     icon: FaUserPlus,
-    activeClassName: "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20",
   },
   {
     value: "enroll",
-    tab: "Enroll Into Assessment",
+    label: "Enroll Into Assessment",
     icon: FaUserGraduate,
-    activeClassName: "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/20",
   },
 ];
 
@@ -48,7 +48,13 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
     handleChange,
     handleRegister,
     handleEnroll,
-    handleUnenroll,
+    unenroll,
+    assessmentsError,
+    retryAssessments,
+    enrolledError,
+    retryEnrolled,
+    registeredError,
+    retryRegistered,
     modal,
     closeModal,
   } = useAddStudent({ assessmentId, onStudentAdded });
@@ -100,106 +106,93 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
           </div>
 
           {/* Mode Switcher Tabs */}
-          <div className="flex flex-wrap items-center gap-2 mb-6" role="tablist" aria-label="Student management mode">
-            {MODES.map(({ value, tab, icon: Icon, activeClassName }) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={mode === value}
-                onClick={() => setMode(value)}
-                className={cn(
-                  "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition duration-200 cursor-pointer min-h-11",
-                  focusRing,
-                  mode === value
-                    ? activeClassName
-                    : "bg-btn-secondary text-secondary-foreground hover:text-foreground hover:bg-surface-elevated border border-border"
-                )}
-              >
-                <Icon className="text-sm" aria-hidden="true" />
-                <span>{tab}</span>
-              </button>
-            ))}
-          </div>
+          <TabList id="students" label="What to do" tabs={MODES} value={mode} onChange={setMode} className="mb-6" />
 
-          {/* Card */}
-          <div className={cn(card, "shadow-2xl overflow-hidden")}>
-            <div className={cardHeader}>
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-foreground">
-                  {mode === "register" ? "Register Student" : "Enroll Existing Student"}
-                </h2>
-                <StatusBadge variant={mode === "register" ? "info" : "success"}>
-                  {mode === "register" ? (
-                    <>
-                      <FaUser className="text-xs" aria-hidden="true" />
-                      <span>New Student</span>
-                    </>
-                  ) : (
-                    <>
-                      <FaUserGraduate className="text-xs" aria-hidden="true" />
-                      <span>Existing Student</span>
-                    </>
-                  )}
-                </StatusBadge>
+          <TabPanel id="students" value={mode}>
+            {/* Card */}
+            <div className={cn(card, "shadow-2xl overflow-hidden")}>
+              <div className={cardHeader}>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-bold text-foreground">
+                    {mode === "register" ? "Register Student" : "Enroll Existing Student"}
+                  </h2>
+                  <StatusBadge variant={mode === "register" ? "info" : "success"}>
+                    {mode === "register" ? (
+                      <>
+                        <FaUser className="text-xs" aria-hidden="true" />
+                        <span>New Student</span>
+                      </>
+                    ) : (
+                      <>
+                        <FaUserGraduate className="text-xs" aria-hidden="true" />
+                        <span>Existing Student</span>
+                      </>
+                    )}
+                  </StatusBadge>
+                </div>
               </div>
+
+              <div className="p-6 sm:p-8">{formContent}</div>
             </div>
 
-            <div className="p-6 sm:p-8">{formContent}</div>
-          </div>
-
-          {mode === "register" ? (
-            <StudentListCard
-              title="Registered Students"
-              countLabel="Registered"
-              students={registeredStudents}
-              dateKey="createdAt"
-              message={
-                registeredLoading
-                  ? "Loading registered students..."
-                  : registeredStudents.length === 0 && "No registered students yet."
-              }
-            />
-          ) : (
-            <StudentListCard
-              title="Enrolled Students"
-              countLabel="Enrolled"
-              students={enrolledStudents}
-              dateKey="enrolledAt"
-              onRemove={handleUnenroll}
-              message={
-                !activeAssessmentId
-                  ? "Create an assessment first to view enrolled students."
-                  : studentsLoading
-                    ? "Loading enrolled students..."
-                    : enrolledStudents.length === 0 && "No students enrolled in this assessment yet."
-              }
-            >
-              {assessments.length > 0 && (
-                <div>
-                  <label
-                    htmlFor="enrolled-assessment-filter"
-                    className="block text-xs font-medium text-muted-foreground mb-1.5"
-                  >
-                    Viewing enrolled students for
-                  </label>
-                  <Select
-                    id="enrolled-assessment-filter"
-                    value={selectedAssessmentId}
-                    onChange={(e) => setSelectedAssessmentId(e.target.value)}
-                  >
-                    {assessments.map((a) => (
-                      <option key={a.id} value={String(a.id)}>
-                        {a.title}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              )}
-            </StudentListCard>
-          )}
+            {mode === "register" ? (
+              <StudentListCard
+                title="Registered Students"
+                countLabel="Registered"
+                students={registeredStudents}
+                dateKey="createdAt"
+                error={registeredError}
+                onRetry={retryRegistered}
+                message={
+                  registeredLoading
+                    ? "Loading registered students..."
+                    : registeredStudents.length === 0 && "No registered students yet."
+                }
+              />
+            ) : (
+              <StudentListCard
+                title="Enrolled Students"
+                countLabel="Enrolled"
+                students={enrolledStudents}
+                dateKey="enrolledAt"
+                onRemove={unenroll.request}
+                error={assessmentsError || enrolledError}
+                onRetry={assessmentsError ? retryAssessments : retryEnrolled}
+                message={
+                  !activeAssessmentId
+                    ? "Create an assessment first to view enrolled students."
+                    : studentsLoading
+                      ? "Loading enrolled students..."
+                      : enrolledStudents.length === 0 && "No students enrolled in this assessment yet."
+                }
+              >
+                {assessments.length > 0 && (
+                  <div>
+                    <label
+                      htmlFor="enrolled-assessment-filter"
+                      className="block text-xs font-medium text-muted-foreground mb-1.5"
+                    >
+                      Viewing enrolled students for
+                    </label>
+                    <Select
+                      id="enrolled-assessment-filter"
+                      value={selectedAssessmentId}
+                      onChange={(e) => setSelectedAssessmentId(e.target.value)}
+                    >
+                      {assessments.map((a) => (
+                        <option key={a.id} value={String(a.id)}>
+                          {a.title}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+              </StudentListCard>
+            )}
+          </TabPanel>
         </MainLandmark>
 
+        <UnenrollStudentModal unenroll={unenroll} />
         <NoticeModal modal={modal} onClose={closeModal} />
       </div>
     );

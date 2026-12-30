@@ -21,7 +21,7 @@ function AddLlmButton({ className, onClick }) {
       type="button"
       variant="primary"
       onClick={onClick}
-      className={cn("gap-2 shadow-md shadow-indigo-500/20", className)}
+      className={cn("shadow-md shadow-indigo-500/20", className)}
     >
       <FaPlus className="w-3.5 h-3.5" />
       <span>Add New LLM</span>
@@ -114,9 +114,9 @@ export default function StoredKeysTable({
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-foreground">
+              <h2 className="text-lg font-bold text-foreground">
                 Stored Keys
-              </h3>
+              </h2>
               <span className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-btn-secondary text-muted-foreground border border-border">
                 {allPurposeKeys.length} key{allPurposeKeys.length !== 1 ? "s" : ""}
               </span>
@@ -135,7 +135,7 @@ export default function StoredKeysTable({
               variant="secondary"
               onClick={handleTestAllKeys}
               disabled={isTestingAll}
-              className="gap-2 text-xs sm:text-sm font-semibold"
+              size="sm"
             >
               <FaFlask className="w-3.5 h-3.5 text-indigo-500" />
               <span>{isTestingAll ? "Testing All…" : `Test All (${displayedKeys.length})`}</span>

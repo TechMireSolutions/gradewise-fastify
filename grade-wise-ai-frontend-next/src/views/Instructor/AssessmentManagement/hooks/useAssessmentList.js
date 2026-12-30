@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import useAssessmentsStore from "@/features/assessments/store.js";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentDialogs from "./useAssessmentDialogs.js";
@@ -10,6 +10,8 @@ export default function useAssessmentList() {
   const {
     assessments,
     loading,
+    hasLoaded,
+    error,
     getInstructorAssessments,
   } = useAssessmentsStore();
 
@@ -19,9 +21,12 @@ export default function useAssessmentList() {
   const { cloningId, handleClone } = useCloneAssessment({ showModal });
   const dialogs = useAssessmentDialogs({ showModal });
 
+  // The store keeps the message, which the page shows.
+  const loadAssessments = useCallback(() => getInstructorAssessments().catch(() => {}), [getInstructorAssessments]);
+
   useEffect(() => {
-    getInstructorAssessments();
-  }, [getInstructorAssessments]);
+    loadAssessments();
+  }, [loadAssessments]);
 
   const filteredAssessments = useMemo(() => {
     if (!Array.isArray(assessments)) return [];
@@ -36,6 +41,8 @@ export default function useAssessmentList() {
     assessments,
     filteredAssessments,
     loading,
+    loadError: hasLoaded ? null : error,
+    loadAssessments,
     searchTerm,
     setSearchTerm,
     viewMode,

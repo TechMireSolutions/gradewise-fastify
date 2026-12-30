@@ -11,7 +11,7 @@ export default function SuperAdminSystemServices({ checks }) {
     <div className="mb-8">
       <h2 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
         <FaServer className="w-4 h-4 text-indigo-500" />
-        Infrastructure Services
+        Services
       </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -39,6 +39,7 @@ export default function SuperAdminSystemServices({ checks }) {
                 <StatusBadge
                   variant={isOk ? "success" : isWarn ? "warning" : svc.status === "unhealthy" ? "danger" : "neutral"}
                   size="sm"
+                  className="self-start"
                   label={svc.statusLabel}
                 />
               </div>

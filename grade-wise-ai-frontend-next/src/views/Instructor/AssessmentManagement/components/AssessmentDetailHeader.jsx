@@ -3,13 +3,12 @@
 import { cn } from "@/lib/cn.js";
 import { btn, focusRing } from "@/lib/ui.js";
 import Link from "next/link";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import {
   FaArrowLeft,
   FaCheckCircle,
   FaEdit,
-  FaGlobe,
-  FaLock,
   FaCopy,
   FaUsers,
   FaPrint,
@@ -26,8 +25,8 @@ export default function AssessmentDetailHeader({
   return (
     <>
       {/* Breadcrumb Back Link & Title */}
-      <div className="mb-8">
-        <div className="flex items-center gap-2 mb-4">
+      <div className="px-6 pt-4 pb-6">
+        <div className="flex items-center gap-2 mb-2">
           <Link
             href="/instructor/assessments"
             className={cn(
@@ -38,12 +37,7 @@ export default function AssessmentDetailHeader({
             <FaArrowLeft className="text-xs" /> Back to Assessments
           </Link>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight mb-2 text-balance">
-          Assessment Details
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          View and manage this assessment configuration
-        </p>
+        <PageHeader title="Assessment Details" description="View and manage this assessment." className="mb-0" />
       </div>
 
       {/* Card Header Top Bar */}
@@ -58,7 +52,7 @@ export default function AssessmentDetailHeader({
                 {assessment.is_executed ? (
                   <>
                     <FaCheckCircle className="text-xs" aria-hidden="true" />
-                    <span>Executed</span>
+                    <span>In use</span>
                   </>
                 ) : (
                   <>
@@ -67,17 +61,6 @@ export default function AssessmentDetailHeader({
                   </>
                 )}
               </StatusBadge>
-              {assessment.is_published ? (
-                <StatusBadge variant="info">
-                  <FaGlobe className="text-xs" aria-hidden="true" />
-                  <span>Published</span>
-                </StatusBadge>
-              ) : (
-                <StatusBadge variant="neutral">
-                  <FaLock className="text-xs" aria-hidden="true" />
-                  <span>Unpublished</span>
-                </StatusBadge>
-              )}
             </div>
           </div>
 
@@ -86,7 +69,7 @@ export default function AssessmentDetailHeader({
               type="button"
               onClick={onClone}
               disabled={isCloning}
-              className={cn(btn.secondary, "min-h-11 px-4 text-sm", focusRing)}
+              className={cn(btn.secondary, focusRing)}
               aria-label="Clone Assessment"
             >
               <FaCopy aria-hidden="true" />
@@ -94,14 +77,14 @@ export default function AssessmentDetailHeader({
             </button>
             <Link
               href={`/instructor/assessments/${assessment.id}/edit`}
-              className={cn(btn.secondary, "min-h-11 px-4 text-sm", focusRing)}
+              className={cn(btn.secondary, focusRing)}
             >
               <FaEdit aria-hidden="true" />
               <span>Edit</span>
             </Link>
             <Link
               href={`/instructor/assessments/${assessment.id}/enroll`}
-              className={cn(btn.secondary, "min-h-11 px-4 text-sm", focusRing)}
+              className={cn(btn.secondary, focusRing)}
             >
               <FaUsers aria-hidden="true" />
               <span>Enroll</span>
@@ -109,7 +92,7 @@ export default function AssessmentDetailHeader({
             <button
               type="button"
               onClick={() => onOpenPaper(assessment)}
-              className={cn(btn.primary, "min-h-11 px-5 text-sm", focusRing)}
+              className={cn(btn.primary, focusRing)}
             >
               <FaPrint aria-hidden="true" />
               <span>Print PDF</span>

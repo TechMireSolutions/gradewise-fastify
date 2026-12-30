@@ -1,5 +1,10 @@
+/**
+ * Quotes a value for CSV. Spreadsheets run a cell that starts with =, +, -, @,
+ * a tab or a line break as a formula, so those get a leading apostrophe.
+ */
 export function escapeCsvField(value) {
-  const str = String(value ?? "");
+  const raw = String(value ?? "");
+  const str = /^[=+\-@\t\r\n]/.test(raw) ? `'${raw}` : raw;
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

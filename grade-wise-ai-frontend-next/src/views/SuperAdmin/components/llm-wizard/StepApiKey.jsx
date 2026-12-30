@@ -153,7 +153,8 @@ export default function StepApiKey({
                 type="button"
                 variant="secondary"
                 onClick={() => onSelectProvider(detectedKeyProvider)}
-                className="text-xs py-2 px-3 w-fit shadow-none bg-amber-500/20 hover:bg-amber-500/30 text-foreground border-amber-500/40"
+                size="sm"
+                className="w-fit shadow-none bg-amber-500/20 hover:bg-amber-500/30 text-foreground border-amber-500/40"
               >
                 Switch to {providerLabels[detectedKeyProvider]}
               </Button>
@@ -179,7 +180,8 @@ export default function StepApiKey({
             variant="secondary"
             onClick={onRunInlineTest}
             disabled={isKeyEmpty || isTesting || configLoading}
-            className="gap-2 text-xs font-semibold flex-shrink-0"
+            size="sm"
+            className="flex-shrink-0"
           >
             {isTesting ? (
               <>

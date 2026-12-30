@@ -30,7 +30,7 @@ export function getNavItems(user) {
       return [
         { id: "overview", name: "Overview", shortName: "Overview", href: "/super-admin/dashboard", iconKey: "dashboard" },
         { id: "users", name: "Users", shortName: "Users", href: "/super-admin/users", iconKey: "users" },
-        { id: "api-config", name: "AI Config", shortName: "AI Keys", href: "/super-admin/api-config", iconKey: "key" },
+        { id: "api-config", name: "AI Keys", shortName: "AI Keys", href: "/super-admin/api-config", iconKey: "key" },
         { id: "analytics", name: "Analytics", shortName: "Analytics", href: "/super-admin/analytics", iconKey: "chart" },
         { id: "system", name: "System", shortName: "System", href: "/super-admin/system", iconKey: "health" },
         profileLink,
@@ -51,7 +51,7 @@ export function getNavItems(user) {
     case "student":
       return [
         { id: "dashboard", name: "Dashboard", shortName: "Dashboard", href: "/student/dashboard", iconKey: "dashboard" },
-        { id: "analytics", name: "Analytics", shortName: "Analytics", href: "/student/analytics", iconKey: "chart" },
+        { id: "analytics", name: "My Results", shortName: "Results", href: "/student/analytics", iconKey: "chart" },
         profileLink,
       ];
     default:

@@ -4,11 +4,12 @@ import { useState } from "react";
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { LoadingSpinner, Modal } from "@/components/ui";
-import { getExamTranslation } from "@/utils/translations.js";
+import { getExamTranslation, getTextDirection } from "@/utils/translations.js";
 import { createDefaultByok } from "@/utils/gradingProviders.js";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useTakeAssessment from "./hooks/useTakeAssessment.js";
 import ExamLanguageSelector from "./components/exam/ExamLanguageSelector.jsx";
+import ExamTimerAnnouncer from "./components/exam/ExamTimerAnnouncer.jsx";
 import ExamHeader from "./components/exam/ExamHeader.jsx";
 import ExamQuestionCard from "./components/exam/ExamQuestionCard.jsx";
 import ExamNavigation from "./components/exam/ExamNavigation.jsx";
@@ -19,6 +20,7 @@ export default function TakeAssessment() {
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
 
   const {
+    assessment,
     assessmentQuestions,
     currentQuestion,
     currentQuestionIndex,
@@ -36,7 +38,6 @@ export default function TakeAssessment() {
     byokError,
     byokPolicy,
     byokPolicyLoading,
-    isRTL,
     isQuranic,
     formatTime,
     handleStart,
@@ -52,26 +53,32 @@ export default function TakeAssessment() {
     closeModal,
   } = useTakeAssessment();
 
+  const t = (key) => getExamTranslation(selectedLanguage, key);
+  const textDirection = getTextDirection(selectedLanguage);
+  const modalText = { ...textDirection, closeLabel: t("closeDialog"), loadingText: t("processing") };
+
   if (loading && !hasStarted) {
     return (
-      <div className="flex min-h-dvh items-center justify-center p-4">
+      <MainLandmark {...textDirection} className="flex min-h-dvh items-center justify-center p-4">
         <div className="flex flex-col items-center justify-center gap-4 py-32">
           <div className="rounded-full border border-indigo-500/20 bg-indigo-500/10 p-4">
             <LoadingSpinner size="lg" />
           </div>
-          <p className="text-xl font-bold text-foreground">
-            {getExamTranslation(selectedLanguage, "loading")}
-          </p>
+          <div role="status" className="text-center">
+            <p className="text-xl font-bold text-foreground">{t("loading")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t("prepare")}</p>
+          </div>
         </div>
-      </div>
+      </MainLandmark>
     );
   }
 
   return (
-    <MainLandmark className={cn("min-h-dvh", isQuranic && "font-quran")} dir={isRTL ? "rtl" : "ltr"}>
+    <MainLandmark className={cn("min-h-dvh", isQuranic && "font-quran")} {...textDirection}>
       {/* Pre-Exam Language Selection */}
       {!hasStarted && (
         <ExamLanguageSelector
+          assessment={assessment}
           selectedLanguage={selectedLanguage}
           onLanguageChange={setSelectedLanguage}
           onStart={handleStart}
@@ -83,6 +90,7 @@ export default function TakeAssessment() {
             error={byokError}
             mode={byokPolicyLoading ? null : byokPolicy?.student ?? "optional"}
             hasSavedKey={hasSavedGeminiKey}
+            language={selectedLanguage}
             onSavedKeyCleared={() => setGradingByok(createDefaultByok())}
           />
         </ExamLanguageSelector>
@@ -91,6 +99,11 @@ export default function TakeAssessment() {
       {/* Active Exam Running */}
       {hasStarted && !isSubmitted && currentQuestion && (
         <div className="min-h-dvh flex flex-col">
+          <ExamTimerAnnouncer
+            timeRemaining={timeRemaining}
+            questionTimeLeft={questionTimeLeft}
+            language={selectedLanguage}
+          />
           <ExamHeader
             questionTimeLeft={questionTimeLeft}
             timeRemaining={timeRemaining}
@@ -128,10 +141,10 @@ export default function TakeAssessment() {
         <div className="min-h-dvh flex items-center justify-center p-4">
           <div className={cn(card, "p-5 sm:p-8 text-center max-w-xl w-full space-y-4 shadow-2xl")}>
             <h1 className="text-2xl font-bold text-foreground text-balance">
-              {getExamTranslation(selectedLanguage, "submittedTitle")}
+              {t("submittedTitle")}
             </h1>
             <p className="text-muted-foreground text-pretty">
-              {getExamTranslation(selectedLanguage, "submittedMsg")}
+              {t("submittedMsg")}
             </p>
           </div>
         </div>
@@ -142,30 +155,31 @@ export default function TakeAssessment() {
         isOpen={confirmSubmitOpen && hasStarted && !isSubmitted}
         onClose={() => setConfirmSubmitOpen(false)}
         type={unansweredCount > 0 ? "warning" : "info"}
-        title={getExamTranslation(selectedLanguage, "confirmSubmitTitle")}
-        confirmText={getExamTranslation(selectedLanguage, "confirmSubmit")}
-        cancelText={getExamTranslation(selectedLanguage, "reviewAnswers")}
+        title={t("confirmSubmitTitle")}
+        confirmText={t("confirmSubmit")}
+        cancelText={t("reviewAnswers")}
         loading={isSubmitting}
+        {...modalText}
         onConfirm={() => {
           setConfirmSubmitOpen(false);
           return handleSubmit();
         }}
       >
         <div className="space-y-2">
-          <p>{getExamTranslation(selectedLanguage, "confirmSubmitMessage")}</p>
+          <p>{t("confirmSubmitMessage")}</p>
           <p className="font-semibold text-foreground tabular-nums">
-            {getExamTranslation(selectedLanguage, "answered")}: {answeredCount} / {assessmentQuestions.length}
+            {t("answered")}: {answeredCount} / {assessmentQuestions.length}
           </p>
           {unansweredCount > 0 && (
             <p className="text-amber-700 dark:text-amber-400 font-semibold tabular-nums">
-              {unansweredCount} {getExamTranslation(selectedLanguage, "unansweredWarning")}
+              {unansweredCount} {t("unansweredWarning")}
             </p>
           )}
         </div>
       </Modal>
 
       {/* General Error / Notice Modal */}
-      <NoticeModal modal={modal} onClose={closeModal} />
+      <NoticeModal modal={modal} onClose={closeModal} {...modalText} />
     </MainLandmark>
   );
 }

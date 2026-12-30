@@ -3,6 +3,7 @@
 import { page, pageInner } from "@/lib/ui.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import ErrorState from "@/components/ui/ErrorState.jsx";
 import PageLoader from "@/components/ui/PageLoader.jsx";
 import useSuperAdminAnalytics from "./hooks/useSuperAdminAnalytics.js";
 import SuperAdminAnalyticsHeader from "./components/SuperAdminAnalyticsHeader.jsx";
@@ -13,7 +14,7 @@ import SuperAdminAnalyticsJumpLinks from "./components/SuperAdminAnalyticsJumpLi
 export default function SuperAdminAnalytics() {
   const {
     overview,
-    loading,
+    error,
     refreshing,
     handleRefresh,
     users,
@@ -25,7 +26,7 @@ export default function SuperAdminAnalytics() {
     verificationRate,
   } = useSuperAdminAnalytics();
 
-  if (loading && !overview) {
+  if (!overview && !error) {
     return <PageLoader message="Loading platform analytics..." />;
   }
 
@@ -39,21 +40,35 @@ export default function SuperAdminAnalytics() {
           onRefresh={handleRefresh}
         />
 
-        <SuperAdminAnalyticsKpis
-          assessments={assessments}
-          attempts={attempts}
-          executionRate={executionRate}
-        />
+        {error && (
+          <ErrorState
+            title="Could not load the latest analytics"
+            message={error}
+            onRetry={handleRefresh}
+            retrying={refreshing}
+            className="mb-8"
+          />
+        )}
 
-        <SuperAdminAnalyticsBreakdown
-          users={users}
-          assessments={assessments}
-          attempts={attempts}
-          superAdminCount={superAdminCount}
-          executionRate={executionRate}
-          completionRate={completionRate}
-          verificationRate={verificationRate}
-        />
+        {overview && (
+          <>
+            <SuperAdminAnalyticsKpis
+              assessments={assessments}
+              attempts={attempts}
+              executionRate={executionRate}
+            />
+
+            <SuperAdminAnalyticsBreakdown
+              users={users}
+              assessments={assessments}
+              attempts={attempts}
+              superAdminCount={superAdminCount}
+              executionRate={executionRate}
+              completionRate={completionRate}
+              verificationRate={verificationRate}
+            />
+          </>
+        )}
 
         <SuperAdminAnalyticsJumpLinks />
       </MainLandmark>

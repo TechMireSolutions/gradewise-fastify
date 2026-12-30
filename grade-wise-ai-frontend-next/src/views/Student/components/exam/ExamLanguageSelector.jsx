@@ -5,9 +5,11 @@ import { FaArrowLeft } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing, panel } from "@/lib/ui.js";
 import { Button, Label, Select } from "@/components/ui";
+import ExamFacts from "./ExamFacts.jsx";
 import { EXAM_LANGUAGES, getExamTranslation, isRTLLanguage, translations } from "@/utils/translations.js";
 
 export default function ExamLanguageSelector({
+  assessment,
   selectedLanguage,
   onLanguageChange,
   onStart,
@@ -43,10 +45,14 @@ export default function ExamLanguageSelector({
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground text-balance">
             {welcomeText}
           </h1>
-          <p className="text-muted-foreground text-sm mt-1 text-pretty">
-            {getExamTranslation(selectedLanguage, "prepare")}
-          </p>
+          {assessment?.title && (
+            <p className="text-muted-foreground mt-1 text-pretty" dir="auto">
+              {assessment.title}
+            </p>
+          )}
         </div>
+
+        <ExamFacts assessment={assessment} language={selectedLanguage} />
 
         <div>
           <Label htmlFor="exam-language">{selectLangLabel}</Label>
@@ -56,9 +62,9 @@ export default function ExamLanguageSelector({
             onChange={(e) => onLanguageChange(e.target.value)}
             disabled={loading}
           >
-            {EXAM_LANGUAGES.map(({ value, name, nativeName, rtl }) => (
+            {EXAM_LANGUAGES.map(({ value, name, nativeName }) => (
               <option key={value} value={value}>
-                {name === nativeName ? name : `${name} - ${nativeName}`} ({rtl ? "RTL" : "LTR"})
+                {name === nativeName ? name : `${name} - ${nativeName}`}
               </option>
             ))}
           </Select>
@@ -66,9 +72,9 @@ export default function ExamLanguageSelector({
 
         {instructionsList && instructionsList.length > 0 && (
           <div className={cn(panel, "p-4 space-y-2 text-start")}>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {instructionsTitle}
-            </p>
+            </h2>
             <ul className="text-sm space-y-1.5 text-secondary-foreground list-disc ps-5">
               {instructionsList.map((inst, idx) => (
                 <li key={idx}>{inst}</li>
@@ -84,7 +90,8 @@ export default function ExamLanguageSelector({
           variant="primary"
           onClick={onStart}
           disabled={loading}
-          className="w-full py-3.5 text-base font-bold shadow-lg shadow-indigo-500/20"
+          size="lg"
+          className="w-full shadow-lg shadow-indigo-500/20"
         >
           {startBtnText}
         </Button>

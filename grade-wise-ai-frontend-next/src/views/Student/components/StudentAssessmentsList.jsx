@@ -12,7 +12,7 @@ export default function StudentAssessmentsList({
 }) {
   return (
     <DashboardSectionCard
-      title="Available Assessments"
+      title="Your Assessments"
       icon={FaBook}
     >
       {loading ? (

@@ -1,24 +1,25 @@
 "use client";
 
-import { cn } from "@/lib/cn.js";
-import { card, page, pageInnerNarrow } from "@/lib/ui.js";
-import { useState, useEffect } from "react";
+import { page, pageInnerNarrow } from "@/lib/ui.js";
+import { useState, useEffect, useCallback } from "react";
+import toast from "react-hot-toast";
 import { useParams, useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
-import { Button, PageLoader, NoticeModal } from "@/components/ui/index.js";
+import { Button, ErrorState, PageLoader, NoticeModal } from "@/components/ui/index.js";
 import { assessmentSchema } from "@/schemas/assessmentSchemas.js";
 import {
   FaArrowLeft,
-  FaExclamationTriangle,
   FaSave,
   FaCopy,
 } from "react-icons/fa";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import UnsavedChangesModal from "@/components/assessments/UnsavedChangesModal.jsx";
+import useUnsavedChanges from "@/hooks/useUnsavedChanges.js";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
-import AssessmentPageHeader from "./components/AssessmentPageHeader.jsx";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 import useCloneAssessment from "./hooks/useCloneAssessment.js";
 
 export default function EditAssessment() {
@@ -37,16 +38,18 @@ export default function EditAssessment() {
   const { modal, showModal, closeModal } = useModal();
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const { hydrateFromAssessment, getSubmission, validateForSubmit, sectionProps } = useAssessmentForm();
+  const { hydrateFromAssessment, isDirty, getSubmission, validateForSubmit, sectionProps } = useAssessmentForm();
   const { cloningId, handleClone } = useCloneAssessment({ showModal, openClone: true });
+  const changes = useUnsavedChanges(isDirty && !isProcessing);
+  const goToList = () => changes.guard(() => router.push("/instructor/assessments"));
   const isLoaded = Boolean(currentAssessment) && currentAssessment.id === Number(id);
 
+  // The store keeps the message, which the error screen below shows.
+  const loadAssessment = useCallback(() => getAssessmentById(id).catch(() => {}), [id, getAssessmentById]);
+
   useEffect(() => {
-    if (id) {
-      // The store keeps the message, which the error screen below shows.
-      getAssessmentById(id).catch(() => {});
-    }
-  }, [id, getAssessmentById]);
+    if (id) loadAssessment();
+  }, [id, loadAssessment]);
 
   useEffect(() => {
     if (isLoaded) {
@@ -76,8 +79,8 @@ export default function EditAssessment() {
 
     try {
       await updateAssessment(parseInt(id, 10), submission);
-      showModal("success", "Success!", "Assessment updated successfully!");
-      setTimeout(() => router.push("/instructor/assessments"), 1500);
+      toast.success("Assessment updated.");
+      router.push("/instructor/assessments");
     } catch (err) {
       showModal("error", "Error", err.message || "Update failed");
     } finally {
@@ -93,22 +96,14 @@ export default function EditAssessment() {
     return (
       <div className={page}>
         <AmbientBackground />
-        <MainLandmark className="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className={cn(card, "shadow-2xl p-5 sm:p-8 text-center")}>
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-red-500/20 to-rose-500/20 border border-red-500/30 flex items-center justify-center mb-6 mx-auto">
-              <FaExclamationTriangle className="text-red-700 dark:text-red-400 text-3xl" aria-hidden="true" />
-            </div>
-            <h1 className="text-3xl font-bold text-foreground mb-4">Error</h1>
-            <p className="text-muted-foreground mb-8">{error}</p>
-            <Button
-              variant="primary"
-              onClick={() => router.push("/instructor/assessments")}
-              className="inline-flex items-center gap-2 min-h-11"
-            >
+        <MainLandmark className={pageInnerNarrow}>
+          <PageHeader eyebrow="Instructor Portal" title="Edit Assessment">
+            <Button type="button" variant="secondary" onClick={() => router.push("/instructor/assessments")}>
               <FaArrowLeft aria-hidden="true" />
               Back to Assessments
             </Button>
-          </div>
+          </PageHeader>
+          <ErrorState title="Could not load this assessment" message={error} onRetry={loadAssessment} />
         </MainLandmark>
       </div>
     );
@@ -119,35 +114,34 @@ export default function EditAssessment() {
       <AmbientBackground />
 
       <MainLandmark className={pageInnerNarrow}>
-        <AssessmentPageHeader
+        <PageHeader
+          eyebrow="Instructor Portal"
           title="Edit Assessment"
-          description="Update assessment parameters, reorder or duplicate question blocks, or adjust resource links"
+          description="Change the title, instructions, links and question blocks."
         >
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => handleClone(id)}
-              disabled={Boolean(cloningId)}
-              className="inline-flex items-center gap-2 min-h-11"
-            >
-              <FaCopy aria-hidden="true" />
-              <span>{cloningId ? "Cloning..." : "Clone Assessment"}</span>
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => router.push("/instructor/assessments")}
-              className="inline-flex items-center gap-2 min-h-11"
-            >
-              <FaArrowLeft aria-hidden="true" />
-              <span>Back</span>
-            </Button>
-        </AssessmentPageHeader>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => changes.guard(() => handleClone(id))}
+            disabled={Boolean(cloningId)}
+          >
+            <FaCopy aria-hidden="true" />
+            <span>{cloningId ? "Cloning..." : "Clone Assessment"}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={goToList}
+          >
+            <FaArrowLeft aria-hidden="true" />
+            <span>Back</span>
+          </Button>
+        </PageHeader>
 
         <AssessmentFormSections
           {...sectionProps}
           isProcessing={isProcessing}
-          onCancel={() => router.push("/instructor/assessments")}
+          onCancel={goToList}
           onSubmit={handleSubmit}
           titlePlaceholder="e.g., Computer Systems Final Exam"
           submitIcon={<FaSave aria-hidden="true" />}
@@ -156,6 +150,7 @@ export default function EditAssessment() {
         />
       </MainLandmark>
 
+      <UnsavedChangesModal changes={changes} />
       <NoticeModal modal={modal} onClose={closeModal} />
     </div>
   );

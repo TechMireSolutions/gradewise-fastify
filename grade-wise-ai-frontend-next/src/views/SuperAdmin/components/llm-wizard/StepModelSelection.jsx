@@ -1,5 +1,6 @@
 "use client";
 
+import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing, statusTone, shape } from "@/lib/ui.js";
 import {
@@ -89,7 +90,8 @@ export default function StepModelSelection({
               type="button"
               variant="secondary"
               onClick={onLoadLiveModels}
-              className="text-xs py-2 px-3 w-fit shadow-none bg-amber-500/20 hover:bg-amber-500/30 text-foreground border-amber-500/40"
+              size="sm"
+              className="w-fit shadow-none bg-amber-500/20 hover:bg-amber-500/30 text-foreground border-amber-500/40"
             >
               <FaSync className="w-3 h-3" /> Retry Fetching
             </Button>
@@ -129,7 +131,7 @@ export default function StepModelSelection({
             <Label className="font-semibold text-xs uppercase tracking-wider text-muted-foreground block">
               Top Discovered Models
             </Label>
-            <div role="radiogroup" aria-label="Top Discovered Models" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div role="radiogroup" onKeyDown={(event) => moveFocusWithArrows(event, "radio", { activate: true })} aria-label="Top Discovered Models" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {fetchedModels.slice(0, 3).map((m) => {
                 const isCur = selectedModel === m.id;
                 return (

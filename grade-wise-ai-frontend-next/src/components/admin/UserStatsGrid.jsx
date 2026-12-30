@@ -13,7 +13,7 @@ import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/sha
 export default function UserStatsGrid({ stats, totalUsers, activeRole = "", onSelectRole }) {
   const cards = [
     { value: totalUsers, label: "Total Users", icon: FaUsers, tone: "indigo", role: "" },
-    ...(stats.super_admin !== undefined && stats.super_admin > 0
+    ...(stats.super_admin > 0
       ? [{ value: stats.super_admin, label: "Super Admins", icon: FaCrown, tone: "purple", role: "super_admin" }]
       : []),
     { value: stats.admin, label: "Admins", icon: FaCrown, tone: "rose", role: "admin" },

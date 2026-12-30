@@ -16,7 +16,7 @@ export default function SuperAdminAnalyticsKpis({
         tone="indigo"
       />
       <DashboardStatCard
-        label="Execution Rate"
+        label="In Use"
         value={`${executionRate}%`}
         icon={FaCheckCircle}
         tone="emerald"

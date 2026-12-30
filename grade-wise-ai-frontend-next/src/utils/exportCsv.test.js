@@ -10,6 +10,14 @@ test("escapeCsvField escapes quotes, commas, and newlines", () => {
   assert.strictEqual(escapeCsvField(null), "");
 });
 
+test("escapeCsvField stops spreadsheets from running user text as a formula", () => {
+  for (const text of ["=1+1", "+92300", "-5", "@SUM(A1)", "\t=1"]) {
+    assert.strictEqual(escapeCsvField(text), `'${text}`);
+  }
+  assert.strictEqual(escapeCsvField('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
+  assert.strictEqual(escapeCsvField("ada@example.com"), "ada@example.com");
+});
+
 test("buildUsersCsv generates header and properly formatted user rows", () => {
   const csv = buildUsersCsv([
     {
