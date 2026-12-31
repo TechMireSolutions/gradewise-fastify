@@ -10,7 +10,6 @@ export default function AssessmentDialogs({ dialogs, modal, onCloseModal }) {
     <>
       {paperTarget && (
         <PhysicalPaperModal
-          isOpen
           onClose={dialogs.closePaper}
           assessmentId={paperTarget.id}
           assessmentTitle={paperTarget.title}

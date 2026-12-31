@@ -6,8 +6,13 @@ import useUnenrollStudent from "@/hooks/useUnenrollStudent.js";
 import useModal from "@/hooks/useModal.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
+const NO_STUDENTS = [];
+
 export default function useEnrollStudents(assessmentId) {
-  const { getEnrolledStudents, enrolledStudents, loading } = useAssessmentStore();
+  const { getEnrolledStudents, enrolledStudents: storedStudents, rosterAssessmentId, loading } = useAssessmentStore();
+  // Until the first request starts, the store may hold another assessment's students.
+  const isOwnRoster = rosterAssessmentId === String(assessmentId);
+  const enrolledStudents = isOwnRoster ? storedStudents : NO_STUDENTS;
   const { modal, showModal, closeModal } = useModal();
   const [searchTerm, setSearchTerm] = useState("");
   const [loadError, setLoadError] = useState(null);
@@ -41,7 +46,7 @@ export default function useEnrollStudents(assessmentId) {
   return {
     enrolledStudents,
     filteredStudents,
-    loading,
+    loading: loading || !isOwnRoster,
     searchTerm,
     setSearchTerm,
     unenroll,

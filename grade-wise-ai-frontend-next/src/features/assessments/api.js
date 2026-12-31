@@ -44,10 +44,6 @@ export const unenrollStudentApi = (assessmentId, studentId) =>
   );
 
 /* =========================
-   Student Side
-========================= */
-
-/* =========================
    Preview / AI
 ========================= */
 
@@ -61,4 +57,32 @@ export const fetchPreviewQuestionsApi = (assessmentId, language) =>
 export const fetchAIPromptApi = (assessmentId, language) =>
   apiClient.get(`/assessments/${assessmentId}/ai-prompt`, {
     params: language ? { language } : undefined,
+    // Building the prompt reads every source PDF again.
+    skipRetry: true,
   });
+
+/** Writes one new question. `payload`: `questionType`, `language` and the `existing` question texts. */
+export const replaceQuestionApi = (assessmentId, payload) =>
+  apiClient.post(`/assessments/${assessmentId}/preview-questions/replace`, payload, { skipRetry: true });
+
+/* =========================
+   Saved papers
+========================= */
+
+export const fetchPapersApi = (assessmentId) =>
+  apiClient.get(`/assessments/${assessmentId}/papers`);
+
+export const fetchPaperApi = (assessmentId, paperId) =>
+  apiClient.get(`/assessments/${assessmentId}/papers/${paperId}`);
+
+export const createPaperApi = (assessmentId, paper) =>
+  apiClient.post(`/assessments/${assessmentId}/papers`, paper);
+
+export const updatePaperApi = (assessmentId, paperId, paper) =>
+  apiClient.put(`/assessments/${assessmentId}/papers/${paperId}`, paper);
+
+export const markPaperDownloadedApi = (assessmentId, paperId) =>
+  apiClient.post(`/assessments/${assessmentId}/papers/${paperId}/downloaded`);
+
+export const deletePaperApi = (assessmentId, paperId) =>
+  apiClient.delete(`/assessments/${assessmentId}/papers/${paperId}`);

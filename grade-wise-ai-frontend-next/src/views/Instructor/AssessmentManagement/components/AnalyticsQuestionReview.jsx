@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { Button } from "@/components/ui";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import FormulaText from "@/components/assessments/FormulaText.jsx";
 import QuestionOptionList from "@/components/assessments/QuestionOptionList.jsx";
 import RubricBreakdown from "@/components/assessments/RubricBreakdown.jsx";
 import {
@@ -15,6 +16,7 @@ import { FaTable, FaArrowUp } from "react-icons/fa";
 
 export default function AnalyticsQuestionReview({
   studentQuestions = [],
+  studentName,
   onScrollToAssessments,
 }) {
   const questions = getReviewQuestions(studentQuestions);
@@ -28,7 +30,7 @@ export default function AnalyticsQuestionReview({
             <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20">
               <FaTable className="text-violet-700 dark:text-violet-400 text-sm" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-bold text-foreground">Student Answer Details</h3>
+            <h3 className="text-xl font-bold text-foreground break-words min-w-0">{studentName ? `Answers by ${studentName}` : "Student Answers"}</h3>
           </div>
           {onScrollToAssessments && (
             <Button
@@ -68,7 +70,7 @@ export default function AnalyticsQuestionReview({
                     className="text-secondary-foreground font-medium leading-relaxed break-words"
                     dir="auto"
                   >
-                    {question.questionText}
+                    <FormulaText text={question.questionText} />
                   </p>
                 </div>
 
@@ -93,7 +95,7 @@ export default function AnalyticsQuestionReview({
                       className="font-bold text-base text-emerald-700 dark:text-emerald-400 break-words whitespace-pre-wrap"
                       dir="auto"
                     >
-                      {question.correctAnswer || "—"}
+                      <FormulaText text={question.correctAnswer || "—"} />
                     </p>
                   </div>
 
@@ -121,7 +123,7 @@ export default function AnalyticsQuestionReview({
                       )}
                       dir="auto"
                     >
-                      {question.studentAnswer || "—"}
+                      <FormulaText text={question.studentAnswer || "—"} asTyped={question.isTypedAnswer} />
                     </p>
                   </div>
 

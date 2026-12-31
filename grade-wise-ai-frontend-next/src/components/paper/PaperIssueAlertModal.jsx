@@ -1,62 +1,29 @@
-"use client";
-
-import { cn } from "@/lib/cn.js";
-import { btnSm } from "@/lib/ui.js";
 import Modal from "@/components/ui/Modal.jsx";
-import { FaEdit, FaExclamationTriangle } from "react-icons/fa";
+import { Button } from "@/components/ui";
 
-export default function PaperIssueAlertModal({
-  issueAlert,
-  onClose,
-  onEnterEditMode,
-}) {
+/** Says why the questions could not be generated, and offers another way to go on. */
+export default function PaperIssueAlertModal({ message, onClose, onRetry, onWriteMyself, t }) {
   return (
     <Modal
-      isOpen={issueAlert.isOpen}
+      isOpen={Boolean(message)}
       onClose={onClose}
       type="warning"
-      title={issueAlert.title}
+      title={t("problemTitle")}
       zIndex="z-[120]"
       actions={
         <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className={cn(btnSm.secondary, "w-full sm:w-auto")}
-          >
-            Cancel / Stay on Settings
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onEnterEditMode();
-            }}
-            className={cn(
-              btnSm.primary,
-              "w-full sm:w-auto shadow-md shadow-indigo-500/20"
-            )}
-          >
-            <FaEdit className="w-3.5 h-3.5" />
-            <span>Fix in Edit Mode</span>
-          </button>
+          <Button type="button" variant="secondary" size="sm" onClick={onWriteMyself} className="w-full sm:w-auto">
+            {t("writeMyself")}
+          </Button>
+          <Button type="button" size="sm" onClick={onRetry} className="w-full sm:w-auto">
+            {t("tryAgain")}
+          </Button>
         </div>
       }
     >
-      <div className="space-y-4 text-start">
-        <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
-          <FaExclamationTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-foreground">
-              {issueAlert.message}
-            </p>
-            {issueAlert.details && (
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                {issueAlert.details}
-              </p>
-            )}
-          </div>
-        </div>
+      <div className="space-y-2 text-start">
+        <p className="text-sm font-semibold text-foreground">{message}</p>
+        <p className="text-sm text-muted-foreground">{t("problemHint")}</p>
       </div>
     </Modal>
   );

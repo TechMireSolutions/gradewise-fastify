@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "@/lib/cn.js";
-import { card, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
+import { card, focusRing, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { formatDate } from "@/utils/formatDate.js";
 import { FaClipboardList, FaCalendarAlt } from "react-icons/fa";
@@ -44,7 +45,15 @@ export default function AssessmentTable({
                     <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20 shrink-0">
                       <FaClipboardList className="w-4 h-4 text-indigo-500 dark:text-indigo-400" aria-hidden="true" />
                     </div>
-                    <span className="truncate max-w-sm">{assessment.title}</span>
+                    <Link
+                      href={`/instructor/assessments/${assessment.id}`}
+                      className={cn(
+                        "inline-flex min-h-11 min-w-0 items-center rounded-lg hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline underline-offset-2",
+                        focusRing
+                      )}
+                    >
+                      <span className="truncate max-w-sm">{assessment.title}</span>
+                    </Link>
                   </div>
                 </td>
                 <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">

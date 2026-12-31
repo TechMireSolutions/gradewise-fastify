@@ -12,6 +12,9 @@ import {
   FaCopy,
   FaUsers,
   FaPrint,
+  FaBinoculars,
+  FaChartBar,
+  FaTrash,
 } from "react-icons/fa";
 
 export default function AssessmentDetailHeader({
@@ -19,6 +22,7 @@ export default function AssessmentDetailHeader({
   isCloning,
   onClone,
   onOpenPaper,
+  onDelete,
 }) {
   if (!assessment) return null;
 
@@ -65,6 +69,22 @@ export default function AssessmentDetailHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href={`/instructor/assessments/${assessment.id}/preview`}
+              className={cn(btn.secondary, focusRing)}
+            >
+              <FaBinoculars aria-hidden="true" />
+              <span>Preview</span>
+            </Link>
+            {assessment.is_executed && (
+              <Link
+                href={`/instructor/assessments/${assessment.id}/analytics`}
+                className={cn(btn.secondary, focusRing)}
+              >
+                <FaChartBar aria-hidden="true" />
+                <span>Analytics</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={onClone}
@@ -89,6 +109,14 @@ export default function AssessmentDetailHeader({
               <FaUsers aria-hidden="true" />
               <span>Enroll</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => onDelete(assessment)}
+              className={cn(btn.danger, focusRing)}
+            >
+              <FaTrash aria-hidden="true" />
+              <span>Delete</span>
+            </button>
             <button
               type="button"
               onClick={() => onOpenPaper(assessment)}

@@ -12,6 +12,7 @@ import {
   FiRepeat,
 } from "react-icons/fi";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { focusField } from "../utils/focusField.js";
 import { computeAssessmentSummary } from "../utils/assessmentBuilderUtils.js";
 
 const FIELD_LABELS = {
@@ -62,12 +63,7 @@ export default function AssessmentBlueprintSummary({
       onJumpToField(fieldId);
       return;
     }
-    if (typeof document === "undefined") return;
-    const el = document.getElementById(fieldId);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.focus({ preventScroll: true });
-    }
+    focusField(fieldId);
   };
 
   return (

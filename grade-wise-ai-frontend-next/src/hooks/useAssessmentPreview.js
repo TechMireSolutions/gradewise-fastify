@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import useAssessmentStore from "@/features/assessments/store.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
@@ -11,11 +11,13 @@ function useAssessmentPreview(assessmentId) {
   const [error, setError] = useState(null);
   const [questionError, setQuestionError] = useState(null);
   const [questionsLoading, setQuestionsLoading] = useState(false);
-  const [aiPrompt, setAiPrompt] = useState(null);
   const [aiPromptLoading, setAiPromptLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState(null);
   const [promptLanguage, setPromptLanguage] = useState(null);
   const [aiPromptsByLang, setAiPromptsByLang] = useState({});
+  // Only the newest request of each kind may change what is shown.
+  const latestPrompt = useRef(0);
+  const latestQuestions = useRef(0);
 
   // Load assessment data
   const loadAssessment = useCallback(async () => {
@@ -38,55 +40,46 @@ function useAssessmentPreview(assessmentId) {
     loadAssessment();
   }, [loadAssessment]);
 
-  // Load real AI prompt blueprint (the exact prompt sent to the AI) in the target language
+  // The exact prompt sent to the AI. Without one, the page shows its own approximation.
   const loadAIPrompt = useCallback(async (language) => {
-    if (!assessmentId) return;
-    const targetLang = language || promptLanguage || selectedLanguage || "all";
-
-    // Instant return if cached
-    if (aiPromptsByLang[targetLang]) {
-      setAiPrompt(aiPromptsByLang[targetLang]);
+    const run = ++latestPrompt.current;
+    if (aiPromptsByLang[language]) {
+      setAiPromptLoading(false);
       return;
     }
 
     setAiPromptLoading(true);
     try {
-      const data = await getAIPrompt(assessmentId, targetLang);
-      setAiPrompt(data);
-      if (data) {
-        setAiPromptsByLang((prev) => ({ ...prev, [targetLang]: data }));
-      }
-    } catch {
-      setAiPrompt(null); // fallback to local generator
+      const data = await getAIPrompt(assessmentId, language);
+      if (data) setAiPromptsByLang((prev) => ({ ...prev, [language]: data }));
+    } catch (err) {
+      console.warn("The AI prompt could not be loaded:", err);
     } finally {
-      setAiPromptLoading(false);
+      if (latestPrompt.current === run) setAiPromptLoading(false);
     }
-  }, [assessmentId, promptLanguage, selectedLanguage, aiPromptsByLang, getAIPrompt]);
-
-  const selectPromptLanguage = useCallback((language) => {
-    setPromptLanguage(language);
-    loadAIPrompt(language);
-  }, [loadAIPrompt]);
+  }, [assessmentId, aiPromptsByLang, getAIPrompt]);
 
   // Load preview questions in the given language
   const loadPreviewQuestions = useCallback(async (language) => {
     if (!assessment || !language) return;
 
+    const run = ++latestQuestions.current;
+    const isLatest = () => latestQuestions.current === run;
     setQuestionsLoading(true);
+    setQuestionError(null);
     try {
-      setQuestionError(null);
-      const q = await fetchPreviewQuestions(assessmentId, language);
-
-      if (!Array.isArray(q) || q.length === 0) {
-        throw new Error("Empty preview result");
+      const loaded = await fetchPreviewQuestions(assessmentId, language);
+      if (!isLatest()) return;
+      if (!Array.isArray(loaded) || loaded.length === 0) {
+        throw new Error("The AI returned no sample questions.");
       }
-
-      setQuestions(q);
-    } catch {
-      setQuestionError("Failed to generate sample questions. Please retry.");
+      setQuestions(loaded);
+    } catch (err) {
+      if (!isLatest()) return;
+      setQuestionError(getErrorMessage(err, "Sample questions could not be generated."));
       setQuestions([]);
     } finally {
-      setQuestionsLoading(false);
+      if (isLatest()) setQuestionsLoading(false);
     }
   }, [assessment, assessmentId, fetchPreviewQuestions]);
 
@@ -104,12 +97,12 @@ function useAssessmentPreview(assessmentId) {
     loadAssessment,
     questionError,
     questionsLoading,
-    aiPrompt,
+    aiPrompt: aiPromptsByLang[promptLanguage] ?? null,
     aiPromptLoading,
     selectedLanguage,
     selectLanguage,
     promptLanguage,
-    selectPromptLanguage,
+    selectPromptLanguage: setPromptLanguage,
     loadPreviewQuestions,
     loadAIPrompt,
   };

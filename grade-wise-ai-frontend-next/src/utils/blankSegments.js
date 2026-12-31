@@ -1,13 +1,21 @@
-const BLANK_PATTERN = /(\[_{2,}\]|_{2,}|\[blank\]|\{\{blank\}\})/gi;
+import { splitFormulaRuns, toPlainText } from "./plainMath.js";
 
-export function splitBlankSegments(text) {
-  if (!text) return { parts: [""], blankCount: 0 };
-  const parts = String(text).split(BLANK_PATTERN);
+const BLANK_PATTERN = /(?:\[_{2,}\]|_{2,}|\[blank\]|\{\{blank\}\})/gi;
+/** Stands for a blank while formula code is converted, which would otherwise rewrite "{{blank}}". */
+const BLANK_MARK = "\uE000";
+
+/**
+ * Splits question text into runs to show, `{ isFormula, parts }`. Even parts are text and odd
+ * ones are the index of a blank, counted through the whole question.
+ */
+export function splitBlankRuns(text) {
   let blankCount = 0;
-  for (let i = 1; i < parts.length; i += 2) {
-    blankCount += 1;
-  }
-  return { parts, blankCount };
+  const marked = String(text ?? "").replace(BLANK_PATTERN, BLANK_MARK);
+  const runs = splitFormulaRuns(toPlainText(marked)).map((run) => ({
+    isFormula: run.isFormula,
+    parts: run.text.split(BLANK_MARK).flatMap((part, index) => (index === 0 ? [part] : [blankCount++, part])),
+  }));
+  return { runs, blankCount };
 }
 
 export function parseBlankValues(answer, blankCount) {

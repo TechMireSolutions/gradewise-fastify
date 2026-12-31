@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import FormulaText from "./FormulaText.jsx";
 import { formatScore, getRubricStatusMeta } from "@/utils/questionResult.js";
 
 export default function RubricBreakdown({
@@ -44,11 +45,11 @@ export default function RubricBreakdown({
                 </StatusBadge>
                 <div className="min-w-0">
                   <p className="text-sm text-secondary-foreground break-words" dir="auto">
-                    {criterion.criterion}
+                    <FormulaText text={criterion.criterion} />
                   </p>
                   {criterion.comment && (
                     <p className="text-xs text-muted-foreground mt-1 break-words" dir="auto">
-                      {criterion.comment}
+                      <FormulaText text={criterion.comment} />
                     </p>
                   )}
                 </div>
@@ -68,7 +69,7 @@ export default function RubricBreakdown({
                 className="mt-1.5 h-1.5 w-1.5 rounded-full bg-accent shrink-0"
               />
               <span className="break-words" dir="auto">
-                {point}
+                <FormulaText text={point} />
               </span>
             </li>
           ))}
@@ -80,7 +81,7 @@ export default function RubricBreakdown({
           className="mt-3 rounded-xl border border-border bg-card p-3 text-sm text-secondary-foreground break-words"
           dir="auto"
         >
-          {rubricBreakdown.feedback}
+          <FormulaText text={rubricBreakdown.feedback} />
         </p>
       )}
     </section>

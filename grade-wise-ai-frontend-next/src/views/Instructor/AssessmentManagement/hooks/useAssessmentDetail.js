@@ -2,28 +2,34 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useModal from "@/hooks/useModal.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import useAssessmentDialogs from "./useAssessmentDialogs.js";
 import useCloneAssessment from "./useCloneAssessment.js";
 
 export default function useAssessmentDetail() {
   const { id } = useParams();
   const router = useRouter();
-  const {
-    currentAssessment,
-    getAssessmentById,
-    loading: storeLoading,
-    error,
-  } = useAssessmentStore();
+  const { currentAssessment, getAssessmentById } = useAssessmentStore();
 
   const { modal, showModal, closeModal } = useModal();
+  // Kept here because the store's own flags also change for cloning and deleting.
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const { cloningId, handleClone } = useCloneAssessment({ showModal, openClone: true });
-  const dialogs = useAssessmentDialogs({ showModal });
+  const dialogs = useAssessmentDialogs({
+    showModal,
+    announceDeleted: () => {
+      toast.success("Assessment deleted.");
+      router.replace("/instructor/assessments");
+    },
+  });
 
   const loadAssessment = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       if (!id || isNaN(parseInt(id, 10))) {
         showModal("error", "Invalid Assessment", "Invalid assessment ID.");
@@ -32,7 +38,7 @@ export default function useAssessmentDetail() {
       }
       await getAssessmentById(parseInt(id, 10));
     } catch (err) {
-      // The store keeps the message, which the page shows.
+      setError(getErrorMessage(err, "The assessment could not be loaded."));
       if (err.response?.status === 404) router.push("/instructor/assessments");
     } finally {
       setIsLoading(false);
@@ -45,7 +51,7 @@ export default function useAssessmentDetail() {
 
   return {
     currentAssessment,
-    isLoading: isLoading || storeLoading,
+    isLoading,
     error,
     loadAssessment,
     isCloning: Boolean(cloningId),

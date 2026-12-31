@@ -1,24 +1,36 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitBlankSegments, parseBlankValues } from "./blankSegments.js";
+import { splitBlankRuns, parseBlankValues } from "./blankSegments.js";
 
-test("splitBlankSegments", async (t) => {
-  await t.test("returns empty part and zero count for empty input", () => {
-    assert.deepStrictEqual(splitBlankSegments(""), { parts: [""], blankCount: 0 });
-    assert.deepStrictEqual(splitBlankSegments(null), { parts: [""], blankCount: 0 });
+test("splitBlankRuns", async (t) => {
+  await t.test("returns no runs and zero count for empty input", () => {
+    assert.deepStrictEqual(splitBlankRuns(""), { runs: [], blankCount: 0 });
+    assert.deepStrictEqual(splitBlankRuns(null), { runs: [], blankCount: 0 });
   });
 
-  await t.test("splits supported blank markers cleanly", () => {
-    const r1 = splitBlankSegments("Water is made of ___ and [blank].");
-    assert.strictEqual(r1.blankCount, 2);
-    assert.strictEqual(r1.parts[0], "Water is made of ");
-    assert.strictEqual(r1.parts[1], "___");
-    assert.strictEqual(r1.parts[3], "[blank]");
+  await t.test("splits every blank marker", () => {
+    assert.deepStrictEqual(splitBlankRuns("Water is ___ and [blank], {{blank}} or [___]."), {
+      runs: [{ isFormula: false, parts: ["Water is ", 0, " and ", 1, ", ", 2, " or ", 3, "."] }],
+      blankCount: 4,
+    });
+  });
 
-    const r2 = splitBlankSegments("Hello {{blank}} world [___]!");
-    assert.strictEqual(r2.blankCount, 2);
-    assert.strictEqual(r2.parts[1], "{{blank}}");
-    assert.strictEqual(r2.parts[3], "[___]");
+  await t.test("keeps blanks that stand inside formula code, in order", () => {
+    assert.deepStrictEqual(splitBlankRuns(String.raw`$x^2 + {{blank}} = \frac{____}{2}$`), {
+      runs: [{ isFormula: true, parts: ["x² + ", 0, " = (", 1, ")/2"] }],
+      blankCount: 2,
+    });
+  });
+
+  await t.test("keeps a formula and its blank together in a right-to-left sentence", () => {
+    assert.deepStrictEqual(splitBlankRuns("اگر $x^2 = ____$ ہو تو ____ لکھیں"), {
+      runs: [
+        { isFormula: false, parts: ["اگر "] },
+        { isFormula: true, parts: ["x² = ", 0, ""] },
+        { isFormula: false, parts: [" ہو تو ", 1, " لکھیں"] },
+      ],
+      blankCount: 2,
+    });
   });
 });
 

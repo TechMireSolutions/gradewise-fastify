@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatDate, formatDateTime } from "./formatDate.js";
+import { formatDate, formatDateTime, toDateInputValue } from "./formatDate.js";
 
 test("formatDate", async (t) => {
   await t.test("returns '—' when date is null or undefined", () => {
@@ -43,4 +43,9 @@ test("formatDateTime", async (t) => {
     const formatted = formatDateTime(d);
     assert.match(formatted, /Mar 10, 2026/);
   });
+});
+
+test("toDateInputValue uses the local day, not the UTC one", () => {
+  assert.strictEqual(toDateInputValue(new Date(2026, 0, 5, 0, 30)), "2026-01-05");
+  assert.strictEqual(toDateInputValue(new Date(2026, 11, 31, 23, 30)), "2026-12-31");
 });

@@ -60,6 +60,7 @@ export default function AssessmentDetail() {
             isCloning={isCloning}
             onClone={handleClone}
             onOpenPaper={dialogs.openPaper}
+            onDelete={dialogs.requestDelete}
           />
 
           <div className="p-6 sm:p-8 space-y-8">

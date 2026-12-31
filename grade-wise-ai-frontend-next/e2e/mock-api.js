@@ -3,7 +3,8 @@ export const instructor = { id: 2, name: "Teacher", email: "teacher@example.test
 
 /**
  * Signs `user` in and answers every API call with the data `respond(url,
- * request)` returns, or fails it for `{ networkError: true }` / `{ refusal: "…" }`.
+ * request)` returns or resolves to, or fails it for `{ networkError: true }` / `{ refusal: "…", status }`.
+ * `{ body }` is sent as it is, for the endpoints that put nothing under `data`.
  */
 export async function mockApi({ page, context, baseURL }, respond, user = student) {
   await context.addCookies([{ name: "gradewise_token", value: "test", url: baseURL }]);
@@ -23,11 +24,12 @@ export async function mockApi({ page, context, baseURL }, respond, user = studen
     if (url.endsWith("/auth/me")) {
       return route.fulfill({ status: 200, headers, json: { success: true, user } });
     }
-    const data = respond(url, request) ?? {};
+    const data = (await respond(url, request)) ?? {};
     if (data.networkError) return route.abort("connectionfailed");
     if (data.refusal) {
-      return route.fulfill({ status: 400, headers, json: { success: false, message: data.refusal } });
+      return route.fulfill({ status: data.status ?? 400, headers, json: { success: false, message: data.refusal } });
     }
-    return route.fulfill({ status: 200, headers, json: { success: true, data } });
+    const json = data.body ? { success: true, ...data.body } : { success: true, data };
+    return route.fulfill({ status: 200, headers, json });
   });
 }

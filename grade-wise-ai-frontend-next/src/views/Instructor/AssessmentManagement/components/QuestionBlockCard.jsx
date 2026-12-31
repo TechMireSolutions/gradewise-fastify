@@ -52,6 +52,9 @@ export default function QuestionBlockCard({
       errors[`left-count-${index}`]
   );
 
+  // A block with an error stays open, so links to the field have somewhere to go.
+  if (collapsed && hasBlockError) setCollapsed(false);
+
   const summary = [
     `${count} ${count === 1 ? "Q" : "Qs"}`,
     blockDurationLabel,
@@ -76,6 +79,7 @@ export default function QuestionBlockCard({
         typeLabel={typeMeta.label}
         summary={summary}
         hasError={hasBlockError}
+        canCollapse={!hasBlockError}
         collapsed={collapsed}
         onToggle={() => setCollapsed((prev) => !prev)}
         canDuplicate={canDuplicate}

@@ -4,12 +4,13 @@ import { cn } from "@/lib/cn.js";
 import { card, panel } from "@/lib/ui.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import { getExamTranslation, isRTLLanguage } from "@/utils/translations.js";
-import { splitBlankSegments, parseBlankValues } from "@/utils/blankSegments.js";
+import { splitBlankRuns, parseBlankValues } from "@/utils/blankSegments.js";
 import MultipleChoiceRenderer from "./types/MultipleChoiceRenderer.jsx";
 import TrueFalseRenderer from "./types/TrueFalseRenderer.jsx";
 import ShortAnswerRenderer from "./types/ShortAnswerRenderer.jsx";
 import FillInBlankRenderer from "./types/FillInBlankRenderer.jsx";
 import MatchingRenderer from "./types/MatchingRenderer.jsx";
+import FormulaText from "@/components/assessments/FormulaText.jsx";
 import InlineBlanks from "@/components/assessments/InlineBlanks.jsx";
 import { getQuestionType } from "@/utils/questionTypes.js";
 
@@ -27,9 +28,9 @@ export default function ExamQuestionCard({
   const questionType = getQuestionType(question) || "multiple_choice";
   const isFillInBlank = questionType === "fill_in_the_blank";
 
-  const { parts: blankParts, blankCount } = isFillInBlank
-    ? splitBlankSegments(rawText)
-    : { parts: [rawText], blankCount: 0 };
+  const { runs: blankRuns, blankCount } = isFillInBlank
+    ? splitBlankRuns(rawText)
+    : { runs: [], blankCount: 0 };
   const blankValues = isFillInBlank && blankCount > 0 ? parseBlankValues(question.answer, blankCount) : [];
 
   const handleInlineBlankChange = (blankIdx, val) => {
@@ -48,7 +49,7 @@ export default function ExamQuestionCard({
         {isFillInBlank && blankCount > 0 ? (
           <div className="text-lg sm:text-xl font-semibold text-foreground leading-loose text-balance">
             <InlineBlanks
-              parts={blankParts}
+              runs={blankRuns}
               values={blankValues}
               label={missingWordLabel}
               onChange={handleInlineBlankChange}
@@ -57,7 +58,7 @@ export default function ExamQuestionCard({
           </div>
         ) : (
           <p className="text-lg sm:text-xl font-semibold text-foreground leading-relaxed text-balance whitespace-pre-line">
-            {rawText || getExamTranslation(language, "questionTextMissing")}
+            <FormulaText text={rawText || getExamTranslation(language, "questionTextMissing")} />
           </p>
         )}
       </div>

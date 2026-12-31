@@ -72,7 +72,9 @@ export default function PromptTab({
               )}
             </div>
             <p className={cn("text-muted-foreground", "text-sm", "mt-1")}>
-              Exact instruction payload configured for AI generation in your selected language
+              {aiPrompt || aiPromptLoading
+                ? "The exact instructions sent to the AI in your selected language"
+                : "An approximation of the instructions sent to the AI in your selected language"}
             </p>
           </div>
 
@@ -165,7 +167,7 @@ export default function PromptTab({
       ) : (
         <>
           <p className={cn("text-xs text-muted-foreground mb-2")}>
-            Showing preview based on assessment configuration in{" "}
+            The exact prompt could not be loaded. This approximation is based on the assessment settings, in{" "}
             <span className="font-semibold text-foreground">{activeLangOption?.name || selectedLanguage}</span>:
           </p>
           <PromptText isRTL={isRTL} className="p-3.5 bg-muted rounded border border-border max-h-96">

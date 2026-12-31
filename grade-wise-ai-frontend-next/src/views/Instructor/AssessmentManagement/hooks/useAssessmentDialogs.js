@@ -1,8 +1,16 @@
 import { useState } from "react";
 import useAssessmentStore from "@/features/assessments/store.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
-/** State for the physical paper and delete dialogs. Render them with `AssessmentDialogs`. */
-export default function useAssessmentDialogs({ showModal, onDeleted } = {}) {
+/**
+ * State for the physical paper and delete dialogs. Render them with `AssessmentDialogs`.
+ * `onDeleted` refreshes other data after a delete; `announceDeleted` replaces the success message.
+ */
+export default function useAssessmentDialogs({
+  showModal,
+  onDeleted,
+  announceDeleted = () => showModal("success", "Deleted!", "Assessment removed successfully"),
+}) {
   const deleteAssessment = useAssessmentStore((s) => s.deleteAssessment);
   const [paperTarget, setPaperTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -13,11 +21,12 @@ export default function useAssessmentDialogs({ showModal, onDeleted } = {}) {
     setIsDeleting(true);
     try {
       await deleteAssessment(deleteTarget.id);
-      await onDeleted?.();
       setDeleteTarget(null);
-      showModal("success", "Deleted!", "Assessment removed successfully");
-    } catch {
-      showModal("error", "Error", "Failed to delete assessment");
+      announceDeleted();
+      onDeleted?.();
+    } catch (err) {
+      setDeleteTarget(null);
+      showModal("error", "Could Not Delete", getErrorMessage(err, "Failed to delete assessment"));
     } finally {
       setIsDeleting(false);
     }

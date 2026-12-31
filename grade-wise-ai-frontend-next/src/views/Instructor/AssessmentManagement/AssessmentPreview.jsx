@@ -69,7 +69,7 @@ function AssessmentPreview() {
     }
   }, [tab, assessment, promptLanguage, loadAIPrompt]);
 
-  const handleCopyPrompt = () => {
+  const handleCopyPrompt = async () => {
     if (!assessment) return;
 
     let promptText;
@@ -82,7 +82,12 @@ function AssessmentPreview() {
     } else {
       promptText = generateAIPrompt(assessment, promptLanguage || selectedLanguage);
     }
-    navigator.clipboard.writeText(promptText);
+    try {
+      await navigator.clipboard.writeText(promptText);
+    } catch {
+      toast.error("The prompt could not be copied. Select the text and copy it yourself.");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);
   };
@@ -178,6 +183,7 @@ function AssessmentPreview() {
                 loading={questionsLoading || (questions.length === 0 && !questionError)}
                 selectedLanguage={selectedLanguage}
                 onLanguageChange={selectLanguage}
+                onRetry={() => loadPreviewQuestions(selectedLanguage)}
               />
             )}
           </TabPanel>

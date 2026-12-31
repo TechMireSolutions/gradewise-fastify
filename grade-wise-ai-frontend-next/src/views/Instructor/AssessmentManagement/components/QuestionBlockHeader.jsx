@@ -31,6 +31,7 @@ export default function QuestionBlockHeader({
   summary,
   hasError,
   collapsed,
+  canCollapse = true,
   onToggle,
   canDuplicate,
   onDuplicate,
@@ -103,10 +104,11 @@ export default function QuestionBlockHeader({
         <BlockControl
           icon={collapsed ? FiChevronDown : FiChevronUp}
           label={`${collapsed ? "Expand" : "Collapse"} question block ${number}`}
-          title={collapsed ? "Expand block" : "Collapse block"}
+          title={!canCollapse ? "Fix the error to collapse this block" : collapsed ? "Expand block" : "Collapse block"}
           aria-expanded={!collapsed}
           onClick={onToggle}
-          className={NEUTRAL}
+          disabled={!canCollapse}
+          className={cn(NEUTRAL, DISABLED)}
         />
 
         <BlockControl

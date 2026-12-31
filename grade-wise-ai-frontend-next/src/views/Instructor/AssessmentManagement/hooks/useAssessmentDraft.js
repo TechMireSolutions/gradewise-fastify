@@ -39,6 +39,7 @@ function clearDraftFromStorage() {
 export default function useAssessmentDraft({ enabled, values, parseDraft, onRestore }) {
   const [draftRestored, setDraftRestored] = useState(false);
   const hydratedRef = useRef(false);
+  const saveTimerRef = useRef(null);
   const { formState, linkEntries, questionBlocks, activePreset } = values;
 
   // After mount, so the server and the browser render the same first page.
@@ -58,7 +59,7 @@ export default function useAssessmentDraft({ enabled, values, parseDraft, onRest
 
   useEffect(() => {
     if (!enabled || !hydratedRef.current) return;
-    const timer = setTimeout(() => {
+    saveTimerRef.current = setTimeout(() => {
       const draft = { formState, linkEntries, questionBlocks, activePreset };
       if (!isMeaningfulDraft(draft)) {
         clearDraftFromStorage();
@@ -71,10 +72,12 @@ export default function useAssessmentDraft({ enabled, values, parseDraft, onRest
       }
     }, 350);
 
-    return () => clearTimeout(timer);
+    return () => clearTimeout(saveTimerRef.current);
   }, [enabled, formState, questionBlocks, linkEntries, activePreset]);
 
   const clearDraft = useCallback(() => {
+    // A save still waiting would bring the draft back.
+    clearTimeout(saveTimerRef.current);
     clearDraftFromStorage();
     setDraftRestored(false);
   }, []);

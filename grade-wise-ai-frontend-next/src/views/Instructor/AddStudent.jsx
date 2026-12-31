@@ -160,7 +160,9 @@ function AddStudent({ assessmentId, onStudentAdded, compact = false }) {
                 onRetry={assessmentsError ? retryAssessments : retryEnrolled}
                 message={
                   !activeAssessmentId
-                    ? "Create an assessment first to view enrolled students."
+                    ? assessments.length > 0
+                      ? "Choose an assessment to view its students."
+                      : "Create an assessment first to view enrolled students."
                     : studentsLoading
                       ? "Loading enrolled students..."
                       : enrolledStudents.length === 0 && "No students enrolled in this assessment yet."

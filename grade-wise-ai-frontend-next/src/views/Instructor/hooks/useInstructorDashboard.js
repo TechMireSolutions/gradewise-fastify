@@ -8,13 +8,14 @@ import useAssessmentDialogs from "../AssessmentManagement/hooks/useAssessmentDia
 export default function useInstructorDashboard() {
   const { user } = useAuthStore();
   const { assessments, hasLoaded, loading, error, getInstructorAssessments } = useAssessmentStore();
-  const { overview, hasLoaded: hasOverview, getInstructorOverview } = useInstructorAnalyticsStore();
+  const { overview, hasLoaded: hasOverview, loading: overviewLoading, error: overviewError, getInstructorOverview } = useInstructorAnalyticsStore();
   const { modal, showModal, closeModal } = useModal();
 
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const dialogs = useAssessmentDialogs({
     showModal,
-    onDeleted: () => getInstructorOverview(true),
+    // The assessment is gone either way; a failed refresh reports itself.
+    onDeleted: () => getInstructorOverview(true).catch(() => {}),
   });
 
   // Each store keeps its own error, so one failed request does not hide the other's data.
@@ -32,6 +33,10 @@ export default function useInstructorDashboard() {
     assessments,
     overview: hasOverview ? overview : null,
     isInitialLoading,
+    overviewFailed: !isInitialLoading && !hasOverview,
+    overviewError,
+    isRetryingOverview: overviewLoading,
+    retryOverview: () => getInstructorOverview().catch(() => {}),
     assessmentsError: hasLoaded ? null : error,
     isRetrying: loading,
     loadDashboard,

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn.js";
+import FormulaText from "./FormulaText.jsx";
 
 /** A question's answer options as bullets, for the result reviews. */
 export default function QuestionOptionList({ options, className, bulletClassName }) {
@@ -10,7 +11,7 @@ export default function QuestionOptionList({ options, className, bulletClassName
             •
           </span>
           <span className="break-words" dir="auto">
-            {String(option)}
+            <FormulaText text={option} />
           </span>
         </li>
       ))}
