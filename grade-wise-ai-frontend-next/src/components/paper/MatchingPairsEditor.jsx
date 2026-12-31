@@ -17,7 +17,7 @@ function PairInput({ label, value, onChange, isRtl, className }) {
       onChange={(e) => onChange(e.target.value)}
       dir={isRtl ? "rtl" : "ltr"}
       className={cn(
-        "min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-accent",
+        "min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-primary",
         focusRing,
         className
       )}
@@ -86,9 +86,9 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
       </div>
 
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="flex flex-col sm:flex-row items-start gap-2 rounded-xl border border-border bg-input p-2.5">
+        <div key={i} className="flex flex-col sm:flex-row items-start gap-2 rounded-lg border border-border bg-input p-2.5">
           <div className="flex w-full sm:w-[35%] shrink-0 items-center gap-2">
-            <span className="text-xs font-bold text-muted-foreground tabular-nums">{i + 1}.</span>
+            <span className="text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
             <PairInput
               label={`${t("leftItem")} ${i + 1}`}
               value={leftItems[i] ?? ""}
@@ -103,7 +103,7 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
               onChange={(e) => handleMatchChange(i, e.target.value)}
               aria-label={`${t("matchedOption")} ${i + 1}`}
               className={cn(
-                "w-14 shrink-0 rounded-xl border border-border bg-card px-2 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm font-bold text-foreground focus:outline-none focus:border-accent",
+                "w-14 shrink-0 rounded-lg border border-border bg-card px-2 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm font-semibold text-foreground focus:outline-none focus:border-primary",
                 focusRing
               )}
             >

@@ -30,7 +30,7 @@ export default function ImportList({ studentImport }) {
               setIsFiltered(!isFiltered);
               setPage(1);
             }}
-            className="size-5 shrink-0 cursor-pointer accent-indigo-600"
+            className="size-5 shrink-0 cursor-pointer accent-primary"
           />
           Show only rows with a problem ({problems})
         </label>

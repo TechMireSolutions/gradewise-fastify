@@ -53,7 +53,7 @@ export default function AiInstructionsField({
                 "min-h-11 sm:min-h-8 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition cursor-pointer disabled:opacity-50",
                 isIncluded
                   ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                  : "border-border bg-input text-secondary-foreground hover:border-indigo-500/40 hover:text-foreground",
+                  : "border-border bg-input text-secondary-foreground hover:border-primary/40 hover:text-foreground",
                 focusRing
               )}
             >

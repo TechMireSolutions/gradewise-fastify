@@ -72,7 +72,7 @@ test("the exam needs no instructions when every block has its own, and a replace
   await expect(page.locator("#instructions-0")).toHaveValue("Ask about enzymes.");
 
   await page.getByRole("button", { name: "Create Assessment" }).click();
-  await expect(page.getByText("Assessment Created!")).toBeVisible();
+  await expect(page.getByText("Assessment Created")).toBeVisible();
   expect(saved).toHaveLength(1);
 });
 

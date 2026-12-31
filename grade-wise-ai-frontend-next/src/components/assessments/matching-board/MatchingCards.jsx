@@ -1,3 +1,4 @@
+import { FaTimes } from "react-icons/fa";
 import { focusRing } from "@/lib/ui.js";
 import { cn } from "@/lib/cn.js";
 import { toPlainText } from "@/utils/plainMath.js";
@@ -6,10 +7,10 @@ import FormulaText from "../FormulaText.jsx";
 /** The point on a card where its line attaches. `pairColor` is unset in the answer preview. */
 function ConnectorDot({ dotRef, side, isActive, isMatched, pairColor, isCorrect }) {
   const usesPairColor = isMatched && Boolean(pairColor);
-  let tone = "border-indigo-400/70 bg-background";
-  if (isActive) tone = "border-indigo-300 bg-indigo-500 scale-125";
+  let tone = "border-primary/60 bg-background";
+  if (isActive) tone = "border-primary bg-primary scale-125";
   else if (usesPairColor) tone = "";
-  else if (isMatched) tone = isCorrect ? "border-emerald-300 bg-emerald-500" : "border-rose-300 bg-rose-500";
+  else if (isMatched) tone = isCorrect ? "border-emerald-300 bg-emerald-500" : "border-red-300 bg-red-500";
 
   return (
     <span
@@ -26,8 +27,8 @@ function ConnectorDot({ dotRef, side, isActive, isMatched, pairColor, isCorrect 
 
 /** A matched card's colors: right or wrong in the preview, neutral during an exam. */
 function getMatchedTone(isPreview, isCorrect) {
-  if (!isPreview) return "border-indigo-500/50 bg-indigo-500/10";
-  return isCorrect ? "border-emerald-500/50 bg-emerald-500/10" : "border-rose-500/50 bg-rose-500/10";
+  if (!isPreview) return "border-primary/50 bg-primary/10";
+  return isCorrect ? "border-emerald-500/50 bg-emerald-500/10" : "border-red-500/50 bg-red-500/10";
 }
 
 /** Makes Enter and Space work like a click. */
@@ -66,13 +67,13 @@ export function LeftMatchCard({
       onPointerDown={onPointerDown}
       onKeyDown={onActivate(onToggle)}
       className={cn(
-        "relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 rounded-xl border p-2.5 sm:p-3 min-h-11 transition touch-pan-y cursor-grab active:cursor-grabbing",
+        "relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 rounded-lg border p-2.5 sm:p-3 min-h-11 transition touch-pan-y cursor-grab active:cursor-grabbing",
         focusRing,
         isActive
-          ? "border-indigo-400 bg-indigo-500/15 ring-1 ring-indigo-400/40"
+          ? "border-primary bg-primary/10 ring-1 ring-primary/40"
           : isMatched
             ? getMatchedTone(isPreview, isCorrect)
-            : "border-border bg-input hover:border-indigo-500/40 hover:bg-surface-elevated"
+            : "border-border bg-input hover:border-primary/40 hover:bg-surface-elevated"
       )}
     >
       <div className="flex items-start gap-2 min-w-0">
@@ -96,11 +97,11 @@ export function LeftMatchCard({
           title={removeMatchLabel}
           aria-label={`${removeMatchLabel} ${number}`}
           className={cn(
-            "shrink-0 self-end sm:self-auto -my-1.5 sm:my-0 min-h-11 min-w-11 -me-1.5 flex items-center justify-center rounded-xl text-xs font-medium text-muted-foreground hover:bg-black/15 dark:hover:bg-white/10 hover:text-foreground cursor-pointer",
+            "shrink-0 self-end sm:self-auto -my-1.5 sm:my-0 min-h-11 min-w-11 -me-1.5 flex items-center justify-center rounded-lg text-xs font-medium text-muted-foreground hover:bg-black/15 dark:hover:bg-white/10 hover:text-foreground cursor-pointer",
             focusRing
           )}
         >
-          ✕
+          <FaTimes className="size-3.5" aria-hidden="true" />
         </button>
       )}
 
@@ -141,14 +142,14 @@ export function RightMatchCard({
       onClick={onSelect}
       onKeyDown={onActivate(onSelect)}
       className={cn(
-        "relative flex items-center gap-2 rounded-xl border p-2.5 sm:p-3 min-h-11 transition cursor-pointer",
+        "relative flex items-center gap-2 rounded-lg border p-2.5 sm:p-3 min-h-11 transition cursor-pointer",
         focusRing,
         isHovered
-          ? "border-indigo-400 bg-indigo-500/20 ring-1 ring-indigo-400/50 scale-[1.01]"
+          ? "border-primary bg-primary/15 ring-1 ring-primary/50 scale-[1.01]"
           : isMatched
             ? getMatchedTone(isPreview, isCorrect)
             : canReceive
-              ? "border-border bg-input hover:border-indigo-400/60 hover:bg-indigo-500/10"
+              ? "border-border bg-input hover:border-primary/60 hover:bg-primary/10"
               : "border-border bg-input hover:border-border/80"
       )}
     >

@@ -23,8 +23,8 @@ export default function SignInMethodField({ value, onChange, disabled = false })
           <label
             key={method.value}
             className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
-              value === method.value ? "border-accent bg-indigo-500/10" : "border-border bg-input/50 hover:border-accent/30"
+              "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors",
+              value === method.value ? "border-primary bg-primary/10" : "border-border bg-input/50 hover:border-primary/30"
             )}
           >
             <input
@@ -35,7 +35,7 @@ export default function SignInMethodField({ value, onChange, disabled = false })
               onChange={() => onChange(method.value)}
               aria-describedby={`sign-in-${method.value}`}
               aria-label={method.label}
-              className="mt-0.5 size-5 shrink-0 cursor-pointer accent-indigo-600"
+              className="mt-0.5 size-5 shrink-0 cursor-pointer accent-primary"
             />
             <span>
               <span className="block text-sm font-semibold text-foreground">{method.label}</span>

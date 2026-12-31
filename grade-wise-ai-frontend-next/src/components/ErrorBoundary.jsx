@@ -27,12 +27,12 @@ class ErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <div className={cn(page, "flex", "items-center", "justify-center", "p-4", "min-h-dvh")}>
-          <MainLandmark className={cn(card, "max-w-lg", "w-full", "p-5", "sm:p-10", "text-center", "shadow-2xl")}>
-            <div className={cn(iconBadge, "mx-auto", "mb-6", "w-16", "h-16", "bg-gradient-to-br", "from-red-700", "to-rose-700")}>
+          <MainLandmark className={cn(card, "max-w-lg", "w-full", "p-5", "sm:p-10", "text-center")}>
+            <div className={cn(iconBadge, "mx-auto mb-6 size-14 text-red-700 dark:text-red-300")}>
               <FaExclamationTriangle className="text-2xl" aria-hidden="true" />
             </div>
 
-            <h1 className="text-2xl font-bold text-foreground mb-3">Something went wrong</h1>
+            <h1 className="text-2xl font-semibold text-foreground mb-3">Something went wrong</h1>
             <p className={cn("text-muted-foreground", "text-sm", "mb-6", "leading-relaxed")}>
               An unexpected error occurred. Try refreshing the page or return to the homepage.
             </p>
@@ -57,7 +57,7 @@ class ErrorBoundary extends Component {
 
             {process.env.NODE_ENV === "development" && this.state.errorInfo && (
               <details className="mt-8 text-start">
-                <summary className={cn("min-h-11 inline-flex items-center rounded-lg px-2 cursor-pointer text-sm font-medium text-secondary-foreground", focusRing)}>
+                <summary className={cn("min-h-11 inline-flex items-center rounded-md px-2 cursor-pointer text-sm font-medium text-secondary-foreground", focusRing)}>
                   Technical details (development)
                 </summary>
                 <pre className={cn("mt-3", card, "p-4", "overflow-auto", "max-h-48", "text-xs", "font-mono", "text-muted-foreground", "shadow-none")}>

@@ -18,7 +18,6 @@ import NoticeModal from "@/components/ui/NoticeModal.jsx";
 import useModal from "@/hooks/useModal.js";
 import useCloneAssessment from "./hooks/useCloneAssessment.js";
 import { TabList, TabPanel } from "@/components/ui/Tabs.jsx";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import toast from "react-hot-toast";
 import { useByokPolicy, useGeminiKeyStatus } from "@/hooks/useByokPolicy.js";
@@ -90,7 +89,6 @@ function AssessmentPreview() {
   if (error) {
     return (
       <div className={page}>
-        <AmbientBackground />
         <MainLandmark className={pageInner}>
           <PageHeader eyebrow="Instructor Portal" title="Assessment Preview">
             <Link href="/instructor/assessments" className={btn.secondary}>
@@ -105,8 +103,6 @@ function AssessmentPreview() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
 
         <AssessmentHeader
@@ -122,7 +118,7 @@ function AssessmentPreview() {
           !geminiKeyStatus.hasGeminiApiKey && (
             <div
               role="status"
-              className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300 text-pretty"
+              className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300 text-pretty"
             >
               Super Admin requires your own Gemini API key before generating sample questions.{" "}
               <Link href="/profile" className="font-semibold underline underline-offset-2">
@@ -133,7 +129,7 @@ function AssessmentPreview() {
           )}
 
         {/* Tabs */}
-        <div className={cn(card, "shadow-2xl", "overflow-hidden")}>
+        <div className={cn(card, "overflow-hidden")}>
           <div className="border-b border-border bg-input p-3 sm:px-6">
             <TabList id="preview" label="Assessment preview" tabs={PREVIEW_TABS} value={tab} onChange={setTab} />
           </div>

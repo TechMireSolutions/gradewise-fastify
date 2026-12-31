@@ -61,7 +61,7 @@ export function StoredKeysDesktopTable({ keys, getCopyProps, getActionProps, onC
                     onClick={() => onChangeModel(k)}
                     title="Click to change model for this provider"
                     className={cn(
-                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-btn-secondary hover:bg-indigo-500/15 text-muted-foreground hover:text-indigo-700 dark:hover:text-indigo-400 border border-border hover:border-indigo-500/30 font-mono transition duration-150 cursor-pointer group whitespace-nowrap",
+                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-btn-secondary hover:bg-primary/10 text-muted-foreground hover:text-primary border border-border hover:border-primary/30 font-mono transition duration-150 cursor-pointer group whitespace-nowrap",
                       focusRing
                     )}
                   >
@@ -99,7 +99,7 @@ export function StoredKeysCards({ keys, getCopyProps, getActionProps, onChangeMo
               <KeyStatus status={k.testStatus} />
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-input px-3 py-1.5">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-input px-3 py-1.5">
               <span className="font-mono text-xs sm:text-sm text-secondary-foreground truncate">
                 {k.snippet}
               </span>
@@ -110,7 +110,7 @@ export function StoredKeysCards({ keys, getCopyProps, getActionProps, onChangeMo
               type="button"
               onClick={() => onChangeModel(k)}
               className={cn(
-                "flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-btn-secondary px-3.5 py-2.5 min-h-11 text-xs font-semibold text-secondary-foreground hover:border-indigo-500/30 hover:text-indigo-700 dark:hover:text-indigo-300 transition cursor-pointer",
+                "flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-btn-secondary px-3.5 py-2.5 min-h-11 text-xs font-semibold text-secondary-foreground hover:border-primary/30 hover:text-primary transition cursor-pointer",
                 focusRing
               )}
             >

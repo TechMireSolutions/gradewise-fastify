@@ -12,7 +12,7 @@ function Flag({ label, className = "w-6 h-4", children }) {
   return (
     <svg
       viewBox="0 0 60 40"
-      className={cn("rounded-[3px] shadow-sm shrink-0 border border-black/10 dark:border-white/10", className)}
+      className={cn("rounded-[3px] shrink-0 border border-black/10 dark:border-white/10", className)}
       aria-label={label}
       role="img"
     >
@@ -102,13 +102,13 @@ function FlagAll({ className = "w-6 h-4" }) {
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-[3px] bg-gradient-to-br from-indigo-600 via-teal-700 to-sky-700 text-white shadow-sm shrink-0",
+        "flex items-center justify-center rounded-[3px] bg-primary text-primary-foreground shrink-0",
         className
       )}
       aria-label="All 4 Languages"
       role="img"
     >
-      <FaGlobe className="w-3/4 h-3/4 text-white drop-shadow-sm" />
+      <FaGlobe className="w-3/4 h-3/4 text-primary-foreground" />
     </div>
   );
 }

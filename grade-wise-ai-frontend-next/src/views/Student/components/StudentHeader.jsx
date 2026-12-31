@@ -1,13 +1,11 @@
-import { FaGraduationCap } from "react-icons/fa";
-import WelcomeBanner from "@/components/layout/WelcomeBanner.jsx";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 
 export default function StudentHeader({ userName }) {
   return (
-    <WelcomeBanner
-      eyebrow="Student Portal"
-      title={`Welcome back, ${userName || "Student"}!`}
+    <PageHeader
+      eyebrow={userName}
+      title="Dashboard"
       description="Take your assessments and see your results."
-      icon={FaGraduationCap}
     />
   );
 }

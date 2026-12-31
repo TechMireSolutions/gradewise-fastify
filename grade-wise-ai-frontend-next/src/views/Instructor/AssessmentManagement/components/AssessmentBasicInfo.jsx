@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/cn.js";
 import { iconBadge } from "@/lib/ui.js";
 import { formatDateTime } from "@/utils/formatDate.js";
 import { FaInfoCircle, FaCalendarAlt, FaLink } from "react-icons/fa";
@@ -13,14 +12,14 @@ export default function AssessmentBasicInfo({ assessment }) {
       {/* Basic Info */}
       <section>
         <div className="flex items-center gap-3 mb-5">
-          <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-            <FaInfoCircle className="text-white text-sm" />
+          <div className={iconBadge}>
+            <FaInfoCircle className="text-sm" />
           </div>
           <h2 className="text-lg font-semibold text-foreground">Basic Information</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-input rounded-xl border border-border p-4 sm:p-5">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+          <div className="bg-input rounded-lg border border-border p-4 sm:p-5">
+            <span className="text-xs font-semibold text-muted-foreground">
               Title
             </span>
             <p className="mt-2 font-semibold text-foreground text-base">
@@ -28,8 +27,8 @@ export default function AssessmentBasicInfo({ assessment }) {
             </p>
           </div>
           {assessment.prompt && (
-            <div className="bg-input rounded-xl border border-border p-4 sm:p-5">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+            <div className="bg-input rounded-lg border border-border p-4 sm:p-5">
+              <span className="text-xs font-semibold text-muted-foreground">
                 Prompt / Directives
               </span>
               <p className="mt-2 text-secondary-foreground leading-relaxed">
@@ -44,22 +43,22 @@ export default function AssessmentBasicInfo({ assessment }) {
       <div className="border-t border-border" />
       <section>
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-700 to-teal-700 shadow-lg shadow-emerald-500/25">
-            <FaCalendarAlt className="text-white text-sm" />
+          <div className={iconBadge}>
+            <FaCalendarAlt className="text-sm" />
           </div>
           <h2 className="text-lg font-semibold text-foreground">Timeline</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-input rounded-xl border border-border p-4">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+          <div className="bg-input rounded-lg border border-border p-4">
+            <span className="text-xs font-semibold text-muted-foreground">
               Created
             </span>
             <p className="mt-1 text-foreground font-medium text-sm">
               {formatDateTime(assessment.created_at)}
             </p>
           </div>
-          <div className="bg-input rounded-xl border border-border p-4">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+          <div className="bg-input rounded-lg border border-border p-4">
+            <span className="text-xs font-semibold text-muted-foreground">
               Last Updated
             </span>
             <p className="mt-1 text-foreground font-medium text-sm">
@@ -75,8 +74,8 @@ export default function AssessmentBasicInfo({ assessment }) {
           <div className="border-t border-border" />
           <section>
             <div className="flex items-center gap-3 mb-5">
-              <div className="p-2.5 rounded-xl bg-gradient-to-br from-violet-600 to-purple-600 shadow-lg shadow-violet-500/25">
-                <FaLink className="text-white text-sm" />
+              <div className={iconBadge}>
+                <FaLink className="text-sm" />
               </div>
               <h2 className="text-lg font-semibold text-foreground">Resource Links</h2>
             </div>
@@ -87,12 +86,12 @@ export default function AssessmentBasicInfo({ assessment }) {
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-4 bg-input border border-border hover:border-indigo-500/30 rounded-xl transition duration-200 group"
+                  className="flex items-center gap-3 p-4 bg-input border border-border hover:border-primary/30 rounded-lg transition duration-200 group"
                 >
-                  <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20 flex-shrink-0">
-                    <FaLink className="text-violet-500 dark:text-violet-400 text-sm" />
+                  <div className="p-2 rounded-lg bg-primary/10 border border-primary/25 flex-shrink-0">
+                    <FaLink className="text-primary text-sm" />
                   </div>
-                  <span className="text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 font-medium text-sm break-all flex-1 transition-colors">
+                  <span className="text-primary hover:text-primary-hover font-medium text-sm break-all flex-1 transition-colors">
                     {link}
                   </span>
                   <span className="text-muted-foreground text-sm">→</span>

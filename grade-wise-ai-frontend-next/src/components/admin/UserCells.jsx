@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn.js";
 import { focusRing, shape } from "@/lib/ui.js";
 import { FaCheckCircle, FaClock, FaShieldAlt, FaTrash } from "react-icons/fa";
-import { getRoleBadgeColor, getRoleAvatarBg, formatRole } from "@/utils/roleDisplay.js";
+import { getRoleBadgeColor, formatRole } from "@/utils/roleDisplay.js";
 import { formatDate } from "@/utils/formatDate.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 
@@ -17,11 +17,11 @@ export function UserActions({ userData, currentUserId, actionLoading, onOpenRole
         onClick={() => onOpenRoleModal(userData)}
         disabled={actionLoading === `role-${userData.id}`}
         className={cn(
-          "inline-flex items-center gap-1.5 px-3 py-2 bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]",
+          "inline-flex items-center gap-1.5 px-3 py-2 bg-btn-secondary hover:bg-surface-elevated text-secondary-foreground hover:text-foreground border border-border rounded-lg font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 min-h-[44px]",
           focusRing
         )}
       >
-        <FaShieldAlt className="text-xs text-indigo-500 dark:text-indigo-400" aria-hidden="true" />
+        <FaShieldAlt className="text-xs text-primary" aria-hidden="true" />
         Change Role
       </button>
 
@@ -31,7 +31,7 @@ export function UserActions({ userData, currentUserId, actionLoading, onOpenRole
           onClick={() => onDelete(userData.id, userData.name)}
           aria-label={`Delete user ${userData.name}`}
           className={cn(
-            "p-2 rounded-xl text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition duration-150 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center",
+            "p-2 rounded-lg text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition duration-150 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center",
             focusRing
           )}
         >
@@ -46,8 +46,7 @@ export function UserAvatar({ userData, className }) {
   return (
     <span
       className={cn(
-        "rounded-full flex items-center justify-center font-bold text-white shrink-0 bg-gradient-to-br",
-        getRoleAvatarBg(userData.role),
+        "rounded-full flex items-center justify-center font-medium text-secondary-foreground shrink-0 border border-border bg-btn-secondary",
         className
       )}
     >
@@ -60,7 +59,7 @@ export function RoleBadge({ role, className }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center text-xs font-semibold",
+        "inline-flex items-center border text-xs font-medium",
         shape.badge,
         getRoleBadgeColor(role),
         className

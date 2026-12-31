@@ -7,7 +7,7 @@ import { countStudents } from "@/utils/studentImport.js";
 export default function InvitationsNote({ count, later }) {
   if (count === 0) return null;
   return (
-    <div role="status" className={cn("flex items-start gap-3 rounded-xl border p-4 text-sm", statusTone.info)}>
+    <div role="status" className={cn("flex items-start gap-3 rounded-lg border p-4 text-sm", statusTone.info)}>
       <FaEnvelope className="mt-1 shrink-0" aria-hidden="true" />
       <p className="text-pretty">
         Emails to {countStudents(count)} are being sent, about one a second.

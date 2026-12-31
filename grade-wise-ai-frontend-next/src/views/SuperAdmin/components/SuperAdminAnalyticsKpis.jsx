@@ -1,4 +1,3 @@
-import { FaChartBar, FaClipboardList, FaCheckCircle, FaAward } from "react-icons/fa";
 import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/shared/index.js";
 
 export default function SuperAdminAnalyticsKpis({
@@ -12,26 +11,18 @@ export default function SuperAdminAnalyticsKpis({
       <DashboardStatCard
         label="Total Assessments"
         value={assessments.total}
-        icon={FaClipboardList}
-        tone="indigo"
       />
       <DashboardStatCard
         label="In Use"
         value={`${executionRate}%`}
-        icon={FaCheckCircle}
-        tone="emerald"
       />
       <DashboardStatCard
         label="Exam Attempts"
         value={attempts.total}
-        icon={FaAward}
-        tone="purple"
       />
       <DashboardStatCard
         label="Average Score"
         value={`${attempts.averageScore}%`}
-        icon={FaChartBar}
-        tone="rose"
       />
     </DashboardStatGrid>
   );

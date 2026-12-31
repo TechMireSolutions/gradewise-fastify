@@ -7,7 +7,7 @@ import {
   FaStickyNote,
   FaHourglass,
   FaStar,
-  FaMagic,
+  FaCalculator,
   FaFileAlt,
   FaUsers,
 } from "react-icons/fa";
@@ -30,9 +30,9 @@ export default function PaperFormFields({ paper, t }) {
   const automaticButton = (name, automaticValue) =>
     !isAutomatic[name] && automaticValue ? (
       <AutoFillButton
-        icon={FaMagic}
+        icon={FaCalculator}
         onClick={() => setField(name, null)}
-        className="text-indigo-700 dark:text-indigo-300"
+        className="text-primary"
       >
         {t("useAuto")}: {automaticValue}
       </AutoFillButton>
@@ -40,29 +40,29 @@ export default function PaperFormFields({ paper, t }) {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <PaperField {...field("instituteName")} icon={FaUniversity} tone="indigo" isWide placeholder={t("instituteNamePlaceholder")} />
-      <PaperField {...field("teacherName")} icon={FaChalkboardTeacher} tone="emerald" isWide placeholder={t("teacherNamePlaceholder")} />
-      <PaperField {...field("subjectName")} icon={FaBook} tone="purple" isWide placeholder={t("subjectNamePlaceholder")} />
+      <PaperField {...field("instituteName")} icon={FaUniversity} isWide placeholder={t("instituteNamePlaceholder")} />
+      <PaperField {...field("teacherName")} icon={FaChalkboardTeacher} isWide placeholder={t("teacherNamePlaceholder")} />
+      <PaperField {...field("subjectName")} icon={FaBook} isWide placeholder={t("subjectNamePlaceholder")} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-        <PaperField {...field("examTitle")} label={`${t("examTitle")} (${t("optional")})`} icon={FaFileAlt} tone="violet" maxLength={120} placeholder={t("examTitlePlaceholder")} />
-        <PaperField {...field("className")} label={`${t("className")} (${t("optional")})`} icon={FaUsers} tone="teal" maxLength={60} placeholder={t("classNamePlaceholder")} />
+        <PaperField {...field("examTitle")} label={`${t("examTitle")} (${t("optional")})`} icon={FaFileAlt} maxLength={120} placeholder={t("examTitlePlaceholder")} />
+        <PaperField {...field("className")} label={`${t("className")} (${t("optional")})`} icon={FaUsers} maxLength={60} placeholder={t("classNamePlaceholder")} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-        <PaperField {...field("paperDate")} icon={FaCalendarAlt} tone="orange" type="date" />
-        <PaperField {...field("paperTime")} label={`${t("paperTime")} (${t("optional")})`} icon={FaClock} tone="rose" type="time" />
+        <PaperField {...field("paperDate")} icon={FaCalendarAlt} type="date" />
+        <PaperField {...field("paperTime")} label={`${t("paperTime")} (${t("optional")})`} icon={FaClock} type="time" />
         <PaperField
           {...field("paperDuration")}
           icon={FaHourglass}
-          tone="teal"
+         
           placeholder={t("durationPlaceholder")}
           aside={automaticButton("paperDuration", facts.duration)}
         />
         <PaperField
           {...field("totalMarks")}
           icon={FaStar}
-          tone="violet"
+         
           type="number"
           inputMode="decimal"
           min="1"
@@ -73,7 +73,7 @@ export default function PaperFormFields({ paper, t }) {
       </div>
 
       <PaperLogoField value={settings.logo} onChange={(logo) => setField("logo", logo)} t={t} />
-      <PaperField {...field("notes")} icon={FaStickyNote} tone="amber" type="textarea" isWide rows={3} placeholder={t("notesPlaceholder")} />
+      <PaperField {...field("notes")} icon={FaStickyNote} type="textarea" isWide rows={3} placeholder={t("notesPlaceholder")} />
     </div>
   );
 }

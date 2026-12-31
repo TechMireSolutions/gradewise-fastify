@@ -59,7 +59,7 @@ function Suggestion({ analysis, onUse, disabled }) {
         {Object.entries(counts).map(([type, count]) => {
           const { label, barClass } = getTypeMeta(type);
           return (
-            <li key={type} className="flex items-center gap-3 rounded-xl border border-border bg-input/60 px-4 py-3">
+            <li key={type} className="flex items-center gap-3 rounded-lg border border-border bg-input/60 px-4 py-3">
               <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", barClass)} aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <Label htmlFor={`${id}-${type}`} className="mb-0">
@@ -117,13 +117,13 @@ export default function SuggestedQuestions({
   const isTooMany = analysis?.parts > 0 && uncheckedCount === 0 && !isChecking && questionCount > analysis.parts;
 
   return (
-    <section aria-labelledby="suggested-questions-title" className={cn(card, "@container", "shadow-2xl overflow-hidden")}>
+    <section aria-labelledby="suggested-questions-title" className={cn(card, "@container", "overflow-hidden")}>
       <div className="flex items-center gap-3 border-b border-border bg-input px-6 py-4">
-        <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-          <FiZap className="text-white text-base" aria-hidden="true" />
+        <div className={iconBadge}>
+          <FiZap className="text-base" aria-hidden="true" />
         </div>
         <div>
-          <h2 id="suggested-questions-title" className="text-xl font-bold text-foreground text-balance">
+          <h2 id="suggested-questions-title" className="text-xl font-semibold text-foreground text-balance">
             Suggested Questions
           </h2>
           <p role="status" className="text-xs text-muted-foreground text-pretty">
@@ -153,7 +153,7 @@ export default function SuggestedQuestions({
           <Suggestion key={JSON.stringify(analysis)} analysis={analysis} onUse={onUse} disabled={disabled} />
         )}
         {isTooMany && (
-          <p className={cn("flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm text-pretty", statusTone.warning)}>
+          <p className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm text-pretty", statusTone.warning)}>
             <FiAlertTriangle className="mt-0.5 shrink-0" aria-hidden="true" />
             Your question blocks ask for {questionCount} questions, but your links have enough text for about {analysis.parts}.
             Some questions will be written from the same text.

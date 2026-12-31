@@ -9,9 +9,8 @@ import StudentPicker from "@/components/enrollment/StudentPicker.jsx";
 import useStudentPicker from "@/components/enrollment/hooks/useStudentPicker.js";
 import StudentImport from "@/components/student-import/StudentImport.jsx";
 import { TabList, TabPanel } from "@/components/ui/Tabs.jsx";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
-import WelcomeBanner from "@/components/layout/WelcomeBanner.jsx";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 import { FaFileImport, FaUserPlus, FaUserGraduate } from "react-icons/fa";
 import useAddStudent from "./hooks/useAddStudent.js";
 import RegisterStudentForm from "./components/RegisterStudentForm.jsx";
@@ -73,16 +72,13 @@ export default function AddStudent() {
 
   return (
       <div className={page}>
-        <AmbientBackground />
-
         <MainLandmark className={pageInnerNarrow}>
           {/* Page header */}
           <div className="mb-6">
-            <WelcomeBanner
+            <PageHeader
               eyebrow="Student Management"
               title={TITLES[mode]}
               description="Register one student or a whole list, or enroll existing students in an assessment."
-              icon={FaUserPlus}
             />
           </div>
 
@@ -91,9 +87,9 @@ export default function AddStudent() {
 
           <TabPanel id="students" value={mode}>
             {mode === "register" && (
-              <div className={cn(card, "shadow-2xl overflow-hidden")}>
+              <div className={cn(card, "overflow-hidden")}>
                 <div className={cardHeader}>
-                  <h2 className="text-xl font-bold text-foreground">Register Student</h2>
+                  <h2 className="text-xl font-semibold text-foreground">Register Student</h2>
                 </div>
                 <div className="p-6 sm:p-8">
                   <RegisterStudentForm {...registration} onCancel={() => router.back()} />

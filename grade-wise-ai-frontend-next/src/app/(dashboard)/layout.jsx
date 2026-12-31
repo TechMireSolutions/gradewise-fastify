@@ -6,7 +6,7 @@ const Navbar = dynamic(() => import("@/components/layout/Navbar"), {
   ssr: false,
   loading: () => (
     <div
-      className="sticky top-0 z-50 h-16 border-b border-border bg-nav/90 backdrop-blur-xl"
+      className="sticky top-0 z-50 h-16 border-b border-border bg-nav"
       aria-hidden="true"
     />
   ),

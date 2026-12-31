@@ -5,7 +5,7 @@ import LoadingSpinner from "./LoadingSpinner.jsx";
 export default function BusyNotice({ className = "py-28", children }) {
   return (
     <div className={cn("flex flex-col items-center justify-center gap-4 text-sm text-muted-foreground", className)}>
-      <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
+      <div className="p-4 rounded-full bg-primary/10 border border-primary/25">
         <LoadingSpinner size="lg" type="dots" color="blue" />
       </div>
       {children}

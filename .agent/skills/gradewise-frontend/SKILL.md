@@ -29,6 +29,7 @@ Search the changed files and fix:
 |---|---|
 | `text-left`, `text-right`, `ml-`, `mr-`, `pl-`, `pr-` | `text-start`, `text-end`, `ms-`, `me-`, `ps-`, `pe-` |
 | `slate-`, `gray-`, `zinc-`, `neutral-`, `stone-` | semantic tokens |
+| `indigo-`, `violet-`, `purple-`, `teal-`, `sky-`, `bg-gradient-` | `primary` or neutral tokens |
 | bare `text-*-400` | `text-*-700 dark:text-*-400` |
 | ad-hoc status `<span>` | `StatusBadge` |
 | hand-made empty state | `EmptyState` |

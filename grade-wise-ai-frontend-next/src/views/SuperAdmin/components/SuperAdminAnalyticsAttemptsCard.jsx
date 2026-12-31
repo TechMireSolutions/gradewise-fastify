@@ -17,7 +17,7 @@ export default function SuperAdminAnalyticsAttemptsCard({ attempts, completionRa
           done={attempts.completed}
           total={attempts.total}
           rate={completionRate}
-          barClassName="bg-gradient-to-r from-emerald-500 to-teal-400"
+          barClassName="bg-primary"
         />
         <div className="grid grid-cols-2 gap-3 pt-2">
           <FigureTile
@@ -28,7 +28,7 @@ export default function SuperAdminAnalyticsAttemptsCard({ attempts, completionRa
           <FigureTile
             value={`${attempts.averageScore}%`}
             label="Average Score"
-            labelClassName="text-indigo-700 dark:text-indigo-400"
+            labelClassName="text-primary"
           />
         </div>
       </div>

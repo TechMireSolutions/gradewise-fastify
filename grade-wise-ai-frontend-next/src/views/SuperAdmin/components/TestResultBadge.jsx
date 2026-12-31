@@ -6,7 +6,7 @@ import { FaCheck, FaTimes, FaWrench, FaExclamationTriangle } from "react-icons/f
 
 function Note({ tone, icon: Icon, children }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg w-fit", statusTone[tone])}>
+    <span className={cn("inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md w-fit", statusTone[tone])}>
       <Icon className="w-2.5 h-2.5 flex-shrink-0" aria-hidden="true" /> {children}
     </span>
   );

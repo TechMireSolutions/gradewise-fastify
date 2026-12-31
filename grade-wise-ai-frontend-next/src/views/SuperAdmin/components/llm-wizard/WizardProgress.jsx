@@ -25,16 +25,16 @@ export default function WizardProgress({ currentStep, onGoToStep }) {
                 onClick={() => isPassed && onGoToStep(step)}
                 disabled={!isPassed}
                 className={cn(
-                  "min-h-11 min-w-11 justify-center rounded-xl flex items-center gap-2 text-start transition duration-200 group cursor-pointer",
+                  "min-h-11 min-w-11 justify-center rounded-lg flex items-center gap-2 text-start transition duration-200 group cursor-pointer",
                   !isPassed && "cursor-default opacity-85",
                   focusRing
                 )}
               >
                 <span
                   className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition shadow-sm flex-shrink-0",
+                    "w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition flex-shrink-0",
                     isCurrent
-                      ? "bg-indigo-600 text-white ring-2 ring-indigo-500/40 ring-offset-2 ring-offset-card"
+                      ? "bg-primary text-primary-foreground ring-2 ring-primary/40 ring-offset-2 ring-offset-card"
                       : isPassed
                       ? "bg-emerald-600 text-white hover:bg-emerald-700"
                       : "bg-btn-secondary text-muted-foreground border border-border"
@@ -47,7 +47,7 @@ export default function WizardProgress({ currentStep, onGoToStep }) {
                     className={cn(
                       "w-3 h-3 flex-shrink-0",
                       isCurrent
-                        ? "text-indigo-600 dark:text-indigo-400"
+                        ? "text-primary"
                         : isPassed
                         ? "text-emerald-600 dark:text-emerald-400"
                         : "text-muted-foreground"

@@ -1,4 +1,4 @@
-import { FaServer, FaSyncAlt, FaTerminal } from "react-icons/fa";
+import { FaSyncAlt, FaTerminal } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import { Button } from "@/components/ui/index.js";
@@ -17,7 +17,6 @@ export default function SuperAdminSystemHeader({
       eyebrow="Super Admin"
       title="System Health"
       description="Whether the database, Redis, background jobs and key encryption are working."
-      icon={FaServer}
       badge={<HealthBadge status={healthStatus} />}
     >
       <Button

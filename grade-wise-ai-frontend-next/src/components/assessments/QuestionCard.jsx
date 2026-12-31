@@ -55,19 +55,19 @@ function PreviewOption({ optionKey, selected, onSelect, className, children }) {
       onClick={() => onSelect(optionKey)}
       aria-pressed={selected}
       className={cn(
-        "group w-full flex items-center gap-3 p-3 rounded-xl border transition duration-150 cursor-pointer text-start",
+        "group w-full flex items-center gap-3 p-3 rounded-lg border transition duration-150 cursor-pointer text-start",
         focusRing,
         selected
-          ? "bg-indigo-500/15 border-indigo-500/60 shadow-md shadow-indigo-500/10"
-          : "bg-input border-border hover:bg-surface-elevated hover:border-accent/30"
+          ? "bg-primary/10 border-primary/60"
+          : "bg-input border-border hover:bg-surface-elevated hover:border-primary/30"
       )}
     >
       <span
         className={cn(
           "w-8 h-8 border-2 rounded-full flex items-center justify-center font-semibold flex-shrink-0 transition",
           selected
-            ? "border-indigo-400 bg-indigo-500 text-white"
-            : "border-border group-hover:border-accent/50 text-secondary-foreground"
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-border group-hover:border-primary/50 text-secondary-foreground"
         )}
       >
         {optionKey}
@@ -80,7 +80,7 @@ function PreviewOption({ optionKey, selected, onSelect, className, children }) {
 /** Stands where the AI wrote no question, so that nobody takes it for a real one. */
 function UnwrittenQuestion({ index }) {
   return (
-    <p className={cn("rounded-2xl border border-dashed px-4 py-5 text-sm font-medium sm:px-6", statusTone.warning)}>
+    <p className={cn("rounded-xl border border-dashed px-4 py-5 text-sm font-medium sm:px-6", statusTone.warning)}>
       Question {index + 1} could not be written.
     </p>
   );
@@ -116,7 +116,7 @@ function WrittenQuestion({ question, index, selectedLanguage }) {
 
   return (
     <div
-      className={cn(card, "@container", "p-4", "sm:p-6", "shadow-2xl", "hover:border-indigo-500/30", "transition", "duration-200", "animate-slide-in-up", "[content-visibility:auto] [contain-intrinsic-size:1px_180px]")}
+      className={cn(card, "@container", "p-4", "sm:p-6", "hover:border-primary/30", "transition", "duration-200", "animate-slide-in-up", "[content-visibility:auto] [contain-intrinsic-size:1px_180px]")}
       style={{ animationDelay: `${index * 0.1}s` }}
     >
       <div className="min-w-0">

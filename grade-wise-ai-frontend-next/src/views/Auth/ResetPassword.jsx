@@ -9,7 +9,7 @@ import { BackToLoginLink } from "@/components/auth/index.js";
 import { AuthCardHeader } from "@/components/auth/LoginFormFields.jsx";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
 import useModal from "@/hooks/useModal.js";
-import { FaEnvelope, FaPaperPlane, FaLock } from "react-icons/fa";
+import { FaEnvelope, FaPaperPlane } from "react-icons/fa";
 import { resetPasswordSchema } from "@/schemas/passwordSchemas.js";
 import useFormFields from "@/hooks/useFormFields.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
@@ -41,10 +41,8 @@ function ResetPassword() {
 
   return (
     <AuthPageLayout backLabel="Back to Login" backTo="/login">
-      <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
+      <div className={cn(card, "p-5 sm:p-8")}>
         <AuthCardHeader
-          compact
-          icon={FaLock}
           title="Forgot Password"
           subtitle="Enter your email address and we'll send you a link to reset your password."
         />

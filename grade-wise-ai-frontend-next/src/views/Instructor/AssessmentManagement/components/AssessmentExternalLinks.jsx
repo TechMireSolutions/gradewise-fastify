@@ -25,14 +25,14 @@ export default function AssessmentExternalLinks({
   const filledCount = linkEntries.filter((entry) => entry.url.trim()).length;
 
   return (
-    <div className={cn(card, "@container", "shadow-2xl overflow-hidden")}>
+    <div className={cn(card, "@container", "overflow-hidden")}>
       <div className="px-6 py-4 border-b border-border bg-input flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-            <FiLink className="text-white text-base" aria-hidden="true" />
+          <div className={iconBadge}>
+            <FiLink className="text-base" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-foreground text-balance">Resource Links</h2>
+            <h2 className="text-xl font-semibold text-foreground text-balance">Resource Links</h2>
             <p className="text-xs text-muted-foreground text-pretty">
               PDFs on Google Drive or a website, Google Docs, and web pages that the AI writes questions from
             </p>
@@ -97,7 +97,7 @@ export default function AssessmentExternalLinks({
                   disabled={disabled || (linkEntries.length <= 1 && !entry.url.trim())}
                   aria-label={`Remove resource link ${index + 1}`}
                   className={cn(
-                    "min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-xl text-red-700 dark:text-red-400 hover:bg-red-500/10 active:scale-95 transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed",
+                    "min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-lg text-red-700 dark:text-red-400 hover:bg-red-500/10 active:scale-95 transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed",
                     focusRing
                   )}
                 >
@@ -114,7 +114,7 @@ export default function AssessmentExternalLinks({
         })}
 
         {hasNothingToRead && (
-          <p role="alert" className={cn("flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm text-pretty", statusTone.warning)}>
+          <p role="alert" className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm text-pretty", statusTone.warning)}>
             <FiAlertTriangle className="mt-0.5 shrink-0" aria-hidden="true" />
             The AI has nothing to write questions from. You can save this assessment, but students cannot start it until a
             link can be read or you add AI instructions.

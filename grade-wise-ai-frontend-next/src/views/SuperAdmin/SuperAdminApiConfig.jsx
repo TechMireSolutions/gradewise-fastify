@@ -2,10 +2,8 @@
 
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import { cn } from "@/lib/cn.js";
-import { page, pageInner, statSurface } from "@/lib/ui.js";
+import { page, pageInner, card } from "@/lib/ui.js";
 import { ErrorState, Modal, Button } from "@/components/ui";
-import { FaKey } from "react-icons/fa";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useSuperAdminApiConfig from "./hooks/useSuperAdminApiConfig.js";
 import ApiConfigSidebar from "./components/ApiConfigSidebar.jsx";
@@ -47,22 +45,19 @@ export default function SuperAdminApiConfig() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         <PageHeader
           eyebrow="Super Admin"
           title="AI Keys"
           description="Provider keys and models for reading PDFs, writing questions and grading."
-          icon={FaKey}
         >
           <div className="flex gap-3 flex-shrink-0">
-            <div className={cn(statSurface.indigo, "p-3 sm:p-4 text-center min-w-[80px]")}>
-              <div className="text-xl sm:text-2xl font-bold text-foreground leading-none">{keysLoaded ? totalKeys : "—"}</div>
+            <div className={cn(card, "min-w-20 p-3 text-center sm:p-4")}>
+              <div className="text-xl sm:text-2xl font-semibold text-foreground leading-none">{keysLoaded ? totalKeys : "—"}</div>
               <div className="text-xs text-muted-foreground mt-0.5">Total keys</div>
             </div>
-            <div className={cn(statSurface.emerald, "p-3 sm:p-4 text-center min-w-[80px]")}>
-              <div className="text-xl sm:text-2xl font-bold text-foreground leading-none">
+            <div className={cn(card, "min-w-20 p-3 text-center sm:p-4")}>
+              <div className="text-xl sm:text-2xl font-semibold text-foreground leading-none">
                 {keysLoaded ? configuredCount : "—"}
                 <span className="text-sm font-normal text-muted-foreground">/6</span>
               </div>

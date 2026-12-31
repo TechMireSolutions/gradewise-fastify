@@ -18,8 +18,8 @@ export default function DurationPresets({ value, onChange, disabled }) {
             className={cn(
               "min-h-11 sm:min-h-7 rounded-md border px-2 text-xs font-medium transition cursor-pointer disabled:opacity-50",
               isActive
-                ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
-                : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-indigo-500/40",
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-primary/40",
               focusRing
             )}
           >

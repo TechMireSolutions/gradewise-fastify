@@ -1,7 +1,6 @@
 "use client";
 
 import { page, pageInner } from "@/lib/ui.js";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useSuperAdminDashboard from "./hooks/useSuperAdminDashboard.js";
 import SuperAdminDashboardHeader from "./components/SuperAdminDashboardHeader.jsx";
@@ -23,8 +22,6 @@ export default function SuperAdminDashboard() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         <SuperAdminDashboardHeader
           user={user}

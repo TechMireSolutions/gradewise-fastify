@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { btnSm, focusRing } from "@/lib/ui.js";
+import { btnSm, focusRing, statusTone } from "@/lib/ui.js";
 import { FaCheck, FaCopy, FaFlask, FaTrash } from "react-icons/fa";
 import TestResultBadge from "./TestResultBadge.jsx";
 
@@ -9,11 +9,10 @@ export function ProviderBadge({ storedKey }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap",
-        storedKey.theme.badge
+        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap",
+        statusTone.neutral
       )}
     >
-      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", storedKey.theme.dot)} aria-hidden="true" />
       {storedKey.providerLabel}
     </span>
   );
@@ -35,7 +34,7 @@ export function CopyButton({ storedKey, copied, onCopy }) {
       title="Copy snippet"
       aria-label={`Copy ${storedKey.providerLabel} key snippet`}
       className={cn(
-        "min-h-11 min-w-11 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer shrink-0",
+        "min-h-11 min-w-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer shrink-0",
         focusRing
       )}
     >
@@ -65,13 +64,13 @@ export function KeyActions({ storedKey, isDeleting, onTest, onDelete }) {
         disabled={isTesting}
         aria-label={`Test ${keyName}`}
         className={cn(
-          "inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/25 rounded-xl text-xs font-medium transition duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] cursor-pointer justify-center",
+          "inline-flex items-center gap-1.5 px-3 py-2 bg-primary/10 text-primary border border-primary/25 hover:bg-primary/15 rounded-lg text-xs font-medium transition duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] cursor-pointer justify-center",
           focusRing
         )}
       >
         {isTesting ? (
           <>
-            <BusyDot className="bg-indigo-500 dark:bg-indigo-400" /> Testing
+            <BusyDot className="bg-primary" /> Testing
           </>
         ) : (
           <>

@@ -11,7 +11,7 @@ import {
 } from "react-icons/fi";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 
-const CONTROL = "min-h-11 min-w-11 flex items-center justify-center rounded-xl transition";
+const CONTROL = "min-h-11 min-w-11 flex items-center justify-center rounded-lg transition";
 const NEUTRAL = "text-secondary-foreground hover:text-foreground hover:bg-input cursor-pointer";
 const DISABLED = "disabled:opacity-30 disabled:cursor-not-allowed";
 
@@ -50,12 +50,12 @@ export default function QuestionBlockHeader({
       )}
     >
       <div className="flex items-center gap-3 min-w-0">
-        <div className={cn("p-2 shrink-0", iconBadge)}>
-          <FiLayers className="text-white text-sm" aria-hidden="true" />
+        <div className={iconBadge}>
+          <FiLayers className="text-sm" aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-bold text-foreground">
+            <h3 className="text-base font-semibold text-foreground">
               Block #{number} · {typeLabel}
             </h3>
             {hasError && (
@@ -97,7 +97,7 @@ export default function QuestionBlockHeader({
             title={canDuplicate ? "Duplicate block" : `Maximum ${ASSESSMENT_LIMITS.MAX_BLOCKS} blocks`}
             onClick={() => onDuplicate(index)}
             disabled={disabled || !canDuplicate}
-            className={cn("text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/10 cursor-pointer", DISABLED)}
+            className={cn("text-primary hover:bg-primary/10 cursor-pointer", DISABLED)}
           />
         )}
 

@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { FaChartBar, FaArrowUp } from "react-icons/fa";
+import { FaArrowUp } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { fab, page, pageInner } from "@/lib/ui.js";
 import { ErrorState } from "@/components/ui/index.js";
 import { CardListSkeleton } from "@/components/dashboard/shared/index.js";
 import PageHeader from "@/components/layout/PageHeader.jsx";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import { scrollToElement } from "@/utils/scrollToElement.js";
 import useAssessmentAnalytics, { RESULTS_SECTION_ID } from "./hooks/useAssessmentAnalytics.js";
@@ -31,14 +30,11 @@ export default function AssessmentAnalytics() {
 
   return (
     <div className={page} ref={topRef}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         <PageHeader
           eyebrow="Instructor Portal"
           title="Assessment Analytics"
           description="See who has finished, how they scored, and how each question was answered."
-          icon={FaChartBar}
         />
 
         <div ref={assessmentsRef} className="scroll-mt-24 mb-8">

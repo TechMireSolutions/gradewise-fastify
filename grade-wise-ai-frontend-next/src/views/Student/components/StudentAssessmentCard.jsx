@@ -28,11 +28,11 @@ export default function StudentAssessmentCard({ assessment }) {
   return (
     <div
       style={{ contentVisibility: "auto", containIntrinsicSize: "auto 110px" }}
-      className="@container bg-input rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition duration-200"
+      className="@container bg-input rounded-lg border border-border p-4 sm:p-5 hover:border-primary/30 transition duration-200"
     >
       <div className="flex items-start justify-between gap-3 mb-3">
         <h3 className="flex-1 min-w-0 font-semibold text-base text-secondary-foreground break-words">{title}</h3>
-        <span className="shrink-0 rounded-lg border border-border bg-background/60 px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+        <span className="shrink-0 rounded-md border border-border bg-background/60 px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
           Attempts: {attemptsUsed}/{maxAttempts}
         </span>
       </div>

@@ -4,7 +4,6 @@ import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import {
   PROVIDER_META,
   providerLabels,
-  providerTheme,
   defaultModelMap,
   detectProvider,
   getPurposeLabel,
@@ -80,7 +79,6 @@ export default function useLlmWizard({
   };
 
   const currentProviderMeta = PROVIDER_META[selectedProvider] || PROVIDER_META.gemini;
-  const currentProviderTheme = providerTheme[selectedProvider] || providerTheme.gemini;
   const currentProviderKeys = aiState?.[selectedPurpose]?.[selectedProvider]?.list || [];
   const detectedKeyProvider = detectProvider(apiKey);
 
@@ -206,7 +204,6 @@ export default function useLlmWizard({
     isCustomModelMode,
     setIsCustomModelMode,
     currentProviderMeta,
-    currentProviderTheme,
     currentProviderKeys,
     detectedKeyProvider,
     parsedKeys,

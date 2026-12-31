@@ -4,65 +4,44 @@
  */
 
 /**
- * Concentric 3-tier border radius hierarchy:
- * Tier 1: Containers, Cards, Modals (rounded-2xl / 16px)
- * Tier 2: Controls, Buttons, Inputs, Panels, Insets (rounded-xl / 12px)
- * Tier 3: Badges, Pills, Statuses, Avatars (rounded-full / 9999px)
+ * Corner radius by size of the thing it is on:
+ * cards and dialogs 12px, controls and panels 8px, badges 6px, avatars round.
  */
 export const shape = {
-  container: "rounded-2xl",
-  card: "rounded-2xl",
-  modal: "rounded-2xl",
-  control: "rounded-xl",
-  button: "rounded-xl",
-  input: "rounded-xl",
-  panel: "rounded-xl",
-  chip: "rounded-xl",
-  badge: "rounded-xl",
-  pill: "rounded-xl",
+  container: "rounded-xl",
+  card: "rounded-xl",
+  modal: "rounded-xl",
+  control: "rounded-lg",
+  button: "rounded-lg",
+  input: "rounded-lg",
+  panel: "rounded-lg",
+  chip: "rounded-lg",
+  badge: "rounded-md",
+  pill: "rounded-md",
   avatar: "rounded-full",
 };
 
 /**
- * Centralized status tone pairs complying with WCAG AA (>= 4.5:1 contrast)
- * in both light and dark themes.
+ * Status colors, at least 4.5:1 in both themes. Green, amber and red only ever
+ * mean a result, a warning or a problem. Everything else is ink or neutral.
  */
 export const statusTone = {
   success:
-    "border-emerald-500/20 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+    "border-emerald-600/20 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300",
   warning:
-    "border-amber-500/20 bg-amber-500/15 text-amber-700 dark:text-amber-400",
+    "border-amber-600/25 bg-amber-600/10 text-amber-800 dark:text-amber-300",
   danger:
-    "border-red-500/20 bg-red-500/15 text-red-700 dark:text-red-400",
-  info:
-    "border-indigo-500/20 bg-indigo-500/15 text-indigo-700 dark:text-indigo-400",
-  purple:
-    "border-purple-500/20 bg-purple-500/15 text-purple-700 dark:text-purple-300",
-  sky:
-    "border-sky-500/20 bg-sky-500/15 text-sky-700 dark:text-sky-400",
-  neutral:
-    "border-border bg-btn-secondary text-muted-foreground",
-};
-
-/**
- * Platform brand gradients.
- */
-export const gradient = {
-  brand: "bg-gradient-to-br from-indigo-600 to-violet-600",
-  primary: "bg-gradient-to-br from-indigo-600 to-violet-600",
-  teal: "bg-gradient-to-br from-teal-700 to-sky-700",
-  emerald: "bg-gradient-to-br from-emerald-700 to-teal-700",
-  amber: "bg-gradient-to-br from-amber-600 to-orange-700",
-  danger: "bg-gradient-to-br from-red-700 to-rose-700",
-  surface: "bg-gradient-to-br from-indigo-500/10 via-transparent to-violet-500/10",
+    "border-red-600/20 bg-red-600/10 text-red-700 dark:text-red-300",
+  info: "border-primary/20 bg-primary/8 text-primary",
+  neutral: "border-border bg-btn-secondary text-secondary-foreground",
 };
 
 // Inputs use 16px text on phones (prevents iOS zoom-on-focus) and 14px from `sm` up.
 const fieldBase =
-  "min-h-11 w-full rounded-xl border border-border bg-input text-base text-foreground transition-[border-color,box-shadow] duration-200 placeholder:text-subtle-foreground hover:border-accent/30 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 sm:text-sm";
+  "min-h-11 w-full rounded-lg border border-border-strong bg-input text-base text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-subtle-foreground hover:border-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 sm:text-sm";
 
 export const page =
-  "relative min-h-dvh bg-gradient-to-br from-sky-50 via-background to-indigo-100 text-foreground dark:from-brand-navy dark:via-background dark:to-indigo-950";
+  "relative min-h-dvh bg-background text-foreground";
 
 export const pageInner =
   "relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8";
@@ -71,30 +50,27 @@ export const pageInnerNarrow =
   "relative mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8";
 
 export const card =
-  "rounded-2xl border border-border bg-card/80 text-foreground shadow-lg shadow-indigo-500/10 backdrop-blur-md dark:shadow-black/25 [box-shadow:0_4px_24px_-6px_var(--shadow-accent),inset_0_1px_0_rgb(255_255_255/0.06)]";
+  "rounded-xl border border-border bg-card text-foreground";
 
 export const cardHeader =
-  "rounded-t-2xl border-b border-border bg-card-header px-6 py-4 text-foreground";
-
-export const cardGlow =
-  "relative overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:bg-gradient-to-br before:from-indigo-500/6 before:via-teal-500/4 before:to-transparent";
+  "rounded-t-xl border-b border-border bg-card-header px-4 py-4 text-foreground sm:px-6";
 
 const btnBase =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl no-underline transition duration-200 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg no-underline transition-[color,background-color,border-color,opacity,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2";
 
-const btnRing = "focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400";
+const btnRing = "focus-visible:ring-primary";
 
 const btnVariants = {
-  primary: `bg-gradient-to-br from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-500/45 hover:brightness-110 ${btnRing}`,
-  secondary: `border border-border bg-btn-secondary font-medium text-secondary-foreground hover:border-teal-500/30 hover:text-foreground ${btnRing}`,
-  google: `w-full border border-border bg-input font-medium text-secondary-foreground hover:border-teal-500/30 hover:text-foreground ${btnRing}`,
+  primary: `bg-primary font-medium text-primary-foreground hover:bg-primary-hover ${btnRing}`,
+  secondary: `border border-border-strong bg-card font-medium text-secondary-foreground hover:bg-btn-secondary hover:text-foreground ${btnRing}`,
+  google: `w-full border border-border-strong bg-card font-medium text-secondary-foreground hover:bg-btn-secondary hover:text-foreground ${btnRing}`,
   success:
-    "bg-gradient-to-r from-emerald-700 to-teal-700 font-semibold text-white shadow-lg shadow-emerald-500/30 hover:brightness-110 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400",
+    "bg-emerald-700 font-medium text-white hover:bg-emerald-800 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400",
   danger:
-    "border border-red-500/20 bg-red-500/15 font-semibold text-red-700 hover:bg-red-500/25 focus-visible:ring-red-600 dark:text-red-400 dark:focus-visible:ring-red-400",
+    "border border-red-600/25 bg-card font-medium text-red-700 hover:bg-red-600/10 focus-visible:ring-red-600 dark:text-red-300 dark:focus-visible:ring-red-400",
   /** For the button that carries out a deletion, inside its confirmation. */
   dangerSolid:
-    "bg-gradient-to-r from-red-700 to-rose-700 font-semibold text-white shadow-lg shadow-red-500/30 hover:brightness-110 focus-visible:ring-red-600 dark:focus-visible:ring-red-400",
+    "bg-red-700 font-medium text-white hover:bg-red-800 focus-visible:ring-red-600 dark:focus-visible:ring-red-400",
 };
 
 const btnOfSize = (size) =>
@@ -114,103 +90,77 @@ export const inputPlain = `${fieldBase} px-4 py-3`;
 export const inputError =
   "border-red-500/55 focus:border-red-500 focus:ring-red-500/15";
 
-export const label = "mb-1.5 block text-sm font-medium text-muted-foreground";
+export const label =
+  "mb-1.5 block text-sm font-medium text-secondary-foreground";
 
 export const nav =
-  "sticky top-0 z-50 border-b border-border bg-nav/90 shadow-[0_1px_0_rgb(45_212_191/0.06)] backdrop-blur-xl";
+  "sticky top-0 z-50 border-b border-border bg-nav";
 
 export const eyebrow =
-  "mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-eyebrow";
+  "mb-1 text-sm text-muted-foreground";
 
-export const eyebrowPill =
-  "inline-flex items-center gap-2 rounded-xl border border-indigo-500/22 bg-indigo-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-indigo-700 dark:border-indigo-500/25 dark:bg-indigo-500/12 dark:text-indigo-300";
+/**
+ * The red margin line of an exam answer sheet. It marks page titles. The home
+ * page draws a whole sheet with it. Do not use the color for errors or buttons.
+ */
+export const marginLine = "border-s-2 border-margin ps-4 sm:ps-5";
 
 export const pageTitle =
-  "text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-tight tracking-tight text-foreground text-balance";
+  "font-display text-[clamp(1.75rem,4vw,2.25rem)] font-medium leading-tight text-foreground text-balance";
 
 export const heroTitle =
-  "text-[clamp(1.875rem,5vw,4.5rem)] font-extrabold leading-tight tracking-tight text-foreground text-balance";
+  "font-display text-[clamp(2.25rem,5vw,4rem)] font-medium leading-[1.08] tracking-[-0.02em] text-foreground text-balance";
 
 export const pageDesc =
   "max-w-xl text-[0.9375rem] leading-relaxed text-muted-foreground text-pretty";
 
-export const headingGradient =
-  "inline text-indigo-700 dark:text-indigo-300 bg-gradient-to-br from-indigo-600 via-violet-600 to-teal-600 bg-clip-text [-webkit-text-fill-color:transparent] dark:from-indigo-400 dark:via-violet-400 dark:to-teal-400";
-
 export const iconBadge =
-  "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 p-2.5 text-white shadow-lg shadow-indigo-500/45";
-
-export const iconBadgeTeal =
-  "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-sky-700 p-2.5 text-white shadow-lg shadow-teal-500/40";
-
-export const statSurface = {
-  indigo:
-    "rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/20 to-violet-500/20 p-4 backdrop-blur-sm sm:p-5",
-  emerald:
-    "rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 p-4 backdrop-blur-sm sm:p-5",
-  amber:
-    "rounded-xl border border-amber-500/30 bg-gradient-to-br from-amber-500/20 to-orange-500/20 p-4 backdrop-blur-sm sm:p-5",
-  purple:
-    "rounded-xl border border-purple-500/30 bg-gradient-to-br from-purple-500/20 to-violet-500/20 p-4 backdrop-blur-sm sm:p-5",
-};
+  "flex shrink-0 items-center justify-center rounded-lg border border-border bg-btn-secondary p-2 text-primary";
 
 export const accentPanel =
-  "rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/20 to-violet-500/20 p-4 backdrop-blur-sm";
+  "rounded-lg border border-border bg-btn-secondary p-4";
 
 export const tableHead = "bg-card-header [&_th]:border-b [&_th]:border-border";
 
 const tableHeadText =
-  "text-xs font-semibold text-muted-foreground uppercase tracking-wider";
+  "text-xs font-medium text-muted-foreground";
 
 /** Column headings for a full-size table. `tableHeadCellEnd` is for the actions column. */
 export const tableHeadCell = `px-6 py-3.5 text-start ${tableHeadText}`;
 export const tableHeadCellEnd = `px-6 py-3.5 text-end ${tableHeadText}`;
 
 export const tableRowHover =
-  "transition-colors duration-150 hover:bg-indigo-500/5";
+  "transition-colors duration-150 hover:bg-btn-secondary";
 
 export const skipLink =
-  "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-[100] rounded-xl bg-foreground px-4 py-3 text-sm font-semibold text-background no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-[100] rounded-lg bg-foreground px-4 py-3 text-sm font-semibold text-background no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export const panel =
-  "rounded-xl border border-border bg-card/60 p-4 sm:p-5";
+  "rounded-lg border border-border bg-card p-4 sm:p-5";
 
 export const select = `${fieldBase} cursor-pointer appearance-none px-4 py-3`;
 
 export const textarea = `${fieldBase} resize-y px-4 py-3`;
 
 export const examBar =
-  "sticky top-0 z-50 border-b border-border bg-nav/95 shadow-lg backdrop-blur-md";
+  "sticky top-0 z-50 border-b border-border bg-nav";
 
 export const chip =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-btn-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground transition duration-200 hover:border-teal-500/30 hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-[color,background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-btn-secondary hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50";
 
-export const chipTone = {
-  indigo:
-    "hover:border-indigo-500/40 hover:bg-indigo-500/20 hover:text-indigo-700 dark:hover:text-indigo-300",
-  emerald:
-    "hover:border-emerald-500/40 hover:bg-emerald-500/20 hover:text-emerald-700 dark:hover:text-emerald-300",
-  violet:
-    "hover:border-violet-500/40 hover:bg-violet-500/20 hover:text-violet-700 dark:hover:text-violet-300",
-  purple:
-    "hover:border-purple-500/40 hover:bg-purple-500/20 hover:text-purple-700 dark:hover:text-purple-300",
-  amber:
-    "hover:border-amber-500/40 hover:bg-amber-500/20 hover:text-amber-700 dark:hover:text-amber-300",
-  sky: "hover:border-sky-500/40 hover:bg-sky-500/20 hover:text-sky-700 dark:hover:text-sky-300",
+export const chipTone =
+  {
   danger:
-    "border-red-500/20 bg-red-500/15 text-red-700 hover:bg-red-500/25 dark:text-red-400",
+    "border-red-600/20 text-red-700 hover:border-red-600/30 hover:bg-red-600/10 hover:text-red-700 dark:text-red-300 dark:hover:text-red-300",
 };
 
 export const fab =
-  "fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] end-4 lg:bottom-8 lg:end-8 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-2xl shadow-indigo-500/30 transition duration-300 hover:scale-110 motion-reduce:transform-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-teal-400";
+  "fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] end-4 lg:bottom-8 lg:end-8 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export const dividerLine = "border-t border-border";
 
 export const dividerLabel =
-  "relative flex justify-center text-xs font-semibold uppercase tracking-widest text-muted-foreground";
-
-export const gridPattern =
-  "bg-[linear-gradient(var(--grid-line)_1px,transparent_1px),linear-gradient(90deg,var(--grid-line)_1px,transparent_1px)] bg-size-[32px_32px] mask-[radial-gradient(ellipse_80%_70%_at_50%_40%,black_20%,transparent_75%)]";
+  "relative flex justify-center text-xs text-muted-foreground";

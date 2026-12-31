@@ -10,7 +10,7 @@ export default function SuperAdminSystemServices({ checks }) {
   return (
     <div className="mb-8">
       <h2 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
-        <FaServer className="w-4 h-4 text-indigo-500" />
+        <FaServer className="w-4 h-4 text-primary" />
         Services
       </h2>
 
@@ -27,11 +27,11 @@ export default function SuperAdminSystemServices({ checks }) {
             >
               <div className="flex flex-col @xs:flex-row @xs:items-start justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3">
-                  <span className="p-2.5 rounded-xl bg-input border border-border text-foreground shrink-0">
+                  <span className="p-2.5 rounded-lg bg-input border border-border text-foreground shrink-0">
                     <Icon className="w-5 h-5" />
                   </span>
                   <div>
-                    <h3 className="text-sm font-bold text-foreground">{svc.name}</h3>
+                    <h3 className="text-sm font-semibold text-foreground">{svc.name}</h3>
                     <p className="text-xs text-muted-foreground">{svc.subtitle}</p>
                   </div>
                 </div>

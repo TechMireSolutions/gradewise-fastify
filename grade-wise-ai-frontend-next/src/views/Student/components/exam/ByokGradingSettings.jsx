@@ -80,10 +80,10 @@ export default function ByokGradingSettings({
   if (!mode || mode === "disabled") return null;
 
   return (
-    <details className="rounded-xl border border-border bg-input text-start">
+    <details className="rounded-lg border border-border bg-input text-start">
       <summary
         className={cn(
-          "cursor-pointer px-4 py-3 min-h-11 flex items-center text-sm font-semibold text-foreground rounded-xl",
+          "cursor-pointer px-4 py-3 min-h-11 flex items-center text-sm font-semibold text-foreground rounded-lg",
           focusRing
         )}
       >
@@ -96,7 +96,7 @@ export default function ByokGradingSettings({
         </p>
 
         {hasSavedKey && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-elevated px-3 py-2">
             <StatusBadge variant="success">{t("keySavedReady")}</StatusBadge>
             <span className="text-xs text-muted-foreground">
               {t("keySavedNote")}
@@ -140,7 +140,7 @@ export default function ByokGradingSettings({
 
           <label
             htmlFor="byok-save-for-next-time"
-            className="mt-2 flex items-center gap-2.5 rounded-lg border border-border bg-input/60 px-3 py-2 cursor-pointer min-h-[44px]"
+            className="mt-2 flex items-center gap-2.5 rounded-md border border-border bg-input/60 px-3 py-2 cursor-pointer min-h-[44px]"
           >
             <input
               id="byok-save-for-next-time"
@@ -148,7 +148,7 @@ export default function ByokGradingSettings({
               type="checkbox"
               checked={saveForNextTime}
               onChange={(e) => setSaveForNextTime(e.target.checked)}
-              className="h-4 w-4 rounded border-border accent-indigo-600 cursor-pointer flex-shrink-0"
+              className="h-4 w-4 rounded border-border accent-primary cursor-pointer flex-shrink-0"
             />
             <span className="text-xs font-medium text-foreground">
               {t("keySaveNextTime")}

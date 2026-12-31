@@ -5,7 +5,6 @@ import {
   pageInner,
   card,
   cardHeader,
-  cardGlow,
   btn,
   input,
   inputPlain,
@@ -15,16 +14,13 @@ import {
   textarea,
   nav,
   eyebrow,
-  eyebrowPill,
   pageTitle,
   heroTitle,
   pageDesc,
-  headingGradient,
+  marginLine,
   iconBadge,
-  statSurface,
   shape,
   statusTone,
-  gradient,
   chip,
   chipTone,
   fab,
@@ -36,10 +32,9 @@ test("Design System Layout & Surface Tokens", async (t) => {
     assert.ok(typeof pageInner === "string" && pageInner.includes("max-w-7xl"));
   });
 
-  await t.test("defines glassmorphism card tokens and nav bar", () => {
-    assert.ok(typeof card === "string" && card.includes("rounded-2xl") && card.includes("border"));
-    assert.ok(typeof cardHeader === "string" && cardHeader.includes("rounded-t-2xl"));
-    assert.ok(typeof cardGlow === "string" && cardGlow.includes("before:"));
+  await t.test("defines flat card tokens and nav bar", () => {
+    assert.ok(typeof card === "string" && card.includes("rounded-xl") && card.includes("border"));
+    assert.ok(typeof cardHeader === "string" && cardHeader.includes("rounded-t-xl"));
     assert.ok(typeof nav === "string" && nav.includes("sticky"));
   });
 });
@@ -102,46 +97,42 @@ test("Modern Web Typography & Legibility", async (t) => {
     assert.ok(pageDesc.includes("text-pretty"), "pageDesc must include text-pretty");
   });
 
-  await t.test("defines heading gradient and eyebrows", () => {
-    assert.ok(headingGradient.includes("bg-clip-text"));
-    assert.ok(eyebrow.includes("uppercase"));
-    assert.ok(eyebrowPill.includes("rounded-xl"));
+  await t.test("draws the answer sheet margin on the start side", () => {
+    assert.ok(marginLine.includes("border-s-2"), "marginLine must mirror in RTL");
+    assert.ok(!eyebrow.includes("uppercase"));
   });
 });
 
 test("Design System Badges and Surfaces", async (t) => {
-  await t.test("defines icon badge and stat surfaces", () => {
-    assert.ok(iconBadge.includes("rounded-xl"));
-    assert.ok(statSurface.indigo.includes("border-indigo-500"));
-    assert.ok(statSurface.emerald.includes("border-emerald-500"));
-    assert.ok(statSurface.amber.includes("border-amber-500"));
+  await t.test("defines a quiet icon badge", () => {
+    assert.ok(iconBadge.includes("rounded-lg"));
   });
 });
 
 test("Concentric Shape Hierarchy (3-Tier Radius Standard)", async (t) => {
-  await t.test("enforces Tier 1 container/card/modal 16px radius (rounded-2xl)", () => {
-    assert.strictEqual(shape.container, "rounded-2xl");
-    assert.strictEqual(shape.card, "rounded-2xl");
-    assert.strictEqual(shape.modal, "rounded-2xl");
+  await t.test("enforces Tier 1 container/card/modal 12px radius (rounded-xl)", () => {
+    assert.strictEqual(shape.container, "rounded-xl");
+    assert.strictEqual(shape.card, "rounded-xl");
+    assert.strictEqual(shape.modal, "rounded-xl");
   });
 
-  await t.test("enforces Tier 2 control/button/input/panel/chip 12px radius (rounded-xl)", () => {
-    assert.strictEqual(shape.control, "rounded-xl");
-    assert.strictEqual(shape.button, "rounded-xl");
-    assert.strictEqual(shape.input, "rounded-xl");
-    assert.strictEqual(shape.panel, "rounded-xl");
-    assert.strictEqual(shape.chip, "rounded-xl");
+  await t.test("enforces Tier 2 control/button/input/panel/chip 8px radius (rounded-lg)", () => {
+    assert.strictEqual(shape.control, "rounded-lg");
+    assert.strictEqual(shape.button, "rounded-lg");
+    assert.strictEqual(shape.input, "rounded-lg");
+    assert.strictEqual(shape.panel, "rounded-lg");
+    assert.strictEqual(shape.chip, "rounded-lg");
   });
 
-  await t.test("enforces Tier 3 badge/pill standardized 12px radius (rounded-xl) and avatar circle (rounded-full)", () => {
-    assert.strictEqual(shape.badge, "rounded-xl");
-    assert.strictEqual(shape.pill, "rounded-xl");
+  await t.test("enforces Tier 3 badge/pill 6px radius (rounded-md) and avatar circle (rounded-full)", () => {
+    assert.strictEqual(shape.badge, "rounded-md");
+    assert.strictEqual(shape.pill, "rounded-md");
     assert.strictEqual(shape.avatar, "rounded-full");
   });
 });
 
 test("Centralized Status Tone Tokens & WCAG Contrast", async (t) => {
-  const tones = ["success", "warning", "danger", "info", "purple", "sky", "neutral"];
+  const tones = ["success", "warning", "danger", "info", "neutral"];
 
   await t.test("defines all standard status tones", () => {
     for (const tone of tones) {
@@ -150,7 +141,7 @@ test("Centralized Status Tone Tokens & WCAG Contrast", async (t) => {
   });
 
   await t.test("enforces dual-theme dark: contrast classes on colored tones", () => {
-    const coloredTones = ["success", "warning", "danger", "info", "purple", "sky"];
+    const coloredTones = ["success", "warning", "danger"];
     for (const tone of coloredTones) {
       assert.ok(
         statusTone[tone].includes("dark:"),
@@ -164,37 +155,24 @@ test("Centralized Status Tone Tokens & WCAG Contrast", async (t) => {
   });
 });
 
-test("Centralized Brand Gradient Tokens", async (t) => {
-  const gradients = ["brand", "primary", "teal", "emerald", "amber", "danger", "surface"];
-
-  await t.test("defines all standard brand gradients", () => {
-    for (const key of gradients) {
-      assert.ok(typeof gradient[key] === "string" && gradient[key].length > 0, `Missing gradient.${key}`);
-      assert.ok(
-        gradient[key].includes("bg-gradient-to-br"),
-        `gradient.${key} should declare bg-gradient-to-br`
-      );
+test("Flat Surfaces", async (t) => {
+  await t.test("uses no gradients, colored shadows or blur", () => {
+    for (const token of [page, card, cardHeader, nav, iconBadge, fab, ...Object.values(btn)]) {
+      assert.doesNotMatch(token, /gradient|backdrop-blur|shadow-[a-z]+-\d/);
     }
   });
 });
 
 test("Centralized Action Chip & Tone Tokens", async (t) => {
-  await t.test("enforces rounded-xl on chip primitive for Tier 2 shape compliance", () => {
-    assert.ok(chip.includes("rounded-xl"), "chip primitive must declare rounded-xl");
+  await t.test("enforces rounded-lg on chip primitive for Tier 2 shape compliance", () => {
+    assert.ok(chip.includes("rounded-lg"), "chip primitive must declare rounded-lg");
     assert.ok(chip.includes("min-h-11"), "chip primitive must declare min-h-11 (44px touch target)");
   });
 
-  await t.test("enforces dual-theme WCAG AA contrast on all chipTone variants", () => {
-    const tones = ["indigo", "emerald", "violet", "purple", "amber", "sky"];
-    for (const tone of tones) {
-      assert.ok(
-        chipTone[tone].includes("dark:hover:text-"),
-        `chipTone.${tone} is missing dark theme hover contrast class`
-      );
-    }
+  await t.test("enforces dual-theme WCAG AA contrast on the danger chip", () => {
     assert.ok(
-      chipTone.danger.includes("dark:text-red-400"),
-      "chipTone.danger is missing dark:text-red-400"
+      chipTone.danger.includes("dark:text-red-300"),
+      "chipTone.danger is missing dark:text-red-300"
     );
   });
 });

@@ -11,40 +11,40 @@ export default function SuperAdminAnalyticsJumpLinks() {
         href="/super-admin/users"
         className={cn(
           card,
-          "p-5 flex items-center justify-between hover:border-indigo-500/40 hover:bg-surface-elevated transition group",
+          "p-5 flex items-center justify-between hover:border-primary/40 hover:bg-surface-elevated transition group",
           focusRing
         )}
       >
         <div className="flex items-center gap-3">
-          <span className="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20">
+          <span className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/25">
             <FaUsers className="w-4 h-4" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-foreground">Users</h2>
+            <h2 className="text-sm font-semibold text-foreground">Users</h2>
             <p className="text-xs text-muted-foreground">Manage accounts and roles</p>
           </div>
         </div>
-        <FaArrowRight className="w-4 h-4 text-indigo-500 group-hover:translate-x-1 transition-transform" />
+        <FaArrowRight className="w-4 h-4 text-primary group-hover:translate-x-1 transition-transform" />
       </Link>
 
       <Link
         href="/super-admin/api-config"
         className={cn(
           card,
-          "p-5 flex items-center justify-between hover:border-violet-500/40 hover:bg-surface-elevated transition group",
+          "p-5 flex items-center justify-between hover:border-primary/40 hover:bg-surface-elevated transition group",
           focusRing
         )}
       >
         <div className="flex items-center gap-3">
-          <span className="p-2.5 rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-400 border border-violet-500/20">
+          <span className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/25">
             <FaCrown className="w-4 h-4" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-foreground">AI Keys</h2>
+            <h2 className="text-sm font-semibold text-foreground">AI Keys</h2>
             <p className="text-xs text-muted-foreground">Manage provider keys and models</p>
           </div>
         </div>
-        <FaArrowRight className="w-4 h-4 text-violet-500 group-hover:translate-x-1 transition-transform" />
+        <FaArrowRight className="w-4 h-4 text-primary group-hover:translate-x-1 transition-transform" />
       </Link>
     </div>
   );
