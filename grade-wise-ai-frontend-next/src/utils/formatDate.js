@@ -21,6 +21,12 @@ export function formatDateTime(date) {
   });
 }
 
+/** An assessment's opening and closing times in a few words, or null when it has none. */
+export function describeWindow({ opens_at: opensAt, closes_at: closesAt }) {
+  const parts = [opensAt && `opens ${formatDateTime(opensAt)}`, closesAt && `closes ${formatDateTime(closesAt)}`].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ").replace(/^./, (letter) => letter.toUpperCase()) : null;
+}
+
 /** A date as `yyyy-mm-dd` in the reader's own time zone, for date inputs. */
 export function toDateInputValue(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, "0");

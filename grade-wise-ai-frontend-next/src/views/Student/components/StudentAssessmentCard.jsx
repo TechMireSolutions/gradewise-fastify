@@ -1,17 +1,29 @@
 import Link from "next/link";
 import { btnSm } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { getWindowState } from "@/utils/examWindow.js";
+import { formatDateTime } from "@/utils/formatDate.js";
 import { getResultsPath, getSource, hasResults } from "@/utils/studentAssessments.js";
 
-function getBadge({ hasPending, isDone, isLocked }) {
+function getBadge({ hasPending, isDone, isLocked, windowState }) {
   if (hasPending) return { variant: "warning", label: "In progress" };
   if (isDone) return { variant: "success", label: "Completed" };
-  // Every attempt ran out of time without being submitted.
-  if (isLocked) return { variant: "neutral", label: "Closed" };
+  if (windowState === "upcoming") return { variant: "neutral", label: "Not open yet" };
+  // It closed before they took it, or every attempt ran out of time without being submitted.
+  if (isLocked || windowState === "closed") return { variant: "neutral", label: "Closed" };
   return { variant: "info", label: "Available" };
 }
 
-export default function StudentAssessmentCard({ assessment }) {
+function ExamTimes({ assessment: { opensAt, closesAt }, windowState }) {
+  const text = {
+    upcoming: `Opens ${formatDateTime(opensAt)}`,
+    open: closesAt && `Closes ${formatDateTime(closesAt)}`,
+    closed: `Closed ${formatDateTime(closesAt)}`,
+  }[windowState];
+  return text ? <span className="text-xs text-muted-foreground tabular-nums">{text}</span> : null;
+}
+
+export default function StudentAssessmentCard({ assessment, now }) {
   const title = assessment.title || "Untitled Assessment";
   const { label: source } = getSource(assessment);
   const isDone = hasResults(assessment);
@@ -19,7 +31,9 @@ export default function StudentAssessmentCard({ assessment }) {
   const attemptsUsed = assessment.attemptsUsed ?? (isDone ? 1 : 0);
   const hasPending = Boolean(assessment.hasPendingAttempt) || assessment.status === "pending";
   const isLocked = assessment.isLocked ?? (!hasPending && attemptsUsed >= maxAttempts);
-  const badge = getBadge({ hasPending, isDone, isLocked });
+  const windowState = getWindowState(assessment, now);
+  const badge = getBadge({ hasPending, isDone, isLocked, windowState });
+  const canOpen = hasPending || (!isLocked && windowState === "open");
 
   const nextAttempt = `Attempt ${attemptsUsed + 1}/${maxAttempts}`;
   const actionLabel = hasPending
@@ -44,18 +58,19 @@ export default function StudentAssessmentCard({ assessment }) {
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge variant={badge.variant}>{badge.label}</StatusBadge>
           {isLocked && <span className="text-xs text-muted-foreground">No attempts left</span>}
+          {!isLocked && !hasPending && <ExamTimes assessment={assessment} windowState={windowState} />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isDone && (
             <Link
               href={getResultsPath(assessment.attemptId)}
-              className={isLocked ? btnSm.primary : btnSm.secondary}
+              className={canOpen ? btnSm.secondary : btnSm.primary}
               aria-label={`View results: ${title}`}
             >
               View results
             </Link>
           )}
-          {!isLocked && (
+          {canOpen && (
             <Link
               href={`/student/assessments/${assessment.id}/take`}
               className={btnSm.primary}

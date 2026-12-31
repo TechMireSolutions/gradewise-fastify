@@ -6,6 +6,7 @@ import {
   computeTotalDurationSeconds,
   resolveEffectiveStartTime,
   isAttemptExpired,
+  resolveForcedEnd,
 } from "./attempt-timing.js";
 
 describe("student-attempts duration and deadline helpers", () => {
@@ -97,5 +98,26 @@ describe("student-attempts duration and deadline helpers", () => {
       expect(isAttemptExpired(start, 0, wayLater)).toBe(false);
       expect(isAttemptExpired(start, -60, wayLater)).toBe(false);
     });
+  });
+});
+
+describe("closing time", () => {
+  const at = (time: string) => new Date(`2027-01-04T${time}:00Z`);
+  const ends = { closesAt: at("10:00"), endsAtClose: true };
+
+  it("can only move later for someone who has started", () => {
+    expect(resolveForcedEnd(at("10:00"), { ...ends, closesAt: at("10:30") })).toEqual(at("10:30"));
+    expect(resolveForcedEnd(at("10:00"), { ...ends, closesAt: at("09:30") })).toEqual(at("10:00"));
+    expect(resolveForcedEnd(at("10:00"), { ...ends, closesAt: null })).toBeNull();
+    expect(resolveForcedEnd(at("10:00"), { ...ends, endsAtClose: false })).toBeNull();
+    // Started before there was a closing time.
+    expect(resolveForcedEnd(null, ends)).toBeNull();
+  });
+
+  it("caps the remaining time and rejects answers after the grace period", () => {
+    expect(computeRemainingSeconds(at("09:50"), 3600, at("09:55"), at("10:00"))).toBe(300);
+    expect(computeRemainingSeconds(at("09:50"), 120, at("09:51"), at("10:00"))).toBe(60);
+    expect(isAttemptExpired(at("09:50"), 3600, at("10:01"), undefined, at("10:00"))).toBe(false);
+    expect(isAttemptExpired(at("09:50"), 3600, at("10:03"), undefined, at("10:00"))).toBe(true);
   });
 });

@@ -22,7 +22,7 @@ const institute: Institute = {
   teacherStudentAccess: "institute",
   teachersCanCreate: true,
   adminAssessmentAccess: "edit",
-  allowsPrivateUse: false,
+  allowsPrivateUse: false, endsAtClose: true,
   createdBy: null,
   createdAt: new Date(),
   updatedAt: new Date(),

@@ -1,5 +1,6 @@
 import { ASSESSMENT_LIMITS as LIMITS } from "../../../../config/assessmentRules.js";
 import { makeBlockEntry, makeLinkEntry, settleNumber, toBlockPayload } from "./assessmentFormValues.js";
+import { parseLocalTime, toApiTime, toLocalTime } from "./assessmentSchedule.js";
 import { createBlockForType } from "./questionBlockTypes.js";
 
 /**
@@ -7,12 +8,14 @@ import { createBlockForType } from "./questionBlockTypes.js";
  * and how it becomes a request, a draft or a filled-in template. No React here.
  */
 
+const NO_SCHEDULE = { opensAt: "", closesAt: "", endsAtClose: true };
+
 /**
  * What the form holds before anything is filled in. `audience` is "private", the id of an
  * institute as text, or null while the instructor has not chosen. Only new assessments have one.
  */
 export const createEmptyValues = () => ({
-  formState: { title: "", prompt: "", maxAttempts: 1, audience: null },
+  formState: { title: "", prompt: "", maxAttempts: 1, ...NO_SCHEDULE, audience: null },
   linkEntries: [makeLinkEntry()],
   questionBlocks: [createBlockForType("multiple_choice")],
   appliedTemplate: null,
@@ -27,6 +30,9 @@ export function fromAssessment(assessment) {
       title: assessment.title || "",
       prompt: assessment.prompt || "",
       maxAttempts: Number(assessment.max_attempts) || 1,
+      opensAt: toLocalTime(assessment.opens_at),
+      closesAt: toLocalTime(assessment.closes_at),
+      endsAtClose: assessment.ends_at_close !== false,
     },
     linkEntries: toRows(assessment.external_links, (url) => makeLinkEntry(url), makeLinkEntry),
     questionBlocks: toRows(assessment.question_blocks, makeBlockEntry, createBlockForType),
@@ -41,6 +47,9 @@ export function toSubmission({ formState, linkEntries, questionBlocks }) {
     prompt: formState.prompt.trim(),
     language: "en",
     maxAttempts: settleNumber(formState.maxAttempts, 1),
+    opensAt: toApiTime(formState.opensAt),
+    closesAt: toApiTime(formState.closesAt),
+    endsAtClose: formState.endsAtClose !== false,
     externalLinks: linkEntries.map((link) => link.url.trim()).filter(Boolean),
     questionBlocks: questionBlocks.map(toBlockPayload),
   };
@@ -64,6 +73,9 @@ export function fromDraftContent(content) {
       title: String(formState?.title || ""),
       prompt: String(formState?.prompt || ""),
       maxAttempts: formState?.maxAttempts ?? 1,
+      opensAt: parseLocalTime(formState?.opensAt) ? formState.opensAt : "",
+      closesAt: parseLocalTime(formState?.closesAt) ? formState.closesAt : "",
+      endsAtClose: formState?.endsAtClose !== false,
       audience: formState?.audience ? String(formState.audience) : null,
     },
     linkEntries: toRows(links, (url) => makeLinkEntry(url), makeLinkEntry).slice(0, LIMITS.MAX_LINKS),

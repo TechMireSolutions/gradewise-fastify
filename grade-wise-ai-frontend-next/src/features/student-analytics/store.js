@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createStoreRequest } from "@/lib/storeRequest.js";
+import { withLocalTimes } from "@/utils/examWindow.js";
 import { fetchAssessmentsAPI } from "./api.js";
 
 const useStudentAnalyticsStore = create((set) => {
@@ -16,7 +17,7 @@ const useStudentAnalyticsStore = create((set) => {
     fetchAssessments: () =>
       request("Your assessments could not be loaded.", async () => {
         const list = (await fetchAssessmentsAPI()).data?.data;
-        return { assessments: Array.isArray(list) ? list : [], hasLoaded: true };
+        return { assessments: withLocalTimes(Array.isArray(list) ? list : []), hasLoaded: true };
       }).catch(() => {}),
   };
 });

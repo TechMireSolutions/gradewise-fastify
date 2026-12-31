@@ -6,6 +6,7 @@ import {
   questionBlocks,
   type Assessment,
   type GeneratedQuestion,
+  type WrittenQuestion,
 } from "../../db/schema.js";
 import { and, eq } from "drizzle-orm";
 import { AppError, NotFoundError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
@@ -20,6 +21,8 @@ import {
   extractMatchingFromOptions,
 } from "../assessments/matching-pairs.js";
 import { loadQuestionBlocks } from "../assessments/assessments-common.js";
+import type { Transaction } from "../auth/user-accounts.js";
+import { getExamFingerprint } from "./exam-fingerprint.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import { isInstituteKeyProblem, resolveAssessmentAiKey } from "../config/assessment-ai-key.js";
@@ -83,13 +86,11 @@ export async function resolveExamKey(
   }
 }
 
-export async function generateQuestionsForAttempt(input: {
-  attemptId: number;
-  assessmentId: number;
-  language: string;
-}): Promise<void> {
-  const { attemptId, assessmentId, language } = input;
-
+/** Writes the questions of one exam and saves nothing. `fingerprint` tells what they were written from. */
+export async function writeExam(
+  assessmentId: number,
+  language: string
+): Promise<{ questions: WrittenQuestion[]; fingerprint: string }> {
   let blocks = await loadQuestionBlocks(assessmentId);
 
   if (blocks.length === 0) {
@@ -134,22 +135,17 @@ export async function generateQuestionsForAttempt(input: {
   });
   if (error) console.warn("[AssignmentGeneration] Some AI calls failed:", errorMessage(error));
 
-  // Set here rather than by the database default so exam deadlines do not
-  // depend on the database session timezone.
-  const createdAt = new Date();
   const slots = blocks.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
   const rows = slots.flatMap((block, questionOrder) => {
     const content = toQuestionContent(questions[questionOrder], block.questionType);
     return content
       ? [{
-          attemptId,
           questionOrder,
           questionType: block.questionType,
           ...content,
           positiveMarks: block.positiveMarks,
           negativeMarks: block.negativeMarks,
           durationPerQuestion: block.durationPerQuestion,
-          createdAt,
         }]
       : [];
   });
@@ -157,43 +153,61 @@ export async function generateQuestionsForAttempt(input: {
   // Never persist a partial or placeholder exam: throwing lets the queue retry,
   // and leaves the attempt without questions so it does not use up a try.
   if (rows.length < slots.length) throw new ServiceUnavailableError(TRY_AGAIN_MESSAGE);
+  return { questions: rows, fingerprint: getExamFingerprint(assessment[0], blocks) };
+}
 
-  // Persist atomically and idempotently. Concurrent generation attempts for the
+export async function generateQuestionsForAttempt(input: {
+  attemptId: number;
+  assessmentId: number;
+  language: string;
+}): Promise<void> {
+  const { questions } = await writeExam(input.assessmentId, input.language);
+  await db.transaction((trx) => saveExam(trx, input, questions));
+}
+
+/** Gives an open attempt its questions, unless it has some already. The exam's clock starts here. */
+export async function saveExam(
+  trx: Transaction,
+  { attemptId, assessmentId, language }: { attemptId: number; assessmentId: number; language: string },
+  questions: WrittenQuestion[]
+): Promise<void> {
+  // Idempotent. Concurrent generation attempts for the
   // same attempt serialize on the attempt row; the loser sees existing
   // questions and exits without inserting duplicates.
-  await db.transaction(async (trx) => {
-    const [lockedAttempt] = await trx
-      .select({ id: assessmentAttempts.id, status: assessmentAttempts.status })
-      .from(assessmentAttempts)
-      .where(eq(assessmentAttempts.id, attemptId))
-      .limit(1)
-      .for("update");
+  const [lockedAttempt] = await trx
+    .select({ id: assessmentAttempts.id, status: assessmentAttempts.status })
+    .from(assessmentAttempts)
+    .where(eq(assessmentAttempts.id, attemptId))
+    .limit(1)
+    .for("update");
 
-    if (!lockedAttempt) throw new NotFoundError("Attempt");
-    // A closed attempt must stay question-free or it would count as used.
-    if (lockedAttempt.status !== "pending") return;
+  if (!lockedAttempt) throw new NotFoundError("Attempt");
+  // A closed attempt must stay question-free or it would count as used.
+  if (lockedAttempt.status !== "pending") return;
 
-    const existing = await trx
-      .select({ id: generatedQuestions.id })
-      .from(generatedQuestions)
-      .where(eq(generatedQuestions.attemptId, attemptId))
-      .limit(1);
+  const existing = await trx
+    .select({ id: generatedQuestions.id })
+    .from(generatedQuestions)
+    .where(eq(generatedQuestions.attemptId, attemptId))
+    .limit(1);
 
-    if (!existing[0]) {
-      await trx.insert(generatedQuestions).values(rows);
-      // Record the language actually used so a resumed exam matches it.
-      await trx
-        .update(assessmentAttempts)
-        .set({ language })
-        .where(eq(assessmentAttempts.id, attemptId));
-    }
-
-    // `updatedAt` stays: it marks edits, and a new value would discard cached previews.
+  if (!existing[0]) {
+    // Set here rather than by the database default so exam deadlines do not
+    // depend on the database session timezone.
+    const createdAt = new Date();
+    await trx.insert(generatedQuestions).values(questions.map((question) => ({ ...question, attemptId, createdAt })));
+    // Record the language actually used so a resumed exam matches it.
     await trx
-      .update(assessments)
-      .set({ isExecuted: true })
-      .where(eq(assessments.id, assessmentId));
-  });
+      .update(assessmentAttempts)
+      .set({ language })
+      .where(eq(assessmentAttempts.id, attemptId));
+  }
+
+  // `updatedAt` stays: it marks edits, and a new value would discard cached previews.
+  await trx
+    .update(assessments)
+    .set({ isExecuted: true })
+    .where(eq(assessments.id, assessmentId));
 }
 
 export async function loadAttemptQuestions(attemptId: number): Promise<GeneratedQuestion[]> {

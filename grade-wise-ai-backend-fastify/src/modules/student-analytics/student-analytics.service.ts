@@ -10,6 +10,7 @@ import {
   users,
 } from "../../db/schema.js";
 import { eq, and, sql, desc, gte, inArray, type SQL } from "drizzle-orm";
+import { examWindowColumns } from "../assessments/exam-window.js";
 import { computeAttemptPercentage, roundScore } from "../../utils/scores.js";
 import {
   completedAttemptPercentageAvgSql,
@@ -96,6 +97,10 @@ export function examLengthColumns() {
   };
 }
 
+/** Zero once the moment has passed, and null when there is none. */
+const secondsUntil = (moment: Date | null, now: number): number | null =>
+  moment && Math.max(0, Math.ceil((moment.getTime() - now) / 1000));
+
 export async function getStudentAssessments(studentId: number) {
   const enrolled = await db
     .select({
@@ -107,6 +112,7 @@ export async function getStudentAssessments(studentId: number) {
       instructorName: users.name,
       instituteId: assessments.instituteId,
       instituteName: institutes.name,
+      ...examWindowColumns,
       ...examLengthColumns(),
     })
     .from(enrollments)
@@ -152,6 +158,7 @@ export async function getStudentAssessments(studentId: number) {
     attemptsByAssessment.set(attempt.assessmentId, list);
   }
 
+  const now = Date.now();
   return enrolled.map((row) => {
     const list = attemptsByAssessment.get(row.id) ?? [];
     const maxAttempts = row.maxAttempts ?? 1;
@@ -167,6 +174,12 @@ export async function getStudentAssessments(studentId: number) {
       maxAttempts,
       questionCount: Number(row.questionCount ?? 0),
       durationSeconds: Number(row.durationSeconds ?? 0),
+      opensAt: row.opensAt,
+      closesAt: row.closesAt,
+      endsAtClose: row.endsAtClose,
+      // The clock of the student's computer may be wrong, so waiting is counted from here.
+      opensInSeconds: secondsUntil(row.opensAt, now),
+      closesInSeconds: secondsUntil(row.closesAt, now),
       ...summary,
     };
   });

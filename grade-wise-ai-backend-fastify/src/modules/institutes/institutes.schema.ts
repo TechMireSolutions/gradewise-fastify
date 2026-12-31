@@ -37,6 +37,7 @@ export const UpdateInstituteSchema = z.object({
   teachersCanCreate: z.boolean().optional(),
   adminAssessmentAccess: z.enum(ADMIN_ASSESSMENT_ACCESS).optional(),
   allowsPrivateUse: z.boolean().optional(),
+  endsAtClose: z.boolean().optional(),
 });
 export type UpdateInstituteInput = z.infer<typeof UpdateInstituteSchema>;
 

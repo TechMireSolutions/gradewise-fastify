@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   QuestionBlockSchema,
   CreateAssessmentSchema,
+  UpdateAssessmentSchema,
   PhysicalPaperSchema,
 } from "./assessments.schema.js";
 
@@ -250,5 +251,14 @@ describe("titles and source links", () => {
     expect(isValid({ externalLinks: ["https://example.com/a"] })).toBe(true);
     expect(isValid({ externalLinks: ["javascript:alert(1)"] })).toBe(false);
     expect(isValid({ externalLinks: Array(11).fill("https://example.com/a") })).toBe(false);
+  });
+});
+
+describe("opening and closing times", () => {
+  it("need a time zone, and null removes one", () => {
+    const read = (opensAt: unknown) => UpdateAssessmentSchema.safeParse({ opensAt });
+    expect(read("2027-01-04T09:00:00+05:00").data?.opensAt).toEqual(new Date("2027-01-04T04:00:00Z"));
+    expect(read(null).data?.opensAt).toBeNull();
+    expect(read("2027-01-04T09:00").success).toBe(false);
   });
 });

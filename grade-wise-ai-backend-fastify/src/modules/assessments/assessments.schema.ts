@@ -76,6 +76,19 @@ const MaxAttemptsSchema = z.coerce
   .min(1, "Number of attempts must be at least 1")
   .max(20, "Number of attempts cannot exceed 20");
 
+const ExamTimeSchema = z.iso
+  .datetime({ offset: true, message: "Send the time with its time zone" })
+  .transform((text) => new Date(text))
+  .nullable();
+
+/** When students can take it. Null means that there is no limit. */
+const examWindowFields = {
+  opensAt: ExamTimeSchema.optional(),
+  closesAt: ExamTimeSchema.optional(),
+  /** Counts only for private assessments. An institute decides this for its own. */
+  endsAtClose: z.boolean().optional(),
+};
+
 export const CreateAssessmentSchema = z.object({
   title: TitleSchema,
   prompt: z.string().max(5000).optional(),
@@ -83,6 +96,7 @@ export const CreateAssessmentSchema = z.object({
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10),
   language: AssessmentLanguageSchema,
   maxAttempts: MaxAttemptsSchema.default(1),
+  ...examWindowFields,
   /** The institute it is for. Without one it is private. It cannot be changed later. */
   instituteId: z.number().int().positive().nullish(),
 });
@@ -94,6 +108,7 @@ export const UpdateAssessmentSchema = z.object({
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10).optional(),
   language: AssessmentLanguageSchema.optional(),
   maxAttempts: MaxAttemptsSchema.optional(),
+  ...examWindowFields,
   /** The revision that was edited. Without it, the newest one is replaced. */
   revision: z.number().int().positive().optional(),
 });

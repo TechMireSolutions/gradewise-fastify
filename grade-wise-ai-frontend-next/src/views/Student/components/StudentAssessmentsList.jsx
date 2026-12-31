@@ -12,6 +12,7 @@ export default function StudentAssessmentsList({
   assessments = [],
   loading = false,
   isStaff = false,
+  now,
 }) {
   const filter = useSourceFilter(assessments);
 
@@ -29,6 +30,7 @@ export default function StudentAssessmentsList({
             <StudentAssessmentCard
               key={assessment.id}
               assessment={assessment}
+              now={now}
             />
           ))}
         </div>

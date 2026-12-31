@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
-import { formatDate } from "@/utils/formatDate.js";
+import { describeWindow, formatDate } from "@/utils/formatDate.js";
 import { FaClipboardList, FaCalendarAlt } from "react-icons/fa";
 import AssessmentActionButtons from "./AssessmentActionButtons.jsx";
 
@@ -60,6 +60,9 @@ export default function AssessmentTable({
                       </Link>
                       {showInstitute && assessment.institute_name && (
                         <bdi className="block max-w-sm truncate text-xs font-normal text-muted-foreground">{assessment.institute_name}</bdi>
+                      )}
+                      {describeWindow(assessment) && (
+                        <p className="text-xs font-normal text-muted-foreground">{describeWindow(assessment)}</p>
                       )}
                     </div>
                   </div>
