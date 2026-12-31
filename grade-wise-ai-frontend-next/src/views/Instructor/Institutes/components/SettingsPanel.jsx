@@ -55,6 +55,10 @@ const SWITCHES = [
   },
 ];
 
+/** The edits that differ from `values`. */
+const without = (edits, values) =>
+  Object.fromEntries(Object.entries(edits).filter(([name, value]) => value !== values[name]));
+
 function KeyCard({ institute }) {
   const queryClient = useQueryClient();
   const hasKey = institute.aiKey.hasGeminiApiKey;
@@ -87,13 +91,16 @@ function KeyCard({ institute }) {
 /** Name, switches and AI key of an institute, for its owner and admins. */
 export default function SettingsPanel({ institute }) {
   const saved = { name: institute.name, ...institute.settings };
-  const [draft, setDraft] = useState(saved);
+  /** Only what was changed here, so that a colleague's change to something else is never undone. */
+  const [edits, setEdits] = useState({});
+  const draft = { ...saved, ...edits };
   const [error, setError] = useState(null);
   const [nameError, setNameError] = useState(null);
   const { isBusy, save } = useInstituteActions();
-  const changes = Object.fromEntries(Object.entries(draft).filter(([name, value]) => value !== saved[name]));
+  const changes = without(edits, saved);
   const isChanged = Object.keys(changes).length > 0;
-  const change = (name, value) => setDraft((current) => ({ ...current, [name]: value }));
+  const change = (name, value) =>
+    setEdits((current) => without({ ...current, [name]: value }, saved));
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -102,8 +109,9 @@ export default function SettingsPanel({ institute }) {
     if (!name.success) return document.getElementById("institute-name").focus();
     setError(null);
     try {
-      const { name: savedName } = await save(updateInstituteApi(institute.id, changes), "Settings saved.");
-      change("name", savedName);
+      await save(updateInstituteApi(institute.id, changes), "Settings saved.");
+      // Whatever was typed while saving stays.
+      setEdits((current) => without(current, changes));
     } catch (err) {
       setError(getErrorMessage(err, "The settings could not be saved."));
     }

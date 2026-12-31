@@ -132,10 +132,19 @@ describe("BullMQ Assessment Generation Queue", () => {
       const mockWhere = vi.fn().mockResolvedValue(undefined);
       const mockSet = vi.fn().mockReturnValue({ where: mockWhere });
       const mockUpdate = vi.fn().mockReturnValue({ set: mockSet });
+      // Read in turn: the open attempt, then its questions, of which there are none.
+      const rows: unknown[][] = [[{ status: "pending" }], [], [{ status: "pending" }], []];
+      const mockSelect = () => {
+        const step: Record<string, unknown> = {};
+        for (const name of ["from", "where", "for", "limit"]) step[name] = () => step;
+        step["then"] = (resolve: (found: unknown) => void) => resolve(rows.shift());
+        return step;
+      };
       const listeners = new Map<string, (...args: unknown[]) => unknown>();
 
       vi.doMock("../db/index.js", () => ({
-        db: { update: mockUpdate },
+        db: { transaction: (run: (trx: unknown) => unknown) => run({ select: mockSelect, update: mockUpdate }) },
+        generatedQuestions: { id: "id", attemptId: "attempt_id" },
         assessmentAttempts: { id: "id", status: "status" },
       }));
 
@@ -181,6 +190,14 @@ describe("BullMQ Assessment Generation Queue", () => {
         new UnrecoverableError("NOTHING_TO_WRITE_FROM")
       );
       expect(mockSet).toHaveBeenLastCalledWith({ status: "abandoned", failureCode: "NOTHING_TO_WRITE_FROM" });
+
+      // Someone else wrote the questions: closing the attempt would use up a try
+      rows.push([{ status: "pending" }], [{ id: 1 }]);
+      await failedHandler?.(
+        { id: "job-3", data: { attemptId: 44 }, attemptsMade: 3, opts: { attempts: 3 } },
+        new Error("Fatal error")
+      );
+      expect(mockUpdate).toHaveBeenCalledTimes(2);
     });
   });
 });

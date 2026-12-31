@@ -140,6 +140,53 @@ test("only an owner changes the AI key and what admins may do", async ({ page, c
   expect(sent).toEqual([{ method: "PUT", path: "/institutes/7", body: { teacherStudentAccess: "classes" } }]);
 });
 
+test("saving a setting never undoes what a colleague changed meanwhile", async ({ page, context, baseURL }) => {
+  let institute = school;
+  const { sent, respond } = serve(school, (path, request) => {
+    if (path !== "/institutes/7") return undefined;
+    if (request.method() === "PUT") institute = { ...institute, settings: { ...institute.settings, ...request.postDataJSON() } };
+    return institute;
+  });
+  await mockApi({ page, context, baseURL }, respond, instructor);
+  await page.goto("/instructor/institutes/7?tab=settings");
+  const own = page.getByRole("radio", { name: "Only students of their own classes" });
+  await expect(own).not.toBeChecked();
+  // The colleague's change arrives with the reload after the first save.
+  institute = { ...school, settings: { ...settings, allowsPrivateUse: true } };
+  await own.check();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByRole("radio", { name: "Yes, the students they see here" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Save settings" })).toBeDisabled();
+  await page.getByRole("radio", { name: "No, only owners and admins create them" }).check();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect.poll(() => sent.map(({ body }) => body)).toEqual([{ teacherStudentAccess: "classes" }, { teachersCanCreate: false }]);
+});
+
+test("nothing becomes private by mistake when the institutes do not load", async ({ page, context, baseURL }) => {
+  let isDown = true;
+  const { sent, respond } = serve(asTeacher, (path, request) => {
+    if (path === "/institutes" && isDown) return { refusal: "Server error", status: 500 };
+    if (path === "/assessments" && request.method() === "POST") return exam;
+  });
+  await mockApi({ page, context, baseURL }, respond, instructor);
+  await page.goto("/instructor/assessments/create");
+  const audience = page.getByLabel("Who is this assessment for?");
+  await expect(page.getByText("Your institutes could not be loaded.")).toBeVisible();
+  await expect(audience).toHaveValue("");
+  await page.locator("#title").fill("Forces");
+  await page.locator("#prompt").fill("Write questions about forces and motion.");
+  await page.getByRole("button", { name: "Create Assessment" }).click();
+  await expect(page.getByText("Choose who it is for")).toBeVisible();
+  expect(sent.filter(({ path }) => path === "/assessments")).toEqual([]);
+
+  isDown = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await audience.selectOption({ label: "City School" });
+  await page.getByRole("button", { name: "Create Assessment" }).click();
+  await expect(page.getByRole("dialog", { name: "Assessment Created" })).toBeVisible();
+  expect(sent.find(({ path }) => path === "/assessments").body.instituteId).toBe(7);
+});
+
 test("a teacher sees neither staff nor settings, and creates an exam for the institute", async ({ page, context, baseURL }) => {
   const { sent, respond } = serve(asTeacher, (path, request) =>
     path === "/assessments" && request.method() === "POST" ? { ...exam, title: "Forces" } : undefined);

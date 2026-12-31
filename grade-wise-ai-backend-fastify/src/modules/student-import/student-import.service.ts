@@ -14,6 +14,7 @@ import {
   type Transaction,
 } from "../auth/user-accounts.js";
 import { addStudentsWithin, findStaffAmong } from "../institutes/institute-students.service.js";
+import { lockInstitute } from "../institutes/institute-members.js";
 import { requireInstituteManager, type Requester } from "../institutes/institute-access.js";
 import type { CheckEmailsInput, ImportStudentsInput, ReissueInput, SignInMethod } from "./student-import.schema.js";
 
@@ -117,6 +118,8 @@ export async function importStudentsService(
   const saved = await db.transaction(async (trx) => {
     // Two imports by the same person, such as a double click, run one after the other.
     await trx.select({ id: users.id }).from(users).where(eq(users.id, requester.id)).for("update");
+    // Before looking who is staff, so that nobody joins the staff between that and the save.
+    if (instituteId) await lockInstitute(trx, instituteId);
     const taken = new Set((await findAccounts(trx, emails)).map(({ email }) => email));
     const missing = pending.filter(({ email }) => !taken.has(email));
     if (missing.length > 0) await assertWithinDailyLimit(trx, requester.id, missing.length);

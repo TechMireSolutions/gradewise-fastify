@@ -155,6 +155,17 @@ describe("startAssessmentService", () => {
     expect(mocks.generate).toHaveBeenCalledTimes(3);
   });
 
+  it("opens the exam when another run wrote it although this one failed", async () => {
+    setup([
+      [assessmentAttempts, [[], [{ count: 0 }], [attempt()]]],
+      [generatedQuestions, [[], [question(1)]]],
+    ]);
+    mocks.generate.mockRejectedValueOnce(new Error("AI down"));
+    expect(await startAssessmentService(1, 7)).toMatchObject({ attemptId: 50, status: "pending", questions: [{ id: 1 }] });
+    expect(attemptUpdate()).toBeUndefined();
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
+
   it("creates an attempt and never sends the correct answer", async () => {
     setup();
     const result = await startAssessmentService(1, 7);

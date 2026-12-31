@@ -1,6 +1,6 @@
 /** The AI key that pays for an institute's exams. It is never shown again after it is saved. */
 import { APICallError, RetryError } from "ai";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import { db } from "../../db/index.js";
 import { instituteAiKeys } from "../../db/schema.js";
@@ -32,26 +32,31 @@ async function findKey(instituteId: number) {
   return row;
 }
 
-/** Remembers how the last request went, for the warning on the institute's page. */
-async function saveProblem(instituteId: number, problem: KeyProblem | null): Promise<void> {
+type UsedKey = Pick<typeof instituteAiKeys.$inferSelect, "instituteId" | "encryptedApiKey" | "problem">;
+
+/**
+ * Remembers how the last request went, for the warning on the institute's page. A request that
+ * began with a key which was replaced meanwhile says nothing about the new one.
+ */
+async function saveProblem({ instituteId, encryptedApiKey }: UsedKey, problem: KeyProblem | null): Promise<void> {
   try {
     await db
       .update(instituteAiKeys)
       .set({ problem, problemAt: problem ? new Date() : null })
-      .where(eq(instituteAiKeys.instituteId, instituteId));
+      .where(and(eq(instituteAiKeys.instituteId, instituteId), eq(instituteAiKeys.encryptedApiKey, encryptedApiKey)));
   } catch (err) {
     console.error(`[Institute ${instituteId}] Could not save the state of the AI key:`, errorMessage(err));
   }
 }
 
 /** Notes only changes, so that a whole class starting an exam does not write the same thing again and again. */
-function watchKey(instituteId: number, saved: string | null) {
-  let known = saved;
+function watchKey(key: UsedKey) {
+  let known = key.problem;
   return (error: unknown): void => {
     const problem = error === null ? null : keyProblemOf(error);
     if ((error !== null && problem === null) || problem === known) return;
     known = problem;
-    void saveProblem(instituteId, problem);
+    void saveProblem(key, problem);
   };
 }
 
@@ -93,7 +98,7 @@ export async function removeInstituteKey(instituteId: number): Promise<Institute
 export async function testInstituteKey(instituteId: number) {
   const row = await findKey(instituteId);
   if (!row) throw new AppError("GEMINI_KEY_NOT_SAVED", "This institute has no AI key yet.", 400);
-  return testGeminiApiKey(decryptSecret(row.encryptedApiKey), row.model, watchKey(instituteId, row.problem));
+  return testGeminiApiKey(decryptSecret(row.encryptedApiKey), row.model, watchKey(row));
 }
 
 /** The institute's key. Stops when there is none that works: another key must never pay instead. */
@@ -112,6 +117,6 @@ export async function requireInstituteKey(instituteId: number): Promise<Ephemera
     provider: GEMINI_PROVIDER,
     apiKey: decryptSecret(row.encryptedApiKey),
     model: row.model,
-    onResult: watchKey(instituteId, row.problem),
+    onResult: watchKey(row),
   };
 }

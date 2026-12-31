@@ -1,11 +1,12 @@
 import { APICallError, RetryError } from "ai";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ rows: vi.fn(), set: vi.fn(), policy: vi.fn(), instructorKey: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rows: vi.fn(), set: vi.fn(), where: vi.fn(), policy: vi.fn(), instructorKey: vi.fn() }));
 vi.mock("../../db/index.js", () => ({
   db: {
     select: () => ({ from: () => ({ where: () => ({ limit: async () => mocks.rows() }) }) }),
-    update: () => ({ set: (values: unknown) => (mocks.set(values), { where: async () => undefined }) }),
+    update: () => ({ set: (values: unknown) => (mocks.set(values), { where: async (condition: unknown) => mocks.where(condition) }) }),
   },
 }));
 vi.mock("../../utils/crypto.js", () => ({ decryptSecret: () => "the-key" }));
@@ -21,7 +22,7 @@ import { keyProblemOf } from "./institute-ai-key.service.js";
 
 const failure = (statusCode: number, message = "Refused") =>
   new APICallError({ message, statusCode, url: "https://ai.example.test", requestBodyValues: {} });
-const saved = { encryptedApiKey: "x", model: "a-model", problem: null as string | null };
+const saved = { instituteId: 3, encryptedApiKey: "x", model: "a-model", problem: null as string | null };
 const ofInstitute = { instructorId: 2, instituteId: 3 };
 const ofTeacher = { instructorId: 2, instituteId: null };
 
@@ -86,5 +87,7 @@ describe("the warning about a key", () => {
     expect(mocks.set).toHaveBeenLastCalledWith({ problem: "limit", problemAt: expect.any(Date) });
     key?.onResult?.(null);
     expect(mocks.set).toHaveBeenLastCalledWith({ problem: null, problemAt: null });
+    // Only the key that was used: a new one saved meanwhile must not be blamed.
+    expect(new PgDialect().sqlToQuery(mocks.where.mock.calls[0]?.[0]).params).toEqual([3, saved.encryptedApiKey]);
   });
 });

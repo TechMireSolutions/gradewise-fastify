@@ -10,6 +10,7 @@ import {
 import { and, asc, eq, inArray, ne, notExists, type SQL } from "drizzle-orm";
 import { AppError, ConflictError } from "../../utils/errors.js";
 import { normalizeEmail } from "../../utils/credentials.js";
+import { isUsedAttempt } from "../analytics/shared.js";
 import type { Transaction } from "../auth/user-accounts.js";
 import type { Requester } from "../institutes/institute-access.js";
 import { loadAssessmentForManagement, loadAssessmentForViewing } from "./assessments-common.js";
@@ -137,7 +138,8 @@ export const hasNotStarted = (): SQL =>
       .where(
         and(
           eq(assessmentAttempts.assessmentId, enrollments.assessmentId),
-          eq(assessmentAttempts.studentId, enrollments.studentId)
+          eq(assessmentAttempts.studentId, enrollments.studentId),
+          isUsedAttempt
         )
       )
   );
