@@ -36,10 +36,8 @@ export class TtlPromiseCache<T> {
     create: () => Promise<T>,
     isWorthKeeping: (value: T) => boolean = () => true
   ): Promise<T> {
-    const existing = this.entries.get(key);
-    if (existing && (existing.expiresAt === null || existing.expiresAt > this.now())) {
-      return existing.promise;
-    }
+    const existing = this.find(key);
+    if (existing) return existing.promise;
     this.entries.delete(key);
     this.evictIfFull();
 
@@ -56,6 +54,16 @@ export class TtlPromiseCache<T> {
       drop
     );
     return entry.promise;
+  }
+
+  /** Whether there is a cached or in-flight value for `key`. */
+  has(key: string): boolean {
+    return this.find(key) !== undefined;
+  }
+
+  private find(key: string): Entry<T> | undefined {
+    const entry = this.entries.get(key);
+    return entry && (entry.expiresAt === null || entry.expiresAt > this.now()) ? entry : undefined;
   }
 
   get size(): number {

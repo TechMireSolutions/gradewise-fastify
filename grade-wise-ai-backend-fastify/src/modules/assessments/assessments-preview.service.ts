@@ -6,6 +6,7 @@ import { normalizeQuestionsForBlocks } from "./question-parsing.js";
 import { type PageCoverage } from "./source-pages.js";
 import {
   describeExamCalls,
+  estimateTokens,
   explainNothingToWriteFrom,
   hasSomethingToWriteFrom,
   planExamCalls,
@@ -37,17 +38,16 @@ export async function generatePreviewQuestionsWithCoverage(
   const blocks = await requireQuestionBlocks(assessment.id);
 
   const ephemeralProvider = await getInstructorEphemeralProvider(assessment.instructorId);
-  if (ephemeralProvider) {
-    // Do not reuse a platform-generated preview when the instructor's own key
-    // is active; the instructor's provider should actually be used.
-    return generateFreshPreview(assessment, language, blocks, ephemeralProvider);
-  }
+  // A sample written with the instructor's own key is kept apart from the platform's.
+  const owner = ephemeralProvider
+    ? `${assessment.instructorId}:${ephemeralProvider.provider}:${ephemeralProvider.model}`
+    : "platform";
 
   // Reuse a recent (or still running) preview of the same unchanged assessment
   // instead of paying for a whole new paper of AI calls.
   return previewCache.getOrCreate(
-    buildPreviewCacheKey(assessment, language, blocks),
-    () => generateFreshPreview(assessment, language, blocks, null),
+    `${owner}#${buildPreviewCacheKey(assessment, language, blocks)}`,
+    () => generateFreshPreview(assessment, language, blocks, ephemeralProvider),
     // "Try again" must be able to fix these.
     ({ unwrittenCount, failedLinks }) => unwrittenCount === 0 && failedLinks.length === 0
   );
@@ -57,7 +57,7 @@ async function generateFreshPreview(
   assessment: Assessment,
   language: string,
   blocks: QuestionBlock[],
-  ephemeralProvider: EphemeralProviderConfig | null = null
+  ephemeralProvider: EphemeralProviderConfig | null
 ): Promise<PreviewQuestionsResult> {
   const context = await gatherAssessmentContext(assessment.id, blocks, ephemeralProvider ?? undefined);
   if (!hasSomethingToWriteFrom(assessment, blocks, context)) throw explainNothingToWriteFrom(context);
@@ -98,6 +98,8 @@ export async function getAssessmentAIPromptService(
   language: string;
   languageLabel: string;
   unifiedPrompt: string;
+  /** What one exam sends to the AI, roughly. The replies are not included. */
+  estimate: { calls: number; tokens: number };
   pageCoverage: PageCoverage;
   failedLinks: FailedLink[];
 }> {
@@ -112,10 +114,12 @@ export async function getAssessmentAIPromptService(
     blocks,
     ephemeralProvider ?? undefined
   );
+  const calls = planExamCalls({ assessment, blocks, context, language: effectiveLang });
   return {
     language: effectiveLang,
     languageLabel: mapLanguageCode(effectiveLang),
-    unifiedPrompt: describeExamCalls(planExamCalls({ assessment, blocks, context, language: effectiveLang })),
+    unifiedPrompt: describeExamCalls(calls),
+    estimate: { calls: calls.length, tokens: estimateTokens(calls) },
     pageCoverage: context.coverage,
     failedLinks: context.failedLinks,
   };

@@ -72,6 +72,13 @@ export default function PromptTab({
         </BusyNotice>
       ) : aiPrompt ? (
         <div className="space-y-4">
+          {aiPrompt.estimate && (
+            <p className="text-sm text-muted-foreground text-pretty">
+              About {aiPrompt.estimate.tokens.toLocaleString("en")} tokens in {aiPrompt.estimate.calls} AI{" "}
+              {aiPrompt.estimate.calls === 1 ? "call" : "calls"} for each exam. This is an estimate and does not
+              include the AI&apos;s replies.
+            </p>
+          )}
           {hasPages && (
             <p className="text-sm text-muted-foreground text-pretty">
               Pages are picked at random, so each exam is written from different ones.

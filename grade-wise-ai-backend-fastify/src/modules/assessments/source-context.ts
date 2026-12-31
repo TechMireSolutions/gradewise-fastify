@@ -7,6 +7,7 @@ import {
   type PageCoverage,
   type SourcePage,
   assignPagesToBlocks,
+  takeExcerpts,
 } from "./source-pages.js";
 import { getExternalBookIdentity } from "./book-identity.service.js";
 import { runWithConcurrency } from "../../utils/concurrency.js";
@@ -105,5 +106,5 @@ export async function gatherAssessmentContext(
   }
   extraText = extraText.slice(0, MAX_EXTRA_CHARS_TOTAL);
 
-  return { coverage, assignments, extraText, failedLinks };
+  return { coverage, assignments: takeExcerpts(assignments), extraText, failedLinks };
 }

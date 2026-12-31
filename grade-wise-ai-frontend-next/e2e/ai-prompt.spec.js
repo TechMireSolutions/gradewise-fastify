@@ -17,7 +17,7 @@ test("the AI Prompt tab starts in the exam's language and recovers from an error
     const language = searchParams.get("language");
     languages.push(language);
     if (isDown) return { refusal: "The PDF could not be read right now.", status: 503 };
-    return { language, languageLabel: language, unifiedPrompt: `RULES FOR ${language}`, pageCoverage, failedLinks: [] };
+    return { language, languageLabel: language, unifiedPrompt: `RULES FOR ${language}`, estimate: { calls: 2, tokens: 5200 }, pageCoverage, failedLinks: [] };
   }, instructor);
   await page.goto("/instructor/assessments/5/preview");
 
@@ -27,6 +27,7 @@ test("the AI Prompt tab starts in the exam's language and recovers from an error
   isDown = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByLabel("AI prompt", { exact: true })).toHaveText("RULES FOR ur");
+  await expect(page.getByText("About 5,200 tokens in 2 AI calls for each exam")).toBeVisible();
   await expect(page.getByText("Pages are picked at random")).toBeVisible();
   expect(new Set(languages)).toEqual(new Set(["ur"]));
 });

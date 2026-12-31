@@ -79,10 +79,10 @@ export function trueFalseOptions(language: PromptLanguage): [string, string] {
 
 export function describeLanguage(language: PromptLanguage): string {
   const keep =
-    "Names, formulas, code and technical terms that students know in another script may stay as they are.";
+    "Names, formulas, code and technical terms may stay in another script when students know them so.";
   if (language !== "all") {
-    return `Write everything a student or teacher reads in ${LANGUAGE_NAMES[language]}: ${LANGUAGE_GUIDES[language].style}. If the sources or instructions are in another language, still write in ${LANGUAGE_NAMES[language]}. ${keep}`;
+    return `Write everything except "reason" in ${LANGUAGE_NAMES[language]}, even if the sources or instructions are in another language: ${LANGUAGE_GUIDES[language].style}. ${keep}`;
   }
   const styles = COMBINED_ORDER.map((code) => `${LANGUAGE_NAMES[code]} (${LANGUAGE_GUIDES[code].style})`).join("; ");
-  return `Write every question in four languages, always in this order: ${styles}. All four say the same thing. Follow the labels in the example reply exactly, and give each language by itself in "translations". ${keep}`;
+  return `Write every question in four languages: ${styles}. All four say the same thing, with options and items in the same order. ${keep}`;
 }

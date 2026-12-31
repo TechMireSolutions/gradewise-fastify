@@ -3,6 +3,8 @@ import {
   assignPagesToQuestions,
   countTotalQuestions,
   pickStratifiedDistinct,
+  takeExcerpts,
+  CHARS_PER_QUESTION,
   type SourcePage,
 } from "./source-pages.js";
 
@@ -133,5 +135,27 @@ describe("assignPagesToQuestions", () => {
       expect(index).toBeGreaterThanOrEqual(stratum * 10);
       expect(index).toBeLessThan((stratum + 1) * 10);
     });
+  });
+});
+
+describe("page text for the AI", () => {
+  const long = Array.from({ length: 400 }, (_, i) => `Fact ${i} is true.`).join(" ");
+  const page = (pageNumber: number, text = long): SourcePage => ({ pageNumber, text });
+
+  it("sends an excerpt, and more of a page that several questions share", () => {
+    const [shared, single] = [page(1), page(2)];
+    const [first, second, other] = takeExcerpts([shared, shared, single]);
+    expect(first).toBe(second);
+    expect(first?.text.length).toBeGreaterThan(CHARS_PER_QUESTION);
+    expect(first?.text.length).toBeLessThanOrEqual(2 * CHARS_PER_QUESTION);
+    expect(other?.text.length).toBeLessThanOrEqual(CHARS_PER_QUESTION);
+    expect(single.text).toBe(long);
+  });
+
+  it("avoids contents pages and nearly empty ones while there are enough others", () => {
+    const pages = [page(1, "Biology"), page(2, `Contents\n${long}`), ...[3, 4, 5].map((n) => page(n))];
+    const numbers = (count: number) => assignPagesToQuestions(pages, count).assignments.map((one) => one.pageNumber);
+    expect(numbers(3)).toEqual([3, 4, 5]);
+    expect(numbers(5)).toEqual([1, 2, 3, 4, 5]);
   });
 });
