@@ -16,6 +16,7 @@ import {
   generateQuestionsForAttempt,
   loadAttemptQuestions,
   abandonAttempt,
+  closeUnlessWritten,
   isNotReadyCode,
   resolveExamKey,
   NOT_READY_MESSAGE,
@@ -26,6 +27,7 @@ import {
   computeRemainingSeconds,
   isAttemptExpired,
 } from "./attempt-timing.js";
+import { isUsedAttempt } from "../analytics/shared.js";
 import type { Transaction } from "../auth/user-accounts.js";
 import { findInstituteAccess, isStaffRole } from "../institutes/institute-access.js";
 
@@ -43,6 +45,11 @@ function buildExamSession(startedAt: Date, questions: GeneratedQuestion[]) {
     remainingSeconds: computeRemainingSeconds(effectiveStart, durationSeconds),
   };
 }
+
+type ExamStart = { attemptId: number; status: string; language: string } & (
+  | ReturnType<typeof buildExamSession>
+  | { questions: [] }
+);
 
 export function isExamExpired(startedAt: Date, questions: GeneratedQuestion[]): boolean {
   return isAttemptExpired(
@@ -101,7 +108,7 @@ export async function startAssessmentService(
   assessmentId: number,
   language = "en",
   role = "student"
-) {
+): Promise<ExamStart> {
   // Serialize concurrent starts for the same enrollment: locking the
   // enrollment row guarantees only one pending attempt can be created.
   const attempt = await db.transaction(async (trx) => {
@@ -150,7 +157,7 @@ export async function startAssessmentService(
         and(
           eq(assessmentAttempts.assessmentId, assessmentId),
           eq(assessmentAttempts.studentId, studentId),
-          sql`(${assessmentAttempts.status} <> 'abandoned' OR EXISTS (SELECT 1 FROM generated_questions gq WHERE gq.attempt_id = ${assessmentAttempts.id}))`
+          isUsedAttempt
         )
       );
     if ((usage?.count ?? 0) >= maxAttempts) {
@@ -193,8 +200,9 @@ export async function startAssessmentService(
   try {
     return await prepareExam({ attemptId, assessmentId, language }, studentId, attempt.startedAt);
   } catch (err) {
+    // Another run, such as a job that was queued after all, may have written the exam meanwhile.
+    if (await closeUnlessWritten(attemptId)) return startAssessmentService(studentId, assessmentId, language, role);
     // Closed without questions it does not use up a try, and the student's list does not offer to resume it.
-    await abandonAttempt(attemptId);
     throw err;
   }
 }
@@ -204,7 +212,7 @@ async function prepareExam(
   input: { attemptId: number; assessmentId: number; language: string },
   studentId: number,
   startedAt: Date
-) {
+): Promise<ExamStart> {
   const { attemptId, assessmentId, language } = input;
   // Checked before enqueueing or running generation, so that a missing key fails clearly
   // instead of leaving a "generating" attempt.

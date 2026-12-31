@@ -10,6 +10,7 @@ import {
   canManageStaff,
   isActiveMember,
   isStaffRole,
+  mayHandOverTo,
   requireInstituteManager,
   type InstituteAccess,
   type Requester,
@@ -155,6 +156,11 @@ export async function removeStaffService(
           "SUCCESSOR_REQUIRED",
           "Choose a member of staff who takes over this person's assessments.",
           422
+        );
+      }
+      if (!mayHandOverTo(access, successor.role)) {
+        throw new ForbiddenError(
+          "Admins of this institute may only view assessments. Choose a teacher or an owner to take over."
         );
       }
       for (const assessment of written) {

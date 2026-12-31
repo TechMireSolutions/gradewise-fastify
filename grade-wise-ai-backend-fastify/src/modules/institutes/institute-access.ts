@@ -2,7 +2,7 @@
  * What a person may do in an institute. Every institute check is here, and always reads the
  * membership from the database: the account's own role says nothing about an institute.
  */
-import { and, eq, exists, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { isAdminRole } from "../../constants/roles.js";
 import { db } from "../../db/index.js";
 import {
@@ -53,6 +53,13 @@ export const isOwner = ({ role, isSiteAdmin }: Rights): boolean => isSiteAdmin |
 /** Whether this person may invite, change or remove staff of the given role. */
 export const canManageStaff = (rights: Rights, role: InstituteRole): boolean =>
   role === "teacher" ? isManager(rights) : isOwner(rights);
+
+/**
+ * Whether this person may hand a colleague's assessments to someone with the given role. Admins
+ * who may only view those must not make them their own, or each other's.
+ */
+export const mayHandOverTo = (access: InstituteAccess, role: StaffRole): boolean =>
+  isOwner(access) || role !== "admin" || access.institute.adminAssessmentAccess === "edit";
 
 /** Whether this person may add assessments of their own to the institute. */
 export const mayCreateAssessments = (access: InstituteAccess): boolean =>
@@ -150,6 +157,21 @@ export const isInstituteStudent = (instituteId: number): SQL =>
           eq(instituteMembers.instituteId, instituteId),
           eq(instituteMembers.role, "student"),
           isActiveMember
+        )
+      )
+  );
+
+/** Is or was a student of this institute: results of those who left still count. */
+export const hasStudiedAt = (instituteId: AnyColumn): SQL =>
+  exists(
+    db
+      .select({ id: instituteMembers.id })
+      .from(instituteMembers)
+      .where(
+        and(
+          eq(instituteMembers.userId, users.id),
+          eq(instituteMembers.instituteId, instituteId),
+          eq(instituteMembers.role, "student")
         )
       )
   );

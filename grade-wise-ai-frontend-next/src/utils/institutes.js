@@ -4,6 +4,13 @@ export const INSTITUTE_ROLE_LABELS = { owner: "Owner", admin: "Admin", teacher: 
 export const getStaffRoleOptions = (isOwner) =>
   (isOwner ? ["teacher", "admin", "owner"] : ["teacher"]).map((value) => ({ value, label: INSTITUTE_ROLE_LABELS[value] }));
 
+/**
+ * Who can take over the assessments of someone who leaves. Admins who may only view assessments
+ * cannot give them to an admin, themselves included.
+ */
+export const getSuccessors = (staff, leavingId, { isOwner, settings }) =>
+  staff.filter(({ id, role }) => id !== leavingId && (isOwner || role !== "admin" || settings.adminAssessmentAccess === "edit"));
+
 /** "2026-27" becomes "2027-28", and "2026" becomes "2027". */
 export function getNextSchoolYear(schoolYear) {
   const [first, second] = schoolYear.split("-").map(Number);

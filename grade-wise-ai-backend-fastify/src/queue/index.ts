@@ -1,7 +1,7 @@
 import { Queue, UnrecoverableError, Worker, type Job } from "bullmq";
 import { isRedisEnabled, pingRedis } from "../lib/redis.js";
 import {
-  abandonAttempt,
+  closeUnlessWritten,
   generateQuestionsForAttempt,
   isNotReadyCode,
   loadAttemptQuestions,
@@ -82,7 +82,7 @@ export function startAssessmentWorker(): Worker | null {
     const isHopeless = err instanceof UnrecoverableError;
     if (job?.data?.attemptId && (isHopeless || job.attemptsMade >= maxAttempts)) {
       try {
-        await abandonAttempt(job.data.attemptId, isHopeless ? err.message : undefined);
+        await closeUnlessWritten(job.data.attemptId, isHopeless ? err.message : undefined);
       } catch (dbErr) {
         console.error(
           `[Worker] Failed to mark attempt ${job.data.attemptId} as abandoned:`,

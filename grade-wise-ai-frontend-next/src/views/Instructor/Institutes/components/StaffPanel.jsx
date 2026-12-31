@@ -17,7 +17,7 @@ import { Button, ErrorState, FormDialog, Modal, StatusBadge } from "@/components
 import { inviteStaffSchema } from "@/schemas/instituteSchemas.js";
 import { formatDate } from "@/utils/formatDate.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
-import { getStaffRoleOptions, INSTITUTE_ROLE_LABELS } from "@/utils/institutes.js";
+import { getStaffRoleOptions, getSuccessors, INSTITUTE_ROLE_LABELS } from "@/utils/institutes.js";
 import PersonRow from "./PersonRow.jsx";
 import RemoveStaffDialog from "./RemoveStaffDialog.jsx";
 
@@ -164,7 +164,7 @@ export default function StaffPanel({ institute }) {
       {dialog?.type === "remove" && (
         <RemoveStaffDialog
           person={dialog.person}
-          colleagues={data.staff.filter(({ id }) => id !== dialog.person.id)}
+          colleagues={getSuccessors(data.staff, dialog.person.id, institute)}
           onRemove={async (successorId) => {
             await save(removeStaffApi(institute.id, dialog.person.id, successorId), `${dialog.person.name} left the institute.`);
             close();

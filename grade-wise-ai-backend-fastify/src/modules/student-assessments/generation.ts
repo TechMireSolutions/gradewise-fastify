@@ -204,10 +204,37 @@ export async function loadAttemptQuestions(attemptId: number): Promise<Generated
     .orderBy(generatedQuestions.questionOrder);
 }
 
+/**
+ * Closes an open attempt whose questions could not be written. Returns true, and leaves it open,
+ * when another run has written them meanwhile: closing it then would use up a try.
+ */
+export async function closeUnlessWritten(attemptId: number, failureCode?: string): Promise<boolean> {
+  return db.transaction(async (trx) => {
+    // Whoever saves questions locks the same row, so they are either there by now or never will be.
+    const [attempt] = await trx
+      .select({ status: assessmentAttempts.status })
+      .from(assessmentAttempts)
+      .where(eq(assessmentAttempts.id, attemptId))
+      .for("update");
+    if (attempt?.status !== "pending") return false;
+    const [question] = await trx
+      .select({ id: generatedQuestions.id })
+      .from(generatedQuestions)
+      .where(eq(generatedQuestions.attemptId, attemptId))
+      .limit(1);
+    if (question) return true;
+    await trx
+      .update(assessmentAttempts)
+      .set({ status: "abandoned", failureCode })
+      .where(eq(assessmentAttempts.id, attemptId));
+    return false;
+  });
+}
+
 /** Closes an attempt that is still open; a completed one is left alone. */
-export async function abandonAttempt(attemptId: number, failureCode?: string): Promise<void> {
+export async function abandonAttempt(attemptId: number): Promise<void> {
   await db
     .update(assessmentAttempts)
-    .set({ status: "abandoned", failureCode })
+    .set({ status: "abandoned" })
     .where(and(eq(assessmentAttempts.id, attemptId), eq(assessmentAttempts.status, "pending")));
 }

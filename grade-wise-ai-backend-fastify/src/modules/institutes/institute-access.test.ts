@@ -7,6 +7,7 @@ import {
   isManager,
   isOwner,
   mayCreateAssessments,
+  mayHandOverTo,
   seesOwnClassesOnly,
   visibleStudents,
   type InstituteAccess,
@@ -72,6 +73,15 @@ describe("rights in an institute", () => {
     expect(mayCreateAssessments(as("teacher", assignedOnly))).toBe(false);
     expect(mayCreateAssessments(as("admin", assignedOnly))).toBe(true);
     expect(mayCreateAssessments(as("student"))).toBe(false);
+  });
+
+  it("keeps admins who may only view from taking over a colleague's assessments", () => {
+    const viewOnly = { adminAssessmentAccess: "view" as const };
+    expect(mayHandOverTo(as("admin", viewOnly), "admin")).toBe(false);
+    expect(mayHandOverTo(as("admin", viewOnly), "teacher")).toBe(true);
+    expect(mayHandOverTo(as("admin", viewOnly), "owner")).toBe(true);
+    expect(mayHandOverTo(as("owner", viewOnly), "admin")).toBe(true);
+    expect(mayHandOverTo(as("admin"), "admin")).toBe(true);
   });
 
   it("limits only teachers to their own classes", () => {

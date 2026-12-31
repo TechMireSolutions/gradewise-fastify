@@ -7,7 +7,7 @@ import {
   users,
   enrollments,
 } from "../../db/schema.js";
-import { eq, and, sql, desc, inArray, isNotNull, ne, or } from "drizzle-orm";
+import { eq, and, sql, desc, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { assessmentsInScope, loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import { roundScore } from "../../utils/scores.js";
 import {
@@ -17,7 +17,7 @@ import {
   isStudentAttempt,
 } from "../analytics/shared.js";
 import type { AssessmentScopeQuery } from "../../schemas/common.js";
-import { isInstituteStudent, type Requester } from "../institutes/institute-access.js";
+import { hasStudiedAt, isInstituteStudent, type Requester } from "../institutes/institute-access.js";
 
 export async function getInstructorOverview(instructorId: number) {
   const [assessmentCounts] = await db
@@ -33,7 +33,13 @@ export async function getInstructorOverview(instructorId: number) {
     .from(enrollments)
     .innerJoin(assessments, eq(enrollments.assessmentId, assessments.id))
     .innerJoin(users, eq(enrollments.studentId, users.id))
-    .where(and(eq(assessments.instructorId, instructorId), eq(users.role, "student")));
+    .where(
+      and(
+        eq(assessments.instructorId, instructorId),
+        // In an institute, what someone is there counts: a teacher elsewhere may be its student.
+        or(and(isNull(assessments.instituteId), eq(users.role, "student")), hasStudiedAt(assessments.instituteId))
+      )
+    );
 
   const [attemptMetrics] = await db
     .select({

@@ -1,12 +1,12 @@
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
-import { Label, Select } from "@/components/ui/index.js";
+import { Button, Label, Select } from "@/components/ui/index.js";
 import InstituteKeyNotice from "../../Institutes/components/InstituteKeyNotice.jsx";
 
 /** Asks people who work in an institute whether a new assessment is private or for the institute. */
 export default function AssessmentAudienceCard({ audience, onChange, disabled }) {
-  const { options, institute, value, isSettled, isLoading } = audience;
-  if (options.length === 0 && isSettled) return null;
+  const { options, institute, value, isSettled, isLoading, isShown, hasFailed, isRetrying, retry } = audience;
+  if (!isShown) return null;
   return (
     <div className={cn(card, "space-y-4 p-4 sm:p-6")}>
       <div className="max-w-xl">
@@ -27,6 +27,16 @@ export default function AssessmentAudienceCard({ audience, onChange, disabled })
           This cannot be changed later.
         </p>
       </div>
+      {hasFailed && (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-red-700 dark:text-red-400 text-pretty">
+            Your institutes could not be loaded. Try again, or choose Private if this is for your own students.
+          </p>
+          <Button type="button" size="sm" variant="secondary" onClick={() => retry()} loading={isRetrying}>
+            Try again
+          </Button>
+        </div>
+      )}
       {institute && <InstituteKeyNotice institute={institute} />}
     </div>
   );

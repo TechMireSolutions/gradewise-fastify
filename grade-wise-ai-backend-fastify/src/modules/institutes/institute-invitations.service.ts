@@ -48,9 +48,11 @@ export async function inviteStaffService(
     // An admin must not turn an invitation of the owner into something else.
     if (existing && !canManageStaff(access, existing.role)) throw new ForbiddenError(ROLE_FORBIDDEN);
     if (existing) {
+      // The link stays valid until the next one is sent: an email may be on its way right now,
+      // and then the queue sends no second one.
       await trx
         .update(instituteInvitations)
-        .set({ name, role, tokenHash: null, expiresAt: null, sentAt: null })
+        .set({ name, role })
         .where(eq(instituteInvitations.id, existing.id));
       return existing.id;
     }

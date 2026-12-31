@@ -75,6 +75,13 @@ export function completedAttemptPercentageAvgSql() {
 /** Attempts that count in class figures: staff trying an exam must not change them. */
 export const isStudentAttempt = eq(assessmentAttempts.isStaff, false);
 
+/**
+ * Attempts that count as taken. One that was closed before it had any questions, because the exam
+ * could not be written, does not. The table is named in full for the reason given above.
+ */
+export const isUsedAttempt = sql`(assessment_attempts.status <> 'abandoned' or exists (
+  select 1 from generated_questions gq where gq.attempt_id = assessment_attempts.id))`;
+
 /** Completed attempts of one student. */
 export function completedAttemptsOf(studentId: number) {
   return and(

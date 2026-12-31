@@ -44,6 +44,10 @@ export default function CreateAssessment() {
       return;
     }
 
+    if (audience.isLoading && !audience.isSettled) {
+      showModal("error", "One moment", "Your institutes are still loading. Please try again in a few seconds.");
+      return;
+    }
     if (!audience.isSettled) {
       showModal("error", "Choose who it is for", "Choose “Private” or one of your institutes at the top of the form.");
       return;
