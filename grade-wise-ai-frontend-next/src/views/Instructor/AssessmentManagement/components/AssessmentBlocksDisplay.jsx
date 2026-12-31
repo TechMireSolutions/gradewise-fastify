@@ -6,7 +6,7 @@ import { tableHead, tableHeadCell, accentPanel, card, iconBadge, tableRowHover }
 import { FaQuestionCircle } from "react-icons/fa";
 import BlockAiNotes from "./BlockAiNotes.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
-import { describeBlockFocus } from "../utils/assessmentBuilderUtils.js";
+import { describeBlockFocus } from "../utils/assessmentSummary.js";
 import { formatQuestionType } from "@/utils/questionResult.js";
 
 /** One block as the table row and the mobile card both show it. */

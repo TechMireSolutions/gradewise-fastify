@@ -65,7 +65,7 @@ const useStudentAssessmentStore = create((set, get) => ({
           const payload = statusResponse.data.data;
           if (payload.status === "failed") {
             throw new Error(
-              "Question generation failed. Please try starting the assessment again."
+              payload.message || "Question generation failed. Please try starting the assessment again."
             );
           }
           if (payload.status === "ready") {

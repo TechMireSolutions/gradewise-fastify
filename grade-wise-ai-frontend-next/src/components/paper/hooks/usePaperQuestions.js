@@ -27,11 +27,15 @@ export default function usePaperQuestions({ assessmentId, assessment }) {
     setLoading(true);
     setError("");
     try {
-      const loaded = await fetchPreviewQuestions(assessmentId, language);
+      const { questions: loaded, pageCoverage, failedLinks = [] } = await fetchPreviewQuestions(assessmentId, language);
       if (!isCurrent()) return null;
       if (!loaded?.length) throw new Error("No questions were generated.");
       const normalized = withIds(normalizeLoadedQuestions(loaded, assessment, language));
-      setWarning(useAssessmentStore.getState().pageCoverageWarning || "");
+      setWarning(
+        [pageCoverage?.warning, ...failedLinks.map(({ url, message }) => `${url} could not be read. ${message}`)]
+          .filter(Boolean)
+          .join(" ")
+      );
       setQuestions(normalized);
       return normalized;
     } catch (err) {

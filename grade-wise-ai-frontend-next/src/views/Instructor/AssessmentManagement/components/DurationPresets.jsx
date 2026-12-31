@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
-import { DURATION_PRESETS } from "../utils/assessmentBuilderUtils.js";
+import { DURATION_PRESETS } from "../utils/questionBlockTypes.js";
 
 /** Common times per question, to pick with a click. */
 export default function DurationPresets({ value, onChange, disabled }) {

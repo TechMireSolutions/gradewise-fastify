@@ -56,7 +56,7 @@ describe("BullMQ Assessment Generation Queue", () => {
     it("falls back when Redis is down or stops answering", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       const add = vi.fn(() => new Promise(() => {}));
-      vi.doMock("bullmq", () => ({ Queue: class { add = add; }, Worker: class {} }));
+      vi.doMock("bullmq", () => ({ Queue: class { add = add; }, Worker: class {}, UnrecoverableError: class extends Error {} }));
       process.env["REDIS_URL"] = "redis://127.0.0.1:6379";
       const { enqueueAssessmentGeneration } = await import("./index.js");
       const job = { attemptId: 1, assessmentId: 1, studentId: 1, language: "en" };
@@ -140,6 +140,7 @@ describe("BullMQ Assessment Generation Queue", () => {
       }));
 
       vi.doMock("bullmq", () => ({
+        UnrecoverableError: class extends Error {},
         Queue: class {
           add = vi.fn();
         },
@@ -170,8 +171,16 @@ describe("BullMQ Assessment Generation Queue", () => {
         new Error("Fatal error")
       );
       expect(mockUpdate).toHaveBeenCalledTimes(1);
-      expect(mockSet).toHaveBeenCalledWith({ status: "abandoned" });
+      expect(mockSet).toHaveBeenCalledWith({ status: "abandoned", failureCode: undefined });
       expect(mockWhere).toHaveBeenCalledTimes(1);
+
+      // Nothing to write questions from: trying again cannot help, so it ends at once
+      const { UnrecoverableError } = await import("bullmq");
+      await failedHandler?.(
+        { id: "job-2", data: { attemptId: 43 }, attemptsMade: 1, opts: { attempts: 3 } },
+        new UnrecoverableError("NOTHING_TO_WRITE_FROM")
+      );
+      expect(mockSet).toHaveBeenLastCalledWith({ status: "abandoned", failureCode: "NOTHING_TO_WRITE_FROM" });
     });
   });
 });

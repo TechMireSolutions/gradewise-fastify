@@ -1,16 +1,19 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { btnSm, card, focusRing, iconBadge } from "@/lib/ui.js";
+import { btnSm, card, focusRing, iconBadge, statusTone } from "@/lib/ui.js";
 import { Input, Label, StatusBadge } from "@/components/ui/index.js";
-import { FiLink, FiPlus, FiTrash2, FiGlobe, FiFileText, FiAlertTriangle } from "react-icons/fi";
+import { FiAlertTriangle, FiLink, FiPlus, FiTrash2 } from "react-icons/fi";
 import FormFieldError from "@/components/ui/FormFieldError.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-import { classifyExternalLink } from "../utils/assessmentBuilderUtils.js";
+import { getLinkError } from "@/utils/sourceLinks.js";
+import LinkCheckResult from "./LinkCheckResult.jsx";
 
 export default function AssessmentExternalLinks({
-  externalLinks = [""],
   linkEntries,
+  linkChecks,
+  /** Every link was checked and failed, and no instructions say what to ask about. */
+  hasNothingToRead = false,
   errors = {},
   onLinkChange,
   onAddLink,
@@ -18,12 +21,8 @@ export default function AssessmentExternalLinks({
   onBlur,
   disabled = false,
 }) {
-  const rows = Array.isArray(linkEntries)
-    ? linkEntries
-    : externalLinks.map((url, idx) => ({ id: `legacy-link-${idx}`, url }));
-
-  const canAddMore = rows.length < ASSESSMENT_LIMITS.MAX_LINKS;
-  const nonEmptyCount = rows.filter((entry) => entry.url.trim().length > 0).length;
+  const canAddMore = linkEntries.length < ASSESSMENT_LIMITS.MAX_LINKS;
+  const filledCount = linkEntries.filter((entry) => entry.url.trim()).length;
 
   return (
     <div className={cn(card, "@container", "shadow-2xl overflow-hidden")}>
@@ -35,24 +34,16 @@ export default function AssessmentExternalLinks({
           <div>
             <h2 className="text-xl font-bold text-foreground text-balance">Resource Links</h2>
             <p className="text-xs text-muted-foreground text-pretty">
-              Paste public Google Drive PDFs (&quot;Anyone with the link&quot;) or web pages for AI context
+              PDFs on Google Drive or a website, Google Docs, and web pages that the AI writes questions from
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <StatusBadge variant={nonEmptyCount > 0 ? "info" : "neutral"}>
-            {nonEmptyCount} / {ASSESSMENT_LIMITS.MAX_LINKS}
+          <StatusBadge variant={filledCount > 0 ? "info" : "neutral"}>
+            {filledCount} / {ASSESSMENT_LIMITS.MAX_LINKS}
           </StatusBadge>
-          <button
-            type="button"
-            onClick={onAddLink}
-            disabled={disabled || !canAddMore}
-            className={cn(
-              btnSm.secondary,
-              focusRing
-            )}
-          >
+          <button type="button" onClick={onAddLink} disabled={disabled || !canAddMore} className={cn(btnSm.secondary, focusRing)}>
             <FiPlus aria-hidden="true" />
             Add Link
           </button>
@@ -60,16 +51,16 @@ export default function AssessmentExternalLinks({
       </div>
 
       <div className="p-6 sm:p-8 space-y-4">
-        {rows.map((entry, index) => {
+        {linkEntries.map((entry, index) => {
           const inputId = `external-link-${index}`;
-          const errorId = `${inputId}-error`;
-          const errorMessage = errors[inputId];
-          const info = classifyExternalLink(entry.url);
+          const error = errors[inputId];
+          const canCheck = Boolean(entry.url.trim()) && !getLinkError(entry.url);
+          const result = linkChecks.getResult(entry.url);
 
           return (
             <div key={entry.id} className="space-y-1.5">
-              <div className="flex items-start gap-2.5">
-                <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-start gap-2.5 @md:flex-nowrap">
+                <div className="min-w-0 basis-full @md:flex-1">
                   <Label htmlFor={inputId} className="sr-only">
                     Resource Link {index + 1}
                   </Label>
@@ -82,8 +73,8 @@ export default function AssessmentExternalLinks({
                     autoCapitalize="none"
                     spellCheck={false}
                     value={entry.url}
-                    error={Boolean(errorMessage)}
-                    aria-describedby={errorMessage ? errorId : undefined}
+                    error={Boolean(error)}
+                    aria-describedby={error ? `${inputId}-error` : canCheck ? `${inputId}-check` : undefined}
                     onChange={(e) => onLinkChange(index, e.target.value)}
                     onBlur={() => onBlur?.(inputId)}
                     placeholder="https://drive.google.com/file/d/... or https://example.com/guide"
@@ -93,8 +84,17 @@ export default function AssessmentExternalLinks({
 
                 <button
                   type="button"
+                  onClick={() => linkChecks.check(entry.url)}
+                  disabled={disabled || !canCheck || result === "checking"}
+                  aria-label={`${result && result !== "checking" ? "Check again" : "Check"} resource link ${index + 1}`}
+                  className={cn(btnSm.secondary, "shrink-0", focusRing)}
+                >
+                  {result && result !== "checking" ? "Check again" : "Check"}
+                </button>
+                <button
+                  type="button"
                   onClick={() => onRemoveLink(index)}
-                  disabled={disabled || (rows.length <= 1 && !entry.url.trim())}
+                  disabled={disabled || (linkEntries.length <= 1 && !entry.url.trim())}
                   aria-label={`Remove resource link ${index + 1}`}
                   className={cn(
                     "min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-xl text-red-700 dark:text-red-400 hover:bg-red-500/10 active:scale-95 transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed",
@@ -105,36 +105,24 @@ export default function AssessmentExternalLinks({
                 </button>
               </div>
 
-              <FormFieldError id={errorId} message={errorMessage} />
-
-              {!errorMessage && info.status === "valid" && (
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  {info.kind === "google_drive" && (
-                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
-                      <FiFileText className="h-3.5 w-3.5" aria-hidden="true" />
-                      Google Drive link detected
-                    </span>
-                  )}
-                  {info.kind === "web" && (
-                    <span className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-300 font-medium">
-                      <FiGlobe className="h-3.5 w-3.5" aria-hidden="true" />
-                      Web page · {info.host}
-                    </span>
-                  )}
-                  {info.warning && (
-                    <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-medium">
-                      <FiAlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      {info.warning}
-                    </span>
-                  )}
-                </div>
-              )}
+              <FormFieldError id={`${inputId}-error`} message={error} />
+              <div role="status">
+                {!error && canCheck && <LinkCheckResult id={`${inputId}-check`} url={entry.url} result={result} />}
+              </div>
             </div>
           );
         })}
 
+        {hasNothingToRead && (
+          <p role="alert" className={cn("flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm text-pretty", statusTone.warning)}>
+            <FiAlertTriangle className="mt-0.5 shrink-0" aria-hidden="true" />
+            The AI has nothing to write questions from. You can save this assessment, but students cannot start it until a
+            link can be read or you add AI instructions.
+          </p>
+        )}
+
         <p className="text-xs text-muted-foreground text-pretty">
-          Links must be publicly accessible. Files are fetched at generation time and are never uploaded or stored on the server.
+          Links must be open to everyone. They are read when questions are written, and the files are not kept.
         </p>
       </div>
     </div>

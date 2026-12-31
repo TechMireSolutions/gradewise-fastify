@@ -38,5 +38,9 @@ export const ASSESSMENT_LIMITS = {
   MIN_ATTEMPTS: 1,
   MAX_ATTEMPTS: 20,
   MAX_LINKS: 10,
+  MIN_MARKS: 0.01,
   MAX_MARKS: 100,
 };
+
+/** The database keeps two decimals of marks; more would be rounded without telling anyone. */
+export const hasTwoDecimals = (value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;

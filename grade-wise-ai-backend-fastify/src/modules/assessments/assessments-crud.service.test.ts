@@ -58,6 +58,19 @@ describe("updateAssessmentService", () => {
   });
 });
 
+describe("editing an assessment that changed meanwhile", () => {
+  it.each([[3, 409], [4, null], [undefined, null]])("revision %s of 4", async (revision, statusCode) => {
+    mocks.existing.mockReturnValue({ id: 1, instructorId: 2, prompt: "Cells", externalLinks: null, revision: 4 });
+    const failure = await updateAssessmentService(1, { title: "New", revision }, 2, "instructor").catch((e: unknown) => e);
+    if (statusCode) {
+      expect(failure).toMatchObject({ statusCode });
+      expect(mocks.set).not.toHaveBeenCalled();
+    } else {
+      expect(mocks.set).toHaveBeenCalledWith(expect.objectContaining({ title: "New", revision: 5 }));
+    }
+  });
+});
+
 describe("cloneAssessmentService", () => {
   it("keeps the copy's title within what the form accepts", async () => {
     mocks.existing.mockReturnValue({ id: 1, instructorId: 2, title: "x".repeat(200) });

@@ -11,7 +11,7 @@ const assessment = {
 async function openForm({ page, context, baseURL }, path) {
   const saved = [];
   await mockApi({ page, context, baseURL }, (url, request) => {
-    if (["POST", "PUT"].includes(request.method())) saved.push(request.postDataJSON());
+    if (["POST", "PUT"].includes(request.method()) && /\/assessments(\/5)?$/.test(url)) saved.push(request.postDataJSON());
     if (url.endsWith("/assessments/5")) return assessment;
     if (url.endsWith("/assessments")) return request.method() === "POST" ? assessment : [assessment];
   }, instructor);
@@ -37,7 +37,7 @@ test("each new block has its own instructions, difficulty and pages", async ({ p
   await first.getByLabel("Difficulty").selectOption("hard");
 
   // Pages appear with a PDF link, and an impossible range is refused.
-  await page.locator("#external-link-0").fill("https://drive.google.com/file/d/abc/view");
+  await page.locator("#external-link-0").fill("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view");
   await first.getByLabel("From PDF page").fill("40");
   await first.getByLabel("To PDF page").fill("12");
   await first.getByLabel("To PDF page").blur();
@@ -57,7 +57,7 @@ test("each new block has its own instructions, difficulty and pages", async ({ p
   ]);
 });
 
-test("the exam needs no instructions when every block has its own, and a template asks before replacing them", async ({ page, context, baseURL }) => {
+test("the exam needs no instructions when every block has its own, and a replaced block comes back with Undo", async ({ page, context, baseURL }) => {
   const saved = await openForm({ page, context, baseURL }, "/instructor/assessments/create");
   await page.locator("#title").fill("Biology");
   await page.getByRole("button", { name: "Create Assessment" }).click();
@@ -67,23 +67,13 @@ test("the exam needs no instructions when every block has its own, and a templat
   await expect(page.locator("#prompt-error")).toHaveCount(0);
 
   await page.getByRole("button", { name: /Quick Quiz/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Keep my blocks" }).click();
+  await expect(page.locator("#instructions-0")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.locator("#instructions-0")).toHaveValue("Ask about enzymes.");
 
-  // The draft outlives a reload.
-  await page.waitForFunction(() => Object.values(sessionStorage).some((value) => value.includes("enzymes")));
-  await page.reload();
-  await expect(page.locator("#instructions-0")).toHaveValue("Ask about enzymes.");
   await page.getByRole("button", { name: "Create Assessment" }).click();
   await expect(page.getByText("Assessment Created!")).toBeVisible();
   expect(saved).toHaveLength(1);
-
-  await page.goto("/instructor/assessments/create");
-  await aiOptions(page, 1).getByRole("button", { name: "Add AI instructions" }).click();
-  await page.locator("#instructions-0").fill("Gone soon");
-  await page.getByRole("button", { name: /Quick Quiz/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Replace blocks" }).click();
-  await expect(page.locator("#instructions-0")).toHaveCount(0);
 });
 
 test("saved instructions are shown, and can be edited", async ({ page, context, baseURL }) => {
@@ -99,5 +89,7 @@ test("saved instructions are shown, and can be edited", async ({ page, context, 
   await second.getByLabel("Difficulty").selectOption("");
   await page.locator('button[type="submit"]').click();
   await expect.poll(() => saved.length).toBe(1);
+  // Each block keeps its id, so that nothing linked to it is lost.
+  expect(saved[0].questionBlocks.map((block) => block.id)).toEqual([1, 2]);
   expect(saved[0].questionBlocks[1]).toMatchObject({ instructions: null, difficulty: null, pageFrom: 4, pageTo: 9 });
 });

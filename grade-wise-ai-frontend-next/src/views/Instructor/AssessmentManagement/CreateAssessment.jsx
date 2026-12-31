@@ -4,14 +4,18 @@ import { page, pageInnerNarrow } from "@/lib/ui.js";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
-import { Button, Modal } from "@/components/ui/index.js";
+import { Button } from "@/components/ui/index.js";
 import { assessmentSchema } from "@/schemas/assessmentSchemas.js";
-import { FiArrowLeft, FiZap, FiEye, FiUsers, FiPlusCircle, FiList } from "react-icons/fi";
+import { FiArrowLeft, FiZap } from "react-icons/fi";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
+import useAssessmentDraft from "./hooks/useAssessmentDraft.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
-import { hasWrittenBlocks } from "./utils/assessmentBuilderUtils.js";
+import { createEmptyValues, isWorthKeeping } from "./utils/assessmentFormData.js";
+import AssessmentCreatedModal from "./components/AssessmentCreatedModal.jsx";
+import SaveTemplateButton from "./components/SaveTemplateButton.jsx";
 import AssessmentTemplatesBar from "./components/AssessmentTemplatesBar.jsx";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 import NoticeModal from "@/components/ui/NoticeModal.jsx";
@@ -24,61 +28,28 @@ export default function CreateAssessment() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [createdAssessment, setCreatedAssessment] = useState(null);
 
-  const {
-    activePreset,
-    applyPreset,
-    draftRestored,
-    clearDraft,
-    resetForm,
-    getSubmission,
-    validateForSubmit,
-    sectionProps,
-  } = useAssessmentForm({ enableDraft: true });
+  const form = useAssessmentForm();
+  const draft = useAssessmentDraft({ values: form.values, onRestore: form.loadValues });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.validateForSubmit()) return;
 
-    const builderCheck = validateForSubmit();
-    if (!builderCheck.valid) return;
-
-    const submission = getSubmission();
-    const validationResult = assessmentSchema.safeParse(submission);
-
-    if (!validationResult.success) {
-      showModal(
-        "error",
-        "Validation Error",
-        validationResult.error.issues?.[0]?.message || "Invalid assessment form data."
-      );
+    const submission = form.getSubmission();
+    const validation = assessmentSchema.safeParse(submission);
+    if (!validation.success) {
+      showModal("error", "Validation Error", validation.error.issues[0].message);
       return;
     }
 
     setIsProcessing(true);
-
-    const payload = {
-      ...submission,
-      questionBlocks: submission.questionBlocks.map((block) => ({
-        questionType: block.questionType,
-        questionCount: block.questionCount,
-        durationPerQuestion: block.durationPerQuestion,
-        ...(block.questionType === "multiple_choice" ? { numOptions: block.numOptions } : {}),
-        leftCount: block.questionType === "matching" ? block.leftCount : undefined,
-        rightCount: block.questionType === "matching" ? block.rightCount : undefined,
-        positiveMarks: block.positiveMarks,
-        negativeMarks: block.negativeMarks,
-        instructions: block.instructions,
-        difficulty: block.difficulty,
-        pageFrom: block.pageFrom,
-        pageTo: block.pageTo,
-      })),
-    };
-
     try {
-      const created = await createAssessment(payload);
-      clearDraft();
-      setCreatedAssessment(created || { title: payload.title });
+      const created = await createAssessment(submission);
+      form.undo.dismiss();
+      await draft.finish();
+      setCreatedAssessment({ title: submission.title, ...created });
     } catch (err) {
-      showModal("error", "Error", err.message || "Failed to create assessment");
+      showModal("error", "Error", getErrorMessage(err, "The assessment could not be created."));
     } finally {
       setIsProcessing(false);
     }
@@ -86,7 +57,8 @@ export default function CreateAssessment() {
 
   const handleCreateAnother = () => {
     setCreatedAssessment(null);
-    resetForm();
+    form.loadValues(createEmptyValues());
+    draft.startNew();
   };
 
   return (
@@ -110,17 +82,18 @@ export default function CreateAssessment() {
         </PageHeader>
 
         <AssessmentFormSections
-          {...sectionProps}
+          {...form.sectionProps}
           isProcessing={isProcessing}
           onCancel={() => router.push("/instructor/assessments")}
           onSubmit={handleSubmit}
+          extraAction={<SaveTemplateButton form={form} disabled={isProcessing} />}
           topSlot={
             <AssessmentTemplatesBar
-              activePreset={activePreset}
-              asksFirst={hasWrittenBlocks(sectionProps.questionBlocks)}
-              draftRestored={draftRestored}
-              onApplyPreset={applyPreset}
-              onResetForm={resetForm}
+              activeId={form.values.appliedTemplate?.id}
+              draft={draft}
+              canReset={isWorthKeeping(form.values)}
+              onApply={form.applyTemplate}
+              onReset={form.resetForm}
               disabled={isProcessing}
             />
           }
@@ -131,65 +104,8 @@ export default function CreateAssessment() {
         />
       </MainLandmark>
 
-      {/* Error Notice Modal */}
       <NoticeModal modal={modal} onClose={closeModal} />
-
-      {/* Actionable Post-Creation Modal */}
-      <Modal
-        isOpen={Boolean(createdAssessment)}
-        onClose={() => router.push("/instructor/assessments")}
-        type="success"
-        title="Assessment Created!"
-        message={
-          createdAssessment?.title
-            ? `"${createdAssessment.title}" is saved and ready. Choose what you would like to do next.`
-            : "Your new assessment is saved and ready. Choose what you would like to do next."
-        }
-        actions={
-          <div className="flex flex-wrap items-center justify-end gap-2 w-full">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleCreateAnother}
-              size="sm"
-            >
-              <FiPlusCircle aria-hidden="true" />
-              Create Another
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => router.push("/instructor/assessments")}
-              size="sm"
-            >
-              <FiList aria-hidden="true" />
-              All Assessments
-            </Button>
-            {createdAssessment?.id && (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => router.push(`/instructor/assessments/${createdAssessment.id}/enroll`)}
-                  size="sm"
-                >
-                  <FiUsers aria-hidden="true" />
-                  Enroll Students
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  onClick={() => router.push(`/instructor/assessments/${createdAssessment.id}/preview`)}
-                  size="sm"
-                >
-                  <FiEye aria-hidden="true" />
-                  Preview Questions
-                </Button>
-              </>
-            )}
-          </div>
-        }
-      />
+      <AssessmentCreatedModal assessment={createdAssessment} onCreateAnother={handleCreateAnother} />
     </div>
   );
 }

@@ -1,20 +1,21 @@
 import type { Assessment, QuestionBlock } from "../../db/schema.js";
-import { ServiceUnavailableError } from "../../utils/errors.js";
-import {
-  generateContent,
-  mapLanguageCode,
-  type EphemeralProviderConfig,
-} from "../../ai/generate.js";
+import { mapLanguageCode, type EphemeralProviderConfig } from "../../ai/generate.js";
 import { gatherAssessmentContext } from "./source-context.js";
-import { buildBlockPrompt, buildUnifiedAssignmentPrompt } from "./question-prompts.js";
-import {
-  parseQuestionsFromAI,
-  parseUnifiedAssignmentQuestionsFromAI,
-  normalizeQuestionsForBlocks,
-} from "./question-parsing.js";
+import type { FailedLink } from "./source-links.js";
+import { buildBlockPrompt } from "./question-prompts.js";
+import { normalizeLang } from "./prompt-languages.js";
+import { normalizeQuestionsForBlocks } from "./question-parsing.js";
+import { rawQuestionText } from "./raw-question.js";
 import { type PageCoverage } from "./source-pages.js";
 import { buildPageQuestionBatches, describePageQuestionPrompts } from "./page-question-batches.js";
-import { generateQuestionsPerBatch } from "./page-question-generation.js";
+import {
+  buildExamParts,
+  describeExamParts,
+  explainNothingToWriteFrom,
+  hasSomethingToWriteFrom,
+  writeQuestions,
+} from "./question-writer.js";
+import { toQuestionContent } from "../student-assessments/question-content.js";
 import { loadAssessmentForManagement, requireQuestionBlocks } from "./assessments-common.js";
 import { buildPreviewCacheKey, TtlPromiseCache } from "./preview-cache.js";
 import { getInstructorEphemeralProvider } from "../config/byok.service.js";
@@ -28,7 +29,10 @@ const previewCache = new TtlPromiseCache<PreviewQuestionsResult>({
 
 interface PreviewQuestionsResult {
   questions: object[];
+  /** Questions the AI did not write. They are marked `is_placeholder`. */
+  unwrittenCount: number;
   pageCoverage: PageCoverage;
+  failedLinks: FailedLink[];
 }
 
 export async function generatePreviewQuestionsWithCoverage(
@@ -46,8 +50,11 @@ export async function generatePreviewQuestionsWithCoverage(
 
   // Reuse a recent (or still running) preview of the same unchanged assessment
   // instead of paying for a whole new paper of AI calls.
-  return previewCache.getOrCreate(buildPreviewCacheKey(assessment, language, blocks), () =>
-    generateFreshPreview(assessment, language, blocks, null)
+  return previewCache.getOrCreate(
+    buildPreviewCacheKey(assessment, language, blocks),
+    () => generateFreshPreview(assessment, language, blocks, null),
+    // "Try again" must be able to fix these.
+    ({ unwrittenCount, failedLinks }) => unwrittenCount === 0 && failedLinks.length === 0
   );
 }
 
@@ -57,70 +64,29 @@ async function generateFreshPreview(
   blocks: QuestionBlock[],
   ephemeralProvider: EphemeralProviderConfig | null = null
 ): Promise<PreviewQuestionsResult> {
-  const context = await gatherAssessmentContext(
-    assessment.id,
-    blocks,
-    ephemeralProvider ?? undefined
-  );
-  const langLabel = mapLanguageCode(language);
-  const prompt = assessment.prompt ?? "";
-  const pageCoverage = context.coverage;
+  const context = await gatherAssessmentContext(assessment.id, blocks, ephemeralProvider ?? undefined);
+  if (!hasSomethingToWriteFrom(assessment, blocks, context)) throw explainNothingToWriteFrom(context);
 
-  // PDF sources: questions are generated in batches of labeled chunks.
-  if (context.assignments.length > 0) {
-    const pageBatches = buildPageQuestionBatches(blocks, context.assignments, prompt, language, langLabel);
-    const rawQuestions = await generateQuestionsPerBatch(pageBatches, {
-      ephemeralProvider: ephemeralProvider ?? undefined,
-    });
-    return { questions: normalizeQuestionsForBlocks(rawQuestions, blocks), pageCoverage };
-  }
-
-  const unifiedPrompt = buildUnifiedAssignmentPrompt(
+  const { questions, error } = await writeQuestions({
+    assessment,
     blocks,
-    prompt,
-    context.text,
+    context,
     language,
-    langLabel,
-    assessment.title
-  );
+    ephemeralProvider: ephemeralProvider ?? undefined,
+    // All four languages are for reading and printing only, so its answers need not be gradable.
+    isUsable: (question, questionType) =>
+      normalizeLang(language) === "all"
+        ? Boolean(String(rawQuestionText(question) ?? "").trim()) && question["is_placeholder"] !== true
+        : toQuestionContent(question, questionType) !== null,
+  });
+  if (error && questions.every((question) => !question)) throw error;
 
-  try {
-    const raw = await generateContent(unifiedPrompt, {
-      maxOutputTokens: 8192,
-      temperature: 0.7,
-      ephemeralProvider: ephemeralProvider ?? undefined,
-    });
-    return { questions: parseUnifiedAssignmentQuestionsFromAI(raw, blocks), pageCoverage };
-  } catch (err) {
-    if (err instanceof ServiceUnavailableError) {
-      throw err;
-    }
-    console.warn("[PreviewQuestions] Unified generation encountered error, falling back to block prompt:", err);
-    const allQuestions: object[] = [];
-    let lastBlockErr: unknown = null;
-    let questionOffset = 0;
-    for (const block of blocks) {
-      const blockContext = context.forQuestions(questionOffset, block.questionCount);
-      questionOffset += block.questionCount;
-      try {
-        const blockPrompt = buildBlockPrompt(block, prompt, blockContext, language, langLabel);
-        const raw = await generateContent(blockPrompt, {
-          maxOutputTokens: 4096,
-          temperature: 0.7,
-          ephemeralProvider: ephemeralProvider ?? undefined,
-        });
-        const parsed = parseQuestionsFromAI(raw, block.questionType);
-        allQuestions.push(...parsed.map((question) => ({ ...question, block_id: block.id })));
-      } catch (blockErr) {
-        lastBlockErr = blockErr;
-        console.error(`[PreviewQuestions] Block ${block.id} generation failed:`, blockErr);
-      }
-    }
-    if (allQuestions.length === 0) {
-      throw lastBlockErr ?? err;
-    }
-    return { questions: allQuestions, pageCoverage };
-  }
+  return {
+    questions: normalizeQuestionsForBlocks(questions, blocks),
+    unwrittenCount: questions.filter((question) => !question).length,
+    pageCoverage: context.coverage,
+    failedLinks: context.failedLinks,
+  };
 }
 
 export async function previewQuestionsService(
@@ -143,6 +109,7 @@ export async function getAssessmentAIPromptService(
   languageLabel: string;
   unifiedPrompt: string;
   pageCoverage: PageCoverage;
+  failedLinks: FailedLink[];
   blocks: Array<{ id: number | null; questionType: string; questionCount: number; prompt: string }>;
 }> {
   const assessment = await loadAssessmentForManagement(assessmentId, userId, role);
@@ -166,13 +133,15 @@ export async function getAssessmentAIPromptService(
       context.assignments,
       instructorPrompt,
       effectiveLang,
-      langLabel
+      langLabel,
+      { extraText: context.extraText }
     );
     return {
       language: effectiveLang,
       languageLabel: langLabel,
       unifiedPrompt: describePageQuestionPrompts(pageBatches),
       pageCoverage: context.coverage,
+      failedLinks: context.failedLinks,
       blocks: blocks.map((block) => ({
         id: block.id,
         questionType: block.questionType,
@@ -184,18 +153,13 @@ export async function getAssessmentAIPromptService(
     };
   }
 
-  const unifiedPrompt = buildUnifiedAssignmentPrompt(
-    blocks,
-    instructorPrompt,
-    context.text,
-    effectiveLang,
-    langLabel,
-    assessment.title
-  );
+  const unifiedPrompt = describeExamParts(buildExamParts(assessment, blocks, context, effectiveLang));
 
   let questionOffset = 0;
   const mapped = blocks.map((block) => {
-    const blockContext = context.forQuestions(questionOffset, block.questionCount);
+    const blockContext = context.forQuestions(
+      Array.from({ length: block.questionCount }, (_, i) => questionOffset + i)
+    );
     questionOffset += block.questionCount;
     return {
       id: block.id,
@@ -210,6 +174,7 @@ export async function getAssessmentAIPromptService(
     languageLabel: langLabel,
     unifiedPrompt,
     pageCoverage: context.coverage,
+    failedLinks: context.failedLinks,
     blocks: mapped,
   };
 }

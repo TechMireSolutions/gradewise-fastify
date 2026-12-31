@@ -30,7 +30,7 @@ export async function loadAssessmentForManagement(
   return assessment;
 }
 
-/** Blocks in the order the instructor arranged them: they are always inserted in that order. */
+/** Blocks in the order the instructor arranged them. */
 export function loadQuestionBlocks(
   assessmentId: number,
   executor: Pick<typeof db, "select"> = db
@@ -39,7 +39,7 @@ export function loadQuestionBlocks(
     .select()
     .from(questionBlocks)
     .where(eq(questionBlocks.assessmentId, assessmentId))
-    .orderBy(questionBlocks.id);
+    .orderBy(questionBlocks.position, questionBlocks.id);
 }
 
 /** For work that is impossible without blocks, such as previews and papers. */

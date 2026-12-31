@@ -4,17 +4,19 @@ import { useState } from "react";
 import { FiPlus } from "react-icons/fi";
 import { cn } from "@/lib/cn.js";
 import { btnSm, focusRing } from "@/lib/ui.js";
-import { Label, Select } from "@/components/ui/index.js";
+import { FormFieldError, Label, Select } from "@/components/ui/index.js";
 import { ASSESSMENT_LIMITS, BLOCK_DIFFICULTIES } from "@/config/assessmentRules.js";
 import AiInstructionsField from "./AiInstructionsField.jsx";
 import BlockInputField from "./BlockInputField.jsx";
 import { focusField } from "../utils/focusField.js";
-import { QUESTION_TYPE_META, toggleSuggestion } from "../utils/assessmentBuilderUtils.js";
+import { toggleSuggestion } from "../utils/aiSuggestions.js";
+import { getPageRangeWarning } from "../utils/assessmentValidation.js";
+import { getTypeMeta } from "../utils/questionBlockTypes.js";
 
 const PAGE_INPUT = { inputMode: "numeric", min: 1, max: ASSESSMENT_LIMITS.MAX_PAGE, step: "1", placeholder: "Any" };
 
 /** What the AI is told for one block only: how hard, from which pages, and in the instructor's words. */
-export default function BlockAiOptions({ block, index, errors, hasPdfLink, onChange, onBlur, disabled }) {
+export default function BlockAiOptions({ block, index, errors, hasPdfLink, pdfs, onChange, onBlur, disabled }) {
   const [isOpened, setIsOpened] = useState(false);
   const instructionsId = `instructions-${index}`;
   const pageFromId = `pageFrom-${index}`;
@@ -75,6 +77,7 @@ export default function BlockAiOptions({ block, index, errors, hasPdfLink, onCha
               Count from the first page of the PDF. This can differ from the number printed on the page. With several
               PDFs, it applies to each.
             </p>
+            <FormFieldError tone="warning" message={getPageRangeWarning(block, pdfs)} />
           </div>
         )}
       </div>
@@ -86,7 +89,7 @@ export default function BlockAiOptions({ block, index, errors, hasPdfLink, onCha
           label="AI instructions for this block"
           value={block.instructions}
           maxLength={ASSESSMENT_LIMITS.MAX_BLOCK_INSTRUCTIONS}
-          suggestions={(QUESTION_TYPE_META[block.questionType] ?? QUESTION_TYPE_META.multiple_choice).suggestions}
+          suggestions={getTypeMeta(block.questionType).suggestions}
           suggestionsLabel={`Quick suggestions for block ${index + 1}`}
           onToggleSuggestion={(phrase) => {
             // Removing the last phrase must not close the box.

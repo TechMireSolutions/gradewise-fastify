@@ -6,11 +6,13 @@ import { FiList, FiPlus, FiAlertCircle } from "react-icons/fi";
 import QuestionBlockCard from "./QuestionBlockCard.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-import { QUESTION_TYPE_LIST, formatDuration } from "../utils/assessmentBuilderUtils.js";
+import { computeAssessmentSummary } from "../utils/assessmentSummary.js";
+import { QUESTION_TYPE_LIST } from "../utils/questionBlockTypes.js";
 
 export default function QuestionBlockList({
   questionBlocks = [],
   hasPdfLink = false,
+  pdfs = [],
   errors = {},
   onChange,
   onBlur,
@@ -20,25 +22,7 @@ export default function QuestionBlockList({
   onRemoveBlock,
   disabled = false,
 }) {
-  const totalQuestions = questionBlocks.reduce(
-    (sum, b) => sum + (Number(b.questionCount) || 0),
-    0
-  );
-
-  const totalMarks =
-    Math.round(
-      questionBlocks.reduce(
-        (sum, b) =>
-          sum + (Number(b.questionCount) || 0) * Math.abs(Number(b.positiveMarks) || 0),
-        0
-      ) * 100
-    ) / 100;
-
-  const totalTimeSeconds = questionBlocks.reduce(
-    (sum, b) => sum + (Number(b.questionCount) || 0) * (Number(b.durationPerQuestion) || 0),
-    0
-  );
-
+  const { totalQuestions, totalMarks, formattedDuration } = computeAssessmentSummary({}, questionBlocks);
   const canAddMore = questionBlocks.length < ASSESSMENT_LIMITS.MAX_BLOCKS;
 
   return (
@@ -65,7 +49,7 @@ export default function QuestionBlockList({
             {totalQuestions} {totalQuestions === 1 ? "Question" : "Questions"}
           </StatusBadge>
           <StatusBadge variant="success">
-            {totalMarks} marks · {formatDuration(totalTimeSeconds)}
+            {totalMarks} marks · {formattedDuration}
           </StatusBadge>
         </div>
       </div>
@@ -84,12 +68,13 @@ export default function QuestionBlockList({
         <div className="space-y-4">
           {questionBlocks.map((block, index) => (
             <QuestionBlockCard
-              key={block.id || `block-fallback-${index}`}
+              key={block.id}
               block={block}
               index={index}
               totalBlocks={questionBlocks.length}
               canDuplicate={canAddMore}
               hasPdfLink={hasPdfLink}
+              pdfs={pdfs}
               errors={errors}
               onChange={onChange}
               onBlur={onBlur}

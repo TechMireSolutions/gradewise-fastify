@@ -3,7 +3,6 @@ import { buildBlockPrompt, buildUnifiedAssignmentPrompt } from "./question-promp
 import {
   normalizeQuestionsForBlocks,
   normalizeRubricPoints,
-  parseQuestionsFromAI,
 } from "./question-parsing.js";
 
 /** The example JSON shown to the model, which is what it copies. */
@@ -50,9 +49,9 @@ describe("frozen rubric generation", () => {
     expect(schema.questions[0]).toHaveProperty("rubricPoints");
   });
 
-  it("parses and normalizes rubricPoints from AI output", () => {
-    const parsed = parseQuestionsFromAI(
-      JSON.stringify([
+  it("normalizes rubricPoints from AI output", () => {
+    const parsed = normalizeQuestionsForBlocks(
+      [
         {
           question_text: "Explain X.",
           correct_answer: "Because Y.",
@@ -62,8 +61,8 @@ describe("frozen rubric generation", () => {
             "Explains Y (2 pts)",
           ],
         },
-      ]),
-      "short_answer"
+      ],
+      [{ questionType: "short_answer", questionCount: 1 }]
     ) as Array<Record<string, unknown>>;
 
     expect(parsed[0]?.["rubricPoints"]).toEqual([

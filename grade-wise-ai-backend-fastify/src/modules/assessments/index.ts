@@ -11,6 +11,7 @@ import {
   CandidatesQuerySchema,
   PhysicalPaperSchema,
   ReplaceQuestionSchema,
+  CheckLinkSchema,
 } from "./assessments.schema.js";
 import {
   createAssessmentService,
@@ -32,6 +33,7 @@ import {
 } from "./assessments.service.js";
 
 import { replaceQuestionService } from "./question-replacement.service.js";
+import { checkSourceLink } from "./source-links.js";
 import { perUserRateLimit } from "../../plugins/rate-limit.js";
 import { PAGE_COVERAGE_WARNING_HEADER, UNPRINTABLE_TEXT_HEADER } from "../../constants/headers.js";
 import { IdParamSchema, IdStudentIdParamSchema } from "../../schemas/common.js";
@@ -52,6 +54,17 @@ export default async function assessmentsModule(app: FastifyInstance) {
     const user = request.user;
     const assessment = await createAssessmentService(request.body, user.id);
     return reply.code(201).send({ success: true, message: "Assessment created.", data: assessment });
+  });
+
+  // POST /api/assessments/check-link: can this source link be read?
+  f.post("/check-link", {
+    preHandler: requireInstructor(),
+    // Every call downloads a file of up to 20 MB.
+    config: { rateLimit: perUserRateLimit(60) },
+    schema: { body: CheckLinkSchema },
+  }, async (request, reply) => {
+    const data = await checkSourceLink(request.body.url);
+    return reply.send({ success: true, data });
   });
 
   // GET /api/assessments
@@ -189,13 +202,13 @@ export default async function assessmentsModule(app: FastifyInstance) {
     },
   }, async (request, reply) => {
     const user = request.user;
-    const { questions, pageCoverage } = await previewQuestionsService(
+    const preview = await previewQuestionsService(
       request.params.id,
       request.query.language,
       user.id,
       user.role
     );
-    return reply.send({ success: true, questions, pageCoverage });
+    return reply.send({ success: true, ...preview });
   });
 
   // POST /api/assessments/:id/preview-questions/replace

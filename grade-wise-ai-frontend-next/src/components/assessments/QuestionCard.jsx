@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn.js";
-import { card, focusRing } from "@/lib/ui.js";
+import { card, focusRing, statusTone } from "@/lib/ui.js";
 import { Input, Label, Textarea } from "@/components/ui";
 import { isRTLLanguage, getExamTranslation } from "@/utils/translations.js";
 import { splitBlankRuns } from "@/utils/blankSegments.js";
@@ -77,7 +77,20 @@ function PreviewOption({ optionKey, selected, onSelect, className, children }) {
   );
 }
 
-function QuestionCard({ question, index, selectedLanguage }) {
+/** Stands where the AI wrote no question, so that nobody takes it for a real one. */
+function UnwrittenQuestion({ index }) {
+  return (
+    <p className={cn("rounded-2xl border border-dashed px-4 py-5 text-sm font-medium sm:px-6", statusTone.warning)}>
+      Question {index + 1} could not be written.
+    </p>
+  );
+}
+
+export default function QuestionCard({ question, ...props }) {
+  return question.is_placeholder ? <UnwrittenQuestion {...props} /> : <WrittenQuestion question={question} {...props} />;
+}
+
+function WrittenQuestion({ question, index, selectedLanguage }) {
   const { text: questionText, options: questionOptions } = getLocalizedQuestion(question, selectedLanguage);
   const questionType = getQuestionType(question);
   const dir = isRTLLanguage(selectedLanguage) ? "rtl" : "ltr";
@@ -190,5 +203,3 @@ function QuestionCard({ question, index, selectedLanguage }) {
     </div>
   );
 }
-
-export default QuestionCard;

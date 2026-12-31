@@ -42,6 +42,9 @@ export async function generatePhysicalPaperService(
       const generated = await generatePreviewQuestionsWithCoverage(assessment, options.language);
       questionsToUse = (generated.questions || []) as Array<Record<string, unknown>>;
       pageWarning = generated.pageCoverage.warning;
+      if (generated.unwrittenCount > 0) {
+        throw new Error(`${generated.unwrittenCount} questions could not be written.`);
+      }
     } catch (genErr: unknown) {
       const errMsg = errorMessage(genErr);
       throw new AppError(

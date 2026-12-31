@@ -1,6 +1,7 @@
 "use client";
 
-import { page, pageInnerNarrow } from "@/lib/ui.js";
+import { cn } from "@/lib/cn.js";
+import { page, pageInnerNarrow, statusTone } from "@/lib/ui.js";
 import { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
 import { useParams, useRouter } from "next/navigation";
@@ -11,6 +12,7 @@ import {
   FaArrowLeft,
   FaSave,
   FaCopy,
+  FaInfoCircle,
 } from "react-icons/fa";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -19,7 +21,10 @@ import useUnsavedChanges from "@/hooks/useUnsavedChanges.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
+import { fromAssessment } from "./utils/assessmentFormData.js";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
+import EditConflictModal from "./components/EditConflictModal.jsx";
+import SaveTemplateButton from "./components/SaveTemplateButton.jsx";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import useCloneAssessment from "./hooks/useCloneAssessment.js";
 
@@ -40,9 +45,13 @@ export default function EditAssessment() {
   const [isFetching, setIsFetching] = useState(true);
   const [error, setError] = useState(null);
 
-  const { hydrateFromAssessment, isDirty, getSubmission, validateForSubmit, sectionProps } = useAssessmentForm();
+  /** Someone else saved this assessment after it was opened here. */
+  const [hasConflict, setHasConflict] = useState(false);
+
+  const form = useAssessmentForm();
+  const { loadSaved } = form;
   const { cloningId, handleClone } = useCloneAssessment({ showModal, openClone: true });
-  const changes = useUnsavedChanges(isDirty && !isProcessing);
+  const changes = useUnsavedChanges(form.isDirty && !isProcessing);
   const goToList = () => changes.guard(() => router.push("/instructor/assessments"));
   const isLoaded = Boolean(currentAssessment) && currentAssessment.id === Number(id);
 
@@ -64,25 +73,23 @@ export default function EditAssessment() {
 
   useEffect(() => {
     if (isLoaded) {
-      hydrateFromAssessment(currentAssessment);
+      loadSaved(fromAssessment(currentAssessment));
     }
-  }, [currentAssessment, isLoaded, hydrateFromAssessment]);
+  }, [currentAssessment, isLoaded, loadSaved]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const builderCheck = validateForSubmit();
-    if (!builderCheck.valid) return;
+  /** Saves over whatever is there now when `replaceNewer` is set. */
+  const save = async ({ replaceNewer = false } = {}) => {
+    if (!form.validateForSubmit()) return;
 
     // The form has no language field, so keep the one the assessment already has.
-    const submission = { ...getSubmission(), language: currentAssessment.language ?? "en" };
+    const submission = {
+      ...form.getSubmission(),
+      language: currentAssessment.language ?? "en",
+      ...(!replaceNewer && { revision: currentAssessment.revision }),
+    };
     const validation = assessmentSchema.safeParse(submission);
     if (!validation.success) {
-      showModal(
-        "error",
-        "Validation Error",
-        validation.error.issues?.[0]?.message || "Invalid assessment form data."
-      );
+      showModal("error", "Validation Error", validation.error.issues[0].message);
       return;
     }
 
@@ -93,10 +100,16 @@ export default function EditAssessment() {
       toast.success("Assessment updated.");
       router.push("/instructor/assessments");
     } catch (err) {
-      showModal("error", "Error", err.message || "Update failed");
+      if (err.response?.status === 409) setHasConflict(true);
+      else showModal("error", "Error", getErrorMessage(err, "The changes could not be saved."));
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    save();
   };
 
   if (isFetching) {
@@ -149,11 +162,20 @@ export default function EditAssessment() {
           </Button>
         </PageHeader>
 
+        {currentAssessment.is_executed && (
+          <p className={cn("mb-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm text-pretty", statusTone.info)}>
+            <FaInfoCircle className="mt-0.5 shrink-0" aria-hidden="true" />
+            Students have already taken this exam. Your changes apply only to attempts that start after you save. Finished
+            attempts and their results stay as they are.
+          </p>
+        )}
+
         <AssessmentFormSections
-          {...sectionProps}
+          {...form.sectionProps}
           isProcessing={isProcessing}
           onCancel={goToList}
           onSubmit={handleSubmit}
+          extraAction={<SaveTemplateButton form={form} disabled={isProcessing} />}
           titlePlaceholder="e.g., Computer Systems Final Exam"
           submitIcon={<FaSave aria-hidden="true" />}
           submitLabel="Save Changes"
@@ -163,6 +185,18 @@ export default function EditAssessment() {
 
       <UnsavedChangesModal changes={changes} />
       <NoticeModal modal={modal} onClose={closeModal} />
+      <EditConflictModal
+        isOpen={hasConflict}
+        onClose={() => setHasConflict(false)}
+        onLoadLatest={() => {
+          setHasConflict(false);
+          loadAssessment();
+        }}
+        onReplace={() => {
+          setHasConflict(false);
+          save({ replaceNewer: true });
+        }}
+      />
     </div>
   );
 }

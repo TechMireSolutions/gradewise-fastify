@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   select: vi.fn(),
   transaction: vi.fn(),
   generateContent: vi.fn(),
+  failedLinks: [] as Array<{ url: string; isTemporary: boolean }>,
 }));
 vi.mock("../../db/index.js", () => ({
   db: { select: mocks.select, transaction: mocks.transaction },
@@ -15,7 +16,13 @@ vi.mock("../../ai/generate.js", () => ({
 vi.mock("../config/byok.service.js", () => ({ getInstructorEphemeralProvider: async () => null }));
 vi.mock("../assessments/source-context.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../assessments/source-context.js")>()),
-  gatherAssessmentContext: async () => ({ text: "", assignments: [], forQuestions: () => "" }),
+  gatherAssessmentContext: async () => ({
+    text: "",
+    extraText: "",
+    assignments: [],
+    failedLinks: mocks.failedLinks,
+    forQuestions: () => "",
+  }),
 }));
 
 import { generateQuestionsForAttempt, sanitizeQuestion, studentSafeOptions } from "./generation.js";
@@ -95,17 +102,34 @@ describe("Student Assessment Generation Helpers", () => {
     };
     const input = { attemptId: 1, assessmentId: 1, language: "en" };
 
+    let prompt = "Biology";
+
     beforeEach(() => {
+      prompt = "Biology";
+      mocks.failedLinks = [];
       vi.resetAllMocks();
       vi.spyOn(console, "warn").mockImplementation(() => {});
       mocks.select
         .mockImplementationOnce(() => query([block]))
-        .mockImplementationOnce(() => query([{ id: 1, instructorId: 2, title: "T", prompt: "" }]));
+        .mockImplementationOnce(() => query([{ id: 1, instructorId: 2, title: "T", prompt }]));
     });
 
     it("fails without saving anything when the AI is unavailable", async () => {
       mocks.generateContent.mockRejectedValue(new Error("down"));
       await expect(generateQuestionsForAttempt(input)).rejects.toMatchObject({ statusCode: 503 });
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [false, 422, /not ready/],
+      [true, 503, /try again/],
+    ])("asks the AI nothing without instructions or a readable link (temporary: %s)", async (isTemporary, statusCode, message) => {
+      prompt = " ";
+      mocks.failedLinks = [{ url: "https://private.example/book.pdf", isTemporary }];
+      const failure = await generateQuestionsForAttempt(input).catch((error: Error) => error);
+      expect(failure).toMatchObject({ statusCode, message: expect.stringMatching(message) });
+      expect(String((failure as Error).message)).not.toContain("private.example");
+      expect(mocks.generateContent).not.toHaveBeenCalled();
       expect(mocks.transaction).not.toHaveBeenCalled();
     });
 

@@ -1,10 +1,12 @@
-import { Queue, Worker, type Job } from "bullmq";
+import { Queue, UnrecoverableError, Worker, type Job } from "bullmq";
 import { isRedisEnabled, pingRedis } from "../lib/redis.js";
 import {
   abandonAttempt,
   generateQuestionsForAttempt,
   loadAttemptQuestions,
 } from "../modules/student-assessments/generation.js";
+import { NOTHING_TO_WRITE_FROM } from "../modules/assessments/question-writer.js";
+import { AppError } from "../utils/errors.js";
 import { getQueueConnection, wasAdded } from "./shared.js";
 
 export const ASSESSMENT_GENERATION_QUEUE = "assessment-generation";
@@ -61,7 +63,15 @@ export function startAssessmentWorker(): Worker | null {
     async (job: Job<AssessmentGenerationJob>) => {
       // A job added just as the API gave up waiting may already have been done.
       if ((await loadAttemptQuestions(job.data.attemptId)).length > 0) return;
-      await generateQuestionsForAttempt(job.data);
+      try {
+        await generateQuestionsForAttempt(job.data);
+      } catch (err) {
+        // Trying again cannot help until the instructor fixes the assessment.
+        if (err instanceof AppError && err.code === NOTHING_TO_WRITE_FROM) {
+          throw new UnrecoverableError(NOTHING_TO_WRITE_FROM);
+        }
+        throw err;
+      }
     },
     { connection, concurrency: 2 }
   );
@@ -69,9 +79,10 @@ export function startAssessmentWorker(): Worker | null {
   worker.on("failed", async (job, err) => {
     console.error(`[Worker] Job ${job?.id} failed:`, err.message);
     const maxAttempts = job?.opts?.attempts ?? 1;
-    if (job?.data?.attemptId && job.attemptsMade >= maxAttempts) {
+    const isHopeless = err instanceof UnrecoverableError;
+    if (job?.data?.attemptId && (isHopeless || job.attemptsMade >= maxAttempts)) {
       try {
-        await abandonAttempt(job.data.attemptId);
+        await abandonAttempt(job.data.attemptId, isHopeless ? err.message : undefined);
       } catch (dbErr) {
         console.error(
           `[Worker] Failed to mark attempt ${job.data.attemptId} as abandoned:`,

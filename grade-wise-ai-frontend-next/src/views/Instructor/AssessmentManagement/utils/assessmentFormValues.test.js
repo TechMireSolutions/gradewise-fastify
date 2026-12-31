@@ -6,7 +6,7 @@ import {
   settleBlockField,
   toBlockPayload,
 } from "./assessmentFormValues.js";
-import { QUESTION_TYPE_META } from "./assessmentBuilderUtils.js";
+import { QUESTION_TYPE_META } from "./questionBlockTypes.js";
 
 const meta = QUESTION_TYPE_META.multiple_choice;
 
@@ -25,7 +25,7 @@ test("positive marks fall back to the type's default", () => {
     settleBlockField({ questionType: "multiple_choice", positiveMarks: value }, "positiveMarks").positiveMarks;
   assert.equal(settle("2.5"), 2.5);
   assert.equal(settle("-3"), 3);
-  for (const blank of ["", "-", "abc", null, undefined, 0]) {
+  for (const blank of ["", "-", "abc", null, undefined]) {
     assert.equal(settle(blank), meta.defaultPositiveMarks);
   }
 });
@@ -62,7 +62,15 @@ test("AI settings left empty are sent as nothing", () => {
   assert.deepEqual([instructions, difficulty, pageFrom, pageTo], [null, null, null, null]);
 });
 
-test("page numbers are brought within their limits, and may stay blank", () => {
-  const settle = (value) => settleBlockField({ questionType: "matching", pageTo: value }, "pageTo").pageTo;
-  assert.deepEqual(["12", "3.7", "0", "-5", "99999", "", "abc"].map(settle), [12, 3, 1, 1, 10_000, "", ""]);
+test("a number outside the limits stays as typed, for its error to explain", () => {
+  const settle = (field, value) => settleBlockField({ questionType: "multiple_choice", [field]: value }, field)[field];
+  assert.equal(settle("questionCount", "500"), 500);
+  assert.equal(settle("questionCount", ""), meta.defaultCount);
+  assert.equal(settle("durationPerQuestion", "5"), 5);
+  assert.deepEqual(["12", "3.7", "0", "99999", "", "abc"].map((value) => settle("pageTo", value)), [12, 3.7, 0, 99_999, "", ""]);
+});
+
+test("only a block that is already saved is sent with its id", () => {
+  assert.equal(toBlockPayload(makeBlockEntry({ id: 7, question_type: "matching" })).id, 7);
+  assert.equal("id" in toBlockPayload(makeBlockEntry({ questionType: "matching" })), false);
 });

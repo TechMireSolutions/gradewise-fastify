@@ -1,5 +1,5 @@
 /** Matches the questions in a batched AI reply to the pages they were asked for. */
-import { parseAiJson, isRecord } from "../../ai/parse-json.js";
+import { readAiQuestions } from "./ai-questions.js";
 import { rawQuestionText, rawChunkId } from "./raw-question.js";
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
 import type { PageQuestionTask } from "./page-question-batches.js";
@@ -18,27 +18,6 @@ function hasUsableQuestionText(entry: Record<string, unknown>): boolean {
   return typeof text === "string" && text.trim().length > 0;
 }
 
-function extractBatchEntries(raw: string): Array<Record<string, unknown>> {
-  if (!raw || typeof raw !== "string") return [];
-  const parsed = parseAiJson(raw);
-
-  const candidates: unknown[] = [];
-  if (Array.isArray(parsed)) {
-    candidates.push(...parsed);
-  } else if (isRecord(parsed)) {
-    const list = parsed["questions"] ?? parsed["items"] ?? parsed["results"];
-    if (Array.isArray(list)) candidates.push(...list);
-    else if (
-      rawChunkId(parsed) !== undefined ||
-      rawQuestionText(parsed) !== undefined
-    ) {
-      candidates.push(parsed);
-    }
-  }
-
-  return candidates.filter(isRecord);
-}
-
 interface ParsedPageQuestionBatch {
   /** Normalized questions aligned with the batch items; null for missing/invalid ones. */
   results: Array<Record<string, unknown> | null>;
@@ -54,7 +33,7 @@ export function parsePageQuestionBatchResponse(
   raw: string,
   items: PageQuestionTask[]
 ): ParsedPageQuestionBatch {
-  const entries = extractBatchEntries(raw);
+  const entries = readAiQuestions(raw);
   const results: Array<Record<string, unknown> | null> = items.map(() => null);
   const indexByChunkId = new Map<string, number>();
   items.forEach((item, index) => indexByChunkId.set(item.chunkId, index));

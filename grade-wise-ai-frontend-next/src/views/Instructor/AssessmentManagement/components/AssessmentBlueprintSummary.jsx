@@ -1,73 +1,33 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, focusRing, statSurface } from "@/lib/ui.js";
+import { card, statSurface } from "@/lib/ui.js";
 import {
   FiCheckCircle,
   FiCircle,
-  FiAlertCircle,
   FiClock,
   FiLayers,
   FiAward,
   FiRepeat,
 } from "react-icons/fi";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-import { focusField } from "../utils/focusField.js";
-import { computeAssessmentSummary } from "../utils/assessmentBuilderUtils.js";
-
-const FIELD_LABELS = {
-  title: "Assessment Title",
-  maxAttempts: "Number of Attempts",
-  prompt: "AI Directives & Prompt",
-  questionBlocks: "Question Blocks",
-};
-
-function formatErrorLabel(fieldId) {
-  if (FIELD_LABELS[fieldId]) return FIELD_LABELS[fieldId];
-  const linkMatch = /^external-link-(\d+)$/.exec(fieldId);
-  if (linkMatch) return `Resource Link ${Number(linkMatch[1]) + 1}`;
-  const blockMatch = /^(questionCount|duration|options|left-count|positiveMarks|negativeMarks|instructions|pageFrom|pageTo)-(\d+)$/.exec(fieldId);
-  if (blockMatch) {
-    const names = {
-      questionCount: "Questions",
-      duration: "Duration",
-      options: "Choices",
-      "left-count": "Matching Pairs",
-      positiveMarks: "Positive Marks",
-      negativeMarks: "Negative Marks",
-      instructions: "AI Instructions",
-      pageFrom: "First PDF Page",
-      pageTo: "Last PDF Page",
-    };
-    return `Block ${Number(blockMatch[2]) + 1} · ${names[blockMatch[1]] || blockMatch[1]}`;
-  }
-  return fieldId;
-}
+import { computeAssessmentSummary } from "../utils/assessmentSummary.js";
+import FormErrorSummary from "./FormErrorSummary.jsx";
 
 export default function AssessmentBlueprintSummary({
   formData,
   questionBlocks,
   errors = {},
   hasSubmitted = false,
-  onJumpToField,
 }) {
   const summary = computeAssessmentSummary(formData, questionBlocks);
   const attempts = Number(formData?.maxAttempts) || 1;
-  const errorEntries = Object.entries(errors);
 
   const readinessItems = [
     { key: "title", label: "Title", done: summary.readiness.title },
     { key: "source", label: "Instructions or Link", done: summary.readiness.source },
     { key: "blocks", label: "Question Blocks", done: summary.readiness.blocks },
   ];
-
-  const handleJump = (fieldId) => {
-    if (onJumpToField) {
-      onJumpToField(fieldId);
-      return;
-    }
-    focusField(fieldId);
-  };
 
   return (
     <section
@@ -197,38 +157,7 @@ export default function AssessmentBlueprintSummary({
         </div>
       )}
 
-      {/* Accessible Validation Error Summary (shown only after submit attempt) */}
-      {hasSubmitted && errorEntries.length > 0 && (
-        <div
-          role="alert"
-          aria-live="polite"
-          className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 space-y-2"
-        >
-          <div className="flex items-center gap-2 text-sm font-bold text-red-700 dark:text-red-400">
-            <FiAlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              Please fix {errorEntries.length}{" "}
-              {errorEntries.length === 1 ? "issue" : "issues"} before continuing
-            </span>
-          </div>
-          <ul className="space-y-1">
-            {errorEntries.map(([fieldId, message]) => (
-              <li key={fieldId}>
-                <button
-                  type="button"
-                  onClick={() => handleJump(fieldId)}
-                  className={cn(
-                    "min-h-11 sm:min-h-0 text-start text-xs font-medium text-red-700 dark:text-red-300 underline decoration-red-500/40 underline-offset-2 hover:decoration-red-500 cursor-pointer rounded px-1 py-0.5",
-                    focusRing
-                  )}
-                >
-                  <span className="font-semibold">{formatErrorLabel(fieldId)}:</span> {message}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {hasSubmitted && <FormErrorSummary errors={errors} />}
     </section>
   );
 }
