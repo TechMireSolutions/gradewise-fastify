@@ -85,7 +85,7 @@ const sections = [
     content: (
       <>
         <ul>
-          <li><strong>Instructors and administrators</strong> see the student details and results they need for their role.</li>
+          <li><strong>Instructors and administrators</strong> see the student details and results they need for their role. Any instructor can find a student&apos;s name, email address and registration date in order to enroll them, but sees results only for their own assessments.</li>
           <li><strong>AI providers</strong> receive the content described above.</li>
           <li><strong>Google</strong> provides sign-in (Firebase), email delivery (Gmail) and protection against bots (reCAPTCHA).</li>
           <li><strong>Hosting providers</strong> store and run the service for us.</li>

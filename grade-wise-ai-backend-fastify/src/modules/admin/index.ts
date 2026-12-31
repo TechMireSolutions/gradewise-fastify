@@ -46,7 +46,7 @@ export default async function adminModule(app: FastifyInstance) {
     preHandler: requireAdmin(),
     schema: { body: CreateAdminUserBodySchema },
   }, async (request, reply) => {
-    const user = await createAdminUserService(request.body);
+    const user = await createAdminUserService({ ...request.body, createdBy: request.user.id });
     return reply.code(201).send({
       success: true,
       message: "User created successfully.",

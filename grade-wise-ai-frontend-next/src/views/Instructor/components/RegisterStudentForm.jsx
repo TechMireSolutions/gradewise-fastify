@@ -9,11 +9,10 @@ export default function RegisterStudentForm({
   onChange,
   onSubmit,
   isLoading = false,
-  compact = false,
   onCancel,
 }) {
   return (
-    <form onSubmit={onSubmit} className={compact ? "space-y-4" : "space-y-5"} noValidate>
+    <form onSubmit={onSubmit} className="space-y-5" noValidate>
       <IconField
         id="student-name"
         name="name"
@@ -59,7 +58,7 @@ export default function RegisterStudentForm({
       />
 
       <StudentFormActions
-        onCancel={compact ? undefined : onCancel}
+        onCancel={onCancel}
         loading={isLoading}
         loadingText="Registering..."
       >

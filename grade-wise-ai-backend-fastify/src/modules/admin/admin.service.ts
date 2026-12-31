@@ -1,4 +1,5 @@
 import { db, users, assessments, assessmentAttempts, questionBlocks } from "../../db/index.js";
+import { containsPattern } from "../../utils/search-pattern.js";
 import { eq, ne, sql, and, or, ilike, desc } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
@@ -76,7 +77,7 @@ export async function getAdminUsersService(query?: AdminUsersQuery, requesterRol
   }
 
   if (query?.search && query.search.trim() !== "") {
-    const term = `%${query.search.trim()}%`;
+    const term = containsPattern(query.search);
     conditions.push(or(ilike(users.name, term), ilike(users.email, term)));
   }
 
@@ -190,6 +191,7 @@ export async function createAdminUserService(input: {
   email: string;
   password: string;
   role: "admin" | "instructor" | "student";
+  createdBy: number;
 }): Promise<CleanUser> {
   const { password, verificationToken, resetToken, ...cleanUser } = await createManualUser(
     { ...input, verified: true },

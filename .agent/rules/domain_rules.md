@@ -29,7 +29,7 @@ trigger: glob
 
 - `super_admin`: everything, including admins and AI provider keys. Only super admins may grant or change the super admin role (`canChangeUserRole`).
 - `admin`: manages admins, instructors and students, plus everything instructors can do.
-- `instructor`: own assessments, enrollment and analytics; registers students.
+- `instructor`: own assessments, enrollment and analytics; registers students. May find and enroll any student (`assessments-candidates.service.ts`), seeing only name, email, registration date and whether the student joined by themselves, through this instructor or through someone else. Never who that someone is, and never other instructors' assessments or results.
 - `student`: enrolled assessments and own results only.
 - Nobody changes their own role.
 
@@ -39,6 +39,7 @@ trigger: glob
 - Block defaults: 5 questions, 60 seconds each, +1 mark, -0.25 for a wrong answer.
 - Types: `multiple_choice` (4 options), `short_answer`, `fill_in_the_blank`, `true_false`, `matching` (3 left, 4 right).
 - Assessments can be edited and deleted even after students have taken them. Deleting also removes enrollments, attempts, questions and answers in one transaction, and the UI must warn first (`AssessmentDeleteModal`).
+- Students are enrolled in bulk through `POST /api/assessments/:id/enrollments`, which skips those already enrolled. Its undo never removes a student who has started the exam.
 - Cloning (`POST /api/assessments/:id/clone`) copies details and blocks in one transaction, prefixes the title with "Clone of " and resets `is_executed`.
 
 ## Taking an exam

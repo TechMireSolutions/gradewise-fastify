@@ -9,7 +9,3 @@ export const registerStudentSchema = z
     confirmPassword: z.string(),
   })
   .refine(...matchesConfirmPassword());
-
-export const enrollStudentSchema = z.object({
-  email: emailField,
-});

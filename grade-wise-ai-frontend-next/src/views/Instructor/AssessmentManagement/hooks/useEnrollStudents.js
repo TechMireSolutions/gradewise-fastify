@@ -16,6 +16,7 @@ export default function useEnrollStudents(assessmentId) {
   const { modal, showModal, closeModal } = useModal();
   const [searchTerm, setSearchTerm] = useState("");
   const [loadError, setLoadError] = useState(null);
+  const [loadedId, setLoadedId] = useState(null);
   const unenroll = useUnenrollStudent({ assessmentId, showModal });
 
   const fetchStudents = useCallback(async () => {
@@ -23,6 +24,7 @@ export default function useEnrollStudents(assessmentId) {
     try {
       await getEnrolledStudents(assessmentId);
       setLoadError(null);
+      setLoadedId(assessmentId);
     } catch (err) {
       setLoadError(getErrorMessage(err, "The list could not be loaded."));
     }
@@ -47,12 +49,15 @@ export default function useEnrollStudents(assessmentId) {
     enrolledStudents,
     filteredStudents,
     loading: loading || !isOwnRoster,
+    /** Whether the list has loaded, so that its length is a real count. */
+    hasRoster: isOwnRoster && loadedId === assessmentId,
     searchTerm,
     setSearchTerm,
     unenroll,
     loadError,
     fetchStudents,
     modal,
+    showModal,
     closeModal,
   };
 }

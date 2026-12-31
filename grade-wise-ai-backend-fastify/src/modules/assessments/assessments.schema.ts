@@ -67,6 +67,32 @@ export const EnrollStudentSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
 });
 
+/** The most students enrolled, or selected with "Select all", in one request. */
+export const MAX_BULK_ENROLLMENTS = 1000;
+
+export const StudentIdsSchema = z.object({
+  studentIds: z.array(z.number().int().positive()).min(1).max(MAX_BULK_ENROLLMENTS),
+});
+
+export const CandidateFiltersSchema = z.object({
+  search: z.string().trim().max(200).optional(),
+  /** Registered by the requester, by the student, or by someone else. */
+  source: z.enum(["mine", "self", "other"]).optional(),
+  registeredFrom: z.coerce.date().optional(),
+  registeredBefore: z.coerce.date().optional(),
+  /** Only students enrolled in this other assessment. */
+  fromAssessmentId: z.coerce.number().int().positive().optional(),
+});
+export type CandidateFilters = z.infer<typeof CandidateFiltersSchema>;
+
+export const CandidatesQuerySchema = CandidateFiltersSchema.extend({
+  status: z.enum(["not_enrolled", "enrolled", "all"]).default("not_enrolled"),
+  sort: z.enum(["newest", "oldest", "name_asc", "name_desc"]).default("newest"),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+export type CandidatesQuery = z.infer<typeof CandidatesQuerySchema>;
+
 export const MAX_PAPER_QUESTIONS = 200;
 
 export const ReplaceQuestionSchema = z.object({
