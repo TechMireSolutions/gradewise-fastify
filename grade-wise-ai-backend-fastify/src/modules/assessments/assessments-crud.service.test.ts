@@ -58,6 +58,17 @@ describe("updateAssessmentService", () => {
   });
 });
 
+describe("the closing time", () => {
+  it("must come after the opening time that is already saved", async () => {
+    const opensAt = new Date("2027-01-04T04:00:00Z");
+    mocks.existing.mockReturnValue({ id: 1, instructorId: 2, prompt: "Cells", externalLinks: null, opensAt });
+    await expect(updateAssessmentService(1, { closesAt: opensAt }, 2, "instructor")).rejects.toMatchObject({ statusCode: 422 });
+    expect(mocks.set).not.toHaveBeenCalled();
+    await updateAssessmentService(1, { closesAt: new Date("2027-01-04T05:00:00Z") }, 2, "instructor").catch(() => {});
+    expect(mocks.set).toHaveBeenCalled();
+  });
+});
+
 describe("editing an assessment that changed meanwhile", () => {
   it.each([[3, 409], [4, null], [undefined, null]])("revision %s of 4", async (revision, statusCode) => {
     mocks.existing.mockReturnValue({ id: 1, instructorId: 2, prompt: "Cells", externalLinks: null, revision: 4 });

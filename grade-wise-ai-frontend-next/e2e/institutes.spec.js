@@ -4,9 +4,9 @@ import { instructor, mockApi, student } from "./mock-api.js";
 
 const admin = { id: 3, name: "Head Office", email: "admin@example.test", role: "admin", verified: true };
 const key = { hasGeminiApiKey: true, problem: null, problemAt: null };
-const settings = { teacherStudentAccess: "institute", teachersCanCreate: true, adminAssessmentAccess: "edit", allowsPrivateUse: false };
+const settings = { teacherStudentAccess: "institute", teachersCanCreate: true, adminAssessmentAccess: "edit", allowsPrivateUse: false, endsAtClose: true };
 const school = {
-  id: 7, name: "City School", code: "CITY", role: "owner", canManage: true, isOwner: true, canCreateAssessments: true, aiKey: key, settings,
+  id: 7, name: "City School", code: "CITY", role: "owner", canManage: true, isOwner: true, canCreateAssessments: true, endsAtClose: true, aiKey: key, settings,
 };
 const asTeacher = { ...school, role: "teacher", canManage: false, isOwner: false, aiKey: null };
 const classes = [

@@ -3,7 +3,7 @@
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
-import { formatDate } from "@/utils/formatDate.js";
+import { describeWindow, formatDate } from "@/utils/formatDate.js";
 import { FaClipboardList, FaCalendarAlt } from "react-icons/fa";
 import AssessmentActionButtons from "./AssessmentActionButtons.jsx";
 
@@ -51,6 +51,9 @@ export default function AssessmentGrid({
               <p className="mt-2 ps-1 text-xs text-secondary-foreground">
                 Institute: <bdi>{assessment.institute_name}</bdi>
               </p>
+            )}
+            {describeWindow(assessment) && (
+              <p className="mt-2 ps-1 text-xs text-secondary-foreground">{describeWindow(assessment)}</p>
             )}
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 ps-1">
               <FaCalendarAlt className="w-3 h-3 opacity-70" aria-hidden="true" />

@@ -5,6 +5,8 @@ import { FaArrowLeft } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing, panel } from "@/lib/ui.js";
 import { Button, Label, Select } from "@/components/ui";
+import useNow from "@/hooks/useNow.js";
+import { getWindowState } from "@/utils/examWindow.js";
 import ExamFacts from "./ExamFacts.jsx";
 import { EXAM_LANGUAGES, getExamTranslation, isRTLLanguage, translations } from "@/utils/translations.js";
 
@@ -16,6 +18,9 @@ export default function ExamLanguageSelector({
   loading = false,
   children,
 }) {
+  const now = useNow();
+  // An exam already started can be reopened: the server knows whether its time is over.
+  const isOpen = Boolean(assessment?.hasPendingAttempt) || getWindowState(assessment, now) === "open";
   const isRTL = isRTLLanguage(selectedLanguage);
   const welcomeText = getExamTranslation(selectedLanguage, "welcome");
   const selectLangLabel = getExamTranslation(selectedLanguage, "selectLanguage");
@@ -52,7 +57,7 @@ export default function ExamLanguageSelector({
           )}
         </div>
 
-        <ExamFacts assessment={assessment} language={selectedLanguage} />
+        <ExamFacts assessment={assessment} language={selectedLanguage} now={now} />
 
         <div>
           <Label htmlFor="exam-language">{selectLangLabel}</Label>
@@ -89,7 +94,7 @@ export default function ExamLanguageSelector({
           type="button"
           variant="primary"
           onClick={onStart}
-          disabled={loading}
+          disabled={loading || !isOpen}
           size="lg"
           className="w-full"
         >

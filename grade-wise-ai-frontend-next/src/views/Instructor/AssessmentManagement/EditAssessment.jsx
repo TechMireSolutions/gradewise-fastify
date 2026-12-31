@@ -185,6 +185,11 @@ export default function EditAssessment() {
           isProcessing={isProcessing}
           onCancel={goToList}
           onSubmit={handleSubmit}
+          institute={
+            currentAssessment.institute_id
+              ? { name: currentAssessment.institute_name, endsAtClose: currentAssessment.ends_at_close }
+              : null
+          }
           extraAction={<SaveTemplateButton form={form} disabled={isProcessing} />}
           titlePlaceholder="e.g., Computer Systems Final Exam"
           submitIcon={<FaSave aria-hidden="true" />}

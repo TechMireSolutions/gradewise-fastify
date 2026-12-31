@@ -1,9 +1,9 @@
 import { db } from "../../db/index.js";
 import {
+  type AssessmentAttempt,
   type GeneratedQuestion,
   enrollments,
   assessmentAttempts,
-  assessments,
 } from "../../db/schema.js";
 import { and, eq, sql } from "drizzle-orm";
 import { ForbiddenError, NotFoundError, AppError } from "../../utils/errors.js";
@@ -26,7 +26,11 @@ import {
   resolveEffectiveStartTime,
   computeRemainingSeconds,
   isAttemptExpired,
+  resolveForcedEnd,
+  type ExamWindow,
 } from "./attempt-timing.js";
+import { assertExamIsOpen, EXAM_CLOSED_MESSAGE, loadExamRules } from "../assessments/exam-window.js";
+import { takePreparedExam } from "./prepared-exams.js";
 import { isUsedAttempt } from "../analytics/shared.js";
 import type { Transaction } from "../auth/user-accounts.js";
 import { findInstituteAccess, isStaffRole } from "../institutes/institute-access.js";
@@ -34,15 +38,18 @@ import { findInstituteAccess, isStaffRole } from "../institutes/institute-access
 const useAsyncJobs = () =>
   isAsyncJobsRequested() && isRedisEnabled();
 
+type AttemptTimes = Pick<AssessmentAttempt, "startedAt" | "closesAt">;
+
 /** Questions plus the authoritative timing the client needs to run the exam. */
-function buildExamSession(startedAt: Date, questions: GeneratedQuestion[]) {
+function buildExamSession(attempt: AttemptTimes, questions: GeneratedQuestion[], window: ExamWindow) {
   const durationSeconds = computeTotalDurationSeconds(questions);
-  const effectiveStart = resolveEffectiveStartTime(startedAt, questions);
+  const effectiveStart = resolveEffectiveStartTime(attempt.startedAt, questions);
+  const forcedEnd = resolveForcedEnd(attempt.closesAt, window);
   return {
     questions: questions.map(sanitizeQuestion),
     durationSeconds,
     duration: Math.max(1, Math.ceil(durationSeconds / 60)),
-    remainingSeconds: computeRemainingSeconds(effectiveStart, durationSeconds),
+    remainingSeconds: computeRemainingSeconds(effectiveStart, durationSeconds, undefined, forcedEnd),
   };
 }
 
@@ -51,10 +58,13 @@ type ExamStart = { attemptId: number; status: string; language: string } & (
   | { questions: [] }
 );
 
-export function isExamExpired(startedAt: Date, questions: GeneratedQuestion[]): boolean {
+export function isExamExpired(attempt: AttemptTimes, questions: GeneratedQuestion[], window: ExamWindow): boolean {
   return isAttemptExpired(
-    resolveEffectiveStartTime(startedAt, questions),
-    computeTotalDurationSeconds(questions)
+    resolveEffectiveStartTime(attempt.startedAt, questions),
+    computeTotalDurationSeconds(questions),
+    undefined,
+    undefined,
+    resolveForcedEnd(attempt.closesAt, window)
   );
 }
 
@@ -111,7 +121,7 @@ export async function startAssessmentService(
 ): Promise<ExamStart> {
   // Serialize concurrent starts for the same enrollment: locking the
   // enrollment row guarantees only one pending attempt can be created.
-  const attempt = await db.transaction(async (trx) => {
+  const { attempt, rules } = await db.transaction(async (trx) => {
     const [enrollment] = await trx
       .select()
       .from(enrollments)
@@ -128,6 +138,7 @@ export async function startAssessmentService(
       throw new ForbiddenError("You are not enrolled in this assessment.");
     }
 
+    const rules = await loadExamRules(assessmentId, trx);
     const [pending] = await trx
       .select()
       .from(assessmentAttempts)
@@ -140,16 +151,11 @@ export async function startAssessmentService(
       )
       .limit(1);
 
-    if (pending) return pending;
+    if (pending) return { attempt: pending, rules };
 
-    const [assessment] = await trx
-      .select({ maxAttempts: assessments.maxAttempts, instituteId: assessments.instituteId })
-      .from(assessments)
-      .where(eq(assessments.id, assessmentId))
-      .limit(1);
-    if (!assessment) throw new NotFoundError("Assessment");
-
-    const maxAttempts = assessment.maxAttempts ?? 1;
+    const now = new Date();
+    assertExamIsOpen(rules, now);
+    const maxAttempts = rules.maxAttempts ?? 1;
     const [usage] = await trx
       .select({ count: sql<number>`count(*)::int` })
       .from(assessmentAttempts)
@@ -166,22 +172,30 @@ export async function startAssessmentService(
       );
     }
 
-    const isStaff = await isTakenByStaff(trx, assessment.instituteId, { id: studentId, role });
+    const isStaff = await isTakenByStaff(trx, rules.instituteId, { id: studentId, role });
     // startedAt is set here rather than by the database default so exam
     // deadlines do not depend on the database session timezone.
     const [created] = await trx
       .insert(assessmentAttempts)
-      .values({ assessmentId, studentId, language, status: "pending", startedAt: new Date(), isStaff })
+      .values({
+        assessmentId,
+        studentId,
+        language,
+        status: "pending",
+        startedAt: now,
+        closesAt: rules.endsAtClose ? rules.closesAt : null,
+        isStaff,
+      })
       .returning();
 
     if (!created) throw new AppError("CREATE_FAILED", "Failed to start assessment", 500);
-    return created;
+    return { attempt: created, rules };
   });
   const attemptId = attempt.id;
 
   const existingQuestions = await loadAttemptQuestions(attemptId);
   if (existingQuestions.length > 0) {
-    if (isExamExpired(attempt.startedAt, existingQuestions)) {
+    if (isExamExpired(attempt, existingQuestions, rules)) {
       await abandonAttempt(attemptId);
       throw new AppError(
         "ATTEMPT_EXPIRED",
@@ -191,14 +205,19 @@ export async function startAssessmentService(
     }
     return {
       attemptId,
-      ...buildExamSession(attempt.startedAt, existingQuestions),
+      ...buildExamSession(attempt, existingQuestions, rules),
       status: "pending",
       language: attempt.language,
     };
   }
 
+  const forcedEnd = resolveForcedEnd(attempt.closesAt, rules);
+  if (forcedEnd && forcedEnd <= new Date() && !(await closeUnlessWritten(attemptId))) {
+    throw new ForbiddenError(EXAM_CLOSED_MESSAGE);
+  }
+
   try {
-    return await prepareExam({ attemptId, assessmentId, language }, studentId, attempt.startedAt);
+    return await prepareExam({ attemptId, assessmentId, language }, attempt, rules);
   } catch (err) {
     // Another run, such as a job that was queued after all, may have written the exam meanwhile.
     if (await closeUnlessWritten(attemptId)) return startAssessmentService(studentId, assessmentId, language, role);
@@ -210,31 +229,29 @@ export async function startAssessmentService(
 /** Writes the questions of an attempt that has none, in the background where that is set up. */
 async function prepareExam(
   input: { attemptId: number; assessmentId: number; language: string },
-  studentId: number,
-  startedAt: Date
+  attempt: AssessmentAttempt,
+  rules: Awaited<ReturnType<typeof loadExamRules>>
 ): Promise<ExamStart> {
-  const { attemptId, assessmentId, language } = input;
+  const { attemptId, language } = input;
+  const { studentId } = attempt;
+  const openExam = async (examLanguage: string): Promise<ExamStart> => ({
+    attemptId,
+    ...buildExamSession(attempt, await loadAttemptQuestions(attemptId), rules),
+    status: "pending",
+    language: examLanguage,
+  });
+  if (await takePreparedExam(input, studentId)) return openExam(language);
+
   // Checked before enqueueing or running generation, so that a missing key fails clearly
   // instead of leaving a "generating" attempt.
-  const [assessmentOwner] = await db
-    .select({ instructorId: assessments.instructorId, instituteId: assessments.instituteId })
-    .from(assessments)
-    .where(eq(assessments.id, assessmentId))
-    .limit(1);
-  if (assessmentOwner) await resolveExamKey(assessmentOwner);
+  await resolveExamKey(rules);
 
   if (useAsyncJobs()) {
     const queued = await enqueueAssessmentGeneration({ ...input, studentId });
     if (queued) return { attemptId, questions: [], status: "generating", language };
   }
 
-  const examLanguage = await generateOnce(input);
-  return {
-    attemptId,
-    ...buildExamSession(startedAt, await loadAttemptQuestions(attemptId)),
-    status: "pending",
-    language: examLanguage,
-  };
+  return openExam(await generateOnce(input));
 }
 
 // ─── Attempt Generation Status ───────────────────────────────────────────────
@@ -275,7 +292,7 @@ export async function getAssessmentGenerationStatusService(
   return {
     attemptId,
     status: "ready",
-    ...buildExamSession(attempt[0].startedAt, questions),
+    ...buildExamSession(attempt[0], questions, await loadExamRules(assessmentId)),
     language: attempt[0].language,
   };
 }

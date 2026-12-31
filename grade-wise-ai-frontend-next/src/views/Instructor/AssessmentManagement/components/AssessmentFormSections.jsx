@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/index.js";
 import AssessmentBlueprintSummary from "./AssessmentBlueprintSummary.jsx";
 import AssessmentMetadataCard from "./AssessmentMetadataCard.jsx";
+import AssessmentScheduleCard from "./AssessmentScheduleCard.jsx";
 import AssessmentExternalLinks from "./AssessmentExternalLinks.jsx";
 import QuestionBlockList from "./QuestionBlockList.jsx";
 import UndoNotice from "./UndoNotice.jsx";
@@ -52,6 +53,8 @@ export default function AssessmentFormSections({
   onCancel,
   onSubmit,
   topSlot,
+  /** `{ name, endsAtClose }` of the institute it is for, or null when it is private. */
+  institute = null,
   /** A button beside Cancel and Submit. */
   extraAction,
   titlePlaceholder,
@@ -60,6 +63,7 @@ export default function AssessmentFormSections({
   submittingLabel,
 }) {
   const { analysis, isChecking, unchecked, pdfs, hasPdf, allFailed } = readLinkChecks(formData.externalLinks, linkChecks);
+  const summary = computeAssessmentSummary({}, questionBlocks);
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       {topSlot}
@@ -83,6 +87,16 @@ export default function AssessmentFormSections({
         titlePlaceholder={titlePlaceholder}
       />
 
+      <AssessmentScheduleCard
+        formData={formData}
+        totalSeconds={summary.totalDurationSeconds}
+        institute={institute}
+        errors={errors}
+        onChange={onInputChange}
+        onBlur={onFieldBlur}
+        disabled={isProcessing}
+      />
+
       <AssessmentExternalLinks
         linkEntries={linkEntries}
         linkChecks={linkChecks}
@@ -99,7 +113,7 @@ export default function AssessmentFormSections({
         analysis={analysis}
         uncheckedCount={unchecked.length}
         isChecking={isChecking}
-        questionCount={computeAssessmentSummary({}, questionBlocks).totalQuestions}
+        questionCount={summary.totalQuestions}
         onAnalyse={() => linkChecks.checkAll(unchecked)}
         onUse={onUseSuggestion}
         disabled={isProcessing}

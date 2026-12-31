@@ -47,7 +47,7 @@ function select() {
     },
     then: (resolve: (value: Row[]) => unknown) => Promise.resolve(rows).then(resolve),
   };
-  for (const method of ["where", "limit", "for", "orderBy", "innerJoin"]) chain[method] = () => chain;
+  for (const method of ["where", "limit", "for", "orderBy", "innerJoin", "leftJoin"]) chain[method] = () => chain;
   return chain;
 }
 
@@ -201,6 +201,47 @@ describe("startAssessmentService", () => {
     expect(mocks.generate).not.toHaveBeenCalled();
   });
 
+  const minutes = (count: number) => new Date(Date.now() + count * 60_000);
+  const withWindow = (window: Row): [unknown, Row[][]] => [
+    assessments,
+    [[{ id: 7, maxAttempts: 1, instructorId: 2, endsAtClose: true, ...window }]],
+  ];
+
+  it("refuses to start before the opening and from the closing time on", async () => {
+    setup([withWindow({ opensAt: minutes(1) })]);
+    await expect(startAssessmentService(1, 7)).rejects.toThrow(/not open yet/);
+    setup([withWindow({ opensAt: minutes(-60), closesAt: minutes(0) })]);
+    await expect(startAssessmentService(1, 7)).rejects.toThrow(/closed/);
+    expect(inserts).toEqual([]);
+  });
+
+  it("gives a late student only the time until closing, unless everyone keeps the full time", async () => {
+    const closesAt = minutes(0.5);
+    for (const [endsAtClose, most] of [[true, 30], [false, 60]] as const) {
+      inserts = [];
+      setup([withWindow({ opensAt: minutes(-60), closesAt, endsAtClose })]);
+      const { remainingSeconds } = (await startAssessmentService(1, 7)) as { remainingSeconds: number };
+      expect(remainingSeconds).toBeGreaterThan(most - 3);
+      expect(remainingSeconds).toBeLessThanOrEqual(most);
+      expect(inserts.find((i) => i.table === assessmentAttempts)?.values).toMatchObject({ closesAt: endsAtClose ? closesAt : null });
+    }
+  });
+
+  it("resumes after closing only where the full time is kept, and writes nothing for a closed exam", async () => {
+    const closed = withWindow({ closesAt: minutes(-10) });
+    const running = attempt({ startedAt: minutes(-20), closesAt: minutes(-10) });
+    const long = question(1, { durationPerQuestion: 3600, createdAt: minutes(-20) });
+    setup([closed, [assessmentAttempts, [[running]]], [generatedQuestions, [[long]]]]);
+    await expect(startAssessmentService(1, 7)).rejects.toMatchObject({ code: "ATTEMPT_EXPIRED" });
+
+    setup([withWindow({ closesAt: minutes(-10), endsAtClose: false }), [assessmentAttempts, [[running]]], [generatedQuestions, [[long]]]]);
+    expect(await startAssessmentService(1, 7)).toMatchObject({ attemptId: 50, status: "pending" });
+
+    setup([closed, [assessmentAttempts, [[running]]], [generatedQuestions, [[]]]]);
+    await expect(startAssessmentService(1, 7)).rejects.toThrow(/closed/);
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
+
   it("closes an open attempt whose time has run out", async () => {
     setup([
       [assessmentAttempts, [[attempt({ startedAt: longAgo })]]],
@@ -216,6 +257,7 @@ describe("submitAssessmentService", () => {
     tables = new Map<unknown, Row[][]>([
       [assessmentAttempts, attempts],
       [generatedQuestions, [questions]],
+      [assessments, [[{ id: 7, instructorId: 2 }]]],
     ]);
   };
 

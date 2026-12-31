@@ -6,6 +6,10 @@ import { focusField } from "../utils/focusField.js";
 const FIELD_LABELS = {
   title: "Assessment Title",
   maxAttempts: "Number of Attempts",
+  opensAt: "Opening date",
+  "opensAt-time": "Opening time",
+  closesAt: "Closing date",
+  "closesAt-time": "Closing time",
   prompt: "AI Directives & Prompt",
   questionBlocks: "Question Blocks",
 };

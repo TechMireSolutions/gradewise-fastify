@@ -53,6 +53,15 @@ const SWITCHES = [
       { value: true, label: "Yes, the students they see here" },
     ],
   },
+  {
+    name: "endsAtClose",
+    legend: "What happens to a running exam at its closing time?",
+    hint: "This applies to every assessment of the institute that has a closing time.",
+    options: [
+      { value: true, label: "It ends for everyone" },
+      { value: false, label: "Whoever has started keeps the full time" },
+    ],
+  },
 ];
 
 /** The edits that differ from `values`. */

@@ -2,6 +2,26 @@ import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 
 export const SUBMISSION_GRACE_SECONDS = 120;
 
+export interface ExamWindow {
+  opensAt: Date | null;
+  closesAt: Date | null;
+  /** Whether closing ends the exams still running, or lets them have their full time. */
+  endsAtClose: boolean;
+}
+
+/**
+ * The moment closing ends an attempt, or null when it does not. `closesAtStart` is what the
+ * student was told at the start: moving the closing time later gives more time, moving it
+ * earlier never takes away answers from someone already writing.
+ */
+export function resolveForcedEnd(
+  closesAtStart: Date | null | undefined,
+  { closesAt, endsAtClose }: Pick<ExamWindow, "closesAt" | "endsAtClose">
+): Date | null {
+  if (!closesAtStart || !closesAt || !endsAtClose) return null;
+  return closesAt > closesAtStart ? closesAt : closesAtStart;
+}
+
 export function computeTotalDurationSeconds(
   questions: Array<{ durationPerQuestion?: number | null }>
 ): number {
@@ -36,8 +56,10 @@ export function isAttemptExpired(
   startedAt: Date | string,
   totalDurationSeconds: number,
   now: Date = new Date(),
-  graceSeconds: number = SUBMISSION_GRACE_SECONDS
+  graceSeconds: number = SUBMISSION_GRACE_SECONDS,
+  forcedEnd: Date | null = null
 ): boolean {
+  if (forcedEnd && now.getTime() > forcedEnd.getTime() + graceSeconds * 1000) return true;
   if (!Number.isFinite(totalDurationSeconds) || totalDurationSeconds <= 0) {
     return false;
   }
@@ -56,12 +78,14 @@ export function isAttemptExpired(
 export function computeRemainingSeconds(
   startedAt: Date | string,
   totalDurationSeconds: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  forcedEnd: Date | null = null
 ): number {
+  const untilForcedEnd = forcedEnd ? Math.floor((forcedEnd.getTime() - now.getTime()) / 1000) : Infinity;
   const elapsedSeconds = (now.getTime() - new Date(startedAt).getTime()) / 1000;
-  if (!Number.isFinite(elapsedSeconds)) return totalDurationSeconds;
+  if (!Number.isFinite(elapsedSeconds)) return Math.max(0, Math.min(totalDurationSeconds, untilForcedEnd));
   return Math.max(
     0,
-    Math.min(totalDurationSeconds, Math.floor(totalDurationSeconds - elapsedSeconds))
+    Math.min(totalDurationSeconds, untilForcedEnd, Math.floor(totalDurationSeconds - elapsedSeconds))
   );
 }

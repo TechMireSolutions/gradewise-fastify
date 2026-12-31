@@ -1,11 +1,12 @@
 import { db } from "../../db/index.js";
-import { type AssessmentAttempt, assessmentAttempts, assessments, studentAnswers } from "../../db/schema.js";
+import { type AssessmentAttempt, assessmentAttempts, studentAnswers } from "../../db/schema.js";
 import { and, eq } from "drizzle-orm";
 import { AppError } from "../../utils/errors.js";
 import { loadAttemptQuestions, abandonAttempt } from "./generation.js";
 import { gradeAnswers } from "./student-evaluation.service.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import { resolveGradingKey } from "../config/assessment-ai-key.js";
+import { loadExamRules } from "../assessments/exam-window.js";
 import { isExamExpired } from "./student-attempts.service.js";
 
 // ─── Submit Assessment ───────────────────────────────────────────────────────
@@ -50,7 +51,8 @@ export async function submitAssessmentService(
     throw new AppError("NO_QUESTIONS", "No questions found for this attempt", 400);
   }
 
-  if (isExamExpired(attempt.startedAt, questions)) {
+  const rules = await loadExamRules(assessmentId);
+  if (isExamExpired(attempt, questions, rules)) {
     await abandonAttempt(attemptId);
     throw new AppError(
       "ATTEMPT_EXPIRED",
@@ -73,12 +75,7 @@ export async function submitAssessmentService(
   // are graded locally; only ungraded open-ended answers are sent in one
   // batched LLM call. Answers the AI could not grade are stored as ungraded
   // (isCorrect = null, no marks) and picked up by the regrade sweep.
-  const [assessment] = await db
-    .select({ instructorId: assessments.instructorId, instituteId: assessments.instituteId })
-    .from(assessments)
-    .where(eq(assessments.id, assessmentId))
-    .limit(1);
-  const gradingKey = await resolveGradingKey(assessment, studentId, byok);
+  const gradingKey = await resolveGradingKey(rules, studentId, byok);
   const grades = await gradeAnswers(questions, dedupedAnswers, gradingKey);
 
   return db.transaction(async (trx) => {

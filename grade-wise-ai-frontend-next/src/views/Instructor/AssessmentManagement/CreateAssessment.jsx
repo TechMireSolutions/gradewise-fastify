@@ -95,6 +95,7 @@ export default function CreateAssessment() {
           isProcessing={isProcessing}
           onCancel={() => router.push("/instructor/assessments")}
           onSubmit={handleSubmit}
+          institute={audience.institute}
           extraAction={<SaveTemplateButton form={form} disabled={isProcessing} />}
           topSlot={
             <>

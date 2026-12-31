@@ -1,5 +1,6 @@
 import { ASSESSMENT_LIMITS as LIMITS, hasTwoDecimals } from "../../../../config/assessmentRules.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
+import { getScheduleErrors } from "./assessmentSchedule.js";
 import { hasUsableSource } from "./assessmentSummary.js";
 
 /** Checks the assessment form. The limits are the backend's. No React here. */
@@ -91,6 +92,7 @@ export function validateAssessmentBuilder(formData, questionBlocks = []) {
     errors.prompt = "Provide AI instructions here or in every question block, or add a valid resource link.";
   }
 
+  Object.assign(errors, getScheduleErrors(formData));
   Object.assign(errors, getLinkErrors(formData?.externalLinks ?? []));
 
   if (questionBlocks.length < LIMITS.MIN_BLOCKS) errors.questionBlocks = "Add at least one question block.";

@@ -139,6 +139,8 @@ export const institutes = pgTable(
       .default("edit"),
     /** Whether teachers may enroll the institute's students in their private assessments. */
     allowsPrivateUse: boolean("allows_private_use").notNull().default(false),
+    /** Whether an exam still running at its closing time ends there. If not, whoever started keeps the full time. */
+    endsAtClose: boolean("ends_at_close").notNull().default(true),
     createdBy: integer("created_by").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -253,6 +255,12 @@ export const assessments = pgTable(
     isExecuted: boolean("is_executed").notNull().default(false),
     language: text("language").notNull().default("en"),
     maxAttempts: integer("max_attempts").notNull().default(1),
+    /** Students can start from here on. Null means at any time. */
+    opensAt: timestamp("opens_at", { withTimezone: true }),
+    /** The last moment to start. Null means never. */
+    closesAt: timestamp("closes_at", { withTimezone: true }),
+    /** For private assessments only: an institute's own `ends_at_close` decides for its assessments. */
+    endsAtClose: boolean("ends_at_close").notNull().default(true),
     /** Goes up with every edit, so that an older copy cannot replace a newer one. */
     revision: integer("revision").notNull().default(1),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -261,6 +269,8 @@ export const assessments = pgTable(
   (t) => [
     index("assessments_instructor_idx").on(t.instructorId),
     index("assessments_institute_idx").on(t.instituteId),
+    index("assessments_opens_at_idx").on(t.opensAt),
+    check("assessments_closes_after_opening", sql`${t.closesAt} > ${t.opensAt}`),
   ]
 );
 
@@ -332,6 +342,8 @@ export const assessmentAttempts = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     startedAt: timestamp("started_at").notNull().defaultNow(),
     completedAt: timestamp("completed_at"),
+    /** The closing time that applied at the start, if it ends the exam. A later change can only give more time. */
+    closesAt: timestamp("closes_at", { withTimezone: true }),
     score: numeric("score", { precision: 8, scale: 2 }),
     status: attemptStatusEnum("status").notNull().default("pending"),
     language: text("language").notNull().default("en"),
@@ -345,6 +357,37 @@ export const assessmentAttempts = pgTable(
     index("attempts_student_idx").on(t.studentId),
     index("attempts_status_idx").on(t.status),
     index("attempts_student_status_idx").on(t.studentId, t.status),
+  ]
+);
+
+/** A question as the AI wrote it, before it belongs to an attempt. */
+export type WrittenQuestion = Pick<
+  NewGeneratedQuestion,
+  | "questionOrder" | "questionType" | "questionText" | "options" | "correctAnswer" | "rubricPoints"
+  | "positiveMarks" | "negativeMarks" | "durationPerQuestion"
+>;
+
+/** Exams written before they open, one per student, so that a whole class can start in the same minute. */
+export const preparedExams = pgTable(
+  "prepared_exams",
+  {
+    id: serial("id").primaryKey(),
+    assessmentId: integer("assessment_id")
+      .notNull()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    studentId: integer("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** What it was written from (`getExamFingerprint`). When that has changed, the exam is not used. */
+    fingerprint: text("fingerprint").notNull(),
+    language: text("language").notNull(),
+    /** Holds the answers too, so it is never sent anywhere. */
+    questions: jsonb("questions").$type<WrittenQuestion[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("prepared_exams_assessment_student_idx").on(t.assessmentId, t.studentId),
+    index("prepared_exams_student_idx").on(t.studentId),
   ]
 );
 

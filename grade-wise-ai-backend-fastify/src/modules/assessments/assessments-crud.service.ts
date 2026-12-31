@@ -30,7 +30,9 @@ import {
   type Requester,
 } from "../institutes/institute-access.js";
 import type { Transaction } from "../auth/user-accounts.js";
+import { assertValidWindow } from "./exam-window.js";
 import { enrollOwner } from "./assessments-enrollment.service.js";
+import { countPreparedExams } from "../student-assessments/prepared-exams.js";
 import { mapBlock, mapBlockForStudent, saveBlocks, toBlockRows } from "./question-blocks.service.js";
 
 /** An assessment needs something to write every question from. */
@@ -67,6 +69,7 @@ export async function createAssessmentService(input: CreateAssessmentInput, requ
 
   const hasLinks = externalLinks && externalLinks.length > 0;
   assertHasSource(prompt, externalLinks, blocks);
+  assertValidWindow(input);
 
   return db.transaction(async (trx) => {
     const [assessment] = await trx
@@ -80,6 +83,9 @@ export async function createAssessmentService(input: CreateAssessmentInput, requ
         isExecuted: false,
         language: language ?? "en",
         maxAttempts: maxAttempts ?? 1,
+        opensAt: input.opensAt ?? null,
+        closesAt: input.closesAt ?? null,
+        endsAtClose: input.endsAtClose ?? true,
       } satisfies Omit<NewAssessment, "id" | "createdAt" | "updatedAt">)
       .returning();
 
@@ -113,7 +119,7 @@ export async function cloneAssessmentService(
   });
 }
 
-/** Copies the details and question blocks, without students, results or papers. */
+/** Copies the details and question blocks, without students, results, papers or dates: a copy is for another day. */
 export async function copyAssessment(
   trx: Transaction,
   source: Assessment,
@@ -131,6 +137,7 @@ export async function copyAssessment(
       isExecuted: false,
       language: source.language ?? "en",
       maxAttempts: source.maxAttempts ?? 1,
+      endsAtClose: source.endsAtClose,
     } satisfies Omit<NewAssessment, "id" | "createdAt" | "updatedAt">)
     .returning();
 
@@ -157,6 +164,9 @@ function mapAssessment(a: Assessment) {
     is_executed: a.isExecuted,
     language: a.language ?? "en",
     max_attempts: a.maxAttempts ?? 1,
+    opens_at: a.opensAt,
+    closes_at: a.closesAt,
+    ends_at_close: a.endsAtClose,
     created_at: a.createdAt,
     updated_at: a.updatedAt,
     revision: a.revision,
@@ -187,10 +197,12 @@ export async function getAssessmentsService(query: AssessmentScopeQuery, request
   }));
 }
 
-async function findInstituteName(instituteId: number | null): Promise<string | null> {
+async function findInstitute(instituteId: number | null) {
   if (!instituteId) return null;
-  const [institute] = await db.select({ name: institutes.name }).from(institutes).where(eq(institutes.id, instituteId));
-  return institute?.name ?? null;
+  const [institute] = await db
+    .select({ name: institutes.name, endsAtClose: institutes.endsAtClose })
+    .from(institutes).where(eq(institutes.id, instituteId));
+  return institute ?? null;
 }
 
 export async function getAssessmentService(
@@ -222,8 +234,8 @@ export async function getAssessmentService(
     }
   }
 
-  const [instituteName, blocks, countResult] = await Promise.all([
-    findInstituteName(assessment.instituteId),
+  const [institute, blocks, countResult] = await Promise.all([
+    findInstitute(assessment.instituteId),
     loadQuestionBlocks(assessmentId),
     db
       .select({ count: sql<number>`count(*)` })
@@ -235,10 +247,12 @@ export async function getAssessmentService(
     ...mapAssessment(assessment),
     // The prompt and sources reveal what the exam will ask.
     ...(isStudent ? { prompt: null, external_links: [] } : {}),
-    institute_name: instituteName,
+    institute_name: institute?.name ?? null,
+    ends_at_close: institute?.endsAtClose ?? assessment.endsAtClose,
     question_blocks: blocks.map(isStudent ? mapBlockForStudent : mapBlock),
     enrolled_count: Number(countResult[0]?.count ?? 0),
     can_edit: access === "manage",
+    prepared_count: isStudent ? null : await countPreparedExams(assessment, blocks),
   };
 }
 
@@ -256,6 +270,9 @@ export async function updateAssessmentService(
   if (input.externalLinks !== undefined) updateData.externalLinks = input.externalLinks;
   if (input.language !== undefined) updateData.language = input.language;
   if (input.maxAttempts !== undefined) updateData.maxAttempts = input.maxAttempts;
+  if (input.opensAt !== undefined) updateData.opensAt = input.opensAt;
+  if (input.closesAt !== undefined) updateData.closesAt = input.closesAt;
+  if (input.endsAtClose !== undefined) updateData.endsAtClose = input.endsAtClose;
 
   await db.transaction(async (trx) => {
     const [existing] = await trx
@@ -270,6 +287,7 @@ export async function updateAssessmentService(
     if (input.revision !== undefined && input.revision !== existing.revision) {
       throw new ConflictError("This assessment was changed somewhere else since you opened it.");
     }
+    assertValidWindow({ ...existing, ...updateData });
     if (input.prompt !== undefined || input.externalLinks !== undefined || input.questionBlocks) {
       assertHasSource(
         input.prompt !== undefined ? input.prompt : existing.prompt,
