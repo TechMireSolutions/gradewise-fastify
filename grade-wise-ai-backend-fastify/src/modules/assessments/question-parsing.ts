@@ -171,6 +171,7 @@ export function normalizeQuestionsForBlocks(
       finalQuestions.push({
         question_order: finalQuestions.length + 1,
         question_type: block.questionType,
+        ...(block.id ? { block_id: block.id } : {}),
         question_text: questionText,
         // Lets exam generation reject entries the AI never actually wrote.
         ...(isPlaceholder ? { is_placeholder: true } : {}),

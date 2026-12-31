@@ -5,6 +5,7 @@ import AssessmentBlueprintSummary from "./AssessmentBlueprintSummary.jsx";
 import AssessmentMetadataCard from "./AssessmentMetadataCard.jsx";
 import AssessmentExternalLinks from "./AssessmentExternalLinks.jsx";
 import QuestionBlockList from "./QuestionBlockList.jsx";
+import { hasPdfLink } from "../utils/assessmentBuilderUtils.js";
 
 export default function AssessmentFormSections({
   formData,
@@ -69,6 +70,7 @@ export default function AssessmentFormSections({
 
       <QuestionBlockList
         questionBlocks={questionBlocks}
+        hasPdfLink={hasPdfLink(formData.externalLinks)}
         errors={errors}
         onChange={onBlockChange}
         onBlur={onBlockBlur}

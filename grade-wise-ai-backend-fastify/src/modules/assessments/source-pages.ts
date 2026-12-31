@@ -162,6 +162,88 @@ export function assignPagesToQuestions(
   };
 }
 
+interface PageRange {
+  pageFrom?: number | null;
+  pageTo?: number | null;
+}
+
+export const hasPageRange = ({ pageFrom, pageTo }: PageRange): boolean => Boolean(pageFrom || pageTo);
+
+export const isInPageRange = (page: SourcePage, { pageFrom, pageTo }: PageRange): boolean =>
+  page.pageNumber >= (pageFrom || 1) && page.pageNumber <= (pageTo || Infinity);
+
+function describePageRange({ pageFrom, pageTo }: PageRange): string {
+  if (!pageTo) return `page ${pageFrom || 1} onwards`;
+  return pageFrom === pageTo ? `page ${pageTo}` : `pages ${pageFrom || 1}-${pageTo}`;
+}
+
+/**
+ * Like {@link assignPagesToQuestions}, but each block's questions come from its
+ * own page range. A range without readable pages falls back to the whole PDF
+ * with a warning, because a mistyped number must not stop a student's exam.
+ */
+export function assignPagesToBlocks(
+  pages: SourcePage[],
+  blocks: Array<PageRange & { questionCount: number }>,
+  random: () => number = Math.random
+): { assignments: SourcePage[]; coverage: PageCoverage } {
+  const usable = pages.filter((page) => page.text.trim().length > 0);
+  if (usable.length === 0 || !blocks.some(hasPageRange)) {
+    return assignPagesToQuestions(pages, countTotalQuestions(blocks), random);
+  }
+
+  const warnings: string[] = [];
+  const ranges = Map.groupBy(
+    blocks.map((block, index) => ({ block, index })),
+    ({ block }) => `${block.pageFrom || 1}-${block.pageTo || ""}`
+  );
+  const groups = [...ranges.values()].map((members) => {
+    const range = members[0]?.block ?? {};
+    const names = `${members.length > 1 ? "Blocks" : "Block"} ${members.map(({ index }) => index + 1).join(" and ")}`;
+    const count = members.reduce((sum, { block }) => sum + block.questionCount, 0);
+    const inRange = usable.filter((page) => isInPageRange(page, range));
+    if (inRange.length === 0) {
+      warnings.push(
+        `${names}: the PDF has no readable text on ${describePageRange(range)}, so the whole PDF is used instead.`
+      );
+    }
+    return { members, range, names, count, pool: inRange.length > 0 ? inRange : usable };
+  });
+
+  // The narrowest range chooses first: the others have more pages to turn to.
+  const used = new Set<SourcePage>();
+  const pagesByBlock: SourcePage[][] = [];
+  for (const { members, range, names, count, pool } of groups.sort((a, b) => a.pool.length - b.pool.length)) {
+    const unused = pool.filter((page) => !used.has(page));
+    const isEnough = unused.length >= count;
+    if (!isEnough) {
+      const where = hasPageRange(range) ? ` on ${describePageRange(range)}` : "";
+      warnings.push(
+        `${names}: there are not enough separate pages${where} for ${count} questions, so some pages are used more than once.`
+      );
+    }
+    const { assignments } = assignPagesToQuestions(isEnough ? unused : pool, count, random);
+    for (const page of assignments) used.add(page);
+    let start = 0;
+    for (const { block, index } of members) {
+      pagesByBlock[index] = assignments.slice(start, start + block.questionCount);
+      start += block.questionCount;
+    }
+  }
+
+  const assignments = pagesByBlock.flat();
+  return {
+    assignments,
+    coverage: {
+      pagesAvailable: usable.length,
+      pagesUsed: used.size,
+      questionsRequested: assignments.length,
+      onePagePerQuestion: used.size === assignments.length,
+      ...(warnings.length > 0 && { warning: warnings.join(" ") }),
+    },
+  };
+}
+
 export function formatPageLabel(page: SourcePage, showSource: boolean): string {
   return showSource && page.sourceName
     ? `Page ${page.pageNumber} of "${page.sourceName}"`

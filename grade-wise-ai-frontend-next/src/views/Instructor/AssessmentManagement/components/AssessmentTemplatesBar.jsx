@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import UnsavedChangesModal from "@/components/assessments/UnsavedChangesModal.jsx";
 import { cn } from "@/lib/cn.js";
 import { btnSm, card, focusRing, iconBadge } from "@/lib/ui.js";
 import { StatusBadge } from "@/components/ui/index.js";
@@ -8,11 +10,16 @@ import { ASSESSMENT_PRESETS, computeAssessmentSummary } from "../utils/assessmen
 
 export default function AssessmentTemplatesBar({
   activePreset = null,
+  /** Whether a template would replace something the instructor wrote. */
+  asksFirst = false,
   draftRestored = false,
   onApplyPreset,
   onResetForm,
   disabled = false,
 }) {
+  const [waitingPreset, setWaitingPreset] = useState(null);
+  const stay = () => setWaitingPreset(null);
+
   return (
     <section
       aria-label="Quick-start templates"
@@ -62,7 +69,7 @@ export default function AssessmentTemplatesBar({
                 key={preset.id}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => onApplyPreset(preset.id)}
+                onClick={() => (asksFirst ? setWaitingPreset(preset.id) : onApplyPreset(preset.id))}
                 disabled={disabled}
                 className={cn(
                   "min-h-11 w-full text-start rounded-xl border p-4 transition duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
@@ -93,6 +100,21 @@ export default function AssessmentTemplatesBar({
           })}
         </div>
       </div>
+
+      <UnsavedChangesModal
+        changes={{
+          isAsking: waitingPreset !== null,
+          stay,
+          leave: () => {
+            onApplyPreset(waitingPreset);
+            stay();
+          },
+        }}
+        title="Replace your question blocks?"
+        message="This template replaces all question blocks, including the AI instructions you wrote in them."
+        leaveLabel="Replace blocks"
+        stayLabel="Keep my blocks"
+      />
     </section>
   );
 }

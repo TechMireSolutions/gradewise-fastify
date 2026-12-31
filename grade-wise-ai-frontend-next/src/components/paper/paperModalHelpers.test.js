@@ -8,6 +8,7 @@ import {
   getQuestionProblem,
   normalizeLoadedQuestions,
   toPrintedQuestions,
+  toSavedQuestions,
 } from "./paperModalHelpers.js";
 
 test("normalizeLoadedQuestions takes marks from the question, then its own block", () => {
@@ -81,4 +82,17 @@ test("blank rows stay while editing and are left out of the paper", () => {
     leftItems: ["a", "c"],
     rightItems: ["1", "3"],
   });
+});
+
+test("questions remember their block, and take its marks", () => {
+  const assessment = {
+    question_blocks: [
+      { id: 7, question_type: "true_false", question_count: 1, positive_marks: 1 },
+      { id: 8, question_type: "true_false", question_count: 1, positive_marks: 5 },
+    ],
+  };
+  assert.deepEqual(buildBlankQuestions(assessment).map(({ blockId, marks }) => [blockId, marks]), [[7, 1], [8, 5]]);
+  const [loaded] = normalizeLoadedQuestions([{ question_type: "true_false", question_text: "Q", block_id: 8 }], assessment);
+  assert.equal(loaded.blockId, 8);
+  assert.equal(toSavedQuestions([loaded])[0].blockId, 8);
 });

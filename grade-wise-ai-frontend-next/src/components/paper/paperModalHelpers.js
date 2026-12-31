@@ -110,9 +110,10 @@ export function normalizeLoadedQuestions(loaded, assessment, language = "en") {
       questionText: String(question.question_text || question.questionText || ""),
       questionType,
       marks: getLoadedMarks(question, questionType, assessment),
+      ...((question.block_id ?? question.blockId) && { blockId: question.block_id ?? question.blockId }),
     };
     // The AI wrote fewer questions than asked: this one is left for the teacher to write.
-    if (question.is_placeholder) return createBlankQuestion(questionType, base.marks);
+    if (question.is_placeholder) return { ...base, ...createBlankQuestion(questionType, base.marks) };
     if (questionType === "matching") {
       return { ...base, ...getTypeFields("matching", { ...question, ...alignMatchingRows(question, language) }, language) };
     }
@@ -128,7 +129,10 @@ export function normalizeLoadedQuestions(loaded, assessment, language = "en") {
 export function buildBlankQuestions(assessment) {
   const questions = (assessment?.question_blocks || []).flatMap((block) =>
     Array.from({ length: Number(block.question_count || block.questionCount) || 1 }, () =>
-      createBlankQuestion(getQuestionType(block) || "multiple_choice", getLoadedMarks({}, getQuestionType(block), assessment))
+      ({
+        ...createBlankQuestion(getQuestionType(block) || "multiple_choice", getLoadedMarks(block, getQuestionType(block), assessment)),
+        blockId: block.id,
+      })
     )
   );
   return questions.length > 0 ? questions : [createBlankQuestion()];

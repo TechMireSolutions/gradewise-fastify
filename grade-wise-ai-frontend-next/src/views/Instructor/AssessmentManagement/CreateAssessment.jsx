@@ -11,6 +11,7 @@ import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
+import { hasWrittenBlocks } from "./utils/assessmentBuilderUtils.js";
 import AssessmentTemplatesBar from "./components/AssessmentTemplatesBar.jsx";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 import NoticeModal from "@/components/ui/NoticeModal.jsx";
@@ -65,6 +66,10 @@ export default function CreateAssessment() {
         rightCount: block.questionType === "matching" ? block.rightCount : undefined,
         positiveMarks: block.positiveMarks,
         negativeMarks: block.negativeMarks,
+        instructions: block.instructions,
+        difficulty: block.difficulty,
+        pageFrom: block.pageFrom,
+        pageTo: block.pageTo,
       })),
     };
 
@@ -112,6 +117,7 @@ export default function CreateAssessment() {
           topSlot={
             <AssessmentTemplatesBar
               activePreset={activePreset}
+              asksFirst={hasWrittenBlocks(sectionProps.questionBlocks)}
               draftRestored={draftRestored}
               onApplyPreset={applyPreset}
               onResetForm={resetForm}

@@ -2,9 +2,9 @@
 
 import { cn } from "@/lib/cn.js";
 import { card, focusRing, iconBadge } from "@/lib/ui.js";
-import { Input, Label, Textarea } from "@/components/ui/index.js";
+import { Input, Label } from "@/components/ui/index.js";
 import { FaFileAlt } from "react-icons/fa";
-import { FiPlus, FiCheck } from "react-icons/fi";
+import AiInstructionsField from "./AiInstructionsField.jsx";
 import FormFieldError from "@/components/ui/FormFieldError.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { ATTEMPT_PRESETS, PROMPT_DIRECTIVE_CHIPS } from "../utils/assessmentBuilderUtils.js";
@@ -21,7 +21,6 @@ export default function AssessmentMetadataCard({
   titlePlaceholder = "e.g., Computer Systems Final Exam",
 }) {
   const titleLength = String(title || "").length;
-  const promptLength = String(prompt || "").length;
 
   const setAttempts = (value) => {
     onChange?.({ target: { name: "maxAttempts", value: String(value) } });
@@ -132,73 +131,30 @@ export default function AssessmentMetadataCard({
         </div>
 
         {/* AI Directives & Prompt */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="prompt" className="mb-0">
+        <AiInstructionsField
+          id="prompt"
+          name="prompt"
+          label={
+            <>
               AI Directives & Prompt{" "}
               <span className="text-muted-foreground font-normal">
-                (Optional if using resource links)
+                (Optional with a resource link, or when every block has its own instructions)
               </span>
-            </Label>
-            <span
-              className={cn(
-                "text-xs tabular-nums",
-                promptLength > ASSESSMENT_LIMITS.MAX_PROMPT
-                  ? "text-red-700 dark:text-red-400 font-semibold"
-                  : "text-muted-foreground"
-              )}
-            >
-              {promptLength} / {ASSESSMENT_LIMITS.MAX_PROMPT}
-            </span>
-          </div>
-
-          {onToggleDirective && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Quick directive suggestions">
-              {PROMPT_DIRECTIVE_CHIPS.map((chip) => {
-                const isIncluded = String(prompt || "").includes(chip);
-                return (
-                  <button
-                    key={chip}
-                    type="button"
-                    aria-pressed={isIncluded}
-                    disabled={disabled}
-                    onClick={() => onToggleDirective(chip)}
-                    className={cn(
-                      "min-h-11 sm:min-h-8 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition cursor-pointer disabled:opacity-50",
-                      isIncluded
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                        : "border-border bg-input text-secondary-foreground hover:border-indigo-500/40 hover:text-foreground",
-                      focusRing
-                    )}
-                  >
-                    {isIncluded ? (
-                      <FiCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <FiPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    )}
-                    <span className="text-start">{chip}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <Textarea
-            name="prompt"
-            id="prompt"
-            value={prompt}
-            error={Boolean(errors.prompt)}
-            aria-describedby={errors.prompt ? "prompt-error" : undefined}
-            maxLength={ASSESSMENT_LIMITS.MAX_PROMPT}
-            onChange={onChange}
-            onBlur={() => onBlur?.("prompt")}
-            rows={4}
-            placeholder="Provide instructions for question generation: focus areas, difficulty level, conceptual versus algorithmic balance..."
-            disabled={disabled}
-            className="w-full [field-sizing:content] min-h-[7rem] max-h-[22rem]"
-          />
-          <FormFieldError id="prompt-error" message={errors.prompt} />
-        </div>
+            </>
+          }
+          value={prompt}
+          maxLength={ASSESSMENT_LIMITS.MAX_PROMPT}
+          suggestions={PROMPT_DIRECTIVE_CHIPS}
+          suggestionsLabel="Quick directive suggestions"
+          onToggleSuggestion={onToggleDirective}
+          error={errors.prompt}
+          onChange={onChange}
+          onBlur={() => onBlur?.("prompt")}
+          rows={4}
+          placeholder="Provide instructions for question generation: focus areas, difficulty level, conceptual versus algorithmic balance..."
+          disabled={disabled}
+          className="min-h-[7rem]"
+        />
       </div>
     </div>
   );

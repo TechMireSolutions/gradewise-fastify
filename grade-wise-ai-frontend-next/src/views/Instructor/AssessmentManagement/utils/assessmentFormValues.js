@@ -77,6 +77,10 @@ export function makeBlockEntry(raw = {}) {
           ? 0
           : -Math.abs(Number(raw.negative_marks))
         : raw.negativeMarks ?? meta.defaultNegativeMarks,
+    instructions: raw.instructions ?? "",
+    difficulty: raw.difficulty ?? "",
+    pageFrom: raw.pageFrom ?? raw.page_from ?? "",
+    pageTo: raw.pageTo ?? raw.page_to ?? "",
   };
 }
 
@@ -101,6 +105,9 @@ const settlePositiveMarks = (value, meta) =>
 
 /** Marks for a wrong answer: never above zero, and zero when blank or unreadable. */
 const settleNegativeMarks = (value) => -Math.abs(Number(value)) || 0;
+
+/** A page number, or blank for no limit. */
+const settlePage = (value) => (value ? clampInteger(value, 1, LIMITS.MAX_PAGE, "") : "");
 
 /** The block after typing `value` into one of its fields. */
 export function changeBlockField(block, field, value) {
@@ -144,6 +151,9 @@ export function settleBlockField(block, field) {
       return { ...block, positiveMarks: settlePositiveMarks(block.positiveMarks, meta) };
     case "negativeMarks":
       return { ...block, negativeMarks: settleNegativeMarks(block.negativeMarks) };
+    case "pageFrom":
+    case "pageTo":
+      return { ...block, [field]: settlePage(block[field]) };
     default:
       return block;
   }
@@ -163,5 +173,9 @@ export function toBlockPayload(block) {
     rightCount: isMatching ? pairs : 4,
     positiveMarks: settlePositiveMarks(block.positiveMarks, meta),
     negativeMarks: settleNegativeMarks(block.negativeMarks),
+    instructions: block.instructions?.trim() || null,
+    difficulty: block.difficulty || null,
+    pageFrom: settlePage(block.pageFrom) || null,
+    pageTo: settlePage(block.pageTo) || null,
   };
 }

@@ -10,6 +10,7 @@ import { QUESTION_TYPE_LIST, formatDuration } from "../utils/assessmentBuilderUt
 
 export default function QuestionBlockList({
   questionBlocks = [],
+  hasPdfLink = false,
   errors = {},
   onChange,
   onBlur,
@@ -88,6 +89,7 @@ export default function QuestionBlockList({
               index={index}
               totalBlocks={questionBlocks.length}
               canDuplicate={canAddMore}
+              hasPdfLink={hasPdfLink}
               errors={errors}
               onChange={onChange}
               onBlur={onBlur}

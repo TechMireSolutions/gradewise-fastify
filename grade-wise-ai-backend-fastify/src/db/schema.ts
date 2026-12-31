@@ -25,6 +25,9 @@ export const roleEnum = pgEnum("role", [
 
 export const providerEnum = pgEnum("auth_provider", ["manual", "google"]);
 
+/** How hard a block's questions should be. "mixed" goes from easy to hard. */
+export const BLOCK_DIFFICULTIES = ["easy", "medium", "hard", "mixed"] as const;
+
 export const questionTypeEnum = pgEnum("question_type", [
   "multiple_choice",
   "short_answer",
@@ -141,6 +144,12 @@ export const questionBlocks = pgTable(
     negativeMarks: numeric("negative_marks", { precision: 5, scale: 2 })
       .notNull()
       .default("0.25"),
+    /** What the AI is told for this block only. Never shown to students. */
+    instructions: text("instructions"),
+    difficulty: text("difficulty", { enum: BLOCK_DIFFICULTIES }),
+    /** The PDF pages the questions come from. Either end may be open. */
+    pageFrom: integer("page_from"),
+    pageTo: integer("page_to"),
     createdBy: integer("created_by").references(() => users.id, {
       onDelete: "set null",
     }),

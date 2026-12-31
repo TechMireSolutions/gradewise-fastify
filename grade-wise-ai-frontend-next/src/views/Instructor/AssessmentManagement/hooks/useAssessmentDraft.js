@@ -7,6 +7,7 @@ function isMeaningfulDraft({ formState: data, questionBlocks: blocks, linkEntrie
   if (Number(data?.maxAttempts) > 1) return true;
   if (links.some((entry) => entry.url.trim().length > 0)) return true;
   if (blocks.length > 1) return true;
+  if (blocks.some((block) => block.instructions?.trim() || block.difficulty || block.pageFrom || block.pageTo)) return true;
   return false;
 }
 

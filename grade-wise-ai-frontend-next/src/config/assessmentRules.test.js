@@ -7,6 +7,8 @@ test("assessment rules match the backend limits", () => {
     MIN_TITLE: 3,
     MAX_TITLE: 200,
     MAX_PROMPT: 5000,
+    MAX_BLOCK_INSTRUCTIONS: 1000,
+    MAX_PAGE: 10_000,
     MIN_BLOCKS: 1,
     MAX_BLOCKS: 10,
     MIN_QUESTIONS: 1,

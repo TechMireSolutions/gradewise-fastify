@@ -1,9 +1,12 @@
 "use client";
 
+import { Fragment } from "react";
 import { cn } from "@/lib/cn.js";
 import { tableHead, tableHeadCell, accentPanel, card, iconBadge, tableRowHover } from "@/lib/ui.js";
 import { FaQuestionCircle } from "react-icons/fa";
+import BlockAiNotes from "./BlockAiNotes.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { describeBlockFocus } from "../utils/assessmentBuilderUtils.js";
 import { formatQuestionType } from "@/utils/questionResult.js";
 
 /** One block as the table row and the mobile card both show it. */
@@ -20,8 +23,12 @@ function toRow(block) {
     options: optionLabels[type] ?? "N/A",
     positiveMarks: block.positive_marks ?? block.positiveMarks ?? 1,
     negativeMarks: Math.abs(Number(block.negative_marks ?? block.negativeMarks ?? 0)),
+    focus: describeBlockFocus({ difficulty: block.difficulty, pageFrom: block.page_from, pageTo: block.page_to }),
+    instructions: block.instructions,
   };
 }
+
+const hasAiNotes = ({ focus, instructions }) => focus.length > 0 || Boolean(instructions);
 
 function BlocksHeading({ className }) {
   return (
@@ -71,7 +78,8 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {rows.map((b, i) => (
-                    <tr key={i} className={tableRowHover}>
+                    <Fragment key={i}>
+                    <tr className={cn(tableRowHover, hasAiNotes(b) && "border-b-0!")}>
                       <td className="px-6 py-4 text-sm text-secondary-foreground">
                         <StatusBadge variant="info" className="capitalize">
                           {formatQuestionType(b.type)}
@@ -99,6 +107,14 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                         )}
                       </td>
                     </tr>
+                    {hasAiNotes(b) && (
+                      <tr>
+                        <td colSpan={6} className="px-6 pb-4">
+                          <BlockAiNotes {...b} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
@@ -149,6 +165,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                   </p>
                 </div>
               </div>
+              {hasAiNotes(b) && <BlockAiNotes {...b} className="mt-3 border-t border-border pt-3" />}
             </div>
           ))
         ) : (

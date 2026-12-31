@@ -69,7 +69,7 @@ test("assessmentSchema", async (t) => {
     assert.strictEqual(result.success, false);
     assert.match(
       result.error.issues[0].message,
-      /Provide a Prompt or Resource Links/
+      /Provide AI instructions for the exam/
     );
     assert.deepStrictEqual(result.error.issues[0].path, ["prompt"]);
   });

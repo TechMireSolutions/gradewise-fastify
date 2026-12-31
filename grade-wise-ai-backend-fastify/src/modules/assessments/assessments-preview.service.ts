@@ -12,7 +12,7 @@ import {
   parseUnifiedAssignmentQuestionsFromAI,
   normalizeQuestionsForBlocks,
 } from "./question-parsing.js";
-import { countTotalQuestions, type PageCoverage } from "./source-pages.js";
+import { type PageCoverage } from "./source-pages.js";
 import { buildPageQuestionBatches, describePageQuestionPrompts } from "./page-question-batches.js";
 import { generateQuestionsPerBatch } from "./page-question-generation.js";
 import { loadAssessmentForManagement, requireQuestionBlocks } from "./assessments-common.js";
@@ -59,7 +59,7 @@ async function generateFreshPreview(
 ): Promise<PreviewQuestionsResult> {
   const context = await gatherAssessmentContext(
     assessment.id,
-    countTotalQuestions(blocks),
+    blocks,
     ephemeralProvider ?? undefined
   );
   const langLabel = mapLanguageCode(language);
@@ -110,7 +110,7 @@ async function generateFreshPreview(
           ephemeralProvider: ephemeralProvider ?? undefined,
         });
         const parsed = parseQuestionsFromAI(raw, block.questionType);
-        allQuestions.push(...parsed);
+        allQuestions.push(...parsed.map((question) => ({ ...question, block_id: block.id })));
       } catch (blockErr) {
         lastBlockErr = blockErr;
         console.error(`[PreviewQuestions] Block ${block.id} generation failed:`, blockErr);
@@ -153,7 +153,7 @@ export async function getAssessmentAIPromptService(
   const ephemeralProvider = await getInstructorEphemeralProvider(assessment.instructorId);
   const context = await gatherAssessmentContext(
     assessment.id,
-    countTotalQuestions(blocks),
+    blocks,
     ephemeralProvider ?? undefined
   );
   const langLabel = mapLanguageCode(effectiveLang);

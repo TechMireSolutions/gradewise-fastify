@@ -1,8 +1,13 @@
 /** Groups page-based questions into batches and writes the prompt for each one. */
-import { type QuestionBlockLike, getQuestionTypeDetail } from "./question-prompts.js";
+import {
+  BLOCK_GUIDANCE_RULE,
+  type QuestionBlockLike,
+  describeBlockGuidance,
+  getQuestionTypeDetail,
+} from "./question-prompts.js";
 import { normalizeLang, PROMPT_LANG_PACKS } from "./prompt-languages.js";
 import { uniqueBookIdentities, formatBookIdentityCard } from "./book-identity-card.js";
-import { type SourcePage, charsPerPage, formatPageLabel } from "./source-pages.js";
+import { type SourcePage, charsPerPage, formatPageLabel, hasPageRange, isInPageRange } from "./source-pages.js";
 
 const DEFAULT_PAGE_QUESTION_BATCH_SIZE = 10;
 const MAX_PAGE_QUESTION_BATCH_SIZE = 20;
@@ -74,12 +79,25 @@ function pickSynthesisPartner(
   task: PageQuestionTask,
   items: PageQuestionTask[]
 ): PageQuestionTask | undefined {
-  const candidates = items.filter((other) => other !== task && other.page !== task.page);
+  const candidates = items.filter(
+    (other) => other !== task && other.page !== task.page && isInPageRange(other.page, task.block)
+  );
   if (candidates.length === 0) return undefined;
   const differentChapter = candidates.filter(
     (other) => other.page.chapterIndex !== task.page.chapterIndex
   );
   return (differentChapter.length > 0 ? differentChapter : candidates)[0];
+}
+
+/** Each block's own guidance, once, with the chunks it applies to. */
+function describeGuidance(items: PageQuestionTask[]): string {
+  const chunksByBlock = Map.groupBy(items, (item) => item.block);
+  const lines = [...chunksByBlock].flatMap(([block, tasks]) => {
+    const guidance = describeBlockGuidance(block);
+    if (!guidance) return [];
+    return `- ${tasks.map((task) => task.chunkId).join(", ")}: ${guidance}`;
+  });
+  return lines.length > 0 ? `\nGUIDANCE FOR SOME CHUNKS:\n${lines.join("\n")}\n${BLOCK_GUIDANCE_RULE}\n` : "";
 }
 
 /**
@@ -159,7 +177,7 @@ ${languageInstruction}
 ${instructorPrompt ? `Instructor Instructions / Topic: "${instructorPrompt}"\n` : ""}
 ${cardBlocks ? `${cardBlocks}\n\n` : ""}CHUNK PLAN:
 ${plan}
-
+${describeGuidance(items)}
 SOURCE CHUNKS (use only the text of each labeled chunk):
 ${chunkBlocks}
 
@@ -221,6 +239,15 @@ export function buildPageQuestionBatches(
     const tail = baseTasks.slice(-Math.min(2, baseTasks.length));
     for (const task of tail) synthesisQuestionIndexes.add(task.questionIndex);
   }
+  // A block that asks for it gets it in its own last questions.
+  if (options.synthesis !== false) {
+    for (const block of blocks) {
+      if (!teacherRequestedSynthesis(block.instructions ?? "")) continue;
+      for (const task of baseTasks.filter((candidate) => candidate.block === block).slice(-2)) {
+        synthesisQuestionIndexes.add(task.questionIndex);
+      }
+    }
+  }
 
   const batches: PageQuestionBatch[] = [];
   for (let start = 0; start < baseTasks.length; start += batchSize) {
@@ -234,7 +261,7 @@ export function buildPageQuestionBatches(
       if (!synthesisQuestionIndexes.has(item.questionIndex)) continue;
       const partner = pickSynthesisPartner(item, items);
       if (partner) item.synthesisWithChunkId = partner.chunkId;
-      else if (hasChapterMap) item.synthesisWithChapterMap = true;
+      else if (hasChapterMap && !hasPageRange(item.block)) item.synthesisWithChapterMap = true;
     }
 
     const prompt = buildPageQuestionBatchPrompt(

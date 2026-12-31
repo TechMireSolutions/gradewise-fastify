@@ -7,6 +7,10 @@ import {
   classifyExternalLink,
   computeAssessmentSummary,
   validateAssessmentBuilder,
+  createBlockForType,
+  describeBlockFocus,
+  hasPdfLink,
+  toggleSuggestion,
 } from "./assessmentBuilderUtils.js";
 
 test("formatDuration renders seconds, minutes, and hours cleanly", () => {
@@ -127,4 +131,44 @@ test("a Drive folder link alone is not a source the AI can use", () => {
   const withFile = { ...form, externalLinks: [...form.externalLinks, "https://drive.google.com/file/d/abc123/view"] };
   assert.strictEqual(computeAssessmentSummary(withFile, blocks).validLinkCount, 1);
   assert.strictEqual(validateAssessmentBuilder(withFile, blocks).valid, true);
+});
+
+test("whole-exam instructions are optional once every block has its own", () => {
+  const form = { title: "Physics", prompt: "", maxAttempts: 1, externalLinks: [] };
+  const guided = { ...createBlockForType("true_false"), instructions: "Use cases" };
+  const plain = createBlockForType("true_false");
+  assert.equal(validateAssessmentBuilder(form, [guided, guided]).valid, true);
+  assert.equal(computeAssessmentSummary(form, [guided]).readiness.ready, true);
+  assert.ok(validateAssessmentBuilder(form, [guided, plain]).errors.prompt);
+  assert.ok(validateAssessmentBuilder(form, [{ ...plain, instructions: "  " }]).errors.prompt);
+});
+
+test("a block's pages and instructions are checked", () => {
+  const form = { title: "Physics", prompt: "Waves", maxAttempts: 1, externalLinks: [] };
+  const errorsFor = (changes) => Object.keys(validateAssessmentBuilder(form, [{ ...createBlockForType(), ...changes }]).errors);
+  assert.deepEqual(errorsFor({ pageFrom: "3", pageTo: "" }), []);
+  assert.deepEqual(errorsFor({ pageFrom: "10", pageTo: "9" }), ["pageTo-0"]);
+  assert.deepEqual(errorsFor({ pageFrom: "1.5" }), ["pageFrom-0"]);
+  assert.deepEqual(errorsFor({ instructions: "x".repeat(1001) }), ["instructions-0"]);
+});
+
+test("describeBlockFocus says how hard and which pages", () => {
+  assert.deepEqual(describeBlockFocus({ difficulty: "hard", pageFrom: 4, pageTo: 9 }), ["Hard", "PDF pages 4–9"]);
+  assert.deepEqual(describeBlockFocus({ pageFrom: "4" }), ["PDF page 4 onwards"]);
+  assert.deepEqual(describeBlockFocus({ pageTo: 9 }), ["PDF pages 1–9"]);
+  assert.deepEqual(describeBlockFocus({ difficulty: "", pageFrom: "7", pageTo: 7 }), ["PDF page 7"]);
+  assert.deepEqual(describeBlockFocus({ difficulty: null, pageFrom: null }), []);
+});
+
+test("toggleSuggestion adds a phrase on its own line and takes it out again", () => {
+  assert.equal(toggleSuggestion("", "Use cases."), "Use cases.");
+  const added = toggleSuggestion("My rule", "Use cases.");
+  assert.equal(added, "My rule\nUse cases.");
+  assert.equal(toggleSuggestion(added, "Use cases."), "My rule");
+});
+
+test("only Google Drive files count as PDF links", () => {
+  assert.equal(hasPdfLink(["", "https://example.test/a"]), false);
+  assert.equal(hasPdfLink(["https://drive.google.com/drive/folders/abc"]), false);
+  assert.equal(hasPdfLink(["https://drive.google.com/file/d/abc/view"]), true);
 });

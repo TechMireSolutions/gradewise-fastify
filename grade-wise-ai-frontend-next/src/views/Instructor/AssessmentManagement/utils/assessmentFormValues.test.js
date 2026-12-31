@@ -47,3 +47,22 @@ test("matching blocks keep both sides equal", () => {
   assert.equal(payload.leftCount, 6);
   assert.equal(payload.rightCount, 6);
 });
+
+test("a block's AI settings survive a draft, a saved assessment and a change of type", () => {
+  const own = { instructions: "Use cases", difficulty: "hard", pageFrom: 4, pageTo: 9 };
+  const fromApi = makeBlockEntry({ id: 1, question_type: "short_answer", ...own, page_from: 4, page_to: 9, pageFrom: undefined, pageTo: undefined });
+  for (const block of [fromApi, makeBlockEntry(own), changeBlockField(fromApi, "questionType", "matching")]) {
+    const { instructions, difficulty, pageFrom, pageTo } = toBlockPayload(block);
+    assert.deepEqual({ instructions, difficulty, pageFrom, pageTo }, own);
+  }
+});
+
+test("AI settings left empty are sent as nothing", () => {
+  const { instructions, difficulty, pageFrom, pageTo } = toBlockPayload(makeBlockEntry({ instructions: "  " }));
+  assert.deepEqual([instructions, difficulty, pageFrom, pageTo], [null, null, null, null]);
+});
+
+test("page numbers are brought within their limits, and may stay blank", () => {
+  const settle = (value) => settleBlockField({ questionType: "matching", pageTo: value }, "pageTo").pageTo;
+  assert.deepEqual(["12", "3.7", "0", "-5", "99999", "", "abc"].map(settle), [12, 3, 1, 1, 10_000, "", ""]);
+});

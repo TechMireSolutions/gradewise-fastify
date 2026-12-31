@@ -1,0 +1,120 @@
+"use client";
+
+import { useState } from "react";
+import { FiPlus } from "react-icons/fi";
+import { cn } from "@/lib/cn.js";
+import { btnSm, focusRing } from "@/lib/ui.js";
+import { Label, Select } from "@/components/ui/index.js";
+import { ASSESSMENT_LIMITS, BLOCK_DIFFICULTIES } from "@/config/assessmentRules.js";
+import AiInstructionsField from "./AiInstructionsField.jsx";
+import BlockInputField from "./BlockInputField.jsx";
+import { focusField } from "../utils/focusField.js";
+import { QUESTION_TYPE_META, toggleSuggestion } from "../utils/assessmentBuilderUtils.js";
+
+const PAGE_INPUT = { inputMode: "numeric", min: 1, max: ASSESSMENT_LIMITS.MAX_PAGE, step: "1", placeholder: "Any" };
+
+/** What the AI is told for one block only: how hard, from which pages, and in the instructor's words. */
+export default function BlockAiOptions({ block, index, errors, hasPdfLink, onChange, onBlur, disabled }) {
+  const [isOpened, setIsOpened] = useState(false);
+  const instructionsId = `instructions-${index}`;
+  const pageFromId = `pageFrom-${index}`;
+  const pageToId = `pageTo-${index}`;
+  const isOpen = isOpened || Boolean(block.instructions);
+  const showsPages = hasPdfLink || Boolean(block.pageFrom || block.pageTo);
+  const fieldProps = { index, onChange, onBlur, disabled };
+
+  const open = () => {
+    setIsOpened(true);
+    focusField(instructionsId);
+  };
+
+  return (
+    <div role="group" aria-label={`AI options for block ${index + 1}`} className="space-y-4 border-t border-border/50 pt-3">
+      <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
+        <div>
+          <Label htmlFor={`difficulty-${index}`}>Difficulty</Label>
+          <Select
+            id={`difficulty-${index}`}
+            name={`difficulty-${index}`}
+            value={block.difficulty ?? ""}
+            onChange={(event) => onChange(index, "difficulty", event.target.value)}
+            disabled={disabled}
+          >
+            <option value="">Not set</option>
+            {BLOCK_DIFFICULTIES.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        {showsPages && (
+          <div>
+            <div className="grid grid-cols-2 gap-3">
+              <BlockInputField
+                {...fieldProps}
+                {...PAGE_INPUT}
+                id={pageFromId}
+                label="From PDF page"
+                field="pageFrom"
+                value={block.pageFrom}
+                error={errors[pageFromId]}
+              />
+              <BlockInputField
+                {...fieldProps}
+                {...PAGE_INPUT}
+                id={pageToId}
+                label="To PDF page"
+                field="pageTo"
+                value={block.pageTo}
+                error={errors[pageToId]}
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground text-pretty">
+              Count from the first page of the PDF. This can differ from the number printed on the page. With several
+              PDFs, it applies to each.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {isOpen ? (
+        <AiInstructionsField
+          id={instructionsId}
+          name={instructionsId}
+          label="AI instructions for this block"
+          value={block.instructions}
+          maxLength={ASSESSMENT_LIMITS.MAX_BLOCK_INSTRUCTIONS}
+          suggestions={(QUESTION_TYPE_META[block.questionType] ?? QUESTION_TYPE_META.multiple_choice).suggestions}
+          suggestionsLabel={`Quick suggestions for block ${index + 1}`}
+          onToggleSuggestion={(phrase) => {
+            // Removing the last phrase must not close the box.
+            setIsOpened(true);
+            onChange(index, "instructions", toggleSuggestion(block.instructions, phrase));
+          }}
+          error={errors[instructionsId]}
+          hint="Added to the whole-exam instructions. If they disagree, this block wins."
+          rows={2}
+          placeholder="For example: Base each question on a short case study."
+          onFocus={() => setIsOpened(true)}
+          onChange={(event) => onChange(index, "instructions", event.target.value)}
+          onBlur={() => onBlur?.(index, "instructions")}
+          disabled={disabled}
+          className="min-h-[4.5rem]"
+        />
+      ) : (
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={open}
+          disabled={disabled}
+          className={cn(btnSm.secondary, "min-h-11", focusRing)}
+        >
+          <FiPlus className="text-sm" aria-hidden="true" />
+          Add AI instructions
+        </button>
+      )}
+    </div>
+  );
+}

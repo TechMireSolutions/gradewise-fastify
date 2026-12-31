@@ -40,6 +40,17 @@ describe("updateAssessmentService", () => {
     expect(mocks.set).not.toHaveBeenCalled();
   });
 
+  it("lets the prompt go only when every block has its own instructions", async () => {
+    mocks.existing.mockReturnValue({ id: 1, instructorId: 2, prompt: "Cells", externalLinks: null });
+    const block = { questionType: "short_answer" as const, questionCount: 2, durationPerQuestion: 60, numOptions: 4, leftCount: 3, rightCount: 4, positiveMarks: 1, negativeMarks: 0 };
+    const save = (...instructions: Array<string | null>) =>
+      updateAssessmentService(1, { prompt: "", questionBlocks: instructions.map((text) => ({ ...block, instructions: text })) }, 2, "instructor");
+    await expect(save("Enzymes", null)).rejects.toMatchObject({ statusCode: 422 });
+    expect(mocks.set).not.toHaveBeenCalled();
+    await save("Enzymes", "Cells").catch(() => {});
+    expect(mocks.set).toHaveBeenCalled();
+  });
+
   it("lets the prompt go while links remain", async () => {
     mocks.existing.mockReturnValue({ id: 1, instructorId: 2, prompt: "Cells", externalLinks: ["https://a.test"] });
     await updateAssessmentService(1, { prompt: "" }, 2, "instructor").catch(() => {});

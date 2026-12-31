@@ -26,7 +26,7 @@ function formatErrorLabel(fieldId) {
   if (FIELD_LABELS[fieldId]) return FIELD_LABELS[fieldId];
   const linkMatch = /^external-link-(\d+)$/.exec(fieldId);
   if (linkMatch) return `Resource Link ${Number(linkMatch[1]) + 1}`;
-  const blockMatch = /^(questionCount|duration|options|left-count|positiveMarks|negativeMarks)-(\d+)$/.exec(fieldId);
+  const blockMatch = /^(questionCount|duration|options|left-count|positiveMarks|negativeMarks|instructions|pageFrom|pageTo)-(\d+)$/.exec(fieldId);
   if (blockMatch) {
     const names = {
       questionCount: "Questions",
@@ -35,6 +35,9 @@ function formatErrorLabel(fieldId) {
       "left-count": "Matching Pairs",
       positiveMarks: "Positive Marks",
       negativeMarks: "Negative Marks",
+      instructions: "AI Instructions",
+      pageFrom: "First PDF Page",
+      pageTo: "Last PDF Page",
     };
     return `Block ${Number(blockMatch[2]) + 1} · ${names[blockMatch[1]] || blockMatch[1]}`;
   }
@@ -54,7 +57,7 @@ export default function AssessmentBlueprintSummary({
 
   const readinessItems = [
     { key: "title", label: "Title", done: summary.readiness.title },
-    { key: "source", label: "Prompt or Link", done: summary.readiness.source },
+    { key: "source", label: "Instructions or Link", done: summary.readiness.source },
     { key: "blocks", label: "Question Blocks", done: summary.readiness.blocks },
   ];
 
