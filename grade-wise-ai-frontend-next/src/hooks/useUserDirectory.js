@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import useDebouncedCallback from "@/hooks/useDebouncedCallback.js";
 import useUserManagement from "@/hooks/useUserManagement.js";
 import { fetchAdminUsersAPI } from "@/features/admin/api.js";
 import { exportUsersToCsv } from "@/utils/exportCsv.js";
@@ -9,7 +10,6 @@ import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 /** The most users the backend returns in one request. */
 const EXPORT_PAGE_SIZE = 200;
-const SEARCH_DELAY_MS = 300;
 
 /**
  * Shared user directory controller for Admin and Super Admin user tables.
@@ -19,21 +19,19 @@ export default function useUserDirectory() {
   const management = useUserManagement();
   const { fetchUsers, showModal, searchQuery, setSearchQuery, roleFilter, setRoleFilter } = management;
   const [exporting, setExporting] = useState(false);
-  const searchTimer = useRef(null);
+  const searchLater = useDebouncedCallback((term) => fetchUsers({ search: term.trim(), page: 1 }));
 
   useEffect(() => {
     fetchUsers();
-    return () => clearTimeout(searchTimer.current);
   }, [fetchUsers]);
 
   const handleSearchChange = (term) => {
     setSearchQuery(term);
-    clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => fetchUsers({ search: term.trim(), page: 1 }), SEARCH_DELAY_MS);
+    searchLater.run(term);
   };
 
   const applyFilters = (search, role) => {
-    clearTimeout(searchTimer.current);
+    searchLater.cancel();
     setSearchQuery(search);
     setRoleFilter(role);
     fetchUsers({ search: search.trim(), role, page: 1 });

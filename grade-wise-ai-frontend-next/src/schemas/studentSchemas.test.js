@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerStudentSchema, enrollStudentSchema } from "./studentSchemas.js";
+import { registerStudentSchema } from "./studentSchemas.js";
 
 test("registerStudentSchema", async (t) => {
   await t.test("accepts valid student registration with matching passwords", () => {
@@ -49,20 +49,5 @@ test("registerStudentSchema", async (t) => {
     const result = registerStudentSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
     assert.match(result.error.issues[0].message, /at least 2 characters/);
-  });
-});
-
-test("enrollStudentSchema", async (t) => {
-  await t.test("accepts valid student email for enrollment", () => {
-    const valid = { email: "enrolled@gradewise.ai" };
-    const result = enrollStudentSchema.safeParse(valid);
-    assert.strictEqual(result.success, true);
-  });
-
-  await t.test("rejects invalid email for enrollment", () => {
-    const invalid = { email: "invalid-email" };
-    const result = enrollStudentSchema.safeParse(invalid);
-    assert.strictEqual(result.success, false);
-    assert.match(result.error.issues[0].message, /valid email/);
   });
 });

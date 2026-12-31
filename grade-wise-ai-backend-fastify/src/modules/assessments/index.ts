@@ -6,6 +6,9 @@ import {
   CreateAssessmentSchema,
   UpdateAssessmentSchema,
   EnrollStudentSchema,
+  StudentIdsSchema,
+  CandidateFiltersSchema,
+  CandidatesQuerySchema,
   PhysicalPaperSchema,
   ReplaceQuestionSchema,
 } from "./assessments.schema.js";
@@ -16,6 +19,10 @@ import {
   updateAssessmentService,
   deleteAssessmentService,
   enrollStudentService,
+  enrollStudentsService,
+  undoEnrollmentsService,
+  getCandidatesService,
+  getSelectableCandidatesService,
   unenrollStudentService,
   getEnrolledStudentsService,
   previewQuestionsService,
@@ -110,6 +117,47 @@ export default async function assessmentsModule(app: FastifyInstance) {
     const user = request.user;
     await enrollStudentService(request.params.id, request.body.email, user.id, user.role);
     return reply.send({ success: true, message: "Student enrolled." });
+  });
+
+  // GET /api/assessments/:id/candidates: every student, filtered and in pages
+  f.get("/:id/candidates", {
+    // Generous for searching, but slows down copying the whole student list.
+    config: { rateLimit: perUserRateLimit(300) },
+    preHandler: requireInstructor(),
+    schema: { params: IdParamSchema, querystring: CandidatesQuerySchema },
+  }, async (request, reply) => {
+    const data = await getCandidatesService(request.params.id, request.query, request.user);
+    return reply.send({ success: true, data });
+  });
+
+  // GET /api/assessments/:id/candidates/ids: all matches not enrolled yet, for "Select all"
+  f.get("/:id/candidates/ids", {
+    config: { rateLimit: perUserRateLimit(40) },
+    preHandler: requireInstructor(),
+    schema: { params: IdParamSchema, querystring: CandidateFiltersSchema },
+  }, async (request, reply) => {
+    const data = await getSelectableCandidatesService(request.params.id, request.query, request.user);
+    return reply.send({ success: true, data });
+  });
+
+  // POST /api/assessments/:id/enrollments: enroll many students at once
+  f.post("/:id/enrollments", {
+    preHandler: requireInstructor(),
+    schema: { params: IdParamSchema, body: StudentIdsSchema },
+  }, async (request, reply) => {
+    const { id, role } = request.user;
+    const data = await enrollStudentsService(request.params.id, request.body.studentIds, id, role);
+    return reply.send({ success: true, message: `${data.enrolledIds.length} students enrolled.`, data });
+  });
+
+  // POST /api/assessments/:id/enrollments/undo
+  f.post("/:id/enrollments/undo", {
+    preHandler: requireInstructor(),
+    schema: { params: IdParamSchema, body: StudentIdsSchema },
+  }, async (request, reply) => {
+    const { id, role } = request.user;
+    const data = await undoEnrollmentsService(request.params.id, request.body.studentIds, id, role);
+    return reply.send({ success: true, message: `${data.removed} enrollments undone.`, data });
   });
 
   // DELETE /api/assessments/:id/enroll/:studentId

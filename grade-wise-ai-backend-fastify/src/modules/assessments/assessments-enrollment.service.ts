@@ -1,8 +1,7 @@
 import { db } from "../../db/index.js";
-import { users, enrollments } from "../../db/schema.js";
-import { eq, and } from "drizzle-orm";
+import { assessmentAttempts, users, enrollments } from "../../db/schema.js";
+import { eq, and, inArray, notExists } from "drizzle-orm";
 import { AppError, ConflictError } from "../../utils/errors.js";
-import { isAdminRole } from "../../constants/roles.js";
 import { normalizeEmail } from "../../utils/credentials.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
 
@@ -15,20 +14,12 @@ export async function enrollStudentService(
   await loadAssessmentForManagement(assessmentId, userId, role);
 
   const student = await db
-    .select({ id: users.id, role: users.role, createdBy: users.createdBy })
+    .select({ id: users.id, role: users.role })
     .from(users)
     .where(eq(users.email, normalizeEmail(email)))
     .limit(1);
   if (!student[0] || student[0].role !== "student") {
     throw new AppError("INVALID_STUDENT", "User is not a student or not found", 400);
-  }
-
-  if (!isAdminRole(role) && student[0].createdBy !== null && student[0].createdBy !== userId) {
-    throw new AppError(
-      "FORBIDDEN_STUDENT",
-      "You can only enroll students registered by you.",
-      403
-    );
   }
 
   const studentId = student[0].id;
@@ -46,6 +37,70 @@ export async function enrollStudentService(
   await db
     .insert(enrollments)
     .values({ assessmentId, studentId });
+}
+
+/**
+ * Enrolls every given student who is not enrolled yet, so sending the same list twice is
+ * harmless. Ids that belong to no student are left out and counted.
+ */
+export async function enrollStudentsService(
+  assessmentId: number,
+  studentIds: number[],
+  userId: number,
+  role: string
+) {
+  await loadAssessmentForManagement(assessmentId, userId, role);
+  const requested = [...new Set(studentIds)];
+
+  return db.transaction(async (trx) => {
+    // The lock keeps an account from being deleted before its enrollment is saved.
+    const students = await trx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(inArray(users.id, requested), eq(users.role, "student")))
+      .for("key share");
+    const added =
+      students.length === 0
+        ? []
+        : await trx
+            .insert(enrollments)
+            .values(students.map(({ id }) => ({ assessmentId, studentId: id })))
+            .onConflictDoNothing()
+            .returning({ studentId: enrollments.studentId });
+    return {
+      enrolledIds: added.map(({ studentId }) => studentId),
+      alreadyEnrolled: students.length - added.length,
+      unavailable: requested.length - students.length,
+    };
+  });
+}
+
+/** Takes back enrollments just made. Students who have started the exam since then stay enrolled. */
+export async function undoEnrollmentsService(
+  assessmentId: number,
+  studentIds: number[],
+  userId: number,
+  role: string
+) {
+  await loadAssessmentForManagement(assessmentId, userId, role);
+  const given = and(eq(enrollments.assessmentId, assessmentId), inArray(enrollments.studentId, studentIds));
+  const hasNoAttempt = notExists(
+    db
+      .select({ id: assessmentAttempts.id })
+      .from(assessmentAttempts)
+      .where(
+        and(
+          eq(assessmentAttempts.assessmentId, assessmentId),
+          eq(assessmentAttempts.studentId, enrollments.studentId)
+        )
+      )
+  );
+  const removed = await db
+    .delete(enrollments)
+    .where(and(given, hasNoAttempt))
+    .returning({ studentId: enrollments.studentId });
+  const kept = await db.select({ studentId: enrollments.studentId }).from(enrollments).where(given);
+  return { removed: removed.length, keptStarted: kept.length };
 }
 
 export async function unenrollStudentService(

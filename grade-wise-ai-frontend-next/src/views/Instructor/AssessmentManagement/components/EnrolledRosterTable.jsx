@@ -39,7 +39,7 @@ export default function EnrolledRosterTable({
             </div>
             <div>
               <h2 className="text-xl font-bold text-foreground text-balance">Enrolled Roster</h2>
-              {!error && <p className="text-xs text-muted-foreground">{totalCount} students enrolled</p>}
+              {!error && <p className="text-xs text-muted-foreground">{totalCount} {totalCount === 1 ? "student" : "students"} enrolled</p>}
             </div>
           </div>
 
@@ -71,7 +71,7 @@ export default function EnrolledRosterTable({
             </div>
             <h3 className="text-xl font-bold text-foreground mb-1 text-balance">No Students Enrolled</h3>
             <p className="text-muted-foreground text-sm max-w-xs text-pretty">
-              Use the enrollment form to register or enroll students into this assessment.
+              Choose registered students, or register a new one, to enroll them in this assessment.
             </p>
           </div>
         ) : students.length === 0 ? (

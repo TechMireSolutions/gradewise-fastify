@@ -1,35 +1,60 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "@/lib/cn.js";
-import { btn, card, cardHeader, gradient, page, pageInner } from "@/lib/ui.js";
+import { btn, card, cardHeader, page, pageInner } from "@/lib/ui.js";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import UnenrollStudentModal from "@/components/assessments/UnenrollStudentModal.jsx";
-import AddStudent from "@/views/Instructor/AddStudent.jsx";
-import { FaUserGraduate, FaUsers, FaArrowLeft } from "react-icons/fa";
+import StudentPicker from "@/components/enrollment/StudentPicker.jsx";
+import useStudentPicker from "@/components/enrollment/hooks/useStudentPicker.js";
+import RegisterStudentForm from "@/views/Instructor/components/RegisterStudentForm.jsx";
+import useRegisterStudent from "@/views/Instructor/hooks/useRegisterStudent.js";
+import { FaArrowLeft, FaUserGraduate, FaUserPlus, FaUsers } from "react-icons/fa";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useEnrollStudents from "./hooks/useEnrollStudents.js";
 import EnrolledRosterTable from "./components/EnrolledRosterTable.jsx";
 import NoticeModal from "@/components/ui/NoticeModal.jsx";
+import { TabList, TabPanel } from "@/components/ui/Tabs.jsx";
 
 export default function EnrollStudents() {
   const params = useParams();
   const assessmentId = params?.id;
+  const [tab, setTab] = useState("choose");
 
   const {
     enrolledStudents,
     filteredStudents,
     loading,
+    hasRoster,
     searchTerm,
     setSearchTerm,
     unenroll,
     loadError,
     fetchStudents,
     modal,
+    showModal,
     closeModal,
   } = useEnrollStudents(assessmentId);
+  // Kept here, above the tabs, so ticks survive a look at the enrolled students.
+  const picker = useStudentPicker({ assessmentId, onEnrollmentChange: fetchStudents });
+  const registration = useRegisterStudent({
+    assessmentId,
+    showModal,
+    onRegistered: fetchStudents,
+    onEnrollFailed: (email) => {
+      picker.changeFilters({ search: email });
+      setTab("choose");
+    },
+  });
+
+  const tabs = [
+    { value: "choose", label: "Choose Students", icon: FaUserGraduate },
+    { value: "register", label: "Register New Student", icon: FaUserPlus },
+    { value: "enrolled", label: hasRoster ? `Enrolled (${enrolledStudents.length})` : "Enrolled", icon: FaUsers },
+  ];
 
   return (
     <div className={page}>
@@ -39,52 +64,48 @@ export default function EnrollStudents() {
         <PageHeader
           eyebrow="Instructor Portal"
           title="Enroll Students"
-          description="Register new students, or enroll existing ones in this assessment."
+          description="Find registered students and enroll them together, or register a new one."
           icon={FaUsers}
         >
-          <Link
-            href="/instructor/assessments"
-            className={btn.secondary}
-          >
+          <Link href="/instructor/assessments" className={btn.secondary}>
             <FaArrowLeft className="text-xs" aria-hidden="true" />
             <span>Back to Assessments</span>
           </Link>
         </PageHeader>
 
-        {/* 2-Column Responsive Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left: Add Student Form */}
-          <div className={cn(card, "shadow-xl h-fit overflow-hidden")}>
-            <div className={cardHeader}>
-              <div className="flex items-center gap-3">
-                <div className={cn("p-2 rounded-xl shadow-md shadow-emerald-500/25", gradient.emerald)}>
-                  <FaUserGraduate className="text-white text-sm" aria-hidden="true" />
-                </div>
-                <h2 className="text-xl font-bold text-foreground text-balance">Enroll Student</h2>
+        <TabList id="enroll" label="Ways to enroll" tabs={tabs} value={tab} onChange={setTab} className="mb-6" />
+
+        <TabPanel id="enroll" value={tab}>
+          {tab === "choose" && <StudentPicker picker={picker} />}
+
+          {tab === "register" && (
+            <div className={cn(card, "mx-auto max-w-2xl overflow-hidden shadow-xl")}>
+              <div className={cardHeader}>
+                <h2 className="text-xl font-bold text-foreground text-balance">Register New Student</h2>
+                <p className="text-xs text-muted-foreground">The student is enrolled in this assessment straight away.</p>
+              </div>
+              <div className="p-6">
+                <RegisterStudentForm {...registration} />
               </div>
             </div>
-            <div className="p-6">
-              <AddStudent compact assessmentId={assessmentId} onStudentAdded={fetchStudents} />
-            </div>
-          </div>
+          )}
 
-          {/* Right: Enrolled Students Roster */}
-          <EnrolledRosterTable
-            students={filteredStudents}
-            totalCount={enrolledStudents?.length || 0}
-            loading={loading}
-            error={loadError}
-            onRetry={fetchStudents}
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            onRequestUnenroll={unenroll.request}
-          />
-        </div>
+          {tab === "enrolled" && (
+            <EnrolledRosterTable
+              students={filteredStudents}
+              totalCount={enrolledStudents.length}
+              loading={loading}
+              error={loadError}
+              onRetry={fetchStudents}
+              searchTerm={searchTerm}
+              onSearchChange={setSearchTerm}
+              onRequestUnenroll={unenroll.request}
+            />
+          )}
+        </TabPanel>
       </MainLandmark>
 
       <UnenrollStudentModal unenroll={unenroll} />
-
-      {/* General Feedback Modal */}
       <NoticeModal modal={modal} onClose={closeModal} />
     </div>
   );

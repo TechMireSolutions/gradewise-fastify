@@ -38,6 +38,22 @@ export const fetchEnrolledStudentsApi = (assessmentId) =>
 export const enrollStudentApi = (assessmentId, email) =>
   apiClient.post(`/assessments/${assessmentId}/enroll`, { email });
 
+/** First part of the query key of every candidate list. Invalidate it when enrollments change. */
+export const CANDIDATES_KEY = "enrollment-candidates";
+
+export const fetchCandidatesApi = (assessmentId, params) =>
+  apiClient.get(`/assessments/${assessmentId}/candidates`, { params });
+
+/** Every match not enrolled yet, at most 1,000. */
+export const fetchAllCandidatesApi = (assessmentId, params) =>
+  apiClient.get(`/assessments/${assessmentId}/candidates/ids`, { params });
+
+export const enrollStudentsApi = (assessmentId, studentIds) =>
+  apiClient.post(`/assessments/${assessmentId}/enrollments`, { studentIds });
+
+export const undoEnrollmentsApi = (assessmentId, studentIds) =>
+  apiClient.post(`/assessments/${assessmentId}/enrollments/undo`, { studentIds });
+
 export const unenrollStudentApi = (assessmentId, studentId) =>
   apiClient.delete(
     `/assessments/${assessmentId}/enroll/${studentId}`

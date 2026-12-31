@@ -1,9 +1,15 @@
 /** Facade: routes import every assessment operation from here. */
 export {
   enrollStudentService,
+  enrollStudentsService,
+  undoEnrollmentsService,
   unenrollStudentService,
   getEnrolledStudentsService,
 } from "./assessments-enrollment.service.js";
+export {
+  getCandidatesService,
+  getSelectableCandidatesService,
+} from "./assessments-candidates.service.js";
 export {
   previewQuestionsService,
   getAssessmentAIPromptService,
