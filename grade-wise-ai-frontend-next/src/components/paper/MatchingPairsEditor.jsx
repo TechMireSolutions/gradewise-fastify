@@ -1,13 +1,13 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
+import { examInputSmall, focusRing } from "@/lib/ui.js";
 import { buildMatchingAnswerMap } from "@/utils/matchingColumns.js";
 import { isRTLLanguage } from "@/utils/translations.js";
 import { AddRowButton, RemoveRowButton } from "./PaperRowButtons.jsx";
 import { OPTION_LETTERS, getEditableRows } from "./paperModalHelpers.js";
 
-function PairInput({ label, value, onChange, isRtl, className }) {
+function PairInput({ label, value, onChange, isRtl }) {
   return (
     <input
       type="text"
@@ -19,7 +19,7 @@ function PairInput({ label, value, onChange, isRtl, className }) {
       className={cn(
         "min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-primary",
         focusRing,
-        className
+        examInputSmall
       )}
     />
   );
@@ -118,7 +118,6 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
               value={rightItems[i] ?? ""}
               onChange={(value) => handleRightTextChange(i, value)}
               isRtl={isRtl}
-              className={isRtl && "font-quran"}
             />
             {count > 2 && (
               <RemoveRowButton

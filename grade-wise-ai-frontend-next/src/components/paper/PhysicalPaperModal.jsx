@@ -145,6 +145,7 @@ export default function PhysicalPaperModal({ onClose, assessmentId, assessmentTi
           <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/80" />
           <Dialog.Content
             ref={contentRef}
+            lang={language === "all" ? undefined : language}
             dir={isRTL ? "rtl" : "ltr"}
             onInteractOutside={keepOpenBehindIssue}
             onEscapeKeyDown={keepOpenBehindIssue}

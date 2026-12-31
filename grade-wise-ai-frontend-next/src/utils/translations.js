@@ -534,6 +534,12 @@ export const getExamTranslation = (language, key, values = {}) => {
   return text.replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
 };
 
+/** Letters that Urdu has and Arabic and Persian do not. */
+const URDU_LETTERS = /[ٹڈڑںہۃےۓ]/;
+
+/** "ur" for Urdu text, for screens that are not told an exam's language. Short texts may lack these letters. */
+export const detectUrdu = (...texts) => (texts.some((text) => URDU_LETTERS.test(text ?? "")) ? "ur" : undefined);
+
 /** The `lang` and `dir` attributes for text in an exam language. */
 export const getTextDirection = (language) => ({
   lang: language,

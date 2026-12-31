@@ -1,3 +1,4 @@
+import { examInputSmall, examTextSmall } from "@/lib/ui.js";
 import { Input, Select } from "@/components/ui";
 import { isRTLLanguage } from "@/utils/translations.js";
 import { OPTION_LETTERS } from "./paperModalHelpers.js";
@@ -15,7 +16,7 @@ export default function CorrectAnswerField({ question, index, language, editor, 
         {t("correctAnswer")}
       </label>
       {options ? (
-        <Select id={id} value={options.includes(correctAnswer) ? correctAnswer : ""} onChange={setAnswer}>
+        <Select id={id} value={options.includes(correctAnswer) ? correctAnswer : ""} onChange={setAnswer} className={examTextSmall}>
           <option value="">{t("notSet")}</option>
           {options.map((option, i) =>
             option.trim() ? (
@@ -29,6 +30,7 @@ export default function CorrectAnswerField({ question, index, language, editor, 
         <Input
           id={id}
           hasIcon={false}
+          className={examInputSmall}
           value={correctAnswer}
           onChange={setAnswer}
           placeholder={t("answerHint")}

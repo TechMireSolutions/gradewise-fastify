@@ -1,5 +1,6 @@
 "use client";
 
+import { detectUrdu } from "@/utils/translations.js";
 import { cn } from "@/lib/cn.js";
 import { btn, focusRing } from "@/lib/ui.js";
 import Link from "next/link";
@@ -54,7 +55,7 @@ export default function AssessmentDetailHeader({
         <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-4">
           <div className="flex-1 min-w-0">
             <h2 className="text-2xl font-semibold text-foreground mb-3 break-words text-balance">
-              {assessment.title}
+              <bdi lang={detectUrdu(assessment.title)}>{assessment.title}</bdi>
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge variant={assessment.is_executed ? "success" : "warning"}>

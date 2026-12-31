@@ -40,6 +40,22 @@ export const statusTone = {
 const fieldBase =
   "min-h-11 w-full rounded-lg border border-border-strong bg-input text-base text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-subtle-foreground hover:border-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 sm:text-sm";
 
+/**
+ * Questions, choices and answers of an exam. Urdu ones are written in Nastaliq, which is tall and
+ * needs room between lines. Needs `lang` on the text or around it; other languages do not change.
+ */
+export const examText = "urdu:font-urdu urdu:leading-[2.3]";
+
+/** `examText` for text of 14px or less, which is too small to read in Nastaliq. */
+export const examTextSmall = `${examText} urdu:text-base`;
+
+/**
+ * `examText` for one-line text boxes. They cut off what reaches outside their line, as the tops
+ * of "ک" and "گ" do, so the line is taller and starts a little further in.
+ */
+export const examInput = "urdu:font-urdu urdu:py-0 urdu:leading-[2.8] urdu:indent-[0.5em]";
+export const examInputSmall = `${examInput} urdu:text-base`;
+
 export const page =
   "relative min-h-dvh bg-background text-foreground";
 

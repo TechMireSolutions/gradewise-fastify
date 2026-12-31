@@ -79,7 +79,7 @@ export default function StudentAnalytics() {
                   onDownloadReport={handleDownload}
                   downloadLoading={downloadLoading}
                 />
-                <StudentQuestionReview results={details.results} />
+                <StudentQuestionReview results={details.results} language={details.language} />
               </>
             ) : (
               <CardListSkeleton count={2} className="mt-10 max-w-5xl mx-auto" />

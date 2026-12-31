@@ -30,17 +30,19 @@ export function toNativeDigits(val: string | number, lang?: string): string {
   return str;
 }
 
-// Pre-reverses native digit/date/time runs and flips brackets in place so fontkit
-// renders them in natural visual order inside RTL tokens.
-const prepareRtlWord = (word: string): string => {
-  const flipped = word.replace(/[()[\]]/g, (ch) =>
-    ch === "(" ? ")" : ch === ")" ? "(" : ch === "[" ? "]" : "["
-  );
-  return flipped.replace(
-    /[\u0660-\u0669\u06F0-\u06F9]+(?:[:/-][\u0660-\u0669\u06F0-\u06F9]+)*/g,
-    (numRun) => numRun.split("").reverse().join("")
-  );
-};
+const MIRRORED: Record<string, string> = { "(": ")", ")": "(", "[": "]", "]": "[", "«": "»", "»": "«", "‹": "›", "›": "‹" };
+
+/** Numbers, dates and times in any digits, with a percent sign: "1947", "3.5", "12:30", "50%". */
+const NUMBER = /[\d\u0660-\u0669\u06F0-\u06F9]+(?:[.,:/\u066B\u066C-][\d\u0660-\u0669\u06F0-\u06F9]+)*%?/g;
+
+/**
+ * fontkit draws a word with right-to-left letters backwards, digits included. Numbers are
+ * reversed here first so that they read correctly, and brackets and quotes are mirrored.
+ */
+export const prepareRtlWord = (word: string): string =>
+  word
+    .replace(/[()[\]«»‹›]/g, (ch) => MIRRORED[ch]!)
+    .replace(NUMBER, (number) => (isRtlText(word) ? [...number].reverse().join("") : number));
 
 // Tokenizes line into logical chunks:
 // Pure LTR runs (Latin letters, numbers, code symbols, inner spaces) stay together as single atomic tokens

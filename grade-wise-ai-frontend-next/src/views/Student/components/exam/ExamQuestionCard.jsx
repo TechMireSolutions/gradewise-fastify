@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, panel } from "@/lib/ui.js";
+import { card, examText, panel } from "@/lib/ui.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import { getExamTranslation, isRTLLanguage } from "@/utils/translations.js";
 import { splitBlankRuns, parseBlankValues } from "@/utils/blankSegments.js";
@@ -47,7 +47,7 @@ export default function ExamQuestionCard({
     <div dir={isRTL ? "rtl" : "ltr"} className={cn(card, "@container p-4 sm:p-8 space-y-5 sm:space-y-6")}>
       <div className={cn(panel, "text-center px-3 py-5 sm:px-5 sm:py-6")}>
         {isFillInBlank && blankCount > 0 ? (
-          <div className="text-lg sm:text-xl font-semibold text-foreground leading-loose text-balance">
+          <div className={cn("text-lg sm:text-xl font-semibold text-foreground leading-loose text-balance", examText)}>
             <InlineBlanks
               runs={blankRuns}
               values={blankValues}
@@ -57,7 +57,7 @@ export default function ExamQuestionCard({
             />
           </div>
         ) : (
-          <p className="text-lg sm:text-xl font-semibold text-foreground leading-relaxed text-balance whitespace-pre-line">
+          <p className={cn("text-lg sm:text-xl font-semibold text-foreground leading-relaxed text-balance whitespace-pre-line", examText)}>
             <FormulaText text={rawText || getExamTranslation(language, "questionTextMissing")} />
           </p>
         )}

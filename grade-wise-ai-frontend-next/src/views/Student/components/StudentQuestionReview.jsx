@@ -1,4 +1,6 @@
 import { FaClipboardList } from "react-icons/fa";
+import { cn } from "@/lib/cn.js";
+import { examText, examTextSmall } from "@/lib/ui.js";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import FormulaText from "@/components/assessments/FormulaText.jsx";
@@ -10,7 +12,7 @@ import {
   getReviewQuestions,
 } from "@/utils/questionResult.js";
 
-export default function StudentQuestionReview({ results = [] }) {
+export default function StudentQuestionReview({ results = [], language }) {
   const questions = getReviewQuestions(results);
   if (questions.length === 0) return null;
 
@@ -49,8 +51,9 @@ export default function StudentQuestionReview({ results = [] }) {
             </header>
 
             <p
-              className="text-secondary-foreground font-medium leading-relaxed mb-3 break-words"
+              className={cn("text-secondary-foreground font-medium leading-relaxed mb-3 break-words", examText)}
               dir="auto"
+              lang={language}
             >
               <FormulaText text={question.questionText} />
             </p>
@@ -58,6 +61,7 @@ export default function StudentQuestionReview({ results = [] }) {
             {question.options.length > 0 && (
               <QuestionOptionList
                 options={question.options}
+                lang={language}
                 className="mb-3 rounded-lg border border-border bg-input p-3"
                 bulletClassName="text-muted-foreground"
               />
@@ -69,8 +73,9 @@ export default function StudentQuestionReview({ results = [] }) {
                   Your answer
                 </p>
                 <p
-                  className="text-sm font-semibold text-foreground break-words whitespace-pre-wrap"
+                  className={cn("text-sm font-semibold text-foreground break-words whitespace-pre-wrap", examTextSmall)}
                   dir="auto"
+                  lang={language}
                 >
                   <FormulaText text={question.studentAnswer || "—"} asTyped={question.isTypedAnswer} />
                 </p>
@@ -80,8 +85,9 @@ export default function StudentQuestionReview({ results = [] }) {
                   Reference answer
                 </p>
                 <p
-                  className="text-sm font-semibold text-foreground break-words whitespace-pre-wrap"
+                  className={cn("text-sm font-semibold text-foreground break-words whitespace-pre-wrap", examTextSmall)}
                   dir="auto"
+                  lang={language}
                 >
                   <FormulaText text={question.correctAnswer || "—"} />
                 </p>
@@ -91,6 +97,7 @@ export default function StudentQuestionReview({ results = [] }) {
             <RubricBreakdown
               rubricPoints={question.rubricPoints}
               rubricBreakdown={question.rubricBreakdown}
+              lang={language}
             />
           </article>
             ))}

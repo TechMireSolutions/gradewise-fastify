@@ -3,7 +3,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 import { generateAnswerKeyPdf, generatePhysicalPaperPdf, type PhysicalPaperOptions } from "../pdf.js";
 import { decodeLogo } from "./logo.js";
-import { reorderMixedLine, startsRtl } from "./rtl-text.js";
+import { prepareRtlWord, reorderMixedLine, startsRtl } from "./rtl-text.js";
 
 const base: PhysicalPaperOptions = {
   instituteName: "City School",
@@ -200,6 +200,23 @@ describe("symbols", () => {
   it("starts the answer sheet on a new sheet of paper", async () => {
     const words = await print({ questions: base.questions.slice(0, 2), includeAnswerSheet: true });
     expect(find(words, "Answer Sheet").page).toBe(3);
+  });
+});
+
+describe("prepareRtlWord", () => {
+  /** What a reader sees, since fontkit draws the word backwards. */
+  const seen = (word: string) => [...prepareRtlWord(word)].reverse().join("");
+
+  it.each([
+    ["1947ء", "1947"], ["20ویں", "20"], ["3.5کلوگرام", "3.5"], ["12:30بجے", "12:30"], ["50%تک", "50%"],
+    ["۱۹۴۷ء", "۱۹۴۷"], ["عام١٩٤٨", "١٩٤٨"], ["سال1404", "1404"], ["1,250روپے", "1,250"],
+  ])("keeps the number in %s readable", (word, number) => {
+    expect(seen(word)).toContain(number);
+  });
+
+  it("leaves a number without right-to-left letters alone, and mirrors quotes", () => {
+    expect(prepareRtlWord("1947")).toBe("1947");
+    expect(prepareRtlWord("«شہر»")).toBe("»شہر«");
   });
 });
 
