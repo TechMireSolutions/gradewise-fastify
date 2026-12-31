@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getCompletedAttempt, getAttemptQuestionsWithAnswers } from "./shared.js";
-import { db } from "../../db/index.js";
+import { eq } from "drizzle-orm";
+import {
+  completedAttemptPercentageAvgSql,
+  getCompletedAttempt,
+  getAttemptQuestionsWithAnswers,
+} from "./shared.js";
+import { assessmentAttempts, assessments, db } from "../../db/index.js";
 import { NotFoundError } from "../../utils/errors.js";
 
 describe("Analytics Shared Queries", () => {
@@ -70,6 +75,20 @@ describe("Analytics Shared Queries", () => {
 
       const result = await getAttemptQuestionsWithAnswers(99);
       expect(result).toEqual(mockQuestionsAnswers);
+    });
+  });
+
+  describe("completedAttemptPercentageAvgSql", () => {
+    const query = () => db.select({ avg: completedAttemptPercentageAvgSql() }).from(assessmentAttempts);
+    const ownQuestions = /where gq\.attempt_id = "?assessment_attempts"?\."?id"?\)/;
+
+    it("adds up the marks of the attempt's own questions in a query without a join", () => {
+      expect(query().toSQL().sql).toMatch(ownQuestions);
+    });
+
+    it("does the same in a query with a join", () => {
+      const joined = query().innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id));
+      expect(joined.toSQL().sql).toMatch(ownQuestions);
     });
   });
 });

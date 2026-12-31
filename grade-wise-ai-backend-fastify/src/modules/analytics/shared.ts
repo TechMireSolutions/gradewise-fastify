@@ -53,6 +53,9 @@ export async function getAttemptQuestionsWithAnswers(attemptId: number) {
  * SQL aggregate computing average percentage score (0–100) across completed
  * attempts, weighting each attempt against its own sum of generated question
  * positive marks. Falls back to raw score if no questions exist.
+ *
+ * The inner query names `assessment_attempts.id` in full: without a join Drizzle
+ * writes only "id", which would mean the question's own id there.
  */
 export function completedAttemptPercentageAvgSql() {
   return sql<number>`avg(
@@ -67,7 +70,7 @@ export function completedAttemptPercentageAvgSql() {
                 nullif(
                   (select sum(cast(gq.positive_marks as float))
                    from generated_questions gq
-                   where gq.attempt_id = ${assessmentAttempts.id}),
+                   where gq.attempt_id = assessment_attempts.id),
                   0
                 )) * 100
             )
