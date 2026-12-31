@@ -35,6 +35,8 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 - `@/components/dashboard/shared`: `DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`, skeletons.
 - `@/components/layout`: `MainLandmark`, `PageHeader` (page title, description and buttons), `StatusPage`, `AuthPageLayout`, `AmbientBackground`, `WelcomeBanner`.
 - `@/components/enrollment`: `StudentPicker` with `useStudentPicker` to find, tick and enroll students. Invalidate `CANDIDATES_KEY` when enrollments change elsewhere.
+- `@/components/student-import`: `StudentImport` with `useStudentImport` (keep the hook above any tabs), `ReissueDialog`, `TemporaryPasswords`. Files are read in the browser by `utils/readStudentList.js` and never uploaded.
+- `toCsv` and `downloadCsv` in `utils/exportCsv.js` for every CSV: they guard against formulas and keep Urdu readable in Excel.
 - `useDebouncedCallback` for searching while typing.
 - Auth: `GoogleAuthButton`, `useLoginForm`, `useSignupForm`, `NewPasswordField`, `ConfirmPasswordField`, `AuthCardHeader`, `BackToLoginLink`.
 - Assessments: `AssessmentActionButtons` (`mode="chips"` or `"grid"`), `AssessmentMetadataCard`, `useAssessmentDialogs` with `AssessmentDialogs`, `useCloneAssessment`. Users: `useUserManagement` with `UserManagementModals`, `UserManagementTable`.

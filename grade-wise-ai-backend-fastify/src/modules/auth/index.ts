@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireInstructor, requireSignIn } from "../../hooks/guards.js";
-import { perIpRateLimit } from "../../plugins/rate-limit.js";
+import { perAccountLimit, perIpRateLimit } from "../../plugins/rate-limit.js";
 import { VerifyTokenParamSchema } from "../../schemas/common.js";
 import { verifyCaptcha } from "../../utils/captcha.js";
 import { AUTH_COOKIE_NAME, clearAuthCookie } from "../../utils/auth-cookie.js";
@@ -80,11 +80,23 @@ export default async function authModule(app: FastifyInstance) {
   });
 
   f.post("/login", {
-    config: { rateLimit: perIpRateLimit(10) },
+    // A whole class signs in from one school address, so the strict limit counts
+    // tries for one account and the address itself gets a wider one.
+    config: { rateLimit: perIpRateLimit(100) },
     schema: { body: LoginSchema },
+    preHandler: perAccountLimit(app, 10),
   }, async (request, reply) => {
     await verifyCaptcha(request.body.captchaToken);
-    const user = await loginService(request.body);
+    const result = await loginService(request.body);
+    if ("resetId" in result) {
+      return reply.header("cache-control", "no-store").send({
+        success: true,
+        message: "Choose your own password to finish setting up your account.",
+        passwordSetupRequired: true,
+        resetId: result.resetId,
+      });
+    }
+    const { user } = result;
     issueSession(app.jwt, reply, user);
     setRememberCookie(reply, user);
     return reply.send({
@@ -194,7 +206,8 @@ export default async function authModule(app: FastifyInstance) {
   });
 
   f.post("/change-password", {
-    config: { rateLimit: perIpRateLimit(10) },
+    // The token cannot be guessed, and a class may set its passwords together.
+    config: { rateLimit: perIpRateLimit(100) },
     schema: { body: ChangePasswordSchema },
   }, async (request, reply) => {
     await changePasswordService(request.body.resetId, request.body.newPassword);

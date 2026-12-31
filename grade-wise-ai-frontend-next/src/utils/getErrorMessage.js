@@ -3,6 +3,7 @@ const CODE_MESSAGES = {
   INVALID_CREDENTIALS: "The email or password is incorrect.",
   USE_GOOGLE_SIGNIN: "This account signs in with Google. Use the Google button instead.",
   EMAIL_NOT_VERIFIED: "Verify your email address before signing in.",
+  TEMPORARY_PASSWORD_EXPIRED: "This temporary password has expired. Ask your instructor for a new one.",
   REMEMBERED_SESSION_EXPIRED: "This saved sign-in has expired. Please sign in again.",
 };
 

@@ -1,0 +1,148 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ForbiddenError } from "../../utils/errors.js";
+
+const mocks = vi.hoisted(() => ({
+  load: vi.fn(),
+  rows: vi.fn(),
+  values: vi.fn(),
+  set: vi.fn(),
+  transaction: vi.fn(),
+  queueInvitations: vi.fn(),
+}));
+vi.mock("../../db/index.js", () => {
+  /** Stands in for any query: every step returns it, and waiting for it gives the next rows. */
+  const query = () => {
+    const step: Record<string, unknown> = {};
+    for (const name of ["from", "where", "for", "returning", "onConflictDoNothing"]) step[name] = () => step;
+    step["then"] = (resolve: (rows: unknown) => void) => resolve(mocks.rows());
+    return step;
+  };
+  const db = {
+    select: query,
+    insert: () => ({ values: (data: unknown) => (mocks.values(data), query()) }),
+    update: () => ({ set: (data: unknown) => (mocks.set(data), query()) }),
+    transaction: (work: (trx: unknown) => unknown) => (mocks.transaction(), work(db)),
+  };
+  return { db };
+});
+vi.mock("../assessments/assessments-common.js", () => ({ loadAssessmentForManagement: mocks.load }));
+vi.mock("../../queue/invitations.js", () => ({ queueInvitations: mocks.queueInvitations }));
+
+import { CheckEmailsSchema, ImportStudentsSchema } from "./student-import.schema.js";
+import { checkEmailsService, importStudentsService, reissueSignInService } from "./student-import.service.js";
+
+const teacher = { id: 2, role: "instructor" };
+const ali = { name: "Ali Khan", email: "ali@example.test" };
+const PASSWORD_SHAPE = /^[A-HJ-NP-Za-hj-km-np-z2-9]{4}(-[A-HJ-NP-Za-hj-km-np-z2-9]{4}){2}$/;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.rows.mockReturnValue([]);
+  mocks.queueInvitations.mockResolvedValue({ later: 0 });
+});
+
+/** Rows for one new student: first lookup, lock, second lookup, count, created, accounts. */
+function mockOneNewStudent(created = 0) {
+  mocks.rows
+    .mockReturnValueOnce([])
+    .mockReturnValueOnce([])
+    .mockReturnValueOnce([])
+    .mockReturnValueOnce([{ created }])
+    .mockReturnValueOnce([{ id: 9, ...ali }])
+    .mockReturnValueOnce([{ id: 9, email: ali.email, role: "student" }]);
+}
+
+describe("the list sent for import", () => {
+  it("tidies names and addresses", () => {
+    const parsed = ImportStudentsSchema.parse({
+      students: [{ name: "  Ali   Khan ", email: " ALI@Example.test " }],
+      signInMethod: "invite",
+    });
+    expect(parsed.students).toEqual([ali]);
+  });
+
+  it.each([
+    ["the same address twice", [ali, { name: "Other", email: "ALI@example.test" }]],
+    ["an invalid address", [{ name: "Ali Khan", email: "ali@" }]],
+    ["no name", [{ name: " ", email: ali.email }]],
+    ["an empty list", []],
+    ["more than 500 students", Array.from({ length: 501 }, (_, i) => ({ name: "Student", email: `s${i}@example.test` }))],
+  ])("refuses %s", (_name, students) => {
+    expect(ImportStudentsSchema.safeParse({ students, signInMethod: "invite" }).success).toBe(false);
+  });
+
+  it("limits a check to 500 addresses", () => {
+    expect(CheckEmailsSchema.safeParse({ emails: Array(501).fill(ali.email) }).success).toBe(false);
+  });
+});
+
+describe("importing students", () => {
+  it("tells new, existing and staff addresses apart", async () => {
+    mocks.rows.mockReturnValue([
+      { email: "old@example.test", role: "student" },
+      { email: "staff@example.test", role: "instructor" },
+    ]);
+    const result = await checkEmailsService(["old@example.test", "staff@example.test", ali.email]);
+    expect(result.map(({ status }) => status)).toEqual(["existing", "unavailable", "new"]);
+  });
+
+  it("stores only a hash of a temporary password and does not trust the address yet", async () => {
+    mockOneNewStudent();
+    const result = await importStudentsService({ students: [ali], signInMethod: "temporary_password" }, teacher);
+    const [credential] = result.credentials;
+    expect(credential?.password).toMatch(PASSWORD_SHAPE);
+    const [stored] = mocks.values.mock.calls[0]?.[0] ?? [];
+    expect(stored).toMatchObject({ role: "student", verified: false, createdBy: 2 });
+    expect(stored.password).toMatch(/^\$2/);
+    expect(JSON.stringify(stored)).not.toContain(credential?.password);
+    expect(mocks.queueInvitations).not.toHaveBeenCalled();
+  });
+
+  it("invites students without giving them a password", async () => {
+    mockOneNewStudent();
+    const result = await importStudentsService({ students: [ali], signInMethod: "invite" }, teacher);
+    expect(mocks.values.mock.calls[0]?.[0][0].password).toBeNull();
+    expect(mocks.queueInvitations).toHaveBeenCalledWith([9]);
+    expect(result.credentials).toEqual([]);
+  });
+
+  it("never changes an account that already exists", async () => {
+    mocks.rows.mockReturnValue([{ id: 9, email: ali.email, role: "student" }]);
+    const result = await importStudentsService({ students: [ali], signInMethod: "temporary_password" }, teacher);
+    expect(mocks.values).not.toHaveBeenCalled();
+    expect(mocks.set).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ created: 0, existing: [ali.email], credentials: [] });
+  });
+
+  it("stops at 1000 new accounts a day", async () => {
+    mockOneNewStudent(1000);
+    const attempt = importStudentsService({ students: [ali], signInMethod: "invite" }, teacher);
+    await expect(attempt).rejects.toMatchObject({ code: "DAILY_LIMIT" });
+    expect(mocks.values).not.toHaveBeenCalled();
+    expect(mocks.queueInvitations).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing for someone else's assessment", async () => {
+    mocks.load.mockRejectedValue(new ForbiddenError());
+    const attempt = importStudentsService({ students: [ali], signInMethod: "invite", assessmentId: 7 }, teacher);
+    await expect(attempt).rejects.toBeInstanceOf(ForbiddenError);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("giving a new way to sign in", () => {
+  it("returns passwords only for the accounts it changed", async () => {
+    mocks.rows.mockReturnValueOnce([ali]).mockReturnValueOnce([]);
+    const result = await reissueSignInService([9, 10, 10], "temporary_password", 2);
+    expect(result).toMatchObject({ updated: 1, skipped: 1, credentials: [ali] });
+  });
+
+  it("ends the old link or password", async () => {
+    mocks.rows.mockReturnValue([ali]);
+    await reissueSignInService([9], "invite", 2);
+    expect(mocks.set).toHaveBeenCalledWith(
+      expect.objectContaining({ password: null, resetToken: null, temporaryPasswordExpires: null, inviteSentAt: null })
+    );
+    expect(mocks.queueInvitations).toHaveBeenCalledWith([9]);
+  });
+});

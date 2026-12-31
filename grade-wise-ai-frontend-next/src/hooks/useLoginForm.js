@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import toast from "react-hot-toast";
 import useAuthStore from "@/features/auth/store.js";
 import useRecaptchaInit from "./useRecaptchaInit.js";
 import useModal from "./useModal.js";
@@ -31,6 +32,12 @@ export default function useLoginForm() {
     try {
       const captchaToken = await getCaptchaToken("login");
       const user = await login({ ...data, captchaToken });
+
+      if (user.resetId) {
+        toast.success("Now choose your own password.");
+        router.push(`/reset-password/${user.resetId}`);
+        return;
+      }
 
       saveRememberedAccount(user);
 

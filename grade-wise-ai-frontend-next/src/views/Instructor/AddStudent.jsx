@@ -7,13 +7,15 @@ import { Label, NoticeModal, Select } from "@/components/ui/index.js";
 import UnenrollStudentModal from "@/components/assessments/UnenrollStudentModal.jsx";
 import StudentPicker from "@/components/enrollment/StudentPicker.jsx";
 import useStudentPicker from "@/components/enrollment/hooks/useStudentPicker.js";
+import StudentImport from "@/components/student-import/StudentImport.jsx";
 import { TabList, TabPanel } from "@/components/ui/Tabs.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import WelcomeBanner from "@/components/layout/WelcomeBanner.jsx";
-import { FaUserPlus, FaUserGraduate } from "react-icons/fa";
+import { FaFileImport, FaUserPlus, FaUserGraduate } from "react-icons/fa";
 import useAddStudent from "./hooks/useAddStudent.js";
 import RegisterStudentForm from "./components/RegisterStudentForm.jsx";
+import RegisteredStudentsCard from "./components/RegisteredStudentsCard.jsx";
 import StudentListCard from "./components/StudentListCard.jsx";
 
 const MODES = [
@@ -23,11 +25,18 @@ const MODES = [
     icon: FaUserPlus,
   },
   {
+    value: "import",
+    label: "Import List",
+    icon: FaFileImport,
+  },
+  {
     value: "enroll",
     label: "Enroll Into Assessment",
     icon: FaUserGraduate,
   },
 ];
+
+const TITLES = { register: "Add New Student", import: "Import Students", enroll: "Enroll Students" };
 
 /** Its own component, so that choosing another assessment starts with no ticks. */
 function AssessmentStudentPicker({ assessmentId, onEnrollmentChange }) {
@@ -47,6 +56,9 @@ export default function AddStudent() {
     registeredStudents,
     registeredLoading,
     registration,
+    studentImport,
+    importAssessmentId,
+    setImportAssessmentId,
     assessments,
     unenroll,
     assessmentsError,
@@ -68,8 +80,8 @@ export default function AddStudent() {
           <div className="mb-6">
             <WelcomeBanner
               eyebrow="Student Management"
-              title={mode === "register" ? "Add New Student" : "Enroll Students"}
-              description="Register a new student account or enroll existing students in an assessment."
+              title={TITLES[mode]}
+              description="Register one student or a whole list, or enroll existing students in an assessment."
               icon={FaUserPlus}
             />
           </div>
@@ -78,31 +90,46 @@ export default function AddStudent() {
           <TabList id="students" label="What to do" tabs={MODES} value={mode} onChange={setMode} className="mb-6" />
 
           <TabPanel id="students" value={mode}>
-            {mode === "register" ? (
-              <>
-                <div className={cn(card, "shadow-2xl overflow-hidden")}>
-                  <div className={cardHeader}>
-                    <h2 className="text-xl font-bold text-foreground">Register Student</h2>
-                  </div>
-                  <div className="p-6 sm:p-8">
-                    <RegisterStudentForm {...registration} onCancel={() => router.back()} />
-                  </div>
+            {mode === "register" && (
+              <div className={cn(card, "shadow-2xl overflow-hidden")}>
+                <div className={cardHeader}>
+                  <h2 className="text-xl font-bold text-foreground">Register Student</h2>
                 </div>
-                <StudentListCard
-                  title="Registered Students"
-                  countLabel="Registered"
-                  students={registeredStudents}
-                  dateKey="createdAt"
-                  error={registeredError}
-                  onRetry={retryRegistered}
-                  message={
-                    registeredLoading
-                      ? "Loading registered students..."
-                      : registeredStudents.length === 0 && "No registered students yet."
-                  }
-                />
-              </>
-            ) : (
+                <div className="p-6 sm:p-8">
+                  <RegisterStudentForm {...registration} onCancel={() => router.back()} />
+                </div>
+              </div>
+            )}
+            {mode === "import" && (
+              <StudentImport studentImport={studentImport}>
+                {assessments.length > 0 && (
+                  <div>
+                    <Label htmlFor="import-assessment">Also enroll them in an assessment (optional)</Label>
+                    <Select
+                      id="import-assessment"
+                      value={importAssessmentId}
+                      onChange={(e) => setImportAssessmentId(e.target.value)}
+                    >
+                      <option value="">Register only</option>
+                      {assessments.map((a) => (
+                        <option key={a.id} value={String(a.id)}>
+                          {a.title}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+              </StudentImport>
+            )}
+            {mode !== "enroll" && (
+              <RegisteredStudentsCard
+                students={registeredStudents}
+                isLoading={registeredLoading}
+                error={registeredError}
+                onReload={retryRegistered}
+              />
+            )}
+            {mode === "enroll" && (
               <>
                 {assessments.length > 0 && (
                   <div className={cn(card, "mb-6 p-4 sm:p-6")}>

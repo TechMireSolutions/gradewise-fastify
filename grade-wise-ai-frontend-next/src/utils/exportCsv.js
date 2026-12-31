@@ -13,24 +13,30 @@ export function escapeCsvField(value) {
   return str;
 }
 
+/** CSV text from rows of plain values. */
+export const toCsv = (rows) => rows.map((row) => row.map(escapeCsvField).join(",")).join("\n");
+
+/** Starts the file with a mark that tells Excel to read Urdu and Arabic letters correctly. */
+export function downloadCsv(content, fileName) {
+  const url = URL.createObjectURL(new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8;" }));
+  downloadUrl(url, fileName);
+  URL.revokeObjectURL(url);
+}
+
 export function buildUsersCsv(users = []) {
   const headers = ["ID", "Name", "Email", "Role", "Verified", "Created At"];
   const rows = users.map((u) => [
-    escapeCsvField(u.id),
-    escapeCsvField(u.name || ""),
-    escapeCsvField(u.email || ""),
-    escapeCsvField(u.role || ""),
+    u.id,
+    u.name || "",
+    u.email || "",
+    u.role || "",
     u.verified ? "Yes" : "No",
-    escapeCsvField(u.createdAt || u.created_at || ""),
+    u.createdAt || u.created_at || "",
   ]);
-  return [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+  return toCsv([headers, ...rows]);
 }
 
 export function exportUsersToCsv(users = []) {
   if (!Array.isArray(users) || users.length === 0) return;
-  const csvContent = buildUsersCsv(users);
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  downloadUrl(url, `gradewise_users_${new Date().toISOString().slice(0, 10)}.csv`);
-  URL.revokeObjectURL(url);
+  downloadCsv(buildUsersCsv(users), `gradewise_users_${new Date().toISOString().slice(0, 10)}.csv`);
 }

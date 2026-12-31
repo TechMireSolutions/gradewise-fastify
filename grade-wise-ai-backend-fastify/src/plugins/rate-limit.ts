@@ -2,6 +2,8 @@ import fp from "fastify-plugin";
 import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { getRedis } from "../lib/redis.js";
+import { normalizeEmail } from "../utils/credentials.js";
+import { AppError } from "../utils/errors.js";
 
 const DEFAULT_WINDOW = "15 minutes";
 
@@ -21,6 +23,27 @@ export function perUserRateLimit(max: number, timeWindow = DEFAULT_WINDOW) {
     hook: "preHandler" as const,
     keyGenerator: (request: FastifyRequest) =>
       `user-${request.user.id}`,
+  };
+}
+
+/**
+ * Counts tries for one account from one address. For use beside a wider per-IP
+ * limit: the plugin runs only one route limit per request.
+ */
+export function perAccountLimit(app: FastifyInstance, max: number, timeWindow = DEFAULT_WINDOW) {
+  const check = app.createRateLimit({
+    max,
+    timeWindow,
+    keyGenerator: (request) => {
+      const { email } = request.body as { email: string };
+      return `account-${request.ip}-${normalizeEmail(email)}`;
+    },
+  });
+  return async (request: FastifyRequest) => {
+    const limit = await check(request);
+    if (!limit.isAllowed && limit.isExceeded) {
+      throw new AppError("RATE_LIMITED", `Too many tries. Retry after ${limit.ttlInSeconds} seconds.`, 429);
+    }
   };
 }
 

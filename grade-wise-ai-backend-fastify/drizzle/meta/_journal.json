@@ -99,6 +99,13 @@
       "when": 1798690196319,
       "tag": "0013_natural_iron_monger",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798695983349,
+      "tag": "0014_acoustic_gamora",
+      "breakpoints": true
     }
   ]
 }

@@ -1,8 +1,9 @@
-import { db, users } from "../../db/index.js";
+import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
+import { db, users } from "../../db/index.js";
 import type { User } from "../../db/schema.js";
 import { hashPassword } from "../../utils/credentials.js";
-import { findUserByEmail } from "./user-accounts.js";
+import { awaitsFirstSignIn, findUserByEmail, NO_PENDING_SIGN_IN } from "./user-accounts.js";
 import { NotFoundError, AppError } from "../../utils/errors.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../../utils/email.js";
 import { hashOneTimeToken, generateOneTimeToken } from "../../utils/crypto.js";
@@ -31,10 +32,15 @@ export async function verifyEmailService(token: string): Promise<{
   return { status: "just_verified", user: { id: user.id, email: user.email } };
 }
 
-/** Sends a new link, which replaces the old one. Does nothing for unknown, verified or Google accounts. */
+/**
+ * Sends a new link, which replaces the old one. A student who has no password of
+ * their own gets the link for choosing one, which also verifies them. Does
+ * nothing for unknown, verified or Google accounts.
+ */
 export async function resendVerificationService(email: string): Promise<{ sent: boolean }> {
   const user = await findUserByEmail(email);
   if (!user || user.verified || user.provider === "google") return { sent: false };
+  if (awaitsFirstSignIn(user)) return forgotPasswordService(user.email);
 
   const verificationToken = generateOneTimeToken();
   await db
@@ -48,17 +54,27 @@ export async function resendVerificationService(email: string): Promise<{ sent: 
 
 // ─── Password reset ───────────────────────────────────────────────────────────
 
+const RESET_LINK_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+/** Returns a new one-time token for setting a password. It replaces any earlier one. */
+export async function issueResetToken(userId: number): Promise<string> {
+  const resetToken = generateOneTimeToken();
+  await db
+    .update(users)
+    .set({
+      resetToken: hashOneTimeToken(resetToken),
+      resetTokenExpires: new Date(Date.now() + RESET_LINK_TTL_MS),
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, userId));
+  return resetToken;
+}
+
 export async function forgotPasswordService(email: string): Promise<{ sent: boolean }> {
   const user = await findUserByEmail(email);
   if (!user || user.provider === "google") return { sent: false };
 
-  const resetToken = generateOneTimeToken();
-  const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
-
-  await db
-    .update(users)
-    .set({ resetToken: hashOneTimeToken(resetToken), resetTokenExpires: expires, updatedAt: new Date() })
-    .where(eq(users.id, user.id));
+  const resetToken = await issueResetToken(user.id);
 
   try {
     await sendPasswordResetEmail(email, user.name, resetToken);
@@ -68,6 +84,7 @@ export async function forgotPasswordService(email: string): Promise<{ sent: bool
   }
 }
 
+/** Setting a password through a link also verifies the account: only its owner received the link. */
 export async function changePasswordService(
   resetId: string,
   newPassword: string
@@ -84,9 +101,13 @@ export async function changePasswordService(
     throw new AppError("TOKEN_EXPIRED", "Reset link has expired. Request a new one.", 400);
   }
 
+  if (user.temporaryPasswordExpires && user.password && (await bcrypt.compare(newPassword, user.password))) {
+    throw new AppError("SAME_PASSWORD", "Choose a password different from the temporary one.", 400);
+  }
+
   const hashed = await hashPassword(newPassword);
   await db
     .update(users)
-    .set({ password: hashed, resetToken: null, resetTokenExpires: null, updatedAt: new Date() })
+    .set({ password: hashed, verified: true, ...NO_PENDING_SIGN_IN, updatedAt: new Date() })
     .where(eq(users.id, user.id));
 }

@@ -24,6 +24,29 @@ describe("perUserRateLimit", () => {
   });
 });
 
+describe("perAccountLimit", () => {
+  it("lets a class sign in from one address but limits tries for one account", async () => {
+    vi.stubEnv("REDIS_URL", "");
+    vi.resetModules();
+    const { default: rateLimitPlugin, perAccountLimit, perIpRateLimit } = await import("./rate-limit.js");
+    const { errorHandler } = await import("../hooks/error-handler.js");
+    const app = Fastify();
+    app.setErrorHandler(errorHandler);
+    await app.register(rateLimitPlugin);
+    app.post("/login", {
+      config: { rateLimit: perIpRateLimit(5) },
+      preHandler: perAccountLimit(app, 2),
+    }, async () => ({ ok: true }));
+    const signIn = async (email: string) =>
+      (await app.inject({ method: "POST", url: "/login", payload: { email } })).statusCode;
+
+    expect([await signIn("a@x.test"), await signIn("A@x.test "), await signIn("a@x.test")]).toEqual([200, 200, 429]);
+    expect([await signIn("b@x.test"), await signIn("c@x.test"), await signIn("d@x.test")]).toEqual([200, 200, 429]);
+    await app.close();
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("rate limiting while Redis is unreachable", () => {
   afterEach(() => {
     vi.unstubAllEnvs();

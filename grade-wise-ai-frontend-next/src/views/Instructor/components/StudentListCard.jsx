@@ -4,11 +4,11 @@ import { ErrorState, StatusBadge } from "@/components/ui/index.js";
 import { formatDate } from "@/utils/formatDate.js";
 import { FaEnvelope, FaTrash, FaUsers } from "react-icons/fa";
 
-function StudentRow({ student, date, onRemove }) {
+function StudentRow({ student, date, extra, onRemove }) {
   const name = student.name || "Student";
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 [content-visibility:auto] [contain-intrinsic-size:1px_62px]">
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 font-semibold text-sm">
           {name.charAt(0).toUpperCase()}
@@ -22,7 +22,8 @@ function StudentRow({ student, date, onRemove }) {
         </div>
       </div>
 
-      <div className={cn("flex items-center gap-3", onRemove && "w-full sm:w-auto justify-between sm:justify-end")}>
+      <div className={cn("flex flex-wrap items-center gap-3", onRemove && "w-full sm:w-auto justify-between sm:justify-end")}>
+        {extra}
         {date && <span className="text-xs text-muted-foreground tabular-nums">{formatDate(date)}</span>}
         {onRemove && (
           <button
@@ -46,9 +47,10 @@ function StudentRow({ student, date, onRemove }) {
 
 /**
  * Titled card listing students. `message` replaces the list while loading or when it is empty,
- * `error` replaces both with a retry, `dateKey` is the student field shown on the right, and children sit above the list.
+ * `error` replaces both with a retry, `dateKey` is the student field shown on the right,
+ * `renderExtra(student)` adds to the row, and children sit above the list.
  */
-export default function StudentListCard({ title, countLabel, students, message, error, onRetry, dateKey, onRemove, children }) {
+export default function StudentListCard({ title, countLabel, students, message, error, onRetry, dateKey, renderExtra, onRemove, children }) {
   return (
     <div className={cn(card, "shadow-2xl overflow-hidden mt-6")}>
       <div className={cardHeader}>
@@ -78,6 +80,7 @@ export default function StudentListCard({ title, countLabel, students, message, 
                 key={student.id ?? idx}
                 student={student}
                 date={student[dateKey]}
+                extra={renderExtra?.(student)}
                 onRemove={onRemove}
               />
             ))}
