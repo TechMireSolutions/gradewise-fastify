@@ -9,6 +9,7 @@ import { type EphemeralProviderConfig, generateContent } from "../../ai/generate
 import { runWithConcurrency } from "../../utils/concurrency.js";
 import { AppError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
 import { readAiQuestions } from "./ai-questions.js";
+import { combineTranslations } from "./combined-question.js";
 import { GENERATION_CONCURRENCY, MAX_REPLY_TOKENS } from "./generation-limits.js";
 import { normalizeLang } from "./prompts/exam-languages.js";
 import {
@@ -71,13 +72,14 @@ interface ExamCall extends QuestionPrompt {
 
 /** The AI calls that write an exam, before anything is asked again. */
 export function planExamCalls(exam: ExamInput, existing: string[] = []): ExamCall[] {
-  const groups = planQuestions(exam.blocks, exam.context.assignments, exam.assessment.prompt, exam.language);
+  const { assessment, blocks, context, language } = exam;
+  const groups = planQuestions({ ...context, blocks, instructions: assessment.prompt, language });
   const totalQuestions = groups.reduce((sum, group) => sum + group.length, 0);
   return groups.map((requests) => buildCall(exam, requests, existing, totalQuestions));
 }
 
 function buildCall(
-  { assessment, context, language }: ExamInput,
+  { assessment, language }: Pick<ExamInput, "assessment" | "language">,
   requests: QuestionRequest[],
   existing: string[],
   totalQuestions?: number
@@ -87,11 +89,17 @@ function buildCall(
     instructions: assessment.prompt,
     language,
     requests,
-    extraText: context.extraText,
     existing: existing.slice(-MAX_AVOIDED).map((text) => text.trim().slice(0, MAX_AVOIDED_LENGTH)),
     totalQuestions,
   });
   return { ...prompt, requests };
+}
+
+/** Roughly: a token is about four Latin characters, or two of the Arabic script. */
+export function estimateTokens(calls: ExamCall[]): number {
+  const text = calls.map(({ system, prompt }) => system + prompt).join("");
+  const arabic = text.match(/\p{Script=Arabic}/gu)?.length ?? 0;
+  return Math.ceil((text.length - arabic) / 4 + arabic / 2);
 }
 
 /** All calls as one text, for the instructor's AI Prompt tab. */
@@ -130,8 +138,8 @@ export async function writeQuestions(input: WriteInput): Promise<WrittenQuestion
   const known = new Set(existing.map(toComparable));
   let error: unknown = null;
 
-  const keep = ({ index, block }: QuestionRequest, question: RawQuestion | null | undefined) => {
-    if (!question || !isUsable(question, block.questionType, language)) return;
+  const keep = ({ index, block }: QuestionRequest, question: RawQuestion) => {
+    if (!isUsable(question, block.questionType, language)) return;
     const text = toComparable(rawQuestionText(question));
     const isRepeated = questions.some((other) => other && toComparable(rawQuestionText(other)) === text);
     if (isRepeated || !isAsAsked(question, block, language)) spares[index] ??= question;
@@ -148,7 +156,8 @@ export async function writeQuestions(input: WriteInput): Promise<WrittenQuestion
         });
         const fresh = readAiQuestions(raw).filter((question) => !known.has(toComparable(rawQuestionText(question))));
         matchReplies(fresh, asked).forEach((question, i) => {
-          if (asked[i]) keep(asked[i], question);
+          const request = asked[i];
+          if (question && request) keep(request, combineTranslations(question, request.block.questionType));
         });
       } catch (err) {
         error ??= err;

@@ -234,22 +234,14 @@ BOOK EXCERPTS:
 ${excerpts}`;
 }
 
-/** Renders a Book Identity Card as a compact prompt block (included once). */
-export function formatBookIdentityCard(card: BookIdentityCard): string {
-  const lines = [
-    "[BOOK CARD]",
-    `Title: ${card.title}`,
-    `Core thesis: ${card.coreThesis}`,
-  ];
-  if (card.keyTerms.length > 0) {
-    lines.push(`Key terms: ${card.keyTerms.join(", ")}`);
-  }
-  if (card.chapterMap.length > 0) {
+/** What the AI is told about a book. The chapters are only for questions that connect them. */
+export function formatBookIdentityCard(card: BookIdentityCard, withChapters: boolean): string {
+  const lines = [`Book: ${card.title}`, `About: ${card.coreThesis}`];
+  if (withChapters && card.chapterMap.length > 0) {
     lines.push("Chapters:");
     for (const entry of card.chapterMap) {
       lines.push(`- ${entry.chapter}: ${entry.summary}`);
     }
   }
-  lines.push("[/BOOK CARD]");
   return lines.join("\n");
 }

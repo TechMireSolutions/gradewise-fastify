@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  redis: null as null | { get: (key: string) => Promise<string | null>; set: (...args: unknown[]) => Promise<unknown> },
   generateContent: vi.fn(),
 }));
 
 vi.mock("../../ai/generate.js", () => ({
   generateContent: mocks.generateContent,
 }));
+
+vi.mock("../../lib/redis.js", () => ({ getRedis: () => mocks.redis }));
 
 import {
   generateBookIdentityCard,
@@ -32,6 +35,7 @@ const generatedJson = JSON.stringify({
 describe("book identity helpers", () => {
   beforeEach(() => {
     mocks.generateContent.mockReset();
+    mocks.redis = null;
   });
 
   it("hashes source pages deterministically", () => {
@@ -90,5 +94,36 @@ describe("book identity helpers", () => {
 
     mocks.generateContent.mockResolvedValue("not a json card");
     await expect(generateBookIdentityCard("Book", makePages(5, "BAD"))).resolves.toBeNull();
+  });
+
+  it("writes one card when many exams start together", async () => {
+    mocks.generateContent.mockResolvedValue(generatedJson);
+    const cards = await Promise.all([1, 2, 3].map(() => getExternalBookIdentity("Book", makePages(5, "TOGETHER"))));
+    expect(mocks.generateContent).toHaveBeenCalledTimes(1);
+    expect(new Set(cards).size).toBe(1);
+  });
+
+  it("does not pay again right after a failure", async () => {
+    mocks.generateContent.mockRejectedValue(new Error("provider down"));
+    const pages = makePages(5, "ONCE");
+    expect(await getExternalBookIdentity("Book", pages)).toBeNull();
+    expect(await getExternalBookIdentity("Book", pages)).toBeNull();
+    expect(mocks.generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a stored card, stores a new one, and works while Redis is down", async () => {
+    mocks.generateContent.mockResolvedValue(generatedJson);
+    mocks.redis = { get: async () => generatedJson, set: vi.fn() };
+    expect((await getExternalBookIdentity("Book", makePages(5, "STORED")))?.title).toBe("Generated Book");
+    expect(mocks.generateContent).not.toHaveBeenCalled();
+
+    const set = vi.fn(async () => "OK");
+    mocks.redis = { get: async () => null, set };
+    await getExternalBookIdentity("Book", makePages(5, "NEW"));
+    expect(set).toHaveBeenCalledTimes(1);
+
+    const down = async () => Promise.reject(new Error("down"));
+    mocks.redis = { get: down, set: down };
+    expect((await getExternalBookIdentity("Book", makePages(5, "DOWN")))?.title).toBe("Generated Book");
   });
 });

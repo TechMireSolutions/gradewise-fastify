@@ -15,13 +15,14 @@
  *   Layer 2 — {@link SourcePage.sectionBreadcrumb} / `chapterIndex`:
  *             deterministic, zero-token heading trail extracted while pages are
  *             parsed (chapter/section headings are tracked in order).
- *   Layer 3 — the cleaned page/chunk body text.
+ *   Layer 3 — an excerpt of the page's text ({@link takeExcerpts}).
  *
- * Prompts include the book card once at the top; each page adds only its
- * lightweight section breadcrumb and body text, so the whole book is never
- * re-sent on every LLM call.
+ * Prompts include the book's title and thesis once; each page adds only its
+ * lightweight section breadcrumb and excerpt.
  */
 import type { BookIdentityCard } from "./book-identity-card.js";
+import { isTocPage } from "./page-headings.js";
+import { takeExcerpt } from "./text-excerpts.js";
 
 /** One readable page of a source PDF. */
 export interface SourcePage {
@@ -50,18 +51,14 @@ export interface PageCoverage {
   warning?: string;
 }
 
-/** Upper bound for all page text sent to the AI in one prompt. */
-const MAX_TOTAL_PAGE_CHARS = 45_000;
+/**
+ * How much of a page is sent for each question. Page text is most of what an
+ * exam costs, and a question needs only a few paragraphs.
+ */
+export const CHARS_PER_QUESTION = 1_200;
 const MAX_CHARS_PER_PAGE = 3_000;
-const MIN_CHARS_PER_PAGE = 800;
-
-/** How much of each page fits in one prompt that carries `pageCount` pages. */
-export function charsPerPage(pageCount: number): number {
-  return Math.max(
-    MIN_CHARS_PER_PAGE,
-    Math.min(MAX_CHARS_PER_PAGE, Math.floor(MAX_TOTAL_PAGE_CHARS / pageCount))
-  );
-}
+/** Pages with less text are often title pages or pictures. */
+const MIN_PAGE_CHARS = 200;
 
 // ─── Page selection ──────────────────────────────────────────────────────────
 
@@ -100,6 +97,24 @@ export function pickStratifiedDistinct<T>(
     .map((index) => items[index] as T);
 }
 
+/** Leaves out contents pages and nearly empty ones, unless every page is needed. */
+function preferFullPages(pages: SourcePage[], count: number): SourcePage[] {
+  const full = pages.filter((page) => page.text.trim().length >= MIN_PAGE_CHARS && !isTocPage(page.text));
+  return full.length >= count ? full : pages;
+}
+
+/** Keeps only a part of each page's text. A page that several questions share keeps more. */
+export function takeExcerpts(assignments: SourcePage[], random: () => number = Math.random): SourcePage[] {
+  const uses = Map.groupBy(assignments, (page) => page);
+  const excerpts = new Map(
+    [...uses].map(([page, { length }]) => {
+      const limit = Math.min(MAX_CHARS_PER_PAGE, CHARS_PER_QUESTION * length);
+      return [page, { ...page, text: takeExcerpt(page.text, limit, random) }];
+    })
+  );
+  return assignments.map((page) => excerpts.get(page) ?? page);
+}
+
 /**
  * Returns the page each question must be generated from (index = question
  * order). With enough pages this is one distinct, stratified page per question
@@ -127,7 +142,7 @@ export function assignPagesToQuestions(
   }
 
   if (usable.length >= questionsRequested) {
-    const assignments = pickStratifiedDistinct(usable, questionsRequested, random);
+    const assignments = pickStratifiedDistinct(preferFullPages(usable, questionsRequested), questionsRequested, random);
     return {
       assignments,
       coverage: {

@@ -21,16 +21,16 @@ const sizes = (groups: unknown[][]) => groups.map((group) => group.length);
 const connected = (groups: ReturnType<typeof planQuestions>) => groups.flat().map(({ connectWith }) => Boolean(connectWith));
 
 describe("planQuestions", () => {
-  it.each([["en", [20, 20, 20]], ["ur", [8, 8, 8, 8, 8, 8, 8, 4]], ["all", Array(15).fill(4)]])(
+  it.each([["en", [20, 20, 20]], ["ur", [10, 10, 10, 10, 10, 10]], ["all", [7, 7, 7, 7, 7, 7, 7, 7, 4]]])(
     "asks for a long exam in parts that fit one reply (%s)",
     (language, expected) => {
-      expect(sizes(planQuestions([block(30), block(30)], [], "", language))).toEqual(expected);
+      expect(sizes(planQuestions({ blocks: [block(30), block(30)], assignments: [], instructions: "", language: language }))).toEqual(expected);
     }
   );
 
   it("gives every question its number, block and page", () => {
     const blocks = [block(8), block(4, { questionType: "matching" })];
-    const groups = planQuestions(blocks, makeBook(12), "", "en");
+    const groups = planQuestions({ blocks: blocks, assignments: makeBook(12), instructions: "", language: "en" });
     expect(sizes(groups)).toEqual([10, 2]);
     expect(groups.flat().map(({ index, page }) => [index, page?.pageNumber])).toEqual(
       Array.from({ length: 12 }, (_, i) => [i, i + 1])
@@ -40,25 +40,41 @@ describe("planQuestions", () => {
 
   it("connects the last two questions with another chapter when asked, or when the chapters are known", () => {
     for (const groups of [
-      planQuestions([block(6)], makeBook(6), "Compare the chapters", "en"),
-      planQuestions([block(6)], makeBook(6, { bookIdentity }), "", "en"),
+      planQuestions({ blocks: [block(6)], assignments: makeBook(6), instructions: "Compare the chapters", language: "en" }),
+      planQuestions({ blocks: [block(6)], assignments: makeBook(6, { bookIdentity }), instructions: "", language: "en" }),
     ]) {
       expect(connected(groups)).toEqual([false, false, false, false, true, true]);
       const last = groups[0]?.[5];
       expect(last?.connectWith).not.toBe("chapter_map");
       expect((last?.connectWith as SourcePage).chapterIndex).not.toBe(last?.page?.chapterIndex);
     }
-    expect(connected(planQuestions([block(6)], makeBook(6), "", "en"))).not.toContain(true);
+    expect(connected(planQuestions({ blocks: [block(6)], assignments: makeBook(6), instructions: "", language: "en" }))).not.toContain(true);
   });
 
   it("connects chapters only for the block that asks for it", () => {
-    const groups = planQuestions([block(3, { instructions: "Compare two chapters" }), block(3)], makeBook(6), "", "en");
+    const groups = planQuestions({ blocks: [block(3, { instructions: "Compare two chapters" }), block(3)], assignments: makeBook(6), instructions: "", language: "en" });
     expect(connected(groups)).toEqual([false, true, true, false, false, false]);
   });
 
   it("never connects a question with a page outside its block's range", () => {
-    const groups = planQuestions([block(3), block(1, { pageFrom: 4, pageTo: 4 })], makeBook(4, { bookIdentity }), "", "en");
+    const groups = planQuestions({ blocks: [block(3), block(1, { pageFrom: 4, pageTo: 4 })], assignments: makeBook(4, { bookIdentity }), instructions: "", language: "en" });
     expect(groups[0]?.[3]?.connectWith).toBeUndefined();
+  });
+});
+
+describe("web text", () => {
+  const extraText = Array.from({ length: 300 }, (_, i) => `Sentence number ${i} is here.`).join(" ");
+  const plan = (count: number, text: string) =>
+    planQuestions({ blocks: [block(count)], assignments: [], extraText: text, language: "ur" });
+
+  it("gives each call its own part, and together all of it", () => {
+    const parts = plan(30, extraText).map((group) => group[0]?.webText ?? "");
+    expect(new Set(parts).size).toBe(3);
+    expect(parts.join(" ")).toBe(extraText);
+  });
+
+  it("does not cut a short text into crumbs", () => {
+    expect(plan(30, "Cells are small.").map((group) => group[0]?.webText)).toEqual(Array(3).fill("Cells are small."));
   });
 });
 

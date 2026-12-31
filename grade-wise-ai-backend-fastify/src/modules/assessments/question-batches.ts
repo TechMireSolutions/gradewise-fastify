@@ -3,11 +3,15 @@ import { questionsPerReply } from "./generation-limits.js";
 import type { QuestionRequest } from "./prompts/question-prompt.js";
 import type { QuestionBlockLike } from "./prompts/question-types.js";
 import { type SourcePage, hasPageRange, isInPageRange } from "./source-pages.js";
+import { splitText } from "./text-excerpts.js";
 
 /** Fewer when there are pages, so that each page's text can stay long. */
 const QUESTIONS_WITH_PAGES = 10;
 /** How many questions at the end of an exam or block connect chapters. */
 const CONNECTED_QUESTIONS = 2;
+
+/** Shorter parts of a web text are too little to write several questions from. */
+const MIN_WEB_PART = 2_000;
 
 const CONNECTION_REQUEST_RE =
   /\b(synthesis|synthesi[sz]e|synthesi[sz]ing|cross[- ]chapter|across chapters|compare|comparison|connect|connection|integrat\w*|interdisciplinary|theme)\b/i;
@@ -27,17 +31,30 @@ function findPartner(request: QuestionRequest, group: QuestionRequest[]): Source
 export const inGroups = <T>(items: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 
-/** `assignments` holds one page for each question, or nothing for an exam without a PDF. */
-export function planQuestions(
-  blocks: readonly QuestionBlockLike[],
-  assignments: readonly SourcePage[],
-  instructions: string | null | undefined,
-  language: string
-): QuestionRequest[][] {
+interface ExamPlan {
+  blocks: readonly QuestionBlockLike[];
+  /** One page for each question, or nothing for an exam without a PDF. */
+  assignments: readonly SourcePage[];
+  /** Text of the linked web pages. */
+  extraText?: string;
+  instructions?: string | null;
+  language: string;
+}
+
+/** Each call gets its own part of the web text, instead of paying for all of it every time. */
+function shareWebText(groups: QuestionRequest[][], extraText: string): QuestionRequest[][] {
+  const parts = splitText(extraText, groups.length, MIN_WEB_PART);
+  return groups.map((group, i) => {
+    const webText = parts[i % parts.length];
+    return webText ? group.map((request) => ({ ...request, webText })) : group;
+  });
+}
+
+export function planQuestions({ blocks, assignments, extraText = "", instructions, language }: ExamPlan): QuestionRequest[][] {
   const slots = blocks.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
   const requests: QuestionRequest[] = slots.map((block, index) => ({ index, block, page: assignments[index] }));
   const limit = questionsPerReply(language);
-  if (assignments.length === 0) return inGroups(requests, limit);
+  if (assignments.length === 0) return shareWebText(inGroups(requests, limit), extraText);
 
   const hasChapterMap = assignments.some((page) => (page.bookIdentity?.chapterMap.length ?? 0) > 0);
   const connected = new Set(
@@ -57,5 +74,5 @@ export function planQuestions(
         findPartner(request, group) ?? (hasChapterMap && !hasPageRange(request.block) ? "chapter_map" : undefined);
     }
   }
-  return groups;
+  return shareWebText(groups, extraText);
 }

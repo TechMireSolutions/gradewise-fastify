@@ -9,11 +9,11 @@ export const GENERATION_CONCURRENCY = 4;
 /** Room left for formatting and for models that think before they answer. */
 const RESERVED_TOKENS = 2_000;
 
-/** Generous averages, with the short reason: right-to-left scripts take more, and "all" writes four languages. */
+/** Generous averages: right-to-left scripts take more tokens, and "all" writes four languages. */
 function tokensPerQuestion(language: string): number {
   const lang = normalizeLang(language);
-  if (lang === "all") return 1_300;
-  return lang === "en" ? 300 : 700;
+  if (lang === "all") return 850;
+  return lang === "en" ? 300 : 600;
 }
 
 export function questionsPerReply(language: string): number {

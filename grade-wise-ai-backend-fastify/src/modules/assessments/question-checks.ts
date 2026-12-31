@@ -75,10 +75,12 @@ const SENTENCE_WORDS = 4;
 
 const asTexts = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
-function isInLanguage(question: RawQuestion, language: PromptLanguage): boolean {
+function isInLanguage(question: RawQuestion, questionType: string, language: PromptLanguage): boolean {
   if (language === "all") {
     const translations = question["translations"];
-    return isRecord(translations) && COMBINED_ORDER.every((code) => isRecord(translations[code]));
+    if (!isRecord(translations) || !COMBINED_ORDER.every((code) => isRecord(translations[code]))) return false;
+    // Without a clear key, the languages did not agree on the answer.
+    return questionType !== "multiple_choice" || resolveChoiceKey(asTexts(question["options"]), rawCorrectAnswer(question)) !== null;
   }
   if (scriptShare(textOf(question), language) < MIN_SCRIPT_SHARE) return false;
   const answers = [...asTexts(question["options"]), String(rawCorrectAnswer(question) ?? "")];
@@ -103,7 +105,7 @@ function hasAskedSize(question: RawQuestion, block: QuestionBlockLike): boolean 
 
 /** Whether the question is also what was asked for. If not, it is worth asking again. */
 export const isAsAsked = (question: RawQuestion, block: QuestionBlockLike, language: PromptLanguage): boolean =>
-  hasAskedSize(question, block) && isInLanguage(question, language);
+  hasAskedSize(question, block) && isInLanguage(question, block.questionType, language);
 
 /** Mixes the choices, since models tend to put the correct one first. */
 function mixChoices(question: RawQuestion, random: () => number): RawQuestion {

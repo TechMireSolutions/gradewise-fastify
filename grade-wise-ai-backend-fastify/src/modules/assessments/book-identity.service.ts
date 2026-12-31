@@ -3,8 +3,8 @@
  *
  * A Book Identity Card is generated from ONLY the table of contents (when
  * detected), first two pages and last two pages of an external Drive PDF. Cards
- * are cached in memory by content hash so repeated generation does not call the
- * LLM again for the same book.
+ * are kept by content hash, in memory and in Redis, so that the API, the worker
+ * and a restarted app do not pay for the same book again.
  */
 import crypto from "node:crypto";
 import {
@@ -13,16 +13,42 @@ import {
 } from "../../ai/generate.js";
 import {
   buildBookIdentityPrompt,
+  normalizeBookIdentityCard,
   parseBookIdentityCard,
   selectBookIdentitySource,
   type BookIdentityCard,
 } from "./book-identity-card.js";
+import { TtlPromiseCache } from "./preview-cache.js";
 import type { SourcePage } from "./source-pages.js";
+import { getRedis } from "../../lib/redis.js";
 import { errorMessage } from "../../utils/errors.js";
 
-/** Cache book identity cards for external Drive PDFs in memory. */
-const externalCardCache = new Map<string, BookIdentityCard>();
-const MAX_EXTERNAL_CARD_CACHE = 50;
+const CARD_TTL_MS = 30 * 24 * 60 * 60_000;
+const RETRY_AFTER_MS = 10 * 60_000;
+const MAX_CARDS = 50;
+
+const cards = new TtlPromiseCache<BookIdentityCard | null>({ ttlMs: CARD_TTL_MS, maxEntries: MAX_CARDS });
+/** Books that just failed. Exams go on without a card instead of paying for another try each time. */
+const failures = new TtlPromiseCache<null>({ ttlMs: RETRY_AFTER_MS, maxEntries: MAX_CARDS });
+
+const redisKey = (hash: string): string => `book-card:${hash}`;
+
+async function readStoredCard(hash: string): Promise<BookIdentityCard | null> {
+  try {
+    const stored = await getRedis()?.get(redisKey(hash));
+    return stored ? normalizeBookIdentityCard(JSON.parse(stored)) : null;
+  } catch {
+    return null; // Redis is only a saving, never a condition.
+  }
+}
+
+async function storeCard(hash: string, card: BookIdentityCard): Promise<void> {
+  try {
+    await getRedis()?.set(redisKey(hash), JSON.stringify(card), "PX", CARD_TTL_MS);
+  } catch (err) {
+    console.warn("[BookIdentity] The card could not be stored:", errorMessage(err));
+  }
+}
 
 /** Content hash used as the cache key for an external PDF's book identity. */
 export function hashSourcePages(pages: SourcePage[]): string {
@@ -68,28 +94,26 @@ export async function generateBookIdentityCard(
   }
 }
 
-/**
- * Book identity for an external Google Drive PDF: generated once per content
- * hash and kept in an in-memory cache.
- */
+/** Book identity for a linked PDF: written once per content, also when many students start together. */
 export async function getExternalBookIdentity(
   title: string,
   pages: SourcePage[],
   ephemeralProvider?: EphemeralProviderConfig
 ): Promise<BookIdentityCard | null> {
   if (pages.length === 0) return null;
+  const hash = hashSourcePages(pages);
+  if (failures.has(hash)) return null;
 
-  const key = hashSourcePages(pages);
-  const cached = externalCardCache.get(key);
-  if (cached) return cached;
-
-  const card = await generateBookIdentityCard(title, pages, ephemeralProvider);
-  if (card) {
-    if (externalCardCache.size >= MAX_EXTERNAL_CARD_CACHE) {
-      const oldest = externalCardCache.keys().next().value;
-      if (oldest !== undefined) externalCardCache.delete(oldest);
-    }
-    externalCardCache.set(key, card);
-  }
-  return card;
+  return cards.getOrCreate(
+    hash,
+    async () => {
+      const stored = await readStoredCard(hash);
+      if (stored) return stored;
+      const card = await generateBookIdentityCard(title, pages, ephemeralProvider);
+      if (card) await storeCard(hash, card);
+      else void failures.getOrCreate(hash, async () => null);
+      return card;
+    },
+    (card) => card !== null
+  );
 }

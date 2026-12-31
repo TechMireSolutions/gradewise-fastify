@@ -85,13 +85,11 @@ describe("Book Identity Card helpers", () => {
     expect(mapChars).toBeLessThanOrEqual(MAX_CHAPTER_MAP_CHARS);
   });
 
-  it("renders the card as a compact prompt block", () => {
-    const text = formatBookIdentityCard(makeCard());
-    expect(text).toContain("[BOOK CARD]");
-    expect(text).toContain("Title: Designing Data-Intensive Applications");
-    expect(text).toContain("Core thesis:");
-    expect(text).toContain("Key terms: replication, partitioning, transactions");
-    expect(text).toContain("- Ch. 7 – Transactions: ACID and isolation levels.");
-    expect(text).toContain("[/BOOK CARD]");
+  it("names the chapters only when a question needs them", () => {
+    const short = formatBookIdentityCard(makeCard(), false);
+    expect(short).toContain("Book: Designing Data-Intensive Applications");
+    expect(short).toContain("About: ");
+    expect(short).not.toContain("Ch. 7");
+    expect(formatBookIdentityCard(makeCard(), true)).toContain("- Ch. 7 – Transactions: ACID and isolation levels.");
   });
 });
