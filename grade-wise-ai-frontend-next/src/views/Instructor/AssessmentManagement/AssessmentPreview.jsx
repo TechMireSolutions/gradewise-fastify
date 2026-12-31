@@ -17,7 +17,6 @@ import useAssessmentPreview from "@/hooks/useAssessmentPreview.js";
 import NoticeModal from "@/components/ui/NoticeModal.jsx";
 import useModal from "@/hooks/useModal.js";
 import useCloneAssessment from "./hooks/useCloneAssessment.js";
-import { generateAIPrompt } from "@/utils/promptGenerator.js";
 import { TabList, TabPanel } from "@/components/ui/Tabs.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -49,6 +48,7 @@ function AssessmentPreview() {
     questionsLoading,
     aiPrompt,
     aiPromptLoading,
+    aiPromptError,
     selectedLanguage,
     selectLanguage,
     promptLanguage,
@@ -72,20 +72,9 @@ function AssessmentPreview() {
   }, [tab, assessment, promptLanguage, loadAIPrompt]);
 
   const handleCopyPrompt = async () => {
-    if (!assessment) return;
-
-    let promptText;
-    if (aiPrompt?.unifiedPrompt) {
-      promptText = aiPrompt.unifiedPrompt;
-    } else if (aiPrompt?.blocks?.length > 0) {
-      promptText = aiPrompt.blocks
-        .map((b, i) => `--- Block ${i + 1} (${b.questionType} x${b.questionCount}) ---\n${b.prompt}`)
-        .join("\n\n");
-    } else {
-      promptText = generateAIPrompt(assessment, promptLanguage || selectedLanguage);
-    }
+    if (!aiPrompt) return;
     try {
-      await navigator.clipboard.writeText(promptText);
+      await navigator.clipboard.writeText(aiPrompt.unifiedPrompt);
     } catch {
       toast.error("The prompt could not be copied. Select the text and copy it yourself.");
       return;
@@ -152,12 +141,13 @@ function AssessmentPreview() {
           <TabPanel id="preview" value={tab} className="p-4 sm:p-6 lg:p-8">
             {tab === "prompt" && (
               <PromptTab
-                assessment={assessment}
                 aiPrompt={aiPrompt}
                 aiPromptLoading={aiPromptLoading}
+                aiPromptError={aiPromptError}
+                onRetry={() => loadAIPrompt(promptLanguage)}
                 copied={copied}
                 onCopy={handleCopyPrompt}
-                selectedLanguage={promptLanguage || selectedLanguage || "en"}
+                selectedLanguage={promptLanguage}
                 onLanguageChange={selectPromptLanguage}
               />
             )}

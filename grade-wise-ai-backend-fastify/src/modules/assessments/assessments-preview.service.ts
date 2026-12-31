@@ -2,20 +2,15 @@ import type { Assessment, QuestionBlock } from "../../db/schema.js";
 import { mapLanguageCode, type EphemeralProviderConfig } from "../../ai/generate.js";
 import { gatherAssessmentContext } from "./source-context.js";
 import type { FailedLink } from "./source-links.js";
-import { buildBlockPrompt } from "./question-prompts.js";
-import { normalizeLang } from "./prompt-languages.js";
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
-import { rawQuestionText } from "./raw-question.js";
 import { type PageCoverage } from "./source-pages.js";
-import { buildPageQuestionBatches, describePageQuestionPrompts } from "./page-question-batches.js";
 import {
-  buildExamParts,
-  describeExamParts,
+  describeExamCalls,
   explainNothingToWriteFrom,
   hasSomethingToWriteFrom,
+  planExamCalls,
   writeQuestions,
 } from "./question-writer.js";
-import { toQuestionContent } from "../student-assessments/question-content.js";
 import { loadAssessmentForManagement, requireQuestionBlocks } from "./assessments-common.js";
 import { buildPreviewCacheKey, TtlPromiseCache } from "./preview-cache.js";
 import { getInstructorEphemeralProvider } from "../config/byok.service.js";
@@ -73,11 +68,6 @@ async function generateFreshPreview(
     context,
     language,
     ephemeralProvider: ephemeralProvider ?? undefined,
-    // All four languages are for reading and printing only, so its answers need not be gradable.
-    isUsable: (question, questionType) =>
-      normalizeLang(language) === "all"
-        ? Boolean(String(rawQuestionText(question) ?? "").trim()) && question["is_placeholder"] !== true
-        : toQuestionContent(question, questionType) !== null,
   });
   if (error && questions.every((question) => !question)) throw error;
 
@@ -110,7 +100,6 @@ export async function getAssessmentAIPromptService(
   unifiedPrompt: string;
   pageCoverage: PageCoverage;
   failedLinks: FailedLink[];
-  blocks: Array<{ id: number | null; questionType: string; questionCount: number; prompt: string }>;
 }> {
   const assessment = await loadAssessmentForManagement(assessmentId, userId, role);
 
@@ -123,58 +112,11 @@ export async function getAssessmentAIPromptService(
     blocks,
     ephemeralProvider ?? undefined
   );
-  const langLabel = mapLanguageCode(effectiveLang);
-  const instructorPrompt = assessment.prompt ?? "";
-
-  // PDF sources: show the batched chunk prompts.
-  if (context.assignments.length > 0) {
-    const pageBatches = buildPageQuestionBatches(
-      blocks,
-      context.assignments,
-      instructorPrompt,
-      effectiveLang,
-      langLabel,
-      { extraText: context.extraText }
-    );
-    return {
-      language: effectiveLang,
-      languageLabel: langLabel,
-      unifiedPrompt: describePageQuestionPrompts(pageBatches),
-      pageCoverage: context.coverage,
-      failedLinks: context.failedLinks,
-      blocks: blocks.map((block) => ({
-        id: block.id,
-        questionType: block.questionType,
-        questionCount: block.questionCount,
-        prompt: describePageQuestionPrompts(
-          pageBatches.filter((batch) => batch.items.some((item) => item.block === block))
-        ),
-      })),
-    };
-  }
-
-  const unifiedPrompt = describeExamParts(buildExamParts(assessment, blocks, context, effectiveLang));
-
-  let questionOffset = 0;
-  const mapped = blocks.map((block) => {
-    const blockContext = context.forQuestions(
-      Array.from({ length: block.questionCount }, (_, i) => questionOffset + i)
-    );
-    questionOffset += block.questionCount;
-    return {
-      id: block.id,
-      questionType: block.questionType,
-      questionCount: block.questionCount,
-      prompt: buildBlockPrompt(block, instructorPrompt, blockContext, effectiveLang, langLabel),
-    };
-  });
-
   return {
     language: effectiveLang,
-    languageLabel: langLabel,
-    unifiedPrompt,
+    languageLabel: mapLanguageCode(effectiveLang),
+    unifiedPrompt: describeExamCalls(planExamCalls({ assessment, blocks, context, language: effectiveLang })),
     pageCoverage: context.coverage,
     failedLinks: context.failedLinks,
-    blocks: mapped,
   };
 }

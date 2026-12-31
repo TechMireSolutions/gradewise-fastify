@@ -7,9 +7,7 @@ import {
   type PageCoverage,
   type SourcePage,
   assignPagesToBlocks,
-  buildBatchedPagesContext,
 } from "./source-pages.js";
-import { type BookIdentityCard, uniqueBookIdentities } from "./book-identity-card.js";
 import { getExternalBookIdentity } from "./book-identity.service.js";
 import { runWithConcurrency } from "../../utils/concurrency.js";
 import { type FailedLink, type SourceContent, readSourceLinkForExam, toFailedLink } from "./source-links.js";
@@ -21,23 +19,17 @@ const MAX_CHARS_PER_WEB_PAGE = 4_000;
 const LINKS_READ_AT_ONCE = 3;
 
 export interface AssessmentContext {
-  /** Full reference material for the unified prompt (page plan + page text + other sources). */
-  text: string;
   /** How well the one-question-per-page rule could be met. */
   coverage: PageCoverage;
   /**
    * Page assigned to each question, in question order. Empty when the
-   * assessment has no PDF pages; then `text` is used in one combined prompt.
+   * assessment has no PDF pages.
    */
   assignments: SourcePage[];
   /** Text of the linked web pages, which belongs to no single question. */
   extraText: string;
   /** Links that could not be read, for the instructor. */
   failedLinks: FailedLink[];
-  /** Layer-1 book identity cards attached to the selected pages (one per book). */
-  bookIdentities?: BookIdentityCard[];
-  /** Reference material for these questions only, by their position in the exam. */
-  forQuestions(indexes: number[]): string;
 }
 
 /**
@@ -113,21 +105,5 @@ export async function gatherAssessmentContext(
   }
   extraText = extraText.slice(0, MAX_EXTRA_CHARS_TOTAL);
 
-  const compose = (pagedText: string): string =>
-    [pagedText, extraText].filter((part) => part.length > 0).join("\n\n");
-
-  const bookIdentities = uniqueBookIdentities(assignments);
-
-  return {
-    text: compose(buildBatchedPagesContext(bookIdentities, assignments)),
-    coverage,
-    assignments,
-    extraText,
-    failedLinks,
-    bookIdentities,
-    forQuestions: (indexes) => {
-      const pages = indexes.flatMap((index) => assignments[index] ?? []);
-      return compose(buildBatchedPagesContext(uniqueBookIdentities(pages), pages));
-    },
-  };
+  return { coverage, assignments, extraText, failedLinks };
 }

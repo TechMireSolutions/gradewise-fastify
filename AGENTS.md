@@ -33,7 +33,7 @@ These load automatically when you work on matching files. If yours did not load,
 
 ## Working economically
 
-- Search before reading, and read only the part of a large file you need (`prompt-languages.ts` and `promptGenerator.js` are long).
+- Search before reading, and read only the part of a large file you need (such as `translations.js`).
 - Skip `package-lock.json`, `drizzle/meta/`, `dist/` and `.next/`.
 - While iterating, run only the affected test file. Run the full checks once at the end.
 

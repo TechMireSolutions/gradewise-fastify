@@ -1,0 +1,61 @@
+import "../../lib/load-env.js";
+import { LANGUAGE_CODES, LANGUAGE_NAMES } from "../../constants/languages.js";
+import { errorMessage } from "../../utils/errors.js";
+import type { QuestionBlockLike } from "./prompts/question-types.js";
+import { isAsAsked } from "./question-checks.js";
+import { writeQuestions } from "./question-writer.js";
+import { rawCorrectAnswer, rawQuestionText } from "./raw-question.js";
+
+/**
+ * Writes one small exam in each language with the real AI, to judge a change
+ * to the prompts. It saves nothing.
+ *
+ *   npm run prompts:check
+ *
+ * Needs a TEXT_..._KEYS value in .env or a key saved in the app. Makes 4 to 12
+ * paid AI calls.
+ */
+const PAGES = [
+  "Photosynthesis takes place in the chloroplasts. The light reactions in the thylakoid membranes split water, release oxygen and store energy in ATP and NADPH.",
+  "The Calvin cycle runs in the stroma. It uses ATP and NADPH from the light reactions to fix carbon dioxide into sugar. The enzyme RuBisCO adds carbon dioxide to RuBP.",
+  "Mitochondria release energy from glucose in aerobic respiration. Glycolysis happens in the cytoplasm, the Krebs cycle in the matrix, and the electron transport chain on the inner membrane.",
+  "Osmosis is the movement of water through a partially permeable membrane from a dilute to a more concentrated solution. A plant cell in pure water becomes turgid but does not burst, because of its cell wall.",
+  "Enzymes are proteins that speed up reactions. Each has an active site that fits its substrate. High temperature changes the shape of the active site, and the enzyme is denatured.",
+  "Diffusion is the net movement of particles from a higher to a lower concentration. It needs no energy from the cell, unlike active transport, which uses ATP to move particles the other way.",
+  "Ribosomes make proteins. The nucleus holds DNA, and messenger RNA carries a copy of a gene from the nucleus to a ribosome.",
+].map((text, i) => ({ pageNumber: i + 1, text }));
+
+const BLOCKS: QuestionBlockLike[] = [
+  { questionType: "multiple_choice", questionCount: 3, numOptions: 5, difficulty: "hard" },
+  { questionType: "true_false", questionCount: 1 },
+  { questionType: "matching", questionCount: 1, leftCount: 3 },
+  { questionType: "short_answer", questionCount: 1, positiveMarks: 3 },
+  { questionType: "fill_in_the_blank", questionCount: 1 },
+];
+const SLOTS = BLOCKS.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
+
+let hasFailed = false;
+for (const language of LANGUAGE_CODES) {
+  const { questions, error } = await writeQuestions({
+    assessment: { title: "Cell biology", prompt: "For 16-year-old students. Ask about processes, not definitions." },
+    blocks: BLOCKS,
+    context: { assignments: PAGES, extraText: "" },
+    language,
+  });
+  console.log(`\n===== ${LANGUAGE_NAMES[language]} =====`);
+  questions.forEach((question, i) => {
+    const block = SLOTS[i] as QuestionBlockLike;
+    const verdict = !question ? "NOT WRITTEN" : isAsAsked(question, block, language) ? "ok" : "NOT AS ASKED";
+    console.log(`\nQ${i + 1} ${block.questionType}: ${verdict}`);
+    if (question) {
+      const { options, left_items: left, right_items: right, rubric_points: points } = question;
+      console.log(String(rawQuestionText(question)));
+      for (const list of [options, left, right, points]) if (Array.isArray(list)) console.log(`  ${list.join("  |  ")}`);
+      console.log(`  Answer: ${String(rawCorrectAnswer(question) ?? "the rows above")}`);
+    }
+    if (verdict !== "ok") hasFailed = true;
+  });
+  if (error) console.log(`\nFirst AI error: ${errorMessage(error)}`);
+}
+console.log(hasFailed ? "\nSome questions were not written, or not as asked." : "\nEvery question was written as asked. Read them to judge the quality.");
+process.exit(hasFailed ? 1 : 0);

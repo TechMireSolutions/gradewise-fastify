@@ -1,21 +1,30 @@
 /**
  * Writes all questions of one exam: in calls small enough for complete
- * replies, asking again only for what is missing or repeated. The preview and
- * real exams share it, so a preview shows what students would get.
+ * replies, asking again only for what is missing, repeated or not as asked.
+ * The preview, real exams and replacing one question share it, so a preview
+ * shows what students would get.
  */
 import type { Assessment, QuestionBlock } from "../../db/schema.js";
-import { type EphemeralProviderConfig, generateContent, mapLanguageCode } from "../../ai/generate.js";
+import { type EphemeralProviderConfig, generateContent } from "../../ai/generate.js";
 import { runWithConcurrency } from "../../utils/concurrency.js";
 import { AppError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
 import { readAiQuestions } from "./ai-questions.js";
-import { GENERATION_CONCURRENCY, MAX_REPLY_TOKENS, questionsPerReply } from "./generation-limits.js";
-import { buildPageQuestionBatches } from "./page-question-batches.js";
-import { generateQuestionsPerBatch } from "./page-question-generation.js";
-import { buildBlockPrompt, buildUnifiedAssignmentPrompt, type QuestionBlockLike } from "./question-prompts.js";
+import { GENERATION_CONCURRENCY, MAX_REPLY_TOKENS } from "./generation-limits.js";
+import { normalizeLang } from "./prompts/exam-languages.js";
+import {
+  type QuestionPrompt,
+  type QuestionRequest,
+  buildQuestionPrompt,
+  formatQuestionIds,
+} from "./prompts/question-prompt.js";
+import type { QuestionBlockLike } from "./prompts/question-types.js";
+import { inGroups, planQuestions } from "./question-batches.js";
+import { finishQuestion, isAsAsked, isUsable, matchReplies, toComparable } from "./question-checks.js";
 import { rawQuestionText, type RawQuestion } from "./raw-question.js";
 import type { AssessmentContext } from "./source-context.js";
+import { formatPageLabel } from "./source-pages.js";
 
-/** Rounds of asking again for missing questions. */
+/** Rounds of asking again. Only the first one is spent on questions that are usable but not as asked. */
 const REPAIR_ROUNDS = 2;
 /** How much of the questions already written is repeated to the AI. */
 const MAX_AVOIDED = 60;
@@ -49,103 +58,58 @@ export function explainNothingToWriteFrom({ failedLinks }: Pick<AssessmentContex
   );
 }
 
-interface ExamPart {
-  /** Position of the part's first question in the exam. */
-  start: number;
-  count: number;
-  prompt: string;
-}
-
-/** Cuts the blocks into groups of at most `size` questions, in exam order. */
-export function splitBlocks<T extends QuestionBlockLike>(blocks: readonly T[], size: number): T[][] {
-  const total = blocks.reduce((sum, block) => sum + block.questionCount, 0);
-  if (total <= size) return [[...blocks]];
-  const parts: T[][] = [];
-  let room = 0;
-  for (const block of blocks) {
-    let left = block.questionCount;
-    while (left > 0) {
-      if (room === 0) {
-        parts.push([]);
-        room = size;
-      }
-      const questionCount = Math.min(left, room);
-      parts.at(-1)?.push({ ...block, questionCount });
-      left -= questionCount;
-      room -= questionCount;
-    }
-  }
-  return parts;
-}
-
-/** The prompts of an exam without PDF pages. A short exam is one prompt. */
-export function buildExamParts(
-  assessment: ExamDetails,
-  blocks: QuestionBlockLike[],
-  context: Pick<AssessmentContext, "text">,
-  language: string
-): ExamPart[] {
-  const groups = splitBlocks(blocks, questionsPerReply(language));
-  let start = 0;
-  return groups.map((group, index) => {
-    const partNote =
-      groups.length > 1 &&
-      `This is part ${index + 1} of ${groups.length} of one exam, and each part is written separately. Spread the questions over different sub-topics, and do not start with the most obvious question on the topic.`;
-    const instructions = [assessment.prompt, partNote].filter(Boolean).join("\n\n");
-    const count = group.reduce((sum, block) => sum + block.questionCount, 0);
-    const prompt = buildUnifiedAssignmentPrompt(
-      group,
-      instructions,
-      context.text,
-      language,
-      mapLanguageCode(language),
-      assessment.title
-    );
-    start += count;
-    return { start: start - count, count, prompt };
-  });
-}
-
-/** Joins the prompts for display in the instructor's AI Prompt tab. */
-export function describeExamParts(parts: ExamPart[]): string {
-  if (parts.length === 1) return parts[0]?.prompt ?? "";
-  return parts
-    .map(
-      ({ start, count, prompt }, index) =>
-        `===== AI call ${index + 1} of ${parts.length}: Questions ${start + 1}–${start + count} =====\n${prompt}`
-    )
-    .join("\n\n");
-}
-
-const toComparable = (question: RawQuestion): string =>
-  String(rawQuestionText(question) ?? "").toLowerCase().replace(/[\s\p{P}]+/gu, " ").trim();
-
-const KNOWN_TYPES = new Set(["multiple_choice", "true_false", "matching", "short_answer", "fill_in_the_blank"]);
-
-/** The type an AI question says it has, or null when it does not say. */
-function statedType(question: RawQuestion): string | null {
-  const type = String(question["question_type"] ?? question["questionType"] ?? "")
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_");
-  return KNOWN_TYPES.has(type) ? type : null;
-}
-
-/** Gives each position the next reply of its type, so one skipped question does not shift the rest. */
-export function matchByType(replies: RawQuestion[], types: string[]): Array<RawQuestion | null> {
-  const left = [...replies];
-  return types.map((type) => {
-    const index = left.findIndex((question) => [type, null].includes(statedType(question)));
-    return index < 0 ? null : (left.splice(index, 1)[0] ?? null);
-  });
-}
-
-interface WriteInput {
+interface ExamInput {
   assessment: ExamDetails;
-  blocks: QuestionBlock[];
-  context: AssessmentContext;
+  blocks: QuestionBlockLike[];
+  context: Pick<AssessmentContext, "assignments" | "extraText">;
   language: string;
+}
+
+interface ExamCall extends QuestionPrompt {
+  requests: QuestionRequest[];
+}
+
+/** The AI calls that write an exam, before anything is asked again. */
+export function planExamCalls(exam: ExamInput, existing: string[] = []): ExamCall[] {
+  const groups = planQuestions(exam.blocks, exam.context.assignments, exam.assessment.prompt, exam.language);
+  const totalQuestions = groups.reduce((sum, group) => sum + group.length, 0);
+  return groups.map((requests) => buildCall(exam, requests, existing, totalQuestions));
+}
+
+function buildCall(
+  { assessment, context, language }: ExamInput,
+  requests: QuestionRequest[],
+  existing: string[],
+  totalQuestions?: number
+): ExamCall {
+  const prompt = buildQuestionPrompt({
+    title: assessment.title,
+    instructions: assessment.prompt,
+    language,
+    requests,
+    extraText: context.extraText,
+    existing: existing.slice(-MAX_AVOIDED).map((text) => text.trim().slice(0, MAX_AVOIDED_LENGTH)),
+    totalQuestions,
+  });
+  return { ...prompt, requests };
+}
+
+/** All calls as one text, for the instructor's AI Prompt tab. */
+export function describeExamCalls(calls: ExamCall[]): string {
+  const rules = `===== Rules sent with every AI call =====\n${calls[0]?.system ?? ""}`;
+  const parts = calls.map(({ requests, prompt }, i) => {
+    const pages = requests.flatMap(({ page }) => page ?? []);
+    const showName = new Set(pages.map((page) => page.sourceName)).size > 1;
+    const from = pages.length > 0 ? ` from ${pages.map((page) => formatPageLabel(page, showName)).join(", ")}` : "";
+    return `===== AI call ${i + 1} of ${calls.length}: ${formatQuestionIds(requests.map(({ index }) => index))}${from} =====\n${prompt}`;
+  });
+  return [rules, ...parts].join("\n\n");
+}
+
+interface WriteInput extends ExamInput {
   ephemeralProvider?: EphemeralProviderConfig;
-  isUsable: (question: RawQuestion, questionType: string) => boolean;
+  /** Questions of the same paper, which must never come back. */
+  existing?: string[];
 }
 
 export interface WrittenQuestions {
@@ -156,95 +120,63 @@ export interface WrittenQuestions {
 }
 
 export async function writeQuestions(input: WriteInput): Promise<WrittenQuestions> {
-  const { assessment, blocks, context, language, ephemeralProvider, isUsable } = input;
-  const slots = blocks.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
-  const questions: Array<RawQuestion | null> = slots.map(() => null);
-  /** Repeated questions, used after all when no better one could be written. */
-  const repeats: Array<RawQuestion | null> = slots.map(() => null);
+  const { ephemeralProvider, existing = [] } = input;
+  const language = normalizeLang(input.language);
+  const firstCalls = planExamCalls(input, existing);
+  const requests = firstCalls.flatMap((call) => call.requests);
+  const questions: Array<RawQuestion | null> = requests.map(() => null);
+  /** Repeated questions and those not quite as asked, used after all when no better one could be written. */
+  const spares: Array<RawQuestion | null> = requests.map(() => null);
+  const known = new Set(existing.map(toComparable));
   let error: unknown = null;
 
-  const keep = (index: number, question: RawQuestion | null | undefined) => {
-    const block = slots[index];
-    if (!block || !question || !isUsable(question, block.questionType)) return;
-    const text = toComparable(question);
-    if (questions.some((other) => other && toComparable(other) === text)) repeats[index] ??= question;
+  const keep = ({ index, block }: QuestionRequest, question: RawQuestion | null | undefined) => {
+    if (!question || !isUsable(question, block.questionType, language)) return;
+    const text = toComparable(rawQuestionText(question));
+    const isRepeated = questions.some((other) => other && toComparable(rawQuestionText(other)) === text);
+    if (isRepeated || !isAsAsked(question, block, language)) spares[index] ??= question;
     else questions[index] = question;
   };
-  const ask = async (prompt: string): Promise<RawQuestion[]> => {
-    try {
-      const options = { maxOutputTokens: MAX_REPLY_TOKENS, temperature: 0.7, ephemeralProvider };
-      return readAiQuestions(await generateContent(prompt, options));
-    } catch (err) {
-      error ??= err;
-      console.warn("[QuestionWriter] An AI call failed:", errorMessage(err));
-      return [];
-    }
-  };
-
-  if (context.assignments.length > 0) {
-    const batches = buildPageQuestionBatches(
-      blocks,
-      context.assignments,
-      assessment.prompt ?? "",
-      language,
-      mapLanguageCode(language),
-      { extraText: context.extraText }
-    );
-    try {
-      const written = await generateQuestionsPerBatch(batches, { ephemeralProvider, language });
-      written.forEach((question, index) => keep(index, question));
-    } catch (err) {
-      error = err;
-      console.warn("[QuestionWriter] No page batch succeeded:", errorMessage(err));
-    }
-  } else {
-    await runWithConcurrency(
-      buildExamParts(assessment, blocks, context, language),
-      GENERATION_CONCURRENCY,
-      async ({ start, count, prompt }) => {
-        const types = slots.slice(start, start + count).map((block) => block.questionType);
-        matchByType(await ask(prompt), types).forEach((question, i) => keep(start + i, question));
+  const run = (calls: ExamCall[]) =>
+    runWithConcurrency(calls, GENERATION_CONCURRENCY, async ({ system, prompt, requests: asked }) => {
+      try {
+        const raw = await generateContent(prompt, {
+          system,
+          maxOutputTokens: MAX_REPLY_TOKENS,
+          temperature: 0.7,
+          ephemeralProvider,
+        });
+        const fresh = readAiQuestions(raw).filter((question) => !known.has(toComparable(rawQuestionText(question))));
+        matchReplies(fresh, asked).forEach((question, i) => {
+          if (asked[i]) keep(asked[i], question);
+        });
+      } catch (err) {
+        error ??= err;
+        console.warn("[QuestionWriter] An AI call failed:", errorMessage(err));
       }
-    );
-  }
+    });
 
+  await run(firstCalls);
+  const callSize = Math.max(1, ...firstCalls.map((call) => call.requests.length));
   for (let round = 0; round < REPAIR_ROUNDS; round++) {
-    const missing = questions.flatMap((question, index) => (question ? [] : [index]));
-    const hasNothing = missing.length === questions.length;
+    const missing = requests.filter(({ index }) => !questions[index] && (round === 0 || !spares[index]));
+    const hasNothing = [...questions, ...spares].every((question) => !question);
     // Every provider is down: asking once more would only make a student wait.
     if (missing.length === 0 || (hasNothing && error instanceof ServiceUnavailableError)) break;
 
-    const size = questionsPerReply(language);
-    const groups = [...Map.groupBy(missing, (index) => slots[index]).values()].flatMap((indexes) =>
-      Array.from({ length: Math.ceil(indexes.length / size) }, (_, i) => indexes.slice(i * size, (i + 1) * size))
-    );
-    const avoided = questions
-      .flatMap((question) => (question ? [`- ${String(rawQuestionText(question)).trim().slice(0, MAX_AVOIDED_LENGTH)}`] : []))
-      .slice(-MAX_AVOIDED);
-    const instructions = [
-      assessment.prompt,
-      avoided.length > 0 && `Do not repeat these existing questions:\n${avoided.join("\n")}`,
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-
-    await runWithConcurrency(groups, GENERATION_CONCURRENCY, async (indexes) => {
-      const block = slots[indexes[0] ?? -1];
-      if (!block) return;
-      const replies = await ask(
-        buildBlockPrompt(
-          { ...block, questionCount: indexes.length },
-          instructions,
-          context.forQuestions(indexes),
-          language,
-          mapLanguageCode(language)
-        )
-      );
-      const usable = replies.filter((question) => isUsable(question, block.questionType));
-      indexes.forEach((index, i) => keep(index, usable[i]));
-    });
-    if (questions.filter((question) => !question).length === missing.length) break;
+    const written = [
+      ...existing,
+      ...questions.flatMap((question) => (question ? [String(rawQuestionText(question))] : [])),
+    ];
+    await run(inGroups(missing, callSize).map((group) => buildCall(input, group, written)));
+    if (missing.every(({ index }) => !questions[index] && !spares[index])) break;
   }
 
-  return { questions: questions.map((question, index) => question ?? repeats[index] ?? null), error };
+  return {
+    questions: requests.map(({ index, block }) => {
+      const question = questions[index] ?? spares[index];
+      return question ? finishQuestion(question, block.questionType, language) : null;
+    }),
+    error,
+  };
 }

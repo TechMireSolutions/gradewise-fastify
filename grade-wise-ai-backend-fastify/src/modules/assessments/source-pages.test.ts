@@ -1,12 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   assignPagesToQuestions,
-  buildBatchedPagesContext,
   countTotalQuestions,
   pickStratifiedDistinct,
   type SourcePage,
 } from "./source-pages.js";
-import { type BookIdentityCard } from "./book-identity-card.js";
 
 function makeBook(pageCount: number, sourceName = "Book"): SourcePage[] {
   return Array.from({ length: pageCount }, (_, i) => ({
@@ -135,80 +133,5 @@ describe("assignPagesToQuestions", () => {
       expect(index).toBeGreaterThanOrEqual(stratum * 10);
       expect(index).toBeLessThan((stratum + 1) * 10);
     });
-  });
-});
-
-function makeCard(overrides: Partial<BookIdentityCard> = {}): BookIdentityCard {
-  return {
-    title: "Designing Data-Intensive Applications",
-    coreThesis: "Data systems trade consistency against availability. Good design starts from those trade-offs.",
-    keyTerms: ["replication", "partitioning", "transactions"],
-    chapterMap: [{ chapter: "Ch. 7 – Transactions", summary: "ACID and isolation levels." }],
-    ...overrides,
-  };
-}
-
-describe("buildBatchedPagesContext", () => {
-  it("names the source PDF when pages come from several PDFs", () => {
-    const [a] = makeBook(1, "Physics");
-    const [b] = makeBook(1, "Chemistry");
-    const text = buildBatchedPagesContext(null, [a, b] as SourcePage[]);
-    expect(text).toContain('Page 1 of "Physics"');
-    expect(text).toContain('Page 1 of "Chemistry"');
-  });
-
-  it("caps very long pages and includes a reused page once", () => {
-    const giant: SourcePage = { pageNumber: 1, text: "A".repeat(100_000) };
-    const text = buildBatchedPagesContext(null, [giant, giant]);
-    expect(text.length).toBeLessThan(4_000);
-    expect(text.match(/=== Page 1 ===/g)).toHaveLength(1);
-  });
-
-  it("includes the card once at the top and a breadcrumb for every page", () => {
-    const card = makeCard();
-    const pages: SourcePage[] = [
-      {
-        pageNumber: 1,
-        sourceName: "Book",
-        text: "ALPHA PAGE TEXT",
-        sectionBreadcrumb: "Ch. 1 – Intro",
-        bookIdentity: card,
-      },
-      {
-        pageNumber: 2,
-        sourceName: "Book",
-        text: "BETA PAGE TEXT",
-        sectionBreadcrumb: "Ch. 1 – Intro > Details",
-        bookIdentity: card,
-      },
-    ];
-
-    const context = buildBatchedPagesContext(card, pages);
-    expect(context.match(/\[BOOK CARD\]/g)).toHaveLength(1);
-    expect(context.match(/\[SECTION\]/g)).toHaveLength(2);
-    expect(context.indexOf("[BOOK CARD]")).toBeLessThan(context.indexOf("ALPHA PAGE TEXT"));
-    expect(context).toContain("ALPHA PAGE TEXT");
-    expect(context).toContain("BETA PAGE TEXT");
-  });
-
-  it("deduplicates repeated pages and includes each distinct book card once", () => {
-    const cardA = makeCard({ title: "Book A" });
-    const cardB = makeCard({ title: "Book B" });
-    const pageA: SourcePage = { pageNumber: 1, sourceName: "A", text: "A TEXT", bookIdentity: cardA };
-    const pageB: SourcePage = { pageNumber: 1, sourceName: "B", text: "B TEXT", bookIdentity: cardB };
-
-    const context = buildBatchedPagesContext([cardA, cardB, cardA], [pageA, pageA, pageB]);
-    expect(context.match(/\[BOOK CARD\]/g)).toHaveLength(2);
-    expect(context.match(/A TEXT/g)).toHaveLength(1);
-    expect(context.match(/B TEXT/g)).toHaveLength(1);
-  });
-
-  it("can derive the card from the pages when none is passed explicitly", () => {
-    const card = makeCard();
-    const context = buildBatchedPagesContext(undefined, [
-      { pageNumber: 1, text: "PAGE ONE", bookIdentity: card },
-    ]);
-    expect(context.match(/\[BOOK CARD\]/g)).toHaveLength(1);
-    expect(context).toContain("PAGE ONE");
   });
 });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  rawChunkId,
   rawCorrectAnswer,
   rawLeftItems,
+  rawQuestionId,
   rawQuestionText,
   rawReferenceAnswer,
   rawRightItems,
@@ -17,7 +17,7 @@ describe("raw question readers", () => {
     [rawRubricPoints, ["rubricPoints", "rubric_points"]],
     [rawLeftItems, ["left_items", "leftItems", "columnA", "left"]],
     [rawRightItems, ["right_items", "rightItems", "columnB", "right"]],
-    [rawChunkId, ["chunkId", "chunk_id", "chunkID"]],
+    [rawQuestionId, ["id", "question_id", "questionId"]],
   ] as const)("%o accepts every known spelling", (read, names) => {
     for (const name of names) expect(read({ [name]: "value" })).toBe("value");
     expect(read({})).toBeUndefined();

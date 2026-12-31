@@ -1,3 +1,4 @@
+import { reorderOptions, stripOwnLetters } from "../option-order.js";
 import { seededRandom, shuffledOutOfOrder } from "../shuffle.js";
 import { getPrintedMatchingColumns, optionLetter, type PrintedMatchingColumns } from "./matching-columns.js";
 import type { LangLabels, PaperQuestion } from "./types.js";
@@ -28,31 +29,7 @@ export interface PrintedSection {
 const SECTION_TYPE_ORDER = ["multiple_choice", "true_false", "fill_in_the_blank", "short_answer", "matching"];
 const TYPES_WITHOUT_OPTIONS = new Set(["fill_in_the_blank", "short_answer", "matching"]);
 
-/** Choices such as "All of the above" only make sense in last place. */
-const STAYS_LAST = new RegExp(
-  [
-    /\b(?:all|none|both|neither) of (?:the above|these|them)\b/,
-    /مذکورہ بالا|درج بالا|مندرجہ بالا|ان میں سے کوئی (?:بھی )?نہیں|یہ (?:سب|تمام)/,
-    /(?:مما|ما) (?:سبق|ذكر)|جميع الإجابات/,
-    /همهٔ?ی?[\s\u200c](?:موارد|گزینه)|هیچ[\s\u200c]?(?:کدام|یک)|موارد بالا/,
-  ]
-    .map(({ source }) => source)
-    .join("|"),
-  "i"
-);
-/** Choices such as "Both A and B" name letters, so their order must not change. */
-const NAMES_LETTERS = /\b[A-F]\s*(?:and|or|&|,)\s*[A-F]\b/;
-
 const normalize = (value: string) => value.trim().toLowerCase();
-
-/** Removes "A.", "B)" and so on when the choices already carry their own letters. */
-function stripOwnLetters(options: string[]): string[] {
-  const pattern = /^\(?([A-H])[.):]\s+/i;
-  const hasLetters = options.every(
-    (option, index) => pattern.exec(option)?.[1]?.toUpperCase() === String.fromCharCode(65 + index)
-  );
-  return hasLetters && options.length > 1 ? options.map((option) => option.replace(pattern, "")) : options;
-}
 
 function getOptions(q: PaperQuestion, type: string, lbl: LangLabels): string[] {
   if (TYPES_WITHOUT_OPTIONS.has(type)) return [];
@@ -73,13 +50,6 @@ function findCorrectOption(answer: string, options: string[], original: string[]
   const letter = /^\(?([a-h])[.):]?$/.exec(wanted)?.[1];
   const index = letter ? letter.charCodeAt(0) - 97 : -1;
   return index < options.length ? index : -1;
-}
-
-function reorderOptions(options: string[], random: () => number): string[] {
-  if (options.some((option) => NAMES_LETTERS.test(option))) return options;
-  const last = options.filter((option) => STAYS_LAST.test(option));
-  const rest = options.filter((option) => !STAYS_LAST.test(option));
-  return [...shuffledOutOfOrder(rest, random), ...last];
 }
 
 const DIGIT = "[\\d\\u0660-\\u0669\\u06F0-\\u06F9]";
