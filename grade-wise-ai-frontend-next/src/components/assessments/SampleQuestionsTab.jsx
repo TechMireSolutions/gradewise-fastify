@@ -4,9 +4,14 @@ import ErrorState from "@/components/ui/ErrorState.jsx";
 import BusyNotice from "@/components/ui/BusyNotice.jsx";
 import LanguagePicker from "./LanguagePicker.jsx";
 import QuestionCard from "./QuestionCard.jsx";
+import FailedLinksNotice from "./FailedLinksNotice.jsx";
+import PageCoverageNotice from "./PageCoverageNotice.jsx";
+import { Button } from "@/components/ui/index.js";
+import { statusTone } from "@/lib/ui.js";
 import { FiList } from "react-icons/fi";
 
-function SampleQuestionsTab({ questions, questionError, loading, selectedLanguage, onLanguageChange, onRetry }) {
+function SampleQuestionsTab({ preview, questionError, loading, selectedLanguage, onLanguageChange, onRetry }) {
+  const { questions = [], unwrittenCount = 0, pageCoverage, failedLinks } = preview ?? {};
   return (
     <div className="animate-fade-in">
       <div className="mb-6">
@@ -27,8 +32,20 @@ function SampleQuestionsTab({ questions, questionError, loading, selectedLanguag
         <BusyNotice>
           <p>Generating real sample questions from AI...</p>
         </BusyNotice>
-      ) : questions && questions.length > 0 ? (
+      ) : questions.length > 0 ? (
         <div className="space-y-4 sm:space-y-6">
+          <FailedLinksNotice links={failedLinks} />
+          <PageCoverageNotice coverage={pageCoverage} />
+          {unwrittenCount > 0 && (
+            <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm", statusTone.warning)}>
+              <p className="min-w-0 flex-1 text-pretty">
+                The AI could not write {unwrittenCount} of {questions.length} questions. This can be a temporary problem.
+              </p>
+              <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
+                Try again
+              </Button>
+            </div>
+          )}
           {questions.map((question, index) => (
             <QuestionCard key={index} question={question} index={index} selectedLanguage={selectedLanguage} />
           ))}

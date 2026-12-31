@@ -22,6 +22,7 @@ test("assessment rules match the backend limits", () => {
     MIN_ATTEMPTS: 1,
     MAX_ATTEMPTS: 20,
     MAX_LINKS: 10,
+    MIN_MARKS: 0.01,
     MAX_MARKS: 100,
   });
   assert.deepStrictEqual(QUESTION_TYPES, [

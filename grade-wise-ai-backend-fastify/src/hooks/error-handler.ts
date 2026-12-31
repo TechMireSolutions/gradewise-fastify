@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AppError, toHttpError } from "../utils/errors.js";
+import { toValidationMessage } from "./validation-message.js";
 
 type Rejection = { statusCode: number; message?: string };
 
@@ -36,7 +37,7 @@ export function errorHandler(error: unknown, request: FastifyRequest, reply: Fas
     request.log.warn({ err: error, url: request.url }, "Request rejected");
     return reply
       .code(error.statusCode)
-      .send({ success: false, message: error.message || "An unexpected error occurred" });
+      .send({ success: false, message: toValidationMessage(error) || error.message || "An unexpected error occurred" });
   }
 
   const { statusCode, message } = toHttpError(error);

@@ -31,7 +31,11 @@ export class TtlPromiseCache<T> {
   }
 
   /** Returns the cached or in-flight value for `key`, or runs `create` once. Failures are not kept. */
-  getOrCreate(key: string, create: () => Promise<T>): Promise<T> {
+  getOrCreate(
+    key: string,
+    create: () => Promise<T>,
+    isWorthKeeping: (value: T) => boolean = () => true
+  ): Promise<T> {
     const existing = this.entries.get(key);
     if (existing && (existing.expiresAt === null || existing.expiresAt > this.now())) {
       return existing.promise;
@@ -41,13 +45,15 @@ export class TtlPromiseCache<T> {
 
     const entry: Entry<T> = { promise: create(), expiresAt: null };
     this.entries.set(key, entry);
+    const drop = () => {
+      if (this.entries.get(key) === entry) this.entries.delete(key);
+    };
     entry.promise.then(
-      () => {
-        entry.expiresAt = this.now() + this.ttlMs;
+      (value) => {
+        if (isWorthKeeping(value)) entry.expiresAt = this.now() + this.ttlMs;
+        else drop();
       },
-      () => {
-        if (this.entries.get(key) === entry) this.entries.delete(key);
-      }
+      drop
     );
     return entry.promise;
   }

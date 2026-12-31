@@ -39,7 +39,6 @@ const useAssessmentStore = create((set, get) => {
     loading: false,
     hasLoaded: false,
     error: null,
-    pageCoverageWarning: null,
 
     /* =========================
        Instructor
@@ -184,11 +183,9 @@ const useAssessmentStore = create((set, get) => {
        AI Preview
     ========================= */
 
-    fetchPreviewQuestions: async (assessmentId, language) => {
-      const { data } = await fetchPreviewQuestionsApi(assessmentId, language);
-      set({ pageCoverageWarning: data.pageCoverage?.warning || null });
-      return data.questions;
-    },
+    /** Resolves to `{ questions, unwrittenCount, pageCoverage, failedLinks }`. */
+    fetchPreviewQuestions: async (assessmentId, language) =>
+      (await fetchPreviewQuestionsApi(assessmentId, language)).data,
 
     getAIPrompt: async (assessmentId, language) => {
       try {

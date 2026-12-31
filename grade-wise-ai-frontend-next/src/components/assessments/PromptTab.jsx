@@ -8,6 +8,7 @@ import { formatQuestionType } from "@/utils/questionResult.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import BusyNotice from "@/components/ui/BusyNotice.jsx";
 import LanguagePicker from "./LanguagePicker.jsx";
+import FailedLinksNotice from "./FailedLinksNotice.jsx";
 import PageCoverageNotice from "@/components/assessments/PageCoverageNotice.jsx";
 
 const QUESTION_TYPE_LABELS = {
@@ -95,6 +96,8 @@ export default function PromptTab({
           </div>
         </div>
       </div>
+
+      {!aiPromptLoading && <FailedLinksNotice links={aiPrompt?.failedLinks} className="mb-4" />}
 
       {aiPromptLoading ? (
         <BusyNotice>

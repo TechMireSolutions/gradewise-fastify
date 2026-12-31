@@ -48,49 +48,6 @@ export function normalizeRubricPoints(value: unknown): string[] | undefined {
   return points.length > 0 ? points : undefined;
 }
 
-export function parseQuestionsFromAI(raw: string, _questionType: string): object[] {
-  try {
-    const jsonMatch = raw.match(/\[[\s\S]*\]/);
-    if (!jsonMatch?.[0]) return [];
-    const parsed: unknown = JSON.parse(jsonMatch[0]);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map((item) => {
-      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
-      const record = item as Record<string, unknown>;
-      const rubricPoints = normalizeRubricPoints(rawRubricPoints(record));
-      return rubricPoints ? { ...record, rubricPoints } : record;
-    }) as object[];
-  } catch {
-    return [];
-  }
-}
-
-export function parseUnifiedAssignmentQuestionsFromAI(raw: string, blocks: QuestionBlockLike[]): object[] {
-  let extractedQuestions: Array<Record<string, unknown>> = [];
-  try {
-    const trimmed = raw.trim();
-    // 1. Try parsing JSON object with "questions" array
-    const objMatch = trimmed.match(/\{[\s\S]*\}/);
-    if (objMatch?.[0]) {
-      const parsedObj = JSON.parse(objMatch[0]);
-      if (Array.isArray(parsedObj.questions)) {
-        extractedQuestions = parsedObj.questions;
-      }
-    }
-    // 2. If no questions array in object, try parsing JSON array directly
-    if (extractedQuestions.length === 0) {
-      const arrMatch = trimmed.match(/\[[\s\S]*\]/);
-      if (arrMatch?.[0]) {
-        extractedQuestions = JSON.parse(arrMatch[0]);
-      }
-    }
-  } catch (err) {
-    console.error("[UnifiedPromptParser] Error parsing AI response JSON:", err);
-  }
-
-  return normalizeQuestionsForBlocks(extractedQuestions, blocks);
-}
-
 /**
  * Maps raw AI question objects (in question order) onto the configured blocks,
  * guaranteeing correct types, marks and durations. Missing entries become

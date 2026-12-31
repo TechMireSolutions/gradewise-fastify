@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn.js";
 import { btn, card, page, pageInner } from "@/lib/ui.js";
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FaArrowLeft } from "react-icons/fa";
 import ErrorState from "@/components/ui/ErrorState.jsx";
@@ -14,7 +14,9 @@ import {
   SampleQuestionsTab,
 } from "@/components/assessments";
 import useAssessmentPreview from "@/hooks/useAssessmentPreview.js";
-import useAssessmentStore from "@/features/assessments/store.js";
+import NoticeModal from "@/components/ui/NoticeModal.jsx";
+import useModal from "@/hooks/useModal.js";
+import useCloneAssessment from "./hooks/useCloneAssessment.js";
 import { generateAIPrompt } from "@/utils/promptGenerator.js";
 import { TabList, TabPanel } from "@/components/ui/Tabs.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
@@ -29,17 +31,17 @@ const PREVIEW_TABS = [
 
 function AssessmentPreview() {
   const { id } = useParams();
-  const router = useRouter();
-  const [tab, setTab] = useState("prompt");
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState(() => (searchParams.get("tab") === "questions" ? "assessment" : "prompt"));
   const [copied, setCopied] = useState(false);
-  const [isCloning, setIsCloning] = useState(false);
-  const { cloneAssessment } = useAssessmentStore();
+  const { modal, showModal, closeModal } = useModal();
+  const { cloningId, handleClone } = useCloneAssessment({ showModal, openClone: true });
   const { data: byokPolicy } = useByokPolicy();
   const { data: geminiKeyStatus } = useGeminiKeyStatus("instructor");
 
   const {
     assessment,
-    questions,
+    preview,
     loading,
     error,
     loadAssessment,
@@ -92,22 +94,6 @@ function AssessmentPreview() {
     setTimeout(() => setCopied(false), 3000);
   };
 
-  const handleClone = async () => {
-    if (!id || isCloning) return;
-    setIsCloning(true);
-    try {
-      const cloned = await cloneAssessment(id);
-      if (cloned?.id) {
-        toast.success("Assessment cloned successfully!");
-        router.push(`/instructor/assessments/${cloned.id}/edit`);
-      }
-    } catch {
-      toast.error("Failed to clone assessment");
-    } finally {
-      setIsCloning(false);
-    }
-  };
-
   if (loading) {
     return <PageLoader message="Loading assessment..." />;
   }
@@ -137,8 +123,8 @@ function AssessmentPreview() {
         <AssessmentHeader
           assessmentId={id}
           isExecuted={assessment?.is_executed}
-          onClone={handleClone}
-          isCloning={isCloning}
+          onClone={() => handleClone(id)}
+          isCloning={Boolean(cloningId)}
         />
         <AssessmentInfoCard assessment={assessment} />
 
@@ -178,9 +164,9 @@ function AssessmentPreview() {
 
             {tab === "assessment" && (
               <SampleQuestionsTab
-                questions={questions}
+                preview={preview}
                 questionError={questionError}
-                loading={questionsLoading || (questions.length === 0 && !questionError)}
+                loading={questionsLoading || (!preview && !questionError)}
                 selectedLanguage={selectedLanguage}
                 onLanguageChange={selectLanguage}
                 onRetry={() => loadPreviewQuestions(selectedLanguage)}
@@ -200,6 +186,7 @@ function AssessmentPreview() {
           </Link>
         </div>
       </MainLandmark>
+      <NoticeModal modal={modal} onClose={closeModal} />
     </div>
   );
 }

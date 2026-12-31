@@ -5,12 +5,14 @@ import {
   describeBlockGuidance,
   getQuestionTypeDetail,
 } from "./question-prompts.js";
+import { questionsPerReply } from "./generation-limits.js";
 import { normalizeLang, PROMPT_LANG_PACKS } from "./prompt-languages.js";
 import { uniqueBookIdentities, formatBookIdentityCard } from "./book-identity-card.js";
 import { type SourcePage, charsPerPage, formatPageLabel, hasPageRange, isInPageRange } from "./source-pages.js";
 
 const DEFAULT_PAGE_QUESTION_BATCH_SIZE = 10;
 const MAX_PAGE_QUESTION_BATCH_SIZE = 20;
+const MAX_EXTRA_CHARS_PER_PROMPT = 8_000;
 
 export interface PageQuestionTask {
   /** 0-based position of the question in the paper. */
@@ -38,6 +40,8 @@ interface PageQuestionBatchOptions {
   batchSize?: number;
   /** Force synthesis on/off; by default it is on when requested or a chapterMap exists. */
   synthesis?: boolean;
+  /** Text of linked web pages, added to every prompt as background. */
+  extraText?: string;
 }
 
 const SYNTHESIS_REQUEST_RE =
@@ -109,7 +113,8 @@ export function buildPageQuestionBatchPrompt(
   items: PageQuestionTask[],
   instructorPrompt: string,
   language: string,
-  langLabel?: string
+  langLabel?: string,
+  extraText = ""
 ): string {
   if (items.length === 0) return "";
 
@@ -180,7 +185,7 @@ ${plan}
 ${describeGuidance(items)}
 SOURCE CHUNKS (use only the text of each labeled chunk):
 ${chunkBlocks}
-
+${extraText ? `\nOTHER REFERENCES (background from linked web pages; use them to add detail or to cover the same topic from another side, but keep every question answerable from its chunk or from this text):\n${extraText.slice(0, MAX_EXTRA_CHARS_PER_PROMPT)}\n` : ""}
 Return ONLY valid JSON (no markdown, no commentary) in this exact shape:
 {
   "questions": [
@@ -226,7 +231,7 @@ export function buildPageQuestionBatches(
   const baseTasks = buildTasks(blocks, assignments);
   if (baseTasks.length === 0) return [];
 
-  const batchSize = resolveBatchSize(options.batchSize);
+  const batchSize = Math.min(resolveBatchSize(options.batchSize), questionsPerReply(language));
   const hasChapterMap = baseTasks.some(
     (task) => (task.page.bookIdentity?.chapterMap?.length ?? 0) > 0
   );
@@ -268,7 +273,8 @@ export function buildPageQuestionBatches(
       items,
       instructorPrompt,
       language,
-      langLabel
+      langLabel,
+      options.extraText
     );
 
     for (const item of items) {
@@ -300,7 +306,8 @@ export function buildPageQuestionBatches(
         retryItems,
         instructorPrompt,
         language,
-        langLabel
+        langLabel,
+        options.extraText
       );
     }
 

@@ -5,7 +5,9 @@ import { getInstructorEphemeralProvider } from "../config/byok.service.js";
 import { loadAssessmentForManagement, loadQuestionBlocks } from "./assessments-common.js";
 import type { ReplaceQuestionInput } from "./assessments.schema.js";
 import { rawQuestionText } from "./raw-question.js";
-import { normalizeQuestionsForBlocks, parseQuestionsFromAI } from "./question-parsing.js";
+import { readAiQuestions } from "./ai-questions.js";
+import { explainNothingToWriteFrom, hasSomethingToWriteFrom } from "./question-writer.js";
+import { normalizeQuestionsForBlocks } from "./question-parsing.js";
 import { buildBlockPrompt, type QuestionBlockLike } from "./question-prompts.js";
 import { gatherAssessmentContext } from "./source-context.js";
 
@@ -36,6 +38,7 @@ export async function replaceQuestionService(
   // share of them is used, so that asking twice does not ask about the same page.
   const shares = Math.max(1, existing.length);
   const context = await gatherAssessmentContext(assessmentId, [{ ...block, questionCount: shares }], provider);
+  if (!hasSomethingToWriteFrom(assessment, blocks, context)) throw explainNothingToWriteFrom(context);
   const share = Math.floor(Math.random() * Math.max(1, context.assignments.length));
 
   const avoided = existing.map((text) => text.trim().slice(0, MAX_AVOIDED_LENGTH)).filter(Boolean);
@@ -50,13 +53,13 @@ export async function replaceQuestionService(
     .join("\n\n");
 
   const raw = await generateContent(
-    buildBlockPrompt(block, instructions, context.forQuestions(share, 1), language, mapLanguageCode(language)),
+    buildBlockPrompt(block, instructions, context.forQuestions([share]), language, mapLanguageCode(language)),
     { maxOutputTokens: 4096, temperature: 0.9, ephemeralProvider: provider }
   );
 
   const known = new Set(existing.map(toComparable));
-  const fresh = (parseQuestionsFromAI(raw, questionType) as Array<Record<string, unknown> | null>).find((question) => {
-    const text = question && toComparable(rawQuestionText(question));
+  const fresh = readAiQuestions(raw).find((question) => {
+    const text = toComparable(rawQuestionText(question));
     return text && !known.has(text);
   });
   const [question] = fresh ? normalizeQuestionsForBlocks([fresh], [block]) : [];

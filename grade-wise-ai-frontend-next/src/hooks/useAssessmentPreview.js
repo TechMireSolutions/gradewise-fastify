@@ -6,7 +6,8 @@ function useAssessmentPreview(assessmentId) {
   const { getAssessmentById, fetchPreviewQuestions, getAIPrompt } = useAssessmentStore();
 
   const [assessment, setAssessment] = useState(null);
-  const [questions, setQuestions] = useState([]);
+  /** The sample questions, and what the AI could not read or write. */
+  const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [questionError, setQuestionError] = useState(null);
@@ -70,14 +71,14 @@ function useAssessmentPreview(assessmentId) {
     try {
       const loaded = await fetchPreviewQuestions(assessmentId, language);
       if (!isLatest()) return;
-      if (!Array.isArray(loaded) || loaded.length === 0) {
+      if (!loaded.questions?.length) {
         throw new Error("The AI returned no sample questions.");
       }
-      setQuestions(loaded);
+      setPreview(loaded);
     } catch (err) {
       if (!isLatest()) return;
       setQuestionError(getErrorMessage(err, "Sample questions could not be generated."));
-      setQuestions([]);
+      setPreview(null);
     } finally {
       if (isLatest()) setQuestionsLoading(false);
     }
@@ -85,13 +86,13 @@ function useAssessmentPreview(assessmentId) {
 
   const selectLanguage = useCallback((language) => {
     setSelectedLanguage(language);
-    setQuestions([]);
+    setPreview(null);
     setQuestionError(null);
   }, []);
 
   return {
     assessment,
-    questions,
+    preview,
     loading,
     error,
     loadAssessment,

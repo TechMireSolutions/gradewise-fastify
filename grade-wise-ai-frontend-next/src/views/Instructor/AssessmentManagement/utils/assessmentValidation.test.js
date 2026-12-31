@@ -1,17 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ASSESSMENT_LIMITS } from "../../../../config/assessmentRules.js";
-import {
-  ASSESSMENT_PRESETS,
-  formatDuration,
-  classifyExternalLink,
-  computeAssessmentSummary,
-  validateAssessmentBuilder,
-  createBlockForType,
-  describeBlockFocus,
-  hasPdfLink,
-  toggleSuggestion,
-} from "./assessmentBuilderUtils.js";
+import { toggleSuggestion } from "./aiSuggestions.js";
+import { ASSESSMENT_PRESETS } from "./assessmentPresets.js";
+import { computeAssessmentSummary, describeBlockFocus, formatDuration, hasUsableSource } from "./assessmentSummary.js";
+import { getFieldKey, getPageRangeWarning, validateAssessmentBuilder } from "./assessmentValidation.js";
+import { createBlockForType } from "./questionBlockTypes.js";
+
+const DRIVE_FILE = "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view";
+const DRIVE_FOLDER = "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp";
 
 test("formatDuration renders seconds, minutes, and hours cleanly", () => {
   assert.strictEqual(formatDuration(0), "0s");
@@ -22,38 +19,12 @@ test("formatDuration renders seconds, minutes, and hours cleanly", () => {
   assert.strictEqual(formatDuration(4500), "1h 15m");
 });
 
-test("classifyExternalLink categorizes Drive files, folders, web URLs, and invalid input", () => {
-  assert.strictEqual(classifyExternalLink("").status, "empty");
-
-  const driveFile = classifyExternalLink("https://drive.google.com/file/d/abc123/view?usp=sharing");
-  assert.strictEqual(driveFile.status, "valid");
-  assert.strictEqual(driveFile.kind, "google_drive");
-  assert.strictEqual(driveFile.warning, null);
-
-  const driveFolder = classifyExternalLink("https://drive.google.com/drive/folders/xyz789");
-  assert.strictEqual(driveFolder.status, "valid");
-  assert.strictEqual(driveFolder.kind, "google_drive_folder");
-  assert.match(driveFolder.warning, /direct Google Drive PDF/i);
-
-  const webHttp = classifyExternalLink("http://example.com/guide");
-  assert.strictEqual(webHttp.status, "valid");
-  assert.strictEqual(webHttp.kind, "web");
-  assert.match(webHttp.warning, /https/i);
-
-  const invalid = classifyExternalLink("not-a-url");
-  assert.strictEqual(invalid.status, "invalid");
-  assert.ok(invalid.error);
-
-  const badProtocol = classifyExternalLink("ftp://example.com/file.pdf");
-  assert.strictEqual(badProtocol.status, "invalid");
-});
-
 test("computeAssessmentSummary computes totals, mix percentages, and readiness", () => {
   const form = {
     title: "Algorithms Midterm",
     prompt: "Focus on graphs",
     maxAttempts: 2,
-    externalLinks: ["https://drive.google.com/file/d/123/view"],
+    externalLinks: [DRIVE_FILE],
   };
   const blocks = [
     { questionType: "multiple_choice", questionCount: 6, durationPerQuestion: 60, positiveMarks: 1, negativeMarks: -0.25 },
@@ -66,7 +37,6 @@ test("computeAssessmentSummary computes totals, mix percentages, and readiness",
   assert.strictEqual(summary.totalDurationSeconds, 840);
   assert.strictEqual(summary.formattedDuration, "14m");
   assert.strictEqual(summary.hasNegativeMarking, true);
-  assert.strictEqual(summary.validLinkCount, 1);
   assert.strictEqual(summary.readiness.ready, true);
   assert.strictEqual(summary.typeBreakdown.length, 2);
   assert.strictEqual(summary.typeBreakdown[0].percent, 60);
@@ -121,16 +91,45 @@ test("every preset in ASSESSMENT_PRESETS passes validation with title and prompt
   }
 });
 
-test("a Drive folder link alone is not a source the AI can use", () => {
-  const form = { title: "Physics", prompt: "", maxAttempts: 1, externalLinks: ["https://drive.google.com/drive/folders/xyz789"] };
+test("a link that can never be read is an error, and not a source", () => {
   const { blocks } = ASSESSMENT_PRESETS[0];
+  const form = { title: "Physics", prompt: "", maxAttempts: 1, externalLinks: [DRIVE_FOLDER] };
+  assert.equal(hasUsableSource(form, blocks), false);
+  assert.deepEqual(Object.keys(validateAssessmentBuilder(form, blocks).errors), ["prompt", "external-link-0"]);
+  const withFile = { ...form, externalLinks: ["", DRIVE_FILE] };
+  assert.equal(validateAssessmentBuilder(withFile, blocks).valid, true);
+});
 
-  assert.strictEqual(computeAssessmentSummary(form, blocks).hasValidSource, false);
-  assert.ok(validateAssessmentBuilder(form, blocks).errors.prompt);
+test("the same link twice is an error on the second one", () => {
+  const form = { title: "Physics", prompt: "", maxAttempts: 1, externalLinks: [DRIVE_FILE, "", ` ${DRIVE_FILE} `] };
+  const { errors } = validateAssessmentBuilder(form, [createBlockForType()]);
+  assert.deepEqual(errors, { "external-link-2": "This is the same as link 1." });
+});
 
-  const withFile = { ...form, externalLinks: [...form.externalLinks, "https://drive.google.com/file/d/abc123/view"] };
-  assert.strictEqual(computeAssessmentSummary(withFile, blocks).validLinkCount, 1);
-  assert.strictEqual(validateAssessmentBuilder(withFile, blocks).valid, true);
+test("marks have at least 0.01 and at most two decimals", () => {
+  const form = { title: "Physics", prompt: "Waves", maxAttempts: 1, externalLinks: [] };
+  const errorsFor = (changes) => Object.keys(validateAssessmentBuilder(form, [{ ...createBlockForType(), ...changes }]).errors);
+  for (const positiveMarks of ["0.01", 0.07, "1.15", 100]) assert.deepEqual(errorsFor({ positiveMarks }), [], positiveMarks);
+  for (const positiveMarks of ["", "-", 0, "0.001", "1.005", 101]) assert.deepEqual(errorsFor({ positiveMarks }), ["positiveMarks-0"], positiveMarks);
+  for (const negativeMarks of ["", "-", "-0.", "-.", -0.25]) assert.deepEqual(errorsFor({ negativeMarks }), [], negativeMarks);
+  for (const negativeMarks of ["-0.333", -2, -500]) assert.deepEqual(errorsFor({ negativeMarks }), ["negativeMarks-0"], negativeMarks);
+});
+
+test("an error follows its block when blocks move", () => {
+  const [first, second] = [createBlockForType(), createBlockForType()];
+  const key = getFieldKey("questionCount-0", { questionBlocks: [first, second], linkEntries: [] });
+  assert.equal(getFieldKey("questionCount-1", { questionBlocks: [second, first], linkEntries: [] }), key);
+  assert.notEqual(getFieldKey("questionCount-0", { questionBlocks: [second, first], linkEntries: [] }), key);
+  assert.equal(getFieldKey("external-link-0", { questionBlocks: [], linkEntries: [{ id: "a" }] }), "external-link@a");
+  assert.equal(getFieldKey("title", { questionBlocks: [], linkEntries: [] }), "title");
+});
+
+test("a page range outside a checked PDF is pointed out", () => {
+  const pdfs = [{ name: "Biology.pdf", pageCount: 212 }, { name: "Notes.pdf", pageCount: 1 }];
+  assert.equal(getPageRangeWarning({ pageFrom: "", pageTo: "" }, pdfs), null);
+  assert.equal(getPageRangeWarning({ pageFrom: 1, pageTo: "" }, pdfs), null);
+  assert.equal(getPageRangeWarning({ pageFrom: 5, pageTo: 9 }, pdfs), "“Notes.pdf” has only 1 page.");
+  assert.match(getPageRangeWarning({ pageTo: "300" }, pdfs), /212 pages\. .*1 page\./);
 });
 
 test("whole-exam instructions are optional once every block has its own", () => {
@@ -149,6 +148,7 @@ test("a block's pages and instructions are checked", () => {
   assert.deepEqual(errorsFor({ pageFrom: "3", pageTo: "" }), []);
   assert.deepEqual(errorsFor({ pageFrom: "10", pageTo: "9" }), ["pageTo-0"]);
   assert.deepEqual(errorsFor({ pageFrom: "1.5" }), ["pageFrom-0"]);
+  assert.deepEqual(errorsFor({ pageTo: 0 }), ["pageTo-0"]);
   assert.deepEqual(errorsFor({ instructions: "x".repeat(1001) }), ["instructions-0"]);
 });
 
@@ -165,10 +165,4 @@ test("toggleSuggestion adds a phrase on its own line and takes it out again", ()
   const added = toggleSuggestion("My rule", "Use cases.");
   assert.equal(added, "My rule\nUse cases.");
   assert.equal(toggleSuggestion(added, "Use cases."), "My rule");
-});
-
-test("only Google Drive files count as PDF links", () => {
-  assert.equal(hasPdfLink(["", "https://example.test/a"]), false);
-  assert.equal(hasPdfLink(["https://drive.google.com/drive/folders/abc"]), false);
-  assert.equal(hasPdfLink(["https://drive.google.com/file/d/abc/view"]), true);
 });

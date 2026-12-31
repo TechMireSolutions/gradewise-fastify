@@ -4,7 +4,7 @@ import { Agent as HttpsAgent } from "node:https";
 import { lookup as dnsLookup } from "node:dns";
 import { lookup as dnsLookupPromise } from "node:dns/promises";
 import net, { type LookupFunction } from "node:net";
-import { AppError } from "./errors.js";
+import { AppError, errorMessage } from "./errors.js";
 
 const MAX_REDIRECTS = 5;
 const BLOCKED_HOSTNAMES = new Set(["localhost", "metadata.google.internal"]);
@@ -151,14 +151,8 @@ const safeLookup = ((
   });
 }) as unknown as LookupFunction;
 
-export const safeHttpAgent = new HttpAgent({ lookup: safeLookup });
-export const safeHttpsAgent = new HttpsAgent({ lookup: safeLookup });
-
-interface SafeFetchResult {
-  url: string;
-  text: string;
-  contentType: string;
-}
+const safeHttpAgent = new HttpAgent({ lookup: safeLookup });
+const safeHttpsAgent = new HttpsAgent({ lookup: safeLookup });
 
 interface SafeFetchOptions {
   timeoutMs?: number;
@@ -166,14 +160,35 @@ interface SafeFetchOptions {
   headers?: Record<string, string>;
 }
 
+export interface FetchedFile {
+  url: string;
+  buffer: Buffer;
+  contentType: string;
+  contentDisposition?: string;
+}
+
+const REFUSED_STATUSES = new Set([401, 403]);
+const MISSING_STATUSES = new Set([404, 410]);
+
+function statusError(status: number): AppError {
+  if (REFUSED_STATUSES.has(status)) {
+    return new AppError("URL_PRIVATE", "The URL is not open to everyone.", 422);
+  }
+  if (MISSING_STATUSES.has(status)) {
+    return new AppError("URL_NOT_FOUND", "Nothing was found at this URL.", 422);
+  }
+  if (status === 429) return new AppError("URL_BUSY", "The website is limiting requests right now.", 503);
+  return new AppError("URL_FETCH_FAILED", `Could not fetch the provided URL (status ${status}).`, 502);
+}
+
 /**
- * Fetches text content from a public URL, validating every redirect hop and
- * rejecting private-network destinations.
+ * Downloads a public URL, validating every redirect hop and rejecting
+ * private-network destinations.
  */
-export async function safeFetchText(
+export async function safeFetchFile(
   rawUrl: string,
   options: SafeFetchOptions = {}
-): Promise<SafeFetchResult> {
+): Promise<FetchedFile> {
   let currentUrl = rawUrl;
   const timeout = options.timeoutMs ?? 8000;
   const maxBytes = options.maxBytes ?? 2_000_000;
@@ -181,11 +196,10 @@ export async function safeFetchText(
   for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount++) {
     const safeUrl = await assertPublicHttpUrl(currentUrl);
 
-    let response: AxiosResponse<string>;
+    let response: AxiosResponse<ArrayBuffer | Buffer>;
     try {
-      response = await axios.get<string>(safeUrl.toString(), {
-        responseType: "text",
-        transformResponse: [(data) => data],
+      response = await axios.get<ArrayBuffer | Buffer>(safeUrl.toString(), {
+        responseType: "arraybuffer",
         maxRedirects: 0,
         validateStatus: () => true,
         timeout,
@@ -196,40 +210,31 @@ export async function safeFetchText(
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.5",
+          Accept: "text/html,application/xhtml+xml,application/pdf,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.5",
           ...options.headers,
         },
       });
-    } catch {
+    } catch (err) {
+      if (/maxContentLength/.test(errorMessage(err))) {
+        throw new AppError("URL_TOO_LARGE", "The file at this URL is too large.", 422);
+      }
       throw new AppError("URL_FETCH_FAILED", "Could not fetch the provided URL.", 502);
     }
 
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers?.["location"];
-      if (!location || redirectCount === MAX_REDIRECTS) {
-        throw new AppError("TOO_MANY_REDIRECTS", "The URL redirected too many times.", 400);
-      }
+      if (!location || redirectCount === MAX_REDIRECTS) break;
       currentUrl = new URL(String(location), safeUrl).toString();
       continue;
     }
+    if (response.status < 200 || response.status >= 300) throw statusError(response.status);
 
-    if (response.status < 200 || response.status >= 300) {
-      throw new AppError(
-        "URL_FETCH_FAILED",
-        `Could not fetch the provided URL (status ${response.status}).`,
-        502
-      );
-    }
-
-    const contentType = String(response.headers?.["content-type"] ?? "");
-    if (contentType && !/text\/|html|xml|json/i.test(contentType)) {
-      throw new AppError("URL_NOT_SUPPORTED", "The URL must return text content.", 400);
-    }
-
+    const { data, headers } = response;
     return {
       url: safeUrl.toString(),
-      text: typeof response.data === "string" ? response.data : "",
-      contentType,
+      buffer: Buffer.isBuffer(data) ? data : Buffer.from(data ?? ""),
+      contentType: String(headers?.["content-type"] ?? ""),
+      contentDisposition: headers?.["content-disposition"] as string | undefined,
     };
   }
 

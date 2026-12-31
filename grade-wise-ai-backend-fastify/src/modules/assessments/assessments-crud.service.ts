@@ -1,54 +1,23 @@
 import { db } from "../../db/index.js";
 import {
-  type NewQuestionBlock,
   type Assessment,
   questionBlocks,
   assessments,
   type NewAssessment,
-  type QuestionBlock,
   enrollments,
   assessmentAttempts,
   studentAnswers,
   generatedQuestions,
 } from "../../db/schema.js";
 import { eq, sql, and, inArray } from "drizzle-orm";
-import { AppError, NotFoundError, ForbiddenError, ValidationError } from "../../utils/errors.js";
+import { AppError, ConflictError, NotFoundError, ForbiddenError, ValidationError } from "../../utils/errors.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput } from "./assessments.schema.js";
 import {
   loadAssessmentForManagement,
   loadQuestionBlocks,
   assertCanManageAssessment,
 } from "./assessments-common.js";
-
-type BlockValues = Pick<
-  NewQuestionBlock,
-  "questionType" | "questionCount" | "durationPerQuestion" | "numOptions" | "leftCount" | "rightCount"
-  | "instructions" | "difficulty" | "pageFrom" | "pageTo"
-> & { positiveMarks: number | string; negativeMarks: number | string };
-
-/** Copies only the block's own settings, so cloning never carries over ids or dates. */
-function toBlockRows(
-  blocks: BlockValues[],
-  assessmentId: number,
-  createdBy: number
-): NewQuestionBlock[] {
-  return blocks.map((b) => ({
-    assessmentId,
-    questionType: b.questionType,
-    questionCount: b.questionCount,
-    durationPerQuestion: b.durationPerQuestion,
-    numOptions: b.numOptions,
-    leftCount: b.leftCount,
-    rightCount: b.rightCount,
-    positiveMarks: String(b.positiveMarks),
-    negativeMarks: String(b.negativeMarks),
-    instructions: b.instructions,
-    difficulty: b.difficulty,
-    pageFrom: b.pageFrom,
-    pageTo: b.pageTo,
-    createdBy,
-  }));
-}
+import { mapBlock, mapBlockForStudent, saveBlocks, toBlockRows } from "./question-blocks.service.js";
 
 /** An assessment needs something to write every question from. */
 function assertHasSource(
@@ -71,7 +40,7 @@ const MAX_FORM_TITLE_LENGTH = 200;
 export async function createAssessmentService(
   input: CreateAssessmentInput,
   instructorId: number
-): Promise<Assessment> {
+) {
   const { title, prompt, externalLinks, questionBlocks: blocks, language, maxAttempts } = input;
 
   const hasLinks = externalLinks && externalLinks.length > 0;
@@ -98,7 +67,7 @@ export async function createAssessmentService(
       await trx.insert(questionBlocks).values(toBlockRows(blocks, assessment.id, instructorId));
     }
 
-    return assessment;
+    return mapAssessment(assessment);
   });
 }
 
@@ -133,42 +102,11 @@ export async function cloneAssessmentService(
       await trx.insert(questionBlocks).values(toBlockRows(blocks, cloned.id, userId));
     }
 
-    return {
-      ...mapAssessment(cloned),
-      isExecuted: cloned.isExecuted,
-    };
+    return mapAssessment(cloned);
   });
 }
 
 // ─── Mappers ──────────────────────────────────────────────────────────────────
-
-function mapBlock(b: QuestionBlock) {
-  return {
-    ...mapBlockForStudent(b),
-    instructions: b.instructions,
-    difficulty: b.difficulty,
-    page_from: b.pageFrom,
-    page_to: b.pageTo,
-  };
-}
-
-/** Leaves out what tells the AI which questions to write: it reveals what the exam will ask. */
-function mapBlockForStudent(b: QuestionBlock) {
-  return {
-    id: b.id,
-    assessment_id: b.assessmentId,
-    question_type: b.questionType,
-    question_count: b.questionCount,
-    duration_per_question: b.durationPerQuestion,
-    num_options: b.numOptions,
-    num_first_side: b.leftCount,
-    num_second_side: b.rightCount,
-    positive_marks: b.positiveMarks,
-    negative_marks: b.negativeMarks,
-    created_by: b.createdBy,
-    created_at: b.createdAt,
-  };
-}
 
 function mapAssessment(a: Assessment) {
   return {
@@ -182,6 +120,7 @@ function mapAssessment(a: Assessment) {
     max_attempts: a.maxAttempts ?? 1,
     created_at: a.createdAt,
     updated_at: a.updatedAt,
+    revision: a.revision,
   };
 }
 
@@ -268,6 +207,9 @@ export async function updateAssessmentService(
 
     if (!existing) throw new NotFoundError("Assessment");
     assertCanManageAssessment(existing, userId, role ?? "instructor");
+    if (input.revision !== undefined && input.revision !== existing.revision) {
+      throw new ConflictError("This assessment was changed somewhere else since you opened it.");
+    }
     if (input.prompt !== undefined || input.externalLinks !== undefined || input.questionBlocks) {
       assertHasSource(
         input.prompt !== undefined ? input.prompt : existing.prompt,
@@ -278,18 +220,13 @@ export async function updateAssessmentService(
 
     const [updated] = await trx
       .update(assessments)
-      .set(updateData)
+      .set({ ...updateData, revision: existing.revision + 1 })
       .where(eq(assessments.id, assessmentId))
       .returning();
 
     if (!updated) throw new NotFoundError("Assessment");
 
-    // Replace question blocks if provided
-    if (input.questionBlocks) {
-      await trx.delete(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId));
-      await trx.insert(questionBlocks).values(toBlockRows(input.questionBlocks, assessmentId, userId));
-    }
-
+    if (input.questionBlocks) await saveBlocks(trx, assessmentId, input.questionBlocks, userId);
   });
 
   return getAssessmentService(assessmentId, userId, role ?? "instructor");

@@ -1,10 +1,6 @@
-import { ASSESSMENT_LIMITS } from "../../../../config/assessmentRules.js";
-import { QUESTION_TYPE_META, createUniqueId } from "./assessmentBuilderUtils.js";
+import { createUniqueId, getTypeMeta } from "./questionBlockTypes.js";
 
-/** How the assessment form's raw field values are read, corrected and sent. No React here. */
-
-const LIMITS = ASSESSMENT_LIMITS;
-const getTypeMeta = (type) => QUESTION_TYPE_META[type] || QUESTION_TYPE_META.multiple_choice;
+/** How the raw values of a block or link are read, corrected and sent. No React here. */
 
 function formatNegativeMarksInput(value) {
   if (value === "" || value === null || value === undefined) {
@@ -84,30 +80,20 @@ export function makeBlockEntry(raw = {}) {
   };
 }
 
-export function clampInteger(raw, min, max, fallback) {
-  const parsed = Number.parseInt(String(raw ?? ""), 10);
-  if (Number.isNaN(parsed)) return fallback;
-  return Math.min(max, Math.max(min, parsed));
+/** The number that was typed, or `fallback` when blank. One outside the limits stays, with an error to explain it. */
+export function settleNumber(raw, fallback) {
+  const isBlank = raw === null || raw === undefined || String(raw).trim() === "" || Number.isNaN(Number(raw));
+  return isBlank ? fallback : Number(raw);
 }
 
-const settleCount = (value, meta) =>
-  clampInteger(value, LIMITS.MIN_QUESTIONS, LIMITS.MAX_QUESTIONS, meta.defaultCount);
-const settleDuration = (value, meta) =>
-  clampInteger(value, LIMITS.MIN_DURATION, LIMITS.MAX_DURATION, meta.defaultDuration);
-const settleOptions = (value, meta) =>
-  clampInteger(value, LIMITS.MIN_OPTIONS, LIMITS.MAX_OPTIONS, meta.numOptions);
-const settlePairs = (value, meta) =>
-  clampInteger(value, LIMITS.MIN_PAIRS, LIMITS.MAX_PAIRS, meta.leftCount);
-
-/** Marks for a correct answer: the type's default when blank, zero or unreadable. */
-const settlePositiveMarks = (value, meta) =>
-  Math.min(LIMITS.MAX_MARKS, Math.abs(Number(value)) || meta.defaultPositiveMarks);
+/** Marks for a correct answer: the type's default when blank or unreadable. */
+const settlePositiveMarks = (value, meta) => Math.abs(settleNumber(value, meta.defaultPositiveMarks));
 
 /** Marks for a wrong answer: never above zero, and zero when blank or unreadable. */
 const settleNegativeMarks = (value) => -Math.abs(Number(value)) || 0;
 
 /** A page number, or blank for no limit. */
-const settlePage = (value) => (value ? clampInteger(value, 1, LIMITS.MAX_PAGE, "") : "");
+const settlePage = (value) => settleNumber(value, "");
 
 /** The block after typing `value` into one of its fields. */
 export function changeBlockField(block, field, value) {
@@ -133,18 +119,18 @@ export function changeBlockField(block, field, value) {
   return { ...block, [field]: value };
 }
 
-/** The block after leaving one of its fields: the value is brought within its limits. */
+/** The block after leaving one of its fields: a blank one gets its usual value. */
 export function settleBlockField(block, field) {
   const meta = getTypeMeta(block.questionType);
   switch (field) {
     case "questionCount":
-      return { ...block, questionCount: settleCount(block.questionCount, meta) };
+      return { ...block, questionCount: settleNumber(block.questionCount, meta.defaultCount) };
     case "durationPerQuestion":
-      return { ...block, durationPerQuestion: settleDuration(block.durationPerQuestion, meta) };
+      return { ...block, durationPerQuestion: settleNumber(block.durationPerQuestion, meta.defaultDuration) };
     case "numOptions":
-      return { ...block, numOptions: settleOptions(block.numOptions, meta) };
+      return { ...block, numOptions: settleNumber(block.numOptions, meta.numOptions) };
     case "leftCount": {
-      const pairs = settlePairs(block.leftCount, meta);
+      const pairs = settleNumber(block.leftCount, meta.leftCount);
       return { ...block, leftCount: pairs, rightCount: pairs };
     }
     case "positiveMarks":
@@ -159,18 +145,17 @@ export function settleBlockField(block, field) {
   }
 }
 
-/** The block as the API expects it. */
+/** The block as the API expects it. A saved block keeps its id, so that editing does not replace it. */
 export function toBlockPayload(block) {
   const meta = getTypeMeta(block.questionType);
-  const isMatching = block.questionType === "matching";
-  const pairs = settlePairs(block.leftCount ?? block.rightCount, meta);
+  const pairs = settleNumber(block.leftCount ?? block.rightCount, meta.leftCount);
   return {
+    ...(typeof block.id === "number" && { id: block.id }),
     questionType: block.questionType,
-    questionCount: settleCount(block.questionCount, meta),
-    durationPerQuestion: settleDuration(block.durationPerQuestion, meta),
-    numOptions: block.questionType === "multiple_choice" ? settleOptions(block.numOptions, meta) : 4,
-    leftCount: isMatching ? pairs : 3,
-    rightCount: isMatching ? pairs : 4,
+    questionCount: settleNumber(block.questionCount, meta.defaultCount),
+    durationPerQuestion: settleNumber(block.durationPerQuestion, meta.defaultDuration),
+    ...(block.questionType === "multiple_choice" && { numOptions: settleNumber(block.numOptions, meta.numOptions) }),
+    ...(block.questionType === "matching" && { leftCount: pairs, rightCount: pairs }),
     positiveMarks: settlePositiveMarks(block.positiveMarks, meta),
     negativeMarks: settleNegativeMarks(block.negativeMarks),
     instructions: block.instructions?.trim() || null,

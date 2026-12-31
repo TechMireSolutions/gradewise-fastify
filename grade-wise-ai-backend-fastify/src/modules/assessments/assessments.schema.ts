@@ -6,6 +6,9 @@ import { BLOCK_DIFFICULTIES, questionTypeEnum } from "../../db/schema.js";
 const MAX_BLOCK_INSTRUCTIONS = 1000;
 const PageNumberSchema = z.number().int().min(1).max(10_000).nullish();
 
+/** The database keeps two decimals; more would be rounded without telling anyone. */
+const hasTwoDecimals = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+
 export const QuestionBlockSchema = z
   .object({
     questionType: z.enum(questionTypeEnum.enumValues),
@@ -14,15 +17,19 @@ export const QuestionBlockSchema = z
     numOptions: z.coerce.number().int().min(2).max(6).optional().default(QUESTION_BLOCK_DEFAULTS.numOptions),
     leftCount: z.coerce.number().int().min(2).max(10).optional().default(QUESTION_BLOCK_DEFAULTS.leftCount),
     rightCount: z.coerce.number().int().min(2).max(10).optional().default(QUESTION_BLOCK_DEFAULTS.rightCount),
+    /** The block this one replaces, when editing. */
+    id: z.number().int().positive().optional(),
     positiveMarks: z.coerce
       .number()
       .transform((val) => Math.abs(val))
-      .refine((val) => val > 0, "Positive marks must be greater than 0")
+      .refine((val) => val >= 0.01, "Marks must be at least 0.01")
+      .refine(hasTwoDecimals, "Marks can have at most two decimals")
       .refine((val) => val <= 100, "Positive marks cannot exceed 100")
       .default(QUESTION_BLOCK_DEFAULTS.positiveMarks),
     negativeMarks: z.coerce
       .number()
       .refine((val) => Math.abs(val) <= 100, "Negative marks deduction cannot exceed 100")
+      .refine(hasTwoDecimals, "Negative marks can have at most two decimals")
       .default(QUESTION_BLOCK_DEFAULTS.negativeMarks),
     instructions: z
       .string()
@@ -49,9 +56,17 @@ export const QuestionBlockSchema = z
 const TitleSchema = z.string().trim().min(1).max(255);
 
 const MAX_SOURCE_LINKS = 10;
+const SourceLinkSchema = z
+  .string()
+  .trim()
+  .url("This is not a complete web address")
+  .regex(/^https?:\/\//i, "Links must start with http:// or https://");
 const SourceLinksSchema = z
-  .array(z.string().url().regex(/^https?:\/\//i, "Links must start with http:// or https://"))
-  .max(MAX_SOURCE_LINKS, `An assessment can have at most ${MAX_SOURCE_LINKS} links`);
+  .array(SourceLinkSchema)
+  .max(MAX_SOURCE_LINKS, `An assessment can have at most ${MAX_SOURCE_LINKS} links`)
+  .transform((links) => [...new Set(links)]);
+
+export const CheckLinkSchema = z.object({ url: z.string().trim().min(1).max(2_000) });
 
 const AssessmentLanguageSchema = z.enum(LANGUAGE_CODES).default("en");
 
@@ -77,6 +92,8 @@ export const UpdateAssessmentSchema = z.object({
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10).optional(),
   language: AssessmentLanguageSchema.optional(),
   maxAttempts: MaxAttemptsSchema.optional(),
+  /** The revision that was edited. Without it, the newest one is replaced. */
+  revision: z.number().int().positive().optional(),
 });
 
 export const EnrollStudentSchema = z.object({

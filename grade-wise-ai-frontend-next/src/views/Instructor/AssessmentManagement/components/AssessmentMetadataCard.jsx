@@ -7,7 +7,7 @@ import { FaFileAlt } from "react-icons/fa";
 import AiInstructionsField from "./AiInstructionsField.jsx";
 import FormFieldError from "@/components/ui/FormFieldError.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-import { ATTEMPT_PRESETS, PROMPT_DIRECTIVE_CHIPS } from "../utils/assessmentBuilderUtils.js";
+import { ATTEMPT_PRESETS, PROMPT_DIRECTIVE_CHIPS } from "../utils/aiSuggestions.js";
 
 export default function AssessmentMetadataCard({
   title = "",

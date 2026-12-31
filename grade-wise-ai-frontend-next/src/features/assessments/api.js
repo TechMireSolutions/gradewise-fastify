@@ -22,6 +22,30 @@ export const deleteAssessmentApi = (assessmentId) =>
 export const cloneAssessmentApi = (assessmentId) =>
   apiClient.post(`/assessments/${assessmentId}/clone`);
 
+/** Can this source link be read? The server downloads it, so this can take a while. */
+export const checkLinkApi = (url) =>
+  apiClient.post("/assessments/check-link", { url }, { timeout: 60_000 });
+
+/* =========================
+   My templates and draft
+========================= */
+
+export const fetchTemplatesApi = () => apiClient.get("/assessment-templates");
+
+export const createTemplateApi = (template) => apiClient.post("/assessment-templates", template);
+
+export const renameTemplateApi = (templateId, name) =>
+  apiClient.put(`/assessment-templates/${templateId}`, { name });
+
+export const deleteTemplateApi = (templateId) => apiClient.delete(`/assessment-templates/${templateId}`);
+
+/** The signed-in instructor's unfinished new assessment, or null. */
+export const fetchDraftApi = () => apiClient.get("/assessment-drafts/mine");
+
+export const saveDraftApi = (draft) => apiClient.put("/assessment-drafts/mine", draft);
+
+export const deleteDraftApi = () => apiClient.delete("/assessment-drafts/mine");
+
 /* =========================
    Physical Paper
 ========================= */

@@ -67,7 +67,7 @@ describe("errorHandler", () => {
   it("keeps Fastify's own 4xx answers", async () => {
     const invalid = await app.inject({ method: "POST", url: "/validated", payload: { name: 1 } });
     expect(invalid.statusCode).toBe(400);
-    expect(invalid.json()).toMatchObject({ success: false, message: expect.stringContaining("name") });
+    expect(invalid.json()).toMatchObject({ success: false, message: expect.stringContaining("Name") });
 
     const malformed = await app.inject({
       method: "POST",

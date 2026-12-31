@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-import { createBlockForType, createUniqueId } from "../utils/assessmentBuilderUtils.js";
 import { changeBlockField, settleBlockField } from "../utils/assessmentFormValues.js";
+import { focusBlock, focusField } from "../utils/focusField.js";
+import { createBlockForType, createUniqueId, getTypeMeta } from "../utils/questionBlockTypes.js";
 
 /** The id of each block field's input, which is also its key in the validation errors. */
 const FIELD_ID_PREFIX = {
@@ -10,84 +11,59 @@ const FIELD_ID_PREFIX = {
   leftCount: "left-count",
 };
 
-/** The question blocks of the assessment form. Any edit means they no longer match a preset. */
-export default function useQuestionBlocks({ markTouched }) {
+/** The question blocks of the assessment form. `onEdit` runs when they no longer match a template. */
+export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
   const [questionBlocks, setQuestionBlocks] = useState(() => [createBlockForType("multiple_choice")]);
-  const [activePreset, setActivePreset] = useState(null);
+  const canAdd = questionBlocks.length < ASSESSMENT_LIMITS.MAX_BLOCKS;
 
-  const replaceBlocks = useCallback((blocks, preset = null) => {
-    setQuestionBlocks(blocks);
-    setActivePreset(preset);
-  }, []);
-
-  const editBlocks = useCallback((edit) => {
-    setActivePreset(null);
-    setQuestionBlocks(edit);
-  }, []);
+  const editBlocks = useCallback(
+    (edit) => {
+      onEdit();
+      setQuestionBlocks(edit);
+    },
+    [onEdit]
+  );
 
   const changeBlock = useCallback(
     (index, field, value) =>
-      editBlocks((prev) =>
-        prev.map((block, i) => (i === index ? changeBlockField(block, field, value) : block))
-      ),
+      editBlocks((prev) => prev.map((block, i) => (i === index ? changeBlockField(block, field, value) : block))),
     [editBlocks]
   );
 
   const settleBlock = useCallback(
     (index, field) => {
       markTouched(`${FIELD_ID_PREFIX[field] ?? field}-${index}`);
-      setQuestionBlocks((prev) =>
-        prev.map((block, i) => (i === index ? settleBlockField(block, field) : block))
-      );
+      setQuestionBlocks((prev) => prev.map((block, i) => (i === index ? settleBlockField(block, field) : block)));
     },
     [markTouched]
   );
 
-  const addBlock = useCallback(
-    (type = "multiple_choice") =>
-      editBlocks((prev) =>
-        prev.length >= ASSESSMENT_LIMITS.MAX_BLOCKS ? prev : [...prev, createBlockForType(type)]
-      ),
-    [editBlocks]
-  );
-
-  const duplicateBlock = useCallback(
-    (index) =>
-      editBlocks((prev) => {
-        const source = prev[index];
-        if (!source || prev.length >= ASSESSMENT_LIMITS.MAX_BLOCKS) return prev;
-        return prev.toSpliced(index + 1, 0, { ...source, id: createUniqueId("block") });
-      }),
-    [editBlocks]
-  );
-
-  const moveBlock = useCallback(
-    (index, direction) =>
-      editBlocks((prev) => {
-        const target = index + direction;
-        if (target < 0 || target >= prev.length) return prev;
-        return prev.with(index, prev[target]).with(target, prev[index]);
-      }),
-    [editBlocks]
-  );
-
-  const removeBlock = useCallback(
-    (index) =>
-      editBlocks((prev) =>
-        prev.length <= ASSESSMENT_LIMITS.MIN_BLOCKS ? prev : prev.filter((_, i) => i !== index)
-      ),
-    [editBlocks]
-  );
-
-  return {
-    questionBlocks,
-    activePreset,
-    replaceBlocks,
-    changeBlock,
-    settleBlock,
-    addBlock,
-    duplicateBlock,
-    moveBlock,
-    removeBlock,
+  const insertBlock = (index, block) => {
+    if (!canAdd) return;
+    editBlocks((prev) => prev.toSpliced(index, 0, block));
+    focusField(`questionType-${index}`);
   };
+  const addBlock = (type) => insertBlock(questionBlocks.length, createBlockForType(type));
+  const duplicateBlock = (index) => insertBlock(index + 1, { ...questionBlocks[index], id: createUniqueId("block") });
+
+  const moveBlock = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= questionBlocks.length) return;
+    editBlocks((prev) => prev.with(index, prev[target]).with(target, prev[index]));
+    focusBlock(target);
+  };
+
+  const removeBlock = (index) => {
+    if (questionBlocks.length <= ASSESSMENT_LIMITS.MIN_BLOCKS) return;
+    const removed = questionBlocks[index];
+    editBlocks((prev) => prev.filter((block) => block.id !== removed.id));
+    focusBlock(Math.min(index, questionBlocks.length - 2));
+    offerUndo(`Block ${index + 1} (${getTypeMeta(removed.questionType).label}) removed.`, () => {
+      // Only the block comes back, so what was changed since then stays.
+      editBlocks((prev) => (prev.length < ASSESSMENT_LIMITS.MAX_BLOCKS ? prev.toSpliced(index, 0, removed) : prev));
+      focusBlock(index);
+    });
+  };
+
+  return { questionBlocks, setQuestionBlocks, changeBlock, settleBlock, addBlock, duplicateBlock, moveBlock, removeBlock };
 }

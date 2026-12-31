@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, QUESTION_TYPES } from "../config/assessmentRules.js";
+import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, QUESTION_TYPES, hasTwoDecimals } from "../config/assessmentRules.js";
 import { EXAM_LANGUAGES } from "../utils/translations.js";
 
 const pageNumber = z.number().int("Page numbers must be whole numbers").min(1).max(LIMITS.MAX_PAGE).nullish();
@@ -42,12 +42,14 @@ export const assessmentSchema = z
             positiveMarks: z.coerce
               .number()
               .transform((v) => Math.abs(v))
-              .refine((v) => v > 0, "Positive marks must be greater than 0")
+              .refine((v) => v >= LIMITS.MIN_MARKS, `Positive marks must be at least ${LIMITS.MIN_MARKS}`)
+              .refine(hasTwoDecimals, "Positive marks can have at most two decimals")
               .refine((v) => v <= LIMITS.MAX_MARKS, `Positive marks cannot exceed ${LIMITS.MAX_MARKS}`)
               .default(1),
             negativeMarks: z.coerce
               .number()
               .refine((v) => Math.abs(v) <= LIMITS.MAX_MARKS, `Negative marks deduction cannot exceed ${LIMITS.MAX_MARKS}`)
+              .refine(hasTwoDecimals, "Negative marks can have at most two decimals")
               .default(0.25),
             instructions: z
               .string()

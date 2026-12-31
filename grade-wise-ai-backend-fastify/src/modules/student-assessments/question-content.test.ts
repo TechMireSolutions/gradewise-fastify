@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveChoiceKey, toQuestionContent } from "./question-content.js";
 import { deterministicGrade } from "./local-grading.js";
-import { parseUnifiedAssignmentQuestionsFromAI } from "../assessments/question-parsing.js";
+import { normalizeQuestionsForBlocks } from "../assessments/question-parsing.js";
 
 describe("toQuestionContent", () => {
   it("stores localized True/False keys canonically", () => {
@@ -67,8 +67,8 @@ describe("toQuestionContent", () => {
   });
 
   it("rejects placeholders the parser adds for missing or empty AI output", () => {
-    const parsed = parseUnifiedAssignmentQuestionsFromAI(
-      JSON.stringify({ questions: [{ question_text: "Real?", correct_answer: "Yes" }, { correct_answer: "x" }] }),
+    const parsed = normalizeQuestionsForBlocks(
+      [{ question_text: "Real?", correct_answer: "Yes" }, { correct_answer: "x" }],
       [{ questionType: "short_answer", questionCount: 3 }]
     );
     expect(parsed.map((q) => toQuestionContent(q, "short_answer") !== null)).toEqual([true, false, false]);

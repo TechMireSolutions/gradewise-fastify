@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn.js";
-import { card } from "@/lib/ui.js";
+import { card, focusRing } from "@/lib/ui.js";
 import { Label, Select } from "@/components/ui/index.js";
 import BlockTypeFields from "./BlockTypeFields.jsx";
 import BlockAiOptions from "./BlockAiOptions.jsx";
@@ -10,12 +10,11 @@ import BlockInputField from "./BlockInputField.jsx";
 import DurationPresets from "./DurationPresets.jsx";
 import QuestionBlockHeader from "./QuestionBlockHeader.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-import {
-  QUESTION_TYPE_LIST,
-  QUESTION_TYPE_META,
-  describeBlockFocus,
-  formatDuration,
-} from "../utils/assessmentBuilderUtils.js";
+import { describeBlock, formatDuration, getBlockTotals } from "../utils/assessmentSummary.js";
+import { QUESTION_TYPE_LIST, getTypeMeta } from "../utils/questionBlockTypes.js";
+
+/** The first part of the id of every field that can have an error. */
+const ERROR_FIELDS = ["questionCount", "duration", "options", "left-count", "positiveMarks", "negativeMarks", "pageFrom", "pageTo", "instructions"];
 
 export default function QuestionBlockCard({
   block,
@@ -23,6 +22,7 @@ export default function QuestionBlockCard({
   totalBlocks,
   canDuplicate = true,
   hasPdfLink = false,
+  pdfs = [],
   errors = {},
   onChange,
   onBlur,
@@ -33,51 +33,30 @@ export default function QuestionBlockCard({
 }) {
   const [collapsed, setCollapsed] = useState(false);
 
-  const typeMeta = QUESTION_TYPE_META[block.questionType] || QUESTION_TYPE_META.multiple_choice;
-
-  const count = Math.max(0, Number(block.questionCount) || 0);
-  const duration = Math.max(0, Number(block.durationPerQuestion) || 0);
-  const posMarks = Math.abs(Number(block.positiveMarks) || 0);
-  const negMarks = Math.abs(Number(block.negativeMarks) || 0);
-  const blockTotalMarks = Math.round(count * posMarks * 100) / 100;
-  const blockDurationLabel = formatDuration(count * duration);
-
+  const typeMeta = getTypeMeta(block.questionType);
   const countId = `questionCount-${index}`;
   const durationId = `duration-${index}`;
   const posId = `positiveMarks-${index}`;
   const negId = `negativeMarks-${index}`;
-  const hasBlockError = Boolean(
-    errors[countId] ||
-      errors[durationId] ||
-      errors[posId] ||
-      errors[negId] ||
-      errors[`options-${index}`] ||
-      errors[`left-count-${index}`] ||
-      errors[`pageFrom-${index}`] ||
-      errors[`pageTo-${index}`] ||
-      errors[`instructions-${index}`]
-  );
+  const hasBlockError = ERROR_FIELDS.some((field) => errors[`${field}-${index}`]);
 
   // A block with an error stays open, so links to the field have somewhere to go.
   if (collapsed && hasBlockError) setCollapsed(false);
 
-  const summary = [
-    `${count} ${count === 1 ? "Q" : "Qs"}`,
-    blockDurationLabel,
-    `+${blockTotalMarks} marks`,
-    ...(negMarks > 0 ? [`-${negMarks}/wrong`] : []),
-    ...describeBlockFocus(block),
-    ...(block.instructions?.trim() ? ["AI instructions"] : []),
-  ].join(" · ");
   const inputProps = { index, onChange, onBlur, disabled };
 
   return (
     <div
+      id={`question-block-${index}`}
+      role="group"
+      aria-label={`Question block ${index + 1}`}
+      tabIndex={-1}
       style={{ contentVisibility: "auto", containIntrinsicSize: "auto 260px" }}
       className={cn(
         card,
         "@container",
         "p-5 sm:p-6 shadow-md transition duration-200",
+        focusRing,
         hasBlockError ? "border-red-500/50" : "border-border/80"
       )}
     >
@@ -85,7 +64,7 @@ export default function QuestionBlockCard({
         index={index}
         totalBlocks={totalBlocks}
         typeLabel={typeMeta.label}
-        summary={summary}
+        summary={describeBlock(block)}
         hasError={hasBlockError}
         canCollapse={!hasBlockError}
         collapsed={collapsed}
@@ -154,7 +133,7 @@ export default function QuestionBlockCard({
                 disabled={disabled}
               />
               <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                {formatDuration(duration)} per question · {blockDurationLabel} for this block
+                {formatDuration(block.durationPerQuestion)} per question · {formatDuration(getBlockTotals(block).seconds)} for this block
               </p>
             </BlockInputField>
 
@@ -179,9 +158,9 @@ export default function QuestionBlockCard({
               value={block.positiveMarks}
               error={errors[posId]}
               inputMode="decimal"
-              min="0.25"
+              min={ASSESSMENT_LIMITS.MIN_MARKS}
               max={ASSESSMENT_LIMITS.MAX_MARKS}
-              step="0.25"
+              step="any"
               required
             />
 
@@ -207,6 +186,7 @@ export default function QuestionBlockCard({
             index={index}
             errors={errors}
             hasPdfLink={hasPdfLink}
+            pdfs={pdfs}
             onChange={onChange}
             onBlur={onBlur}
             disabled={disabled}

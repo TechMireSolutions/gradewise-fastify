@@ -119,6 +119,8 @@ export const assessments = pgTable(
     isExecuted: boolean("is_executed").notNull().default(false),
     language: text("language").notNull().default("en"),
     maxAttempts: integer("max_attempts").notNull().default(1),
+    /** Goes up with every edit, so that an older copy cannot replace a newer one. */
+    revision: integer("revision").notNull().default(1),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -132,6 +134,8 @@ export const questionBlocks = pgTable(
     assessmentId: integer("assessment_id")
       .notNull()
       .references(() => assessments.id, { onDelete: "cascade" }),
+    /** The instructor's order. Blocks saved before this column existed all have 0 and follow their ids. */
+    position: integer("position").notNull().default(0),
     questionType: questionTypeEnum("question_type").notNull(),
     questionCount: integer("question_count").notNull().default(5),
     durationPerQuestion: integer("duration_per_question").notNull().default(60),
@@ -191,6 +195,8 @@ export const assessmentAttempts = pgTable(
     score: numeric("score", { precision: 8, scale: 2 }),
     status: attemptStatusEnum("status").notNull().default("pending"),
     language: text("language").notNull().default("en"),
+    /** Why the questions could not be generated, when trying again cannot help. */
+    failureCode: text("failure_code"),
   },
   (t) => [
     index("attempts_assessment_idx").on(t.assessmentId),
@@ -281,6 +287,32 @@ export const systemConfigs = pgTable(
   },
   (t) => [uniqueIndex("system_configs_key_idx").on(t.configKey)]
 );
+
+/** Blocks and instructions an instructor saved to start other assessments from. */
+export const assessmentTemplates = pgTable(
+  "assessment_templates",
+  {
+    id: serial("id").primaryKey(),
+    ownerId: integer("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("assessment_templates_owner_name_idx").on(t.ownerId, t.name)]
+);
+
+/** The new assessment an instructor has not finished yet: one for each person. */
+export const assessmentDrafts = pgTable("assessment_drafts", {
+  ownerId: integer("owner_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+  revision: integer("revision").notNull().default(1),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
 
 /** Papers made for printing. They hold the answers, so only managers of the assessment read them. */
 export const physicalPapers = pgTable(

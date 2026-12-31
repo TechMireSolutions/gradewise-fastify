@@ -5,12 +5,29 @@ import AssessmentBlueprintSummary from "./AssessmentBlueprintSummary.jsx";
 import AssessmentMetadataCard from "./AssessmentMetadataCard.jsx";
 import AssessmentExternalLinks from "./AssessmentExternalLinks.jsx";
 import QuestionBlockList from "./QuestionBlockList.jsx";
-import { hasPdfLink } from "../utils/assessmentBuilderUtils.js";
+import UndoNotice from "./UndoNotice.jsx";
+import { hasInstructions } from "../utils/assessmentSummary.js";
+import { getLinkError, looksLikePdf } from "@/utils/sourceLinks.js";
+
+/** What the checked links say about the form as a whole. */
+function readLinkChecks(urls, linkChecks) {
+  const filled = urls.filter((url) => url.trim());
+  const results = filled.map((url) => linkChecks.getResult(url));
+  const pdfs = results.filter((result) => result?.ok && result.type === "pages");
+  return {
+    pdfs,
+    hasPdf: pdfs.length > 0 || filled.some(looksLikePdf),
+    allFailed:
+      filled.length > 0 && filled.every((url, index) => getLinkError(url) || (results[index]?.ok === false && !results[index].isTemporary)),
+  };
+}
 
 export default function AssessmentFormSections({
   formData,
   linkEntries,
   questionBlocks,
+  linkChecks,
+  undo,
   errors,
   hasSubmitted,
   isProcessing,
@@ -29,11 +46,14 @@ export default function AssessmentFormSections({
   onCancel,
   onSubmit,
   topSlot,
+  /** A button beside Cancel and Submit. */
+  extraAction,
   titlePlaceholder,
   submitIcon,
   submitLabel,
   submittingLabel,
 }) {
+  const { pdfs, hasPdf, allFailed } = readLinkChecks(formData.externalLinks, linkChecks);
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       {topSlot}
@@ -58,8 +78,9 @@ export default function AssessmentFormSections({
       />
 
       <AssessmentExternalLinks
-        externalLinks={formData.externalLinks}
         linkEntries={linkEntries}
+        linkChecks={linkChecks}
+        hasNothingToRead={allFailed && !hasInstructions(formData.prompt, questionBlocks)}
         errors={errors}
         onLinkChange={onLinkChange}
         onAddLink={onAddLink}
@@ -70,7 +91,8 @@ export default function AssessmentFormSections({
 
       <QuestionBlockList
         questionBlocks={questionBlocks}
-        hasPdfLink={hasPdfLink(formData.externalLinks)}
+        hasPdfLink={hasPdf}
+        pdfs={pdfs}
         errors={errors}
         onChange={onBlockChange}
         onBlur={onBlockBlur}
@@ -82,6 +104,7 @@ export default function AssessmentFormSections({
       />
 
       <div className="flex flex-col sm:flex-row items-center justify-end gap-4 pt-4">
+        {extraAction}
         <Button
           type="button"
           variant="secondary"
@@ -101,6 +124,7 @@ export default function AssessmentFormSections({
           <span>{isProcessing ? submittingLabel : submitLabel}</span>
         </Button>
       </div>
+      <UndoNotice undo={undo} />
     </form>
   );
 }

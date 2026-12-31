@@ -1,245 +1,153 @@
-import { useState, useCallback } from "react";
-import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { useCallback, useState } from "react";
 import {
-  ASSESSMENT_PRESETS,
-  createBlockForType,
-  toggleSuggestion,
-  validateAssessmentBuilder,
-} from "../utils/assessmentBuilderUtils.js";
-import {
-  clampInteger,
-  makeBlockEntry,
-  makeLinkEntry,
-  toBlockPayload,
-} from "../utils/assessmentFormValues.js";
+  applyTemplate as fillFromTemplate,
+  createEmptyValues,
+  isWorthKeeping,
+  toSubmission,
+} from "../utils/assessmentFormData.js";
+import { settleNumber } from "../utils/assessmentFormValues.js";
+import { toggleSuggestion } from "../utils/aiSuggestions.js";
+import { getFieldKey, validateAssessmentBuilder } from "../utils/assessmentValidation.js";
 import { focusField } from "../utils/focusField.js";
-import useAssessmentDraft from "./useAssessmentDraft.js";
+import useLinkChecks from "./useLinkChecks.js";
+import useLinkEntries from "./useLinkEntries.js";
 import useQuestionBlocks from "./useQuestionBlocks.js";
+import useUndo from "./useUndo.js";
 
-const EMPTY_FORM = { title: "", prompt: "", maxAttempts: 1 };
-
-/** Form values from a stored draft, which may be incomplete or from an older version. */
-function parseDraft(saved) {
-  const links = Array.isArray(saved.linkEntries) ? saved.linkEntries : [];
-  const blocks = Array.isArray(saved.questionBlocks) ? saved.questionBlocks : [];
-  return {
-    formState: {
-      title: String(saved.formState?.title || ""),
-      prompt: String(saved.formState?.prompt || ""),
-      maxAttempts: saved.formState?.maxAttempts ?? 1,
-    },
-    linkEntries:
-      links.length > 0
-        ? links.map((item) => makeLinkEntry(typeof item === "string" ? item : item?.url || ""))
-        : [makeLinkEntry()],
-    questionBlocks:
-      blocks.length > 0
-        ? blocks.slice(0, ASSESSMENT_LIMITS.MAX_BLOCKS).map((block) => makeBlockEntry(block))
-        : [createBlockForType("multiple_choice")],
-    activePreset: saved.activePreset || null,
-  };
-}
-
-/** The cleaned-up values to validate and send. */
-function toSubmission(formState, linkEntries, questionBlocks) {
-  return {
-    title: formState.title.trim(),
-    prompt: formState.prompt.trim(),
-    language: "en",
-    maxAttempts: Number(formState.maxAttempts) || 1,
-    externalLinks: linkEntries.map((link) => link.url.trim()).filter(Boolean),
-    questionBlocks: questionBlocks.map(toBlockPayload),
-  };
-}
-
-export default function useAssessmentForm({ enableDraft = false } = {}) {
-  const [formState, setFormState] = useState(EMPTY_FORM);
-  const [linkEntries, setLinkEntries] = useState(() => [makeLinkEntry()]);
+/** The state of the create and edit forms. `values` is described in `assessmentFormData.js`. */
+export default function useAssessmentForm() {
+  const [formState, setFormState] = useState(() => createEmptyValues().formState);
+  const [appliedTemplate, setAppliedTemplate] = useState(null);
   const [savedVersion, setSavedVersion] = useState(null);
+  /** Input ids that were left once. The rows they belong to can move, so see `getFieldKey`. */
   const [touched, setTouched] = useState({});
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const undo = useUndo();
+  const linkChecks = useLinkChecks();
+  const links = useLinkEntries();
 
-  const markTouched = useCallback((fieldId) => {
-    if (!fieldId) return;
-    setTouched((prev) => (prev[fieldId] ? prev : { ...prev, [fieldId]: true }));
-  }, []);
-
-  const {
-    questionBlocks,
-    activePreset,
-    replaceBlocks,
-    changeBlock,
-    settleBlock,
-    addBlock,
-    duplicateBlock,
-    moveBlock,
-    removeBlock,
-  } = useQuestionBlocks({ markTouched });
-
-  const { draftRestored, clearDraft } = useAssessmentDraft({
-    enabled: enableDraft,
-    values: { formState, linkEntries, questionBlocks, activePreset },
-    parseDraft,
-    onRestore: (draft) => {
-      setFormState(draft.formState);
-      setLinkEntries(draft.linkEntries);
-      replaceBlocks(draft.questionBlocks, draft.activePreset);
-    },
+  // Blocks that were edited are no longer the template's, but its instructions still are.
+  const forgetTemplateBlocks = useCallback(() => setAppliedTemplate((prev) => prev && { ...prev, id: null }), []);
+  const blocks = useQuestionBlocks({
+    markTouched: (inputId) => markTouched(inputId),
+    onEdit: forgetTemplateBlocks,
+    offerUndo: undo.offer,
   });
 
-  const formData = {
-    ...formState,
-    externalLinks: linkEntries.map((entry) => entry.url),
-  };
+  const { linkEntries, setLinkEntries } = links;
+  const { questionBlocks, setQuestionBlocks } = blocks;
+  const values = { formState, linkEntries, questionBlocks, appliedTemplate };
+  const formData = { ...formState, externalLinks: linkEntries.map((entry) => entry.url) };
 
-  const handleInputChange = useCallback((e) => {
-    const { name, value } = e.target;
-    setFormState((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  }, []);
-
-  const handleFieldBlur = useCallback(
-    (name) => {
-      markTouched(name);
-      if (name === "maxAttempts") {
-        setFormState((prev) => ({
-          ...prev,
-          maxAttempts: clampInteger(
-            prev.maxAttempts,
-            ASSESSMENT_LIMITS.MIN_ATTEMPTS,
-            ASSESSMENT_LIMITS.MAX_ATTEMPTS,
-            1
-          ),
-        }));
-      }
-    },
-    [markTouched]
-  );
-
-  const togglePromptDirective = useCallback(
-    (phrase) => {
-      setFormState((prev) => ({ ...prev, prompt: toggleSuggestion(prev.prompt, phrase) }));
-      markTouched("prompt");
-    },
-    [markTouched]
-  );
-
-  const handleLinkChange = useCallback((index, value) => {
-    setLinkEntries((prev) =>
-      prev.map((entry, i) => (i === index ? { ...entry, url: value } : entry))
-    );
-  }, []);
-
-  const addExternalLink = useCallback(() => {
-    setLinkEntries((prev) => {
-      if (prev.length >= ASSESSMENT_LIMITS.MAX_LINKS) return prev;
-      return [...prev, makeLinkEntry()];
-    });
-  }, []);
-
-  const removeExternalLink = useCallback((index) => {
-    setLinkEntries((prev) => {
-      if (prev.length <= 1) return [makeLinkEntry()];
-      return prev.filter((_, i) => i !== index);
-    });
-  }, []);
-
-  const applyPreset = useCallback((presetId) => {
-    const preset = ASSESSMENT_PRESETS.find((item) => item.id === presetId);
-    if (!preset) return;
-    replaceBlocks(preset.blocks.map((block) => makeBlockEntry(block)), preset.id);
-    setFormState((prev) => ({
-      ...prev,
-      maxAttempts: Number(prev.maxAttempts) === 1 ? preset.maxAttempts : prev.maxAttempts,
-      prompt: prev.prompt?.trim() ? prev.prompt : preset.starterPrompt,
-    }));
-  }, [replaceBlocks]);
-
-  const resetForm = useCallback(() => {
-    clearDraft();
-    setFormState(EMPTY_FORM);
-    setLinkEntries([makeLinkEntry()]);
-    replaceBlocks([createBlockForType("multiple_choice")]);
-    setTouched({});
-    setHasSubmitted(false);
-  }, [clearDraft, replaceBlocks]);
-
-  const hydrateFromAssessment = useCallback((assessment) => {
-    if (!assessment) return;
-
-    const form = {
-      title: assessment.title || "",
-      prompt: assessment.prompt || "",
-      maxAttempts: Number(assessment.max_attempts ?? assessment.maxAttempts) || 1,
-    };
-    const rawLinks = assessment.external_links ?? assessment.externalLinks;
-    const links =
-      Array.isArray(rawLinks) && rawLinks.length > 0 ? rawLinks.map((url) => makeLinkEntry(url)) : [makeLinkEntry()];
-    const rawBlocks = assessment.question_blocks ?? assessment.questionBlocks;
-    const blocks =
-      Array.isArray(rawBlocks) && rawBlocks.length > 0
-        ? rawBlocks.map((block) => makeBlockEntry(block))
-        : [createBlockForType("multiple_choice")];
-
-    setFormState(form);
-    setLinkEntries(links);
-    replaceBlocks(blocks);
-    setSavedVersion(JSON.stringify(toSubmission(form, links, blocks)));
-    setTouched({});
-    setHasSubmitted(false);
-  }, [replaceBlocks]);
-
-  const getSubmission = () => toSubmission(formState, linkEntries, questionBlocks);
-
-  /** Whether a loaded assessment has edits that are not saved yet. */
-  const isDirty = savedVersion !== null && JSON.stringify(getSubmission()) !== savedVersion;
-
-  const validation = validateAssessmentBuilder(formData, questionBlocks);
-  const visibleErrors = {};
-  for (const [key, message] of Object.entries(validation.errors)) {
-    if (hasSubmitted || touched[key]) {
-      visibleErrors[key] = message;
-    }
+  function markTouched(inputId) {
+    setTouched((prev) => ({ ...prev, [getFieldKey(inputId, values)]: true }));
   }
 
+  const loadValues = useCallback((next) => {
+    setFormState(next.formState);
+    setLinkEntries(next.linkEntries);
+    setQuestionBlocks(next.questionBlocks);
+    setAppliedTemplate(next.appliedTemplate);
+    setTouched({});
+    setHasSubmitted(false);
+  }, [setLinkEntries, setQuestionBlocks]);
+
+  /** Loads what the server has. From then on, `isDirty` tells whether it was changed. */
+  const loadSaved = useCallback((next) => {
+    loadValues(next);
+    setSavedVersion(JSON.stringify(toSubmission(next)));
+  }, [loadValues]);
+
+  const applyTemplate = (template) => {
+    const next = fillFromTemplate(values, template);
+    loadValues(next);
+    const keptOwn = template.prompt && next.formState.prompt !== template.prompt;
+    undo.offer(
+      `“${template.label}” applied.${keptOwn ? " Your own instructions for the exam were kept." : ""}`,
+      () => {
+        loadValues(values);
+        focusField("templates");
+      }
+    );
+  };
+
+  const resetForm = () => {
+    loadValues(createEmptyValues());
+    if (isWorthKeeping(values)) undo.offer("The form was cleared.", () => {
+        loadValues(values);
+        focusField("title");
+      });
+    focusField("title");
+  };
+
+  const { errors } = validateAssessmentBuilder(formData, questionBlocks);
+  const visibleErrors = Object.fromEntries(
+    Object.entries(errors).filter(([inputId]) => hasSubmitted || touched[getFieldKey(inputId, values)])
+  );
+
+  /** Shows every error and goes to the first. Resolves to whether there was none. */
   const validateForSubmit = () => {
     setHasSubmitted(true);
-    const result = validateAssessmentBuilder(formData, questionBlocks);
-    if (!result.valid && result.firstErrorId) focusField(result.firstErrorId);
-    return result;
+    const { valid, firstErrorId } = validateAssessmentBuilder(formData, questionBlocks);
+    if (!valid) focusField(firstErrorId);
+    return valid;
+  };
+
+  /** Checks only what a template keeps: the attempts, the instructions and the blocks. */
+  const validateForTemplate = () => {
+    const wrong = Object.keys(errors).filter(
+      (inputId) => /^(questionBlocks|maxAttempts)$/.test(inputId) || (/-\d+$/.test(inputId) && !inputId.startsWith("external-link"))
+    );
+    wrong.forEach(markTouched);
+    if (wrong.length > 0) focusField(wrong[0]);
+    return wrong.length === 0;
+  };
+
+  const handleFieldBlur = (inputId) => {
+    markTouched(inputId);
+    if (inputId === "maxAttempts") {
+      setFormState((prev) => ({ ...prev, maxAttempts: settleNumber(prev.maxAttempts, 1) }));
+    }
+    const [, linkIndex] = /^external-link-(\d+)$/.exec(inputId) ?? [];
+    if (linkIndex) linkChecks.checkOnce(linkEntries[Number(linkIndex)]?.url ?? "");
   };
 
   return {
-    activePreset,
-    applyPreset,
-    draftRestored,
-    clearDraft,
+    values,
+    loadValues,
+    loadSaved,
+    applyTemplate,
     resetForm,
-    hydrateFromAssessment,
-    isDirty,
-    getSubmission,
+    undo,
+    /** Whether a loaded assessment has edits that are not saved yet. */
+    isDirty: savedVersion !== null && JSON.stringify(toSubmission(values)) !== savedVersion,
+    getSubmission: () => toSubmission(values),
     validateForSubmit,
+    validateForTemplate,
     /** Everything `AssessmentFormSections` needs to draw and edit the fields. */
     sectionProps: {
       formData,
       linkEntries,
       questionBlocks,
+      linkChecks,
+      undo,
       errors: visibleErrors,
       hasSubmitted,
-      onInputChange: handleInputChange,
+      onInputChange: ({ target: { name, value } }) => setFormState((prev) => ({ ...prev, [name]: value })),
       onFieldBlur: handleFieldBlur,
-      onToggleDirective: togglePromptDirective,
-      onLinkChange: handleLinkChange,
-      onAddLink: addExternalLink,
-      onRemoveLink: removeExternalLink,
-      onBlockChange: changeBlock,
-      onBlockBlur: settleBlock,
-      onAddBlock: addBlock,
-      onDuplicateBlock: duplicateBlock,
-      onMoveBlock: moveBlock,
-      onRemoveBlock: removeBlock,
+      onToggleDirective: (phrase) => {
+        setFormState((prev) => ({ ...prev, prompt: toggleSuggestion(prev.prompt, phrase) }));
+        markTouched("prompt");
+      },
+      onLinkChange: links.changeLink,
+      onAddLink: links.addLink,
+      onRemoveLink: links.removeLink,
+      onBlockChange: blocks.changeBlock,
+      onBlockBlur: blocks.settleBlock,
+      onAddBlock: blocks.addBlock,
+      onDuplicateBlock: blocks.duplicateBlock,
+      onMoveBlock: blocks.moveBlock,
+      onRemoveBlock: blocks.removeBlock,
     },
   };
 }

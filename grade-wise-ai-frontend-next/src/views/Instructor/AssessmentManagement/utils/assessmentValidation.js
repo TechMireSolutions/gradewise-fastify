@@ -1,0 +1,125 @@
+import { ASSESSMENT_LIMITS as LIMITS, hasTwoDecimals } from "../../../../config/assessmentRules.js";
+import { getLinkError } from "../../../../utils/sourceLinks.js";
+import { hasUsableSource } from "./assessmentSummary.js";
+
+/** Checks the assessment form. The limits are the backend's. No React here. */
+
+const isBlank = (value) => value === "" || value === null || value === undefined;
+const isWholeNumber = (value, min, max) =>
+  !isBlank(value) && Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max;
+
+/** What is wrong with one block, by the first part of the field's id. */
+function getBlockErrors(block) {
+  const errors = {};
+  const checkWhole = (field, value, min, max, message) => {
+    if (!isWholeNumber(value, min, max)) errors[field] = message ?? `Enter a whole number from ${min} to ${max}.`;
+  };
+
+  checkWhole("questionCount", block.questionCount, LIMITS.MIN_QUESTIONS, LIMITS.MAX_QUESTIONS);
+  checkWhole(
+    "duration",
+    block.durationPerQuestion,
+    LIMITS.MIN_DURATION,
+    LIMITS.MAX_DURATION,
+    `Enter ${LIMITS.MIN_DURATION} to ${LIMITS.MAX_DURATION} seconds, as a whole number.`
+  );
+  if (block.questionType === "multiple_choice") {
+    checkWhole("options", block.numOptions, LIMITS.MIN_OPTIONS, LIMITS.MAX_OPTIONS);
+  }
+  if (block.questionType === "matching") {
+    checkWhole("left-count", block.leftCount ?? block.rightCount, LIMITS.MIN_PAIRS, LIMITS.MAX_PAIRS);
+  }
+
+  const marks = isBlank(block.positiveMarks) ? Number.NaN : Math.abs(Number(block.positiveMarks));
+  const penalty = Math.abs(Number(String(block.negativeMarks ?? "").replace(/^-?\.?$/, "0")));
+  if (!(marks >= LIMITS.MIN_MARKS && marks <= LIMITS.MAX_MARKS)) {
+    errors.positiveMarks = `Enter ${LIMITS.MIN_MARKS} to ${LIMITS.MAX_MARKS} marks.`;
+  } else if (!hasTwoDecimals(marks)) {
+    errors.positiveMarks = "Use at most two decimals.";
+  }
+  if (!(penalty <= LIMITS.MAX_MARKS)) {
+    errors.negativeMarks = `The deduction cannot be more than ${LIMITS.MAX_MARKS}.`;
+  } else if (!hasTwoDecimals(penalty)) {
+    errors.negativeMarks = "Use at most two decimals.";
+  } else if (!errors.positiveMarks && penalty > marks) {
+    errors.negativeMarks = "The deduction cannot be more than the marks for a correct answer.";
+  }
+
+  for (const field of ["pageFrom", "pageTo"]) {
+    if (!isBlank(block[field])) checkWhole(field, block[field], 1, LIMITS.MAX_PAGE);
+  }
+  if (!errors.pageTo && block.pageFrom && block.pageTo && Number(block.pageFrom) > Number(block.pageTo)) {
+    errors.pageTo = "The last page cannot come before the first page.";
+  }
+
+  if (String(block.instructions || "").length > LIMITS.MAX_BLOCK_INSTRUCTIONS) {
+    errors.instructions = `Instructions cannot exceed ${LIMITS.MAX_BLOCK_INSTRUCTIONS} characters.`;
+  }
+  return errors;
+}
+
+/** What is wrong with each link, by its input's id. */
+function getLinkErrors(links) {
+  const errors = {};
+  const firstUse = new Map();
+  links.forEach((rawUrl, index) => {
+    const url = String(rawUrl || "").trim();
+    if (!url) return;
+    const error = firstUse.has(url) ? `This is the same as link ${firstUse.get(url) + 1}.` : getLinkError(url);
+    if (error) errors[`external-link-${index}`] = error;
+    if (!firstUse.has(url)) firstUse.set(url, index);
+  });
+  return errors;
+}
+
+/** Errors by input id, in the order of the page, so that the first one can get the focus. */
+export function validateAssessmentBuilder(formData, questionBlocks = []) {
+  const errors = {};
+  const title = String(formData?.title || "").trim();
+  const prompt = String(formData?.prompt || "");
+
+  if (title.length < LIMITS.MIN_TITLE) errors.title = `Title must be at least ${LIMITS.MIN_TITLE} characters.`;
+  else if (title.length > LIMITS.MAX_TITLE) errors.title = `Title cannot exceed ${LIMITS.MAX_TITLE} characters.`;
+
+  if (!isWholeNumber(formData?.maxAttempts, LIMITS.MIN_ATTEMPTS, LIMITS.MAX_ATTEMPTS)) {
+    errors.maxAttempts = `Enter a whole number from ${LIMITS.MIN_ATTEMPTS} to ${LIMITS.MAX_ATTEMPTS}.`;
+  }
+
+  if (prompt.length > LIMITS.MAX_PROMPT) {
+    errors.prompt = `Prompt cannot exceed ${LIMITS.MAX_PROMPT} characters.`;
+  } else if (!hasUsableSource(formData, questionBlocks)) {
+    errors.prompt = "Provide AI instructions here or in every question block, or add a valid resource link.";
+  }
+
+  Object.assign(errors, getLinkErrors(formData?.externalLinks ?? []));
+
+  if (questionBlocks.length < LIMITS.MIN_BLOCKS) errors.questionBlocks = "Add at least one question block.";
+  else if (questionBlocks.length > LIMITS.MAX_BLOCKS) {
+    errors.questionBlocks = `Maximum ${LIMITS.MAX_BLOCKS} question blocks allowed.`;
+  }
+  questionBlocks.forEach((block, index) => {
+    for (const [field, message] of Object.entries(getBlockErrors(block))) errors[`${field}-${index}`] = message;
+  });
+
+  const [firstErrorId = null] = Object.keys(errors);
+  return { valid: firstErrorId === null, errors, firstErrorId };
+}
+
+/**
+ * A name for a field that stays the same when its block or link moves.
+ * Input ids end in the position, so they pass to another block after a move.
+ */
+export function getFieldKey(inputId, { questionBlocks, linkEntries }) {
+  const [, field, position] = /^(.+)-(\d+)$/.exec(inputId) ?? [];
+  if (!field) return inputId;
+  const row = (field === "external-link" ? linkEntries : questionBlocks)[Number(position)];
+  return `${field}@${row?.id}`;
+}
+
+/** Tells when a block asks for pages that a checked PDF does not have, or returns null. */
+export function getPageRangeWarning({ pageFrom, pageTo }, pdfs) {
+  const lastWanted = Math.max(Number(pageFrom) || 0, Number(pageTo) || 0);
+  const short = pdfs.filter(({ pageCount }) => lastWanted > pageCount);
+  if (short.length === 0) return null;
+  return short.map(({ name, pageCount }) => `“${name}” has only ${pageCount} ${pageCount === 1 ? "page" : "pages"}.`).join(" ");
+}

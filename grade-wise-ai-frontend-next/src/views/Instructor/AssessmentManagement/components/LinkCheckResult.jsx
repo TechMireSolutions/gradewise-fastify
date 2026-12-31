@@ -1,0 +1,39 @@
+import { FiAlertTriangle, FiCheckCircle, FiFileText, FiGlobe, FiLoader } from "react-icons/fi";
+import { cn } from "@/lib/cn.js";
+import { getSourceLinkKind } from "@/utils/sourceLinks.js";
+
+const TONES = {
+  success: "text-emerald-700 dark:text-emerald-400",
+  warning: "text-amber-700 dark:text-amber-400",
+  neutral: "text-muted-foreground",
+};
+
+/** What is known about a link: its type before the check, and what the check found. */
+function describe(url, result) {
+  if (result === "checking") return { icon: FiLoader, tone: "neutral", text: "Checking whether this link can be read…", isBusy: true };
+  if (result?.ok) {
+    if (result.type === "text") return { icon: FiCheckCircle, tone: "success", text: `“${result.name}” · web page, can be read` };
+    const { name, pageCount, readablePages } = result;
+    const pages = `${pageCount} ${pageCount === 1 ? "page" : "pages"}`;
+    const isPartial = readablePages < pageCount;
+    return {
+      icon: isPartial ? FiAlertTriangle : FiCheckCircle,
+      tone: isPartial ? "warning" : "success",
+      text: `“${name}” · ${pages}, ${isPartial ? `${readablePages} readable. The others have no text, only pictures.` : "all readable"}`,
+    };
+  }
+  if (result) return { icon: FiAlertTriangle, tone: "warning", text: result.message };
+  const labels = { drive_file: "Google Drive file", google_doc: "Google Docs document" };
+  const kind = getSourceLinkKind(url);
+  return { icon: labels[kind] ? FiFileText : FiGlobe, tone: "neutral", text: `${labels[kind] ?? "Web page or PDF"} · not checked yet` };
+}
+
+export default function LinkCheckResult({ id, url, result }) {
+  const { icon: Icon, tone, text, isBusy } = describe(url, result);
+  return (
+    <p id={id} className={cn("flex items-start gap-1.5 text-xs font-medium", TONES[tone])}>
+      <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", isBusy && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
+      <span className="min-w-0 break-words text-pretty">{text}</span>
+    </p>
+  );
+}

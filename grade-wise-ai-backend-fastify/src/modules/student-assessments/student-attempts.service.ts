@@ -15,7 +15,9 @@ import {
   generateQuestionsForAttempt,
   loadAttemptQuestions,
   abandonAttempt,
+  NOT_READY_MESSAGE,
 } from "./generation.js";
+import { NOTHING_TO_WRITE_FROM } from "../assessments/question-writer.js";
 import {
   computeTotalDurationSeconds,
   resolveEffectiveStartTime,
@@ -231,6 +233,7 @@ export async function getAssessmentGenerationStatusService(
     return {
       attemptId,
       status: "failed",
+      ...(attempt[0].failureCode === NOTHING_TO_WRITE_FROM && { message: NOT_READY_MESSAGE }),
       questions: [] as ReturnType<typeof sanitizeQuestion>[],
     };
   }

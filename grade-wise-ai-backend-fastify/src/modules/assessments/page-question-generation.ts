@@ -11,7 +11,9 @@
  * still hit the exact requested question count.
  */
 import { type EphemeralProviderConfig, generateContent } from "../../ai/generate.js";
+import { runWithConcurrency } from "../../utils/concurrency.js";
 import { errorMessage } from "../../utils/errors.js";
+import { GENERATION_CONCURRENCY, MAX_REPLY_TOKENS, tokensPerQuestion } from "./generation-limits.js";
 import {
   type PageQuestionBatch,
   type PageQuestionTask,
@@ -19,30 +21,10 @@ import {
 } from "./page-question-batches.js";
 import { parsePageQuestionBatchResponse } from "./page-question-parsing.js";
 
-const MAX_BATCH_OUTPUT_TOKENS = 8_192;
-const PAGE_CALL_CONCURRENCY = 4;
-
 interface GenerateQuestionsOptions {
   ephemeralProvider?: EphemeralProviderConfig;
-}
-
-async function runWithConcurrency<T>(
-  items: T[],
-  limit: number,
-  worker: (item: T) => Promise<void>
-): Promise<void> {
-  if (items.length === 0) return;
-  let next = 0;
-  const workers = Array.from(
-    { length: Math.min(Math.max(1, limit), items.length) },
-    async () => {
-      while (next < items.length) {
-        const index = next++;
-        await worker(items[index] as T);
-      }
-    }
-  );
-  await Promise.all(workers);
+  /** Decides how long the replies may be. */
+  language?: string;
 }
 
 /**
@@ -71,13 +53,13 @@ export async function generateQuestionsPerBatch(
 
   await runWithConcurrency(
     batches,
-    PAGE_CALL_CONCURRENCY,
+    GENERATION_CONCURRENCY,
     async (batch) => {
       try {
         const raw = await generateContent(batch.prompt, {
           maxOutputTokens: Math.min(
-            MAX_BATCH_OUTPUT_TOKENS,
-            Math.max(2_048, 512 * batch.items.length + 1_024)
+            MAX_REPLY_TOKENS,
+            Math.max(2_048, Math.max(512, tokensPerQuestion(options.language ?? "en")) * batch.items.length + 1_024)
           ),
           temperature: 0.7,
           ephemeralProvider: options.ephemeralProvider,
@@ -101,7 +83,7 @@ export async function generateQuestionsPerBatch(
 
   await runWithConcurrency(
     retryItems,
-    PAGE_CALL_CONCURRENCY,
+    GENERATION_CONCURRENCY,
     async (item) => {
       const prompt = item.retryPrompt ?? buildPageQuestionBatchPrompt([item], "", "en");
       try {

@@ -7,27 +7,21 @@ import {
   type GeneratedQuestion,
 } from "../../db/schema.js";
 import { and, eq } from "drizzle-orm";
-import { NotFoundError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
-import { generateContent, mapLanguageCode } from "../../ai/generate.js";
+import { AppError, NotFoundError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
 import { gatherAssessmentContext } from "../assessments/source-context.js";
-import { buildBlockPrompt, buildUnifiedAssignmentPrompt } from "../assessments/question-prompts.js";
 import {
-  parseQuestionsFromAI,
-  parseUnifiedAssignmentQuestionsFromAI,
-} from "../assessments/question-parsing.js";
+  NOTHING_TO_WRITE_FROM,
+  hasSomethingToWriteFrom,
+  writeQuestions,
+} from "../assessments/question-writer.js";
 import {
   extractMatchingFromCorrectAnswer,
   extractMatchingFromOptions,
 } from "../assessments/matching-pairs.js";
 import { loadQuestionBlocks } from "../assessments/assessments-common.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
-import { buildPageQuestionBatches } from "../assessments/page-question-batches.js";
-import { generateQuestionsPerBatch } from "../assessments/page-question-generation.js";
 import { getInstructorEphemeralProvider } from "../config/byok.service.js";
-import {
-  toQuestionContent,
-  type QuestionContent,
-} from "./question-content.js";
+import { toQuestionContent } from "./question-content.js";
 
 /**
  * Options as a student may see them before grading. Matching columns are stored
@@ -64,6 +58,11 @@ export function sanitizeQuestion(q: GeneratedQuestion) {
     negativeMarks: q.negativeMarks,
   };
 }
+
+const TRY_AGAIN_MESSAGE =
+  "We could not generate your questions right now. Please try again in a few minutes. This does not use up an attempt.";
+export const NOT_READY_MESSAGE =
+  "This exam is not ready yet. Please tell your instructor. This does not use up an attempt.";
 
 export async function generateQuestionsForAttempt(input: {
   attemptId: number;
@@ -105,104 +104,31 @@ export async function generateQuestionsForAttempt(input: {
     blocks,
     ephemeralProvider ?? undefined
   );
-  const langLabel = mapLanguageCode(language);
-  const instructorPrompt = assessment[0].prompt ?? "";
-
-  // One slot per configured question. Slots are only filled with usable
-  // questions; anything still empty at the end fails the whole generation.
-  const slots = blocks.flatMap((block) =>
-    Array.from({ length: block.questionCount || 1 }, () => ({
-      block,
-      content: null as QuestionContent | null,
-    }))
-  );
-
-  try {
-    let parsedQuestions: unknown[];
-    if (context.assignments.length > 0) {
-      // PDF sources: batched AI calls, one labeled chunk per question.
-      const pagePrompts = buildPageQuestionBatches(
-        blocks,
-        context.assignments,
-        instructorPrompt,
-        language,
-        langLabel
-      );
-      parsedQuestions = await generateQuestionsPerBatch(pagePrompts, {
-        ephemeralProvider: ephemeralProvider ?? undefined,
-      });
-    } else {
-      const unifiedPrompt = buildUnifiedAssignmentPrompt(
-        blocks,
-        instructorPrompt,
-        context.text,
-        language,
-        langLabel,
-        assessment[0].title
-      );
-      const raw = await generateContent(unifiedPrompt, {
-        maxOutputTokens: 8192,
-        temperature: 0.7,
-        ephemeralProvider: ephemeralProvider ?? undefined,
-      });
-      parsedQuestions = parseUnifiedAssignmentQuestionsFromAI(raw, blocks);
+  if (!hasSomethingToWriteFrom(assessment[0], blocks, context)) {
+    // The reasons are in the log and in the instructor's preview, never here.
+    if (context.failedLinks.some((link) => link.isTemporary)) {
+      throw new ServiceUnavailableError(TRY_AGAIN_MESSAGE);
     }
-    slots.forEach((slot, index) => {
-      slot.content = toQuestionContent(parsedQuestions[index], slot.block.questionType);
-    });
-  } catch (error) {
-    console.warn(
-      "[AssignmentGeneration] Primary generation failed; retrying per block:",
-      errorMessage(error)
-    );
+    throw new AppError(NOTHING_TO_WRITE_FROM, NOT_READY_MESSAGE, 422);
   }
 
-  // Second chance: one focused call per block for the questions still missing.
-  for (const block of blocks) {
-    const missing = slots.filter((slot) => slot.block === block && !slot.content);
-    const firstMissing = missing[0];
-    if (!firstMissing) continue;
-
-    const written = slots.flatMap((slot) =>
-      slot.block === block && slot.content ? [`- ${slot.content.questionText}`] : []
-    );
-    const blockInstructions =
-      written.length > 0
-        ? `${instructorPrompt}\n\nDo not repeat these existing questions:\n${written.join("\n")}`
-        : instructorPrompt;
-
-    try {
-      const prompt = buildBlockPrompt(
-        { ...block, questionCount: missing.length },
-        blockInstructions,
-        context.forQuestions(slots.indexOf(firstMissing), missing.length),
-        language,
-        langLabel
-      );
-      const raw = await generateContent(prompt, {
-        maxOutputTokens: 4096,
-        temperature: 0.7,
-        ephemeralProvider: ephemeralProvider ?? undefined,
-      });
-      const replacements = parseQuestionsFromAI(raw, block.questionType).flatMap(
-        (question) => toQuestionContent(question, block.questionType) ?? []
-      );
-      missing.forEach((slot, index) => {
-        slot.content = replacements[index] ?? null;
-      });
-    } catch (error) {
-      console.warn(
-        `[AssignmentGeneration] Block ${block.id} retry failed:`,
-        errorMessage(error)
-      );
-    }
-  }
+  const { questions, error } = await writeQuestions({
+    assessment: assessment[0],
+    blocks,
+    context,
+    language,
+    ephemeralProvider: ephemeralProvider ?? undefined,
+    isUsable: (question, questionType) => toQuestionContent(question, questionType) !== null,
+  });
+  if (error) console.warn("[AssignmentGeneration] Some AI calls failed:", errorMessage(error));
 
   // Set here rather than by the database default so exam deadlines do not
   // depend on the database session timezone.
   const createdAt = new Date();
-  const rows = slots.flatMap(({ block, content }, questionOrder) =>
-    content
+  const slots = blocks.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
+  const rows = slots.flatMap((block, questionOrder) => {
+    const content = toQuestionContent(questions[questionOrder], block.questionType);
+    return content
       ? [{
           attemptId,
           questionOrder,
@@ -213,16 +139,12 @@ export async function generateQuestionsForAttempt(input: {
           durationPerQuestion: block.durationPerQuestion,
           createdAt,
         }]
-      : []
-  );
+      : [];
+  });
 
   // Never persist a partial or placeholder exam: throwing lets the queue retry,
   // and leaves the attempt without questions so it does not use up a try.
-  if (rows.length < slots.length) {
-    throw new ServiceUnavailableError(
-      "We could not generate your questions right now. Please try again in a few minutes. This does not use up an attempt."
-    );
-  }
+  if (rows.length < slots.length) throw new ServiceUnavailableError(TRY_AGAIN_MESSAGE);
 
   // Persist atomically and idempotently. Concurrent generation attempts for the
   // same attempt serialize on the attempt row; the loser sees existing
@@ -271,9 +193,9 @@ export async function loadAttemptQuestions(attemptId: number): Promise<Generated
 }
 
 /** Closes an attempt that is still open; a completed one is left alone. */
-export async function abandonAttempt(attemptId: number): Promise<void> {
+export async function abandonAttempt(attemptId: number, failureCode?: string): Promise<void> {
   await db
     .update(assessmentAttempts)
-    .set({ status: "abandoned" })
+    .set({ status: "abandoned", failureCode })
     .where(and(eq(assessmentAttempts.id, attemptId), eq(assessmentAttempts.status, "pending")));
 }

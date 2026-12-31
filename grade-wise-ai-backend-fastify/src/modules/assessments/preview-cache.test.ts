@@ -36,6 +36,14 @@ describe("TtlPromiseCache", () => {
     await expect(cache.getOrCreate("a", async () => "ok")).resolves.toBe("ok");
   });
 
+  it("does not keep a value that is not worth keeping", async () => {
+    const cache = new TtlPromiseCache<string>({ ttlMs: 1000, maxEntries: 10 });
+    const isComplete = (value: string) => value === "complete";
+    await cache.getOrCreate("a", async () => "partial", isComplete);
+    await expect(cache.getOrCreate("a", async () => "complete", isComplete)).resolves.toBe("complete");
+    await expect(cache.getOrCreate("a", async () => "other", isComplete)).resolves.toBe("complete");
+  });
+
   it("drops the oldest entry when full", async () => {
     const cache = new TtlPromiseCache<string>({ ttlMs: 1000, maxEntries: 2 });
     await cache.getOrCreate("a", async () => "a");
