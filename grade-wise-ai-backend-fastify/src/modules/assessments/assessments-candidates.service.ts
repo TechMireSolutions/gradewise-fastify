@@ -3,6 +3,7 @@ import { db } from "../../db/index.js";
 import { enrollments, users } from "../../db/schema.js";
 import { AppError } from "../../utils/errors.js";
 import { containsPattern } from "../../utils/search-pattern.js";
+import { signInNameColumn } from "../auth/sign-in-name.js";
 import { isInClass, type Requester } from "../institutes/institute-access.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
 import { enrollableStudents } from "./enrollable-students.js";
@@ -46,7 +47,7 @@ async function matchingStudents(assessmentId: number, filters: CandidateFilters,
   const search = filters.search ? containsPattern(filters.search) : undefined;
   return and(
     await enrollableStudents(assessment, requester),
-    search ? or(ilike(users.name, search), ilike(users.email, search)) : undefined,
+    search ? or(ilike(users.name, search), ilike(signInNameColumn, search)) : undefined,
     filters.source ? joinedBy(filters.source, requester.id) : undefined,
     filters.registeredFrom ? gte(users.createdAt, filters.registeredFrom) : undefined,
     filters.registeredBefore ? lt(users.createdAt, filters.registeredBefore) : undefined,
@@ -68,6 +69,7 @@ export async function getCandidatesService(assessmentId: number, query: Candidat
         id: users.id,
         name: users.name,
         email: users.email,
+        signInName: signInNameColumn,
         createdAt: users.createdAt,
         source: sql<"mine" | "self" | "other">`case
           when ${users.createdBy} is null then 'self'
@@ -107,7 +109,7 @@ export async function getSelectableCandidatesService(
 ) {
   const matching = await matchingStudents(assessmentId, filters, requester);
   const students = await db
-    .select({ id: users.id, name: users.name, email: users.email })
+    .select({ id: users.id, name: users.name, email: users.email, signInName: signInNameColumn })
     .from(users)
     .where(and(matching, not(enrolledIn(assessmentId))))
     .orderBy(...ORDER.name_asc)

@@ -2,6 +2,7 @@ import { cn } from "@/lib/cn.js";
 import { card, cardHeader } from "@/lib/ui.js";
 import { FaUser, FaEnvelope, FaShieldAlt } from "react-icons/fa";
 import SecurityActionsCard from "./SecurityActionsCard.jsx";
+import { getSignInName } from "@/utils/signInName.js";
 
 function InfoField({ icon: Icon, label, children }) {
   return (
@@ -40,8 +41,8 @@ export default function AccountDetailsCard({
               <p className="text-secondary-foreground font-semibold text-sm break-words">{user.name}</p>
             </InfoField>
 
-            <InfoField icon={FaEnvelope} label="Email Address">
-              <p className="text-secondary-foreground font-semibold text-sm break-all">{user.email}</p>
+            <InfoField icon={FaEnvelope} label={user.email ? "Email Address" : "Sign-in name"}>
+              <p className="text-secondary-foreground font-semibold text-sm break-all">{getSignInName(user)}</p>
             </InfoField>
 
             <InfoField icon={FaShieldAlt} label="Role">
@@ -60,7 +61,7 @@ export default function AccountDetailsCard({
           {/* Quick Actions */}
           <SecurityActionsCard
             dashboardLink={dashboardLink}
-            onChangePassword={onChangePassword}
+            onChangePassword={user.email ? onChangePassword : undefined}
           />
         </div>
       </div>

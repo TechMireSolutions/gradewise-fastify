@@ -9,7 +9,9 @@ import SignInMethodField from "./SignInMethodField.jsx";
 export default function CheckListStep({ studentImport, children }) {
   const { students, importable, isChecking, checkError, busy, error } = studentImport;
   const problems = students.filter(hasProblem).length;
-  const newCount = importable.filter(({ status }) => status === "new").length;
+  const newStudents = importable.filter(({ status }) => status === "new");
+  const newCount = newStudents.length;
+  const withoutEmail = newStudents.filter(({ email }) => !email).length;
   const isImporting = busy === "import";
 
   return (
@@ -30,12 +32,18 @@ export default function CheckListStep({ studentImport, children }) {
       {students.length > 0 && <ImportList studentImport={studentImport} />}
 
       <div className="space-y-6 border-t border-border p-4 sm:p-6">
-        {newCount > 0 && (
+        {newCount > withoutEmail && (
           <SignInMethodField
             value={studentImport.signInMethod}
             onChange={studentImport.setSignInMethod}
             disabled={isImporting}
           />
+        )}
+        {withoutEmail > 0 && (
+          <p className="text-sm text-foreground text-pretty">
+            {countStudents(withoutEmail)} without email: you download temporary passwords to hand out. They sign in with the
+            institute&apos;s code and their roll number, such as CITY-1042.
+          </p>
         )}
         {children}
         <FormFieldError message={error} />

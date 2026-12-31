@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { setAuthCookie } from "./auth-cookie.js";
 import { credentialFingerprint, type CredentialSubject } from "./remember-token.js";
 
-type SessionUser = CredentialSubject & { id: number; email: string; role: string };
+type SessionUser = CredentialSubject & { id: number; email: string | null; role: string };
 
 /**
  * Signs the user in on this browser. The token carries a fingerprint of the

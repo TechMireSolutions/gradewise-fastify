@@ -54,15 +54,18 @@ export function detectColumns(rows, { hasRollNumbers = false } = {}) {
   return { hasHeader, columns: { email, name: name === -1 ? null : name, lastName: null, rollNumber } };
 }
 
+/** A name, and something to sign in with: an email address or, in an institute, a roll number. */
+export const needsColumns = ({ name, email, rollNumber }) => name === null || (email === null && rollNumber === null);
+
 /** The students in `rows`, each with a `key` that stays the same while it is edited. */
 export function readStudents(rows, { hasHeader, columns }) {
-  if (columns.email === null || columns.name === null) return [];
+  if (needsColumns(columns)) return [];
   return rows
     .slice(hasHeader ? 1 : 0)
     .map((row, index) => ({
       key: index,
       name: [row[columns.name], columns.lastName === null ? "" : row[columns.lastName]].filter(Boolean).join(" "),
-      email: row[columns.email].toLowerCase(),
+      email: columns.email === null ? "" : row[columns.email].toLowerCase(),
       rollNumber: columns.rollNumber === null ? "" : row[columns.rollNumber].toUpperCase(),
     }))
     .filter(({ name, email }) => name || email);
@@ -71,33 +74,47 @@ export function readStudents(rows, { hasHeader, columns }) {
 /** Characters that a spreadsheet lost while saving: "????" in place of an Urdu or Arabic name. */
 const LOST_CHARACTERS = /\uFFFD|\?{2,}/;
 
-function findProblem({ name, email, rollNumber }) {
+function findProblem({ name, email, rollNumber }, hasRollNumbers) {
   if (!name) return "The name is missing.";
   if (LOST_CHARACTERS.test(name)) return "The name lost its letters when the file was saved. Upload the Excel file instead.";
   if (name.length < 2) return "The name is too short.";
   if (name.length > MAX_NAME_LENGTH) return `The name is longer than ${MAX_NAME_LENGTH} characters.`;
-  if (!email) return "The email address is missing.";
-  if (email.length > MAX_EMAIL_LENGTH || !requiredEmailField.safeParse(email).success) return "The email address is not valid.";
+  if (!email && !rollNumber) {
+    return hasRollNumbers ? "Add an email address or a roll number." : "The email address is missing.";
+  }
+  if (email && (email.length > MAX_EMAIL_LENGTH || !requiredEmailField.safeParse(email).success)) return "The email address is not valid.";
   if (rollNumber && !isRollNumber(rollNumber)) return "The roll number may have up to 20 letters, digits, hyphens and slashes.";
   return null;
 }
 
-/** Addresses worth asking the server about, each once. */
-export const getCheckableEmails = (students) => [
-  ...new Set(students.filter((student) => !findProblem(student)).map(({ email }) => email)),
+/** Whom the server's answer is about. Without email, both the roll number and the name count. */
+export const getCheckKey = ({ name, email, rollNumber }) => email || `${rollNumber}|${name}`;
+
+/** Students worth asking the server about, each once. */
+export const getCheckableStudents = (students) => [
+  ...new Map(
+    students.filter((student) => !findProblem(student)).map((student) => [getCheckKey(student), student])
+  ).values(),
 ];
+
+/** One student as the import endpoints take it. */
+export const toListedStudent = ({ name, email, rollNumber }) => ({
+  name,
+  ...(email && { email }),
+  ...(rollNumber && { rollNumber }),
+});
 
 /**
  * Adds a `status` to every student: "new", "existing", "unavailable", "invalid", or "checking"
- * while `knownStatuses`, a Map from address to the server's answer, does not have it yet.
+ * while `knownStatuses`, a Map from `getCheckKey` to the server's answer, does not have it yet.
  */
-export function checkStudents(students, knownStatuses) {
+export function checkStudents(students, knownStatuses, { hasRollNumbers = false } = {}) {
   const seen = new Set();
   const seenRollNumbers = new Set();
   return students.map((student) => {
-    const problem = findProblem(student);
+    const problem = findProblem(student, hasRollNumbers);
     if (problem) return { ...student, status: "invalid", problem };
-    if (seen.has(student.email)) {
+    if (student.email && seen.has(student.email)) {
       return { ...student, status: "invalid", problem: "This email address is already on the list above." };
     }
     if (student.rollNumber && seenRollNumbers.has(student.rollNumber)) {
@@ -105,10 +122,12 @@ export function checkStudents(students, knownStatuses) {
     }
     seen.add(student.email);
     if (student.rollNumber) seenRollNumbers.add(student.rollNumber);
-    const status = knownStatuses.get(student.email) ?? "checking";
-    return status === "unavailable"
-      ? { ...student, status, problem: "This address belongs to an account that cannot be a student here." }
-      : { ...student, status };
+    const status = knownStatuses.get(getCheckKey(student)) ?? "checking";
+    if (status !== "unavailable") return { ...student, status };
+    const reason = student.email
+      ? "This address belongs to an account that cannot be a student here."
+      : "This roll number belongs to someone with another name.";
+    return { ...student, status, problem: reason };
   });
 }
 
@@ -118,13 +137,18 @@ export const hasProblem = ({ status }) => status === "invalid" || status === "un
 export const buildTemplateCsv = ({ hasRollNumbers = false } = {}) =>
   toCsv([["Name", "Email", ...(hasRollNumbers ? ["Roll number"] : [])]]);
 
-export const buildSkippedCsv = (students) =>
-  toCsv([["Name", "Email", "Reason"], ...students.map(({ name, email, problem }) => [name, email, problem])]);
+export function buildSkippedCsv(students) {
+  const hasRollNumbers = students.some(({ rollNumber }) => rollNumber);
+  return toCsv([
+    ["Name", "Email", ...(hasRollNumbers ? ["Roll number"] : []), "Reason"],
+    ...students.map(({ name, email, rollNumber, problem }) => [name, email, ...(hasRollNumbers ? [rollNumber] : []), problem]),
+  ]);
+}
 
 export const buildPasswordsCsv = (credentials, signInUrl) =>
   toCsv([
-    ["Name", "Email", "Temporary password", "Sign in at"],
-    ...credentials.map(({ name, email, password }) => [name, email, password, signInUrl]),
+    ["Name", "Email or sign-in name", "Temporary password", "Sign in at"],
+    ...credentials.map(({ name, signInName, password }) => [name, signInName, password, signInUrl]),
   ]);
 
 /** "1 student", "2 students". */

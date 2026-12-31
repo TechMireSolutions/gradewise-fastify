@@ -39,7 +39,7 @@ test("buildUsersCsv generates header and properly formatted user rows", () => {
   ]);
 
   const lines = csv.split("\n");
-  assert.strictEqual(lines[0], "ID,Name,Email,Role,Verified,Created At");
+  assert.strictEqual(lines[0], "ID,Name,Email or sign-in name,Role,Verified,Created At");
   assert.strictEqual(
     lines[1],
     '1,"Dr. ""Ada"", PhD",ada@example.com,instructor,Yes,2026-01-15T10:00:00Z'
@@ -48,5 +48,5 @@ test("buildUsersCsv generates header and properly formatted user rows", () => {
 });
 
 test("buildUsersCsv returns header only for empty array", () => {
-  assert.strictEqual(buildUsersCsv([]), "ID,Name,Email,Role,Verified,Created At");
+  assert.strictEqual(buildUsersCsv([]), "ID,Name,Email or sign-in name,Role,Verified,Created At");
 });

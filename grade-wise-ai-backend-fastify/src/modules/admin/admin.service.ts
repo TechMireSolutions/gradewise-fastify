@@ -8,7 +8,12 @@ import { roundScore } from "../../utils/scores.js";
 import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
 import { canChangeUserRole } from "../../constants/roles.js";
 import { institutesOwnedOnlyBy, isInstituteStaff } from "../institutes/institute-staff.service.js";
+import { signInNameColumn } from "../auth/sign-in-name.js";
 import { createManualUser, publicUserColumns, type CleanUser } from "../auth/user-accounts.js";
+
+/** What the user list shows of an account. */
+const listedColumns = { ...publicUserColumns, signInName: signInNameColumn };
+type ListedUser = CleanUser & { signInName: string | null };
 
 /** Super admins are listed, and counted, only for another super admin. */
 const visibleTo = (requesterRole?: string) =>
@@ -67,7 +72,7 @@ export async function getAdminOverviewService(requesterRole?: string): Promise<A
 }
 
 export async function getAdminUsersService(query?: AdminUsersQuery, requesterRole?: string): Promise<{
-  users: CleanUser[];
+  users: ListedUser[];
   total: number;
   page?: number;
   limit?: number;
@@ -80,7 +85,7 @@ export async function getAdminUsersService(query?: AdminUsersQuery, requesterRol
 
   if (query?.search && query.search.trim() !== "") {
     const term = containsPattern(query.search);
-    conditions.push(or(ilike(users.name, term), ilike(users.email, term)));
+    conditions.push(or(ilike(users.name, term), ilike(signInNameColumn, term)));
   }
 
   const whereClause = and(...conditions);
@@ -93,7 +98,7 @@ export async function getAdminUsersService(query?: AdminUsersQuery, requesterRol
   const total = Number(countResult?.count ?? 0);
 
   let q = db
-    .select(publicUserColumns)
+    .select(listedColumns)
     .from(users)
     .where(whereClause)
     // The id settles equal dates, so no user is repeated or skipped between pages.
@@ -125,19 +130,24 @@ export async function changeUserRoleService(
   newRole: string,
   requesterId: number,
   requesterRole: string
-): Promise<CleanUser> {
+): Promise<ListedUser> {
   if (userId === requesterId) {
     throw new AppError("SELF_ROLE_CHANGE", "Cannot change your own role", 400);
   }
 
   const [target] = await db
-    .select({ id: users.id, role: users.role })
+    .select({ id: users.id, role: users.role, email: users.email })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
   if (!target) throw new NotFoundError("User");
   if (!canChangeUserRole(requesterRole, target.role, newRole)) {
     throw new ForbiddenError("You do not have permission to change this user's role");
+  }
+
+  // The institute that registered them can set their password, which must never open a staff account.
+  if (!target.email && newRole !== "student") {
+    throw new ConflictError("This student has no email address, which every other role needs.");
   }
 
   if (newRole === "student" && (await isInstituteStaff(userId))) {
@@ -150,7 +160,7 @@ export async function changeUserRoleService(
     .update(users)
     .set({ role: newRole as User["role"], updatedAt: new Date() })
     .where(eq(users.id, userId))
-    .returning(publicUserColumns);
+    .returning(listedColumns);
 
   if (!updated) throw new NotFoundError("User");
   return updated;
@@ -207,10 +217,10 @@ export async function createAdminUserService(input: {
   password: string;
   role: "admin" | "instructor" | "student";
   createdBy: number;
-}): Promise<CleanUser> {
+}): Promise<ListedUser> {
   const { password, verificationToken, resetToken, ...cleanUser } = await createManualUser(
     { ...input, verified: true },
     "A user with this email already exists."
   );
-  return cleanUser;
+  return { ...cleanUser, signInName: cleanUser.email };
 }

@@ -11,6 +11,7 @@ import { and, asc, eq, inArray, ne, notExists, type SQL } from "drizzle-orm";
 import { AppError, ConflictError } from "../../utils/errors.js";
 import { normalizeEmail } from "../../utils/credentials.js";
 import { isUsedAttempt } from "../analytics/shared.js";
+import { signInNameColumn } from "../auth/sign-in-name.js";
 import type { Transaction } from "../auth/user-accounts.js";
 import type { Requester } from "../institutes/institute-access.js";
 import { loadAssessmentForManagement, loadAssessmentForViewing } from "./assessments-common.js";
@@ -185,6 +186,7 @@ export async function getEnrolledStudentsService(
       id: users.id,
       name: users.name,
       email: users.email,
+      signInName: signInNameColumn,
       role: users.role,
       enrolledAt: enrollments.enrolledAt,
     })

@@ -1,10 +1,12 @@
 /**
  * Remembered accounts for quick sign-in on the login page.
  *
- * Only display details are kept in localStorage (id, name, email, avatar,
+ * Only display details are kept in localStorage (id, name, sign-in name, avatar,
  * provider). The ability to sign back in lives in an httpOnly cookie set by
  * the backend, so nothing here can be used to open a session on its own.
  */
+
+import { getSignInName } from "../../utils/signInName.js";
 
 const STORAGE_KEY = "gradewise_remembered_accounts";
 const MAX_ACCOUNTS = 4;
@@ -12,12 +14,13 @@ const MAX_ACCOUNTS = 4;
 /** Keeps only the fields the account picker needs. */
 export function toRememberedAccount(user) {
   const id = Number(user?.id ?? user?._id);
-  if (!user?.email || !Number.isInteger(id) || id <= 0) return null;
+  const signInName = getSignInName(user);
+  if (!signInName || !Number.isInteger(id) || id <= 0) return null;
 
   return {
     id,
-    name: user.name || user.displayName || user.email.split("@")[0],
-    email: user.email,
+    name: user.name || user.displayName || signInName.split("@")[0],
+    signInName,
     avatar: user.avatar || user.photoURL || null,
     provider: user.provider || "manual",
     lastLogin: Number(user.lastLogin) || Date.now(),
@@ -56,9 +59,7 @@ export function saveRememberedAccount(user) {
 
     const updated = [
       account,
-      ...getRememberedAccounts().filter(
-        (item) => item.email.toLowerCase() !== account.email.toLowerCase()
-      ),
+      ...getRememberedAccounts().filter(({ id }) => id !== account.id),
     ].slice(0, MAX_ACCOUNTS);
 
     writeAccounts(updated);
@@ -67,13 +68,11 @@ export function saveRememberedAccount(user) {
   }
 }
 
-export function removeRememberedAccount(email) {
-  if (typeof window === "undefined" || !email) return [];
+export function removeRememberedAccount(id) {
+  if (typeof window === "undefined" || !id) return [];
 
   try {
-    const updated = getRememberedAccounts().filter(
-      (item) => item.email.toLowerCase() !== email.toLowerCase()
-    );
+    const updated = getRememberedAccounts().filter((account) => account.id !== Number(id));
     writeAccounts(updated);
     return updated;
   } catch (error) {

@@ -6,6 +6,7 @@ import { ErrorState, LoadingSpinner, SearchField } from "@/components/ui";
 import StaffBadge from "@/components/ui/StaffBadge.jsx";
 import { hasRole } from "@/config/roles.js";
 import { FaUsers, FaUserGraduate, FaUserMinus } from "react-icons/fa";
+import { getSignInName } from "@/utils/signInName.js";
 
 function UnenrollButton({ student, onClick }) {
   return (
@@ -91,7 +92,7 @@ export default function EnrolledRosterTable({
                       Student Name
                     </th>
                     <th className={tableHeadCell}>
-                      Email
+                      Email or sign-in name
                     </th>
                     <th className={tableHeadCellEnd}>
                       Action
@@ -105,7 +106,7 @@ export default function EnrolledRosterTable({
                         {s?.name} {hasRole(s?.role, "instructor") && <StaffBadge className="ms-1" />}
                       </td>
                       <td className="px-6 py-3.5 text-sm text-muted-foreground">
-                        {s?.email}
+                        {getSignInName(s)}
                       </td>
                       <td className="px-6 py-3.5 text-end">
                         <UnenrollButton student={s} onClick={onRequestUnenroll} />
@@ -127,7 +128,7 @@ export default function EnrolledRosterTable({
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-foreground text-sm truncate">{s?.name}</p>
                     {hasRole(s?.role, "instructor") && <StaffBadge />}
-                    <p className="text-xs text-muted-foreground truncate">{s?.email}</p>
+                    <p className="text-xs text-muted-foreground truncate">{getSignInName(s)}</p>
                   </div>
                   <UnenrollButton student={s} onClick={onRequestUnenroll} />
                 </div>

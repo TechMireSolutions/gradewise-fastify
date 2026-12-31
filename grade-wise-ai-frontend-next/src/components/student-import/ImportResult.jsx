@@ -18,7 +18,7 @@ export default function ImportResult({ studentImport }) {
     result.existing.length > 0 &&
       `${countStudents(result.existing.length)} already registered${isForInstitute ? " and now in the institute" : ""}. Their accounts were not changed.`,
     result.unavailable.length > 0 &&
-      `${countStudents(result.unavailable.length)} left out: the address belongs to an account that cannot be a student here.`,
+      `${countStudents(result.unavailable.length)} left out: the address or roll number belongs to someone who cannot be added.`,
   ].filter(Boolean);
 
   return (
@@ -40,7 +40,7 @@ export default function ImportResult({ studentImport }) {
       {result.credentials.length > 0 && (
         <TemporaryPasswords credentials={result.credentials} isSaved={isSaved} onSaved={markSaved} />
       )}
-      {result.signInMethod === "invite" && <InvitationsNote count={result.created} later={result.invitationsLater} />}
+      {result.invited > 0 && <InvitationsNote count={result.invited} later={result.invitationsLater} />}
 
       {result.skipped.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-input/50 p-4">

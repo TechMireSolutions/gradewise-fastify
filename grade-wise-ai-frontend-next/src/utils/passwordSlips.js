@@ -44,7 +44,7 @@ export async function downloadPasswordSlips(credentials, signInUrl) {
     doc.text(fitText(doc, text), x, y);
   };
 
-  credentials.forEach(({ name, email, password }, index) => {
+  credentials.forEach(({ name, signInName, password }, index) => {
     const position = index % (COLUMNS * ROWS);
     if (index > 0 && position === 0) doc.addPage();
     const left = PAGE_MARGIN + (position % COLUMNS) * SLIP_WIDTH;
@@ -61,8 +61,8 @@ export async function downloadPasswordSlips(credentials, signInUrl) {
     const isRtl = STARTS_RTL.test(name);
     writeText(doc, fitText(doc, name), isRtl ? left + SLIP_WIDTH - PADDING : x, top + 9, isRtl ? { align: "right" } : {});
     write(`Sign in at ${signInUrl}`, x, top + 16, {});
-    write("Email", x, top + 22.5, { size: 7.5 });
-    write(email, x, top + 26.5, { font: "courier", size: 9.5, color: BLACK });
+    write(signInName.includes("@") ? "Email" : "Sign-in name", x, top + 22.5, { size: 7.5 });
+    write(signInName, x, top + 26.5, { font: "courier", size: 9.5, color: BLACK });
     write("Temporary password", x, top + 32, { size: 7.5 });
     write(password, x, top + 37, { font: "courier", size: 13, color: BLACK });
     write("You choose your own password when you first sign in.", x, top + 42, { size: 7 });

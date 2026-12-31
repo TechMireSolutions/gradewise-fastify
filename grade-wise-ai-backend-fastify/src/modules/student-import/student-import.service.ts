@@ -13,56 +13,37 @@ import {
   NO_PENDING_SIGN_IN,
   type Transaction,
 } from "../auth/user-accounts.js";
-import { addStudentsWithin, findStaffAmong } from "../institutes/institute-students.service.js";
+import { buildSignInName, signInNameColumn } from "../auth/sign-in-name.js";
+import { addStudentsWithin, mayGetNewSignIn } from "../institutes/institute-students.service.js";
 import { lockInstitute } from "../institutes/institute-members.js";
 import { requireInstituteManager, type Requester } from "../institutes/institute-access.js";
-import type { CheckEmailsInput, ImportStudentsInput, ReissueInput, SignInMethod } from "./student-import.schema.js";
+import { matchAccounts, type StudentStatus } from "./account-matching.js";
+import type {
+  CheckStudentsInput,
+  ImportStudentsInput,
+  ListedStudent,
+  ReissueInput,
+  SignInMethod,
+} from "./student-import.schema.js";
 
 const TEMPORARY_PASSWORD_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_NEW_ACCOUNTS_PER_DAY = 1000;
 
-/** `unavailable` addresses belong to staff, who are never added as students. */
-type EmailStatus = "new" | "existing" | "unavailable";
+/** Shown once and kept nowhere. `signInName` is an email address or, without one, such as "CITY-1042". */
+type Credential = { name: string; signInName: string; password: string };
 
-/** Shown once and kept nowhere. */
-type Credential = { name: string; email: string; password: string };
-
-async function findAccounts(from: Pick<Transaction, "select">, emails: string[]) {
-  return from
-    .select({ id: users.id, email: users.email, role: users.role })
-    .from(users)
-    .where(inArray(users.email, emails));
-}
-
-/**
- * Which of these accounts can be a student here. In an institute that is everyone but its own
- * staff, because a teacher elsewhere may study there. Privately it is only student accounts.
- */
-async function findUsable(
-  from: Pick<Transaction, "select">,
-  accounts: Awaited<ReturnType<typeof findAccounts>>,
-  instituteId: number | undefined
-): Promise<Set<number>> {
-  if (!instituteId) return new Set(accounts.filter(({ role }) => role === "student").map(({ id }) => id));
-  const staff = await findStaffAmong(from, instituteId, accounts.map(({ id }) => id));
-  return new Set(accounts.map(({ id }) => id).filter((id) => !staff.has(id)));
-}
-
-export async function checkEmailsService(
-  { emails, instituteId }: CheckEmailsInput,
+/** Which students on the list are new, already registered, or cannot be used. In the order of the list. */
+export async function checkStudentsService(
+  { students, instituteId }: CheckStudentsInput,
   requester: Requester
-): Promise<{ email: string; status: EmailStatus }[]> {
+): Promise<StudentStatus[]> {
   if (instituteId) await requireInstituteManager(instituteId, requester);
-  const accounts = await findAccounts(db, emails);
-  const usable = await findUsable(db, accounts, instituteId);
-  const statuses = new Map<string, EmailStatus>(
-    accounts.map(({ id, email }) => [email, usable.has(id) ? "existing" : "unavailable"])
-  );
-  return emails.map((email) => ({ email, status: statuses.get(email) ?? "new" }));
+  return (await matchAccounts(db, students, instituteId)).map(({ status }) => status);
 }
 
-async function newPassword(signInMethod: SignInMethod) {
-  if (signInMethod === "invite") return { plain: null, password: null, temporaryPasswordExpires: null };
+/** Without an email address there is nowhere to send a link, so those students get a password. */
+async function newPassword(signInMethod: SignInMethod, hasEmail: boolean) {
+  if (signInMethod === "invite" && hasEmail) return { plain: null, password: null, temporaryPasswordExpires: null };
   const plain = generateTemporaryPassword();
   return {
     plain,
@@ -95,7 +76,7 @@ export async function importStudentsService(
   { students, signInMethod, assessmentId, instituteId, classId }: ImportStudentsInput,
   requester: Requester
 ) {
-  if (instituteId) await requireInstituteManager(instituteId, requester);
+  const institute = instituteId ? (await requireInstituteManager(instituteId, requester)).institute : null;
   const assessment = assessmentId
     ? await loadAssessmentForManagement(assessmentId, requester.id, requester.role)
     : null;
@@ -107,106 +88,139 @@ export async function importStudentsService(
     );
   }
 
-  const emails = students.map(({ email }) => email);
-  const known = new Set((await findAccounts(db, emails)).map(({ email }) => email));
+  const before = await matchAccounts(db, students, instituteId);
   const pending = await Promise.all(
-    students
-      .filter(({ email }) => !known.has(email))
-      .map(async ({ name, email }) => ({ name, email, ...(await newPassword(signInMethod)) }))
+    students.map(async ({ name, email }, index) =>
+      before[index]?.status === "new"
+        ? { name, email: email ?? null, ...(await newPassword(signInMethod, Boolean(email))) }
+        : null
+    )
   );
 
   const saved = await db.transaction(async (trx) => {
     // Two imports by the same person, such as a double click, run one after the other.
     await trx.select({ id: users.id }).from(users).where(eq(users.id, requester.id)).for("update");
-    // Before looking who is staff, so that nobody joins the staff between that and the save.
+    // Before looking who is staff or has which roll number, so that neither changes before the save.
     if (instituteId) await lockInstitute(trx, instituteId);
-    const taken = new Set((await findAccounts(trx, emails)).map(({ email }) => email));
-    const missing = pending.filter(({ email }) => !taken.has(email));
+    const current = await matchAccounts(trx, students, instituteId);
+    const missing = pending.filter((student, index) => student !== null && current[index]?.status === "new");
     if (missing.length > 0) await assertWithinDailyLimit(trx, requester.id, missing.length);
     const created =
       missing.length === 0
         ? []
         : await createPendingStudents(
             trx,
-            missing.map(({ plain: _plain, ...student }) => student),
+            missing.flatMap((student) => {
+              if (!student) return [];
+              const { plain: _plain, ...account } = student;
+              return [account];
+            }),
             requester.id,
             instituteId
           );
-    const accounts = await findAccounts(trx, emails);
-    const usable = await findUsable(trx, accounts, instituteId);
-    const studentIds = [...usable];
+
+    const createdIds = new Set(created.map(({ id }) => id));
+    const withoutEmail = new Map(created.flatMap(({ id, email, password }) => (email ? [] : [[password, id] as const])));
+    const accounts = missing.length === 0 ? current : await matchAccounts(trx, students, instituteId);
+    const people = students.map((student, index) => {
+      const createdId = student.email ? undefined : withoutEmail.get(pending[index]?.password ?? null);
+      const account = createdId ? { status: "existing" as const, userId: createdId } : accounts[index];
+      const userId = account?.userId ?? null;
+      return {
+        ...student,
+        userId,
+        isCreated: userId !== null && createdIds.has(userId),
+        isUsable: account?.status === "existing",
+      };
+    });
+
+    // Two rows can be one person: once by email address and once by roll number.
+    const joining = new Map<number, { userId: number; rollNumber?: string }>();
+    for (const { userId, isUsable, rollNumber } of people) {
+      if (!userId || !isUsable) continue;
+      joining.set(userId, { userId, rollNumber: joining.get(userId)?.rollNumber ?? rollNumber });
+    }
+    const studentIds = [...joining.keys()];
     if (instituteId && studentIds.length > 0) {
-      const rollNumbers = new Map(students.map(({ email, rollNumber }) => [email, rollNumber]));
-      const joining = accounts
-        .filter(({ id }) => usable.has(id))
-        .map(({ id, email }) => ({ userId: id, rollNumber: rollNumbers.get(email) }));
-      await addStudentsWithin(trx, instituteId, joining, classId);
+      await addStudentsWithin(trx, instituteId, [...joining.values()], classId);
     }
     // They were named by exact email address, so any student account will do.
     const enrollment =
       assessment && studentIds.length > 0
         ? await enrollStudentsWithin(trx, assessment, studentIds, hasStudentAccount)
         : null;
-    return { created, accounts, usable, enrollment };
+    return { created, people, enrollment };
   });
 
-  const createdEmails = new Set(saved.created.map(({ email }) => email));
+  const toSignInName = ({ email, rollNumber }: ListedStudent) =>
+    email ?? buildSignInName(institute?.code ?? "", rollNumber ?? "");
   const { later } =
-    signInMethod === "invite" ? await queueInvitations(saved.created.map(({ id }) => id)) : { later: 0 };
+    signInMethod === "invite"
+      ? await queueInvitations(saved.created.filter(({ email }) => email).map(({ id }) => id))
+      : { later: 0 };
 
   return {
     created: saved.created.length,
-    existing: saved.accounts
-      .filter(({ id, email }) => saved.usable.has(id) && !createdEmails.has(email))
-      .map(({ email }) => email),
-    unavailable: saved.accounts.filter(({ id }) => !saved.usable.has(id)).map(({ email }) => email),
+    /** Of those created, how many get their link by email. */
+    invited: signInMethod === "invite" ? saved.created.filter(({ email }) => email).length : 0,
+    existing: saved.people.filter(({ isUsable, isCreated }) => isUsable && !isCreated).map(toSignInName),
+    unavailable: saved.people.filter(({ isUsable }) => !isUsable).map(toSignInName),
     enrolled: saved.enrollment?.enrolledIds.length ?? 0,
     alreadyEnrolled: saved.enrollment?.alreadyEnrolled ?? 0,
     invitationsLater: later,
-    credentials: pending.flatMap(({ name, email, plain }): Credential[] =>
-      plain && createdEmails.has(email) ? [{ name, email, password: plain }] : []
-    ),
+    credentials: saved.people.flatMap((person, index): Credential[] => {
+      const plain = pending[index]?.plain;
+      return plain && person.isCreated ? [{ name: person.name, signInName: toSignInName(person), password: plain }] : [];
+    }),
   };
 }
 
 /**
- * Gives students a new link or temporary password, which ends the old one.
- * Limited to accounts this person, or the institute they manage, registered and
- * nobody has used yet: anything more would let them take over a student's account.
+ * Gives students a new link or temporary password, which ends the old one and every open session.
+ * Limited to accounts this person, or the institute they manage, registered and nobody has used
+ * yet: anything more would let them take over a student's account. The one exception is
+ * `mayGetNewSignIn`: students without email, who have nobody else to ask.
  */
 export async function reissueSignInService(
   { studentIds, signInMethod, instituteId }: ReissueInput,
   requester: Requester
 ) {
   if (instituteId) await requireInstituteManager(instituteId, requester);
-  const registeredHere = instituteId
-    ? eq(users.registeredInstituteId, instituteId)
-    : registeredPrivatelyBy(requester.id);
+  const isAllowed = instituteId
+    ? mayGetNewSignIn(instituteId)
+    : and(registeredPrivatelyBy(requester.id), isAwaitingFirstSignIn);
   const requested = [...new Set(studentIds)];
-  const passwords = await Promise.all(
-    requested.map(async (id) => ({ id, ...(await newPassword(signInMethod)) }))
+  const students = await db
+    .select({ id: users.id, name: users.name, email: users.email, signInName: signInNameColumn })
+    .from(users)
+    .where(and(inArray(users.id, requested), isAllowed));
+  const ways = await Promise.all(
+    students.map(async (student) => ({ ...student, ...(await newPassword(signInMethod, student.email !== null)) }))
   );
 
   const credentials: Credential[] = [];
+  const invited: number[] = [];
   const updated = await db.transaction(async (trx) => {
-    const ids: number[] = [];
-    for (const { id, plain, password, temporaryPasswordExpires } of passwords) {
+    let count = 0;
+    for (const { id, name, email, signInName, plain, password, temporaryPasswordExpires } of ways) {
       const [student] = await trx
         .update(users)
         .set({ ...NO_PENDING_SIGN_IN, password, temporaryPasswordExpires, updatedAt: new Date() })
-        .where(and(eq(users.id, id), registeredHere, isAwaitingFirstSignIn))
-        .returning({ name: users.name, email: users.email });
+        .where(and(eq(users.id, id), isAllowed))
+        .returning({ id: users.id });
       if (!student) continue;
-      ids.push(id);
-      if (plain) credentials.push({ ...student, password: plain });
+      count += 1;
+      if (plain) credentials.push({ name, signInName: signInName ?? "", password: plain });
+      else if (email) invited.push(id);
     }
-    return ids;
+    return count;
   });
 
-  const { later } = signInMethod === "invite" ? await queueInvitations(updated) : { later: 0 };
+  const { later } = invited.length > 0 ? await queueInvitations(invited) : { later: 0 };
   return {
-    updated: updated.length,
-    skipped: requested.length - updated.length,
+    updated,
+    invited: invited.length,
+    skipped: requested.length - updated,
     invitationsLater: later,
     credentials,
   };

@@ -3,6 +3,7 @@
 import { FaTrash, FaExclamationTriangle } from "react-icons/fa";
 import { DialogActions, DialogShell } from "@/components/ui/index.js";
 import { getRoleBadgeColor, formatRole } from "@/utils/roleDisplay.js";
+import { getSignInName } from "@/utils/signInName.js";
 
 export default function DeleteUserModal({
   isOpen,
@@ -14,7 +15,7 @@ export default function DeleteUserModal({
   if (!isOpen || !user) return null;
 
   const targetName = user.name || "this user";
-  const targetEmail = user.email || "";
+  const signInName = getSignInName(user);
   const targetRole = user.role || "";
 
   return (
@@ -40,7 +41,7 @@ export default function DeleteUserModal({
               </span>
             )}
           </div>
-          {targetEmail && <p className="text-xs text-muted-foreground">{targetEmail}</p>}
+          {signInName && <p className="text-xs text-muted-foreground">{signInName}</p>}
         </div>
 
         <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 flex items-start gap-3 text-xs sm:text-sm">

@@ -4,20 +4,27 @@ import { loginSchema, signupSchema, createUserSchema } from "./authSchemas.js";
 
 test("loginSchema", async (t) => {
   await t.test("accepts valid login credentials", () => {
-    const valid = { email: "student@gradewise.ai", password: "Password123" };
+    const valid = { signInName: "student@gradewise.ai", password: "Password123" };
     const result = loginSchema.safeParse(valid);
     assert.strictEqual(result.success, true);
   });
 
-  await t.test("rejects invalid email address", () => {
-    const invalid = { email: "not-an-email", password: "Password123" };
+  await t.test("rejects what is neither an email address nor a sign-in name", () => {
+    const invalid = { signInName: "not an email", password: "Password123" };
     const result = loginSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
-    assert.match(result.error.issues[0].message, /valid email/);
+    assert.match(result.error.issues[0].message, /sign-in name/);
+  });
+
+  await t.test("accepts an institute's code with a roll number", () => {
+    for (const signInName of ["CITY-1042", " city-9a-07/b "]) {
+      assert.strictEqual(loginSchema.safeParse({ signInName, password: "x" }).success, true);
+    }
+    assert.strictEqual(loginSchema.safeParse({ signInName: "1042", password: "x" }).success, false);
   });
 
   await t.test("rejects empty password", () => {
-    const invalid = { email: "student@gradewise.ai", password: "" };
+    const invalid = { signInName: "student@gradewise.ai", password: "" };
     const result = loginSchema.safeParse(invalid);
     assert.strictEqual(result.success, false);
     assert.match(result.error.issues[0].message, /Password is required/);

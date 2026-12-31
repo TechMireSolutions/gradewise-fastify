@@ -89,8 +89,7 @@ export default function ImportRow({ student, hasRollNumber, disabled, isEditing,
           </StatusBadge>
         </div>
         <p className="truncate text-sm text-muted-foreground">
-          {email || "No email address"}
-          {rollNumber && `, roll number ${rollNumber}`}
+          {[email || "No email address", rollNumber && `roll number ${rollNumber}`].filter(Boolean).join(", ")}
         </p>
         {problem && <p className="mt-1 text-sm text-amber-700 dark:text-amber-400 text-pretty">{problem}</p>}
       </div>

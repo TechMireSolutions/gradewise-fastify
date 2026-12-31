@@ -19,7 +19,7 @@ export async function sendInvitation(studentId: number): Promise<void> {
     .set({ resetToken, resetTokenExpires: new Date(Date.now() + INVITATION_TTL_MS), updatedAt: new Date() })
     .where(and(eq(users.id, studentId), isAwaitingInvitedStudent))
     .returning({ name: users.name, email: users.email });
-  if (!student) return;
+  if (!student?.email) return;
 
   await sendInvitationEmail(student.email, student.name, token);
 

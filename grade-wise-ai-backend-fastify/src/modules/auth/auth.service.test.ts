@@ -72,7 +72,7 @@ describe("loginService", () => {
     ]);
 
     await expect(
-      loginService({ email: "test@example.com", password: "ValidPassword123!" })
+      loginService({ signInName: "test@example.com", password: "ValidPassword123!" })
     ).rejects.toThrow("EMAIL_NOT_VERIFIED");
   });
 
@@ -85,7 +85,7 @@ describe("loginService", () => {
     ]);
 
     await expect(
-      loginService({ email: "test@example.com", password: "ValidPassword123!" })
+      loginService({ signInName: "test@example.com", password: "ValidPassword123!" })
     ).rejects.toThrow("USE_GOOGLE_SIGNIN");
   });
 
@@ -98,7 +98,7 @@ describe("loginService", () => {
     ]);
 
     await expect(
-      loginService({ email: "super@example.com", password: "superadmin123" })
+      loginService({ signInName: "super@example.com", password: "superadmin123" })
     ).rejects.toThrow("legacy default password");
   });
 
@@ -111,7 +111,7 @@ describe("loginService", () => {
     ]);
 
     const result = await loginService({
-      email: "super@example.com",
+      signInName: "super@example.com",
       password: "NewSecurePassword123!",
     });
 
@@ -127,7 +127,7 @@ describe("signing in with a temporary password", () => {
       temporaryPasswordExpires: new Date(Date.now() + 60_000),
       ...overrides,
     });
-  const signIn = (password = "Kf7m-Qp3x-9Tnd") => loginService({ email: "test@example.com", password });
+  const signIn = (password = "Kf7m-Qp3x-9Tnd") => loginService({ signInName: "test@example.com", password });
   const mockUpdate = () => {
     const set = vi.fn().mockReturnValue({ where: async () => undefined });
     vi.spyOn(db, "update").mockReturnValue({ set } as never);
@@ -198,7 +198,7 @@ describe("googleAuthService", () => {
     });
     mockSelectUsers([user]);
     await expect(
-      loginService({ email: "test@example.com", password: "AttackerPassword1!" })
+      loginService({ signInName: "test@example.com", password: "AttackerPassword1!" })
     ).rejects.toThrow("INVALID_CREDENTIALS");
   });
 });

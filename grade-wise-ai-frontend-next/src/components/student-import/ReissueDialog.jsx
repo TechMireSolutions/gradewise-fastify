@@ -14,11 +14,12 @@ import UnsavedPasswordsModal from "./UnsavedPasswordsModal.jsx";
 
 /**
  * Gives `students` who never signed in a new link or temporary password. `instituteId` is for those
- * an institute registered. Show it only while it is open.
+ * an institute registered. Those without email always get a password, and may have signed in before. Show it only while it is open.
  */
 export default function ReissueDialog({ students, instituteId, onClose, onReissued }) {
+  const hasNoEmail = students.every(({ email }) => !email);
   const [signInMethod, setSignInMethod] = useState(
-    students[0].signInStatus === "temporary_password" ? "temporary_password" : "invite"
+    hasNoEmail || students[0].signInStatus === "temporary_password" ? "temporary_password" : "invite"
   );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -65,7 +66,7 @@ export default function ReissueDialog({ students, instituteId, onClose, onReissu
               {result.credentials.length > 0 && (
                 <TemporaryPasswords credentials={result.credentials} isSaved={isSaved} onSaved={() => setIsSaved(true)} />
               )}
-              {signInMethod === "invite" && <InvitationsNote count={result.updated} later={result.invitationsLater} />}
+              {signInMethod === "invite" && <InvitationsNote count={result.invited} later={result.invitationsLater} />}
               <div className="flex justify-end">
                 <Button type="button" variant="secondary" onClick={() => leaving.guard(onClose)}>
                   Done
@@ -74,7 +75,14 @@ export default function ReissueDialog({ students, instituteId, onClose, onReissu
             </>
           ) : (
             <>
-              <SignInMethodField value={signInMethod} onChange={setSignInMethod} disabled={isLoading} />
+              {hasNoEmail ? (
+                <p className="text-sm text-foreground text-pretty">
+                  You download a temporary password and hand it out. It works for 30 days, and {who} chooses a new one at the
+                  next sign-in. Anyone signed in to the account now is signed out.
+                </p>
+              ) : (
+                <SignInMethodField value={signInMethod} onChange={setSignInMethod} disabled={isLoading} />
+              )}
               {students.length > batch.length && (
                 <p className="text-sm text-muted-foreground">
                   This covers the first {batch.length} of {students.length} students. Repeat it for the rest.

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn.js";
 import { accentPanel, card } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { getSignInName } from "@/utils/signInName.js";
 
 export default function ProfileCard({ user, theme, RoleIcon }) {
   return (
@@ -14,7 +15,7 @@ export default function ProfileCard({ user, theme, RoleIcon }) {
           {user.name}
         </h2>
         <p className={cn("text-muted-foreground", "text-sm", "break-all", "leading-relaxed")}>
-          {user.email}
+          {getSignInName(user)}
         </p>
       </div>
 
@@ -26,7 +27,7 @@ export default function ProfileCard({ user, theme, RoleIcon }) {
             {theme.label}
           </span>
 
-          {typeof user.verified === "boolean" && (
+          {user.email && typeof user.verified === "boolean" && (
             <StatusBadge
               size="md"
               variant={user.verified ? "success" : "warning"}

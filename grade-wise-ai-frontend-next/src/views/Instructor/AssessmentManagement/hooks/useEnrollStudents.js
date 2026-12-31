@@ -7,6 +7,7 @@ import useAssessmentStore from "@/features/assessments/store.js";
 import useUnenrollStudent from "@/hooks/useUnenrollStudent.js";
 import useModal from "@/hooks/useModal.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
+import { getSignInName } from "@/utils/signInName.js";
 
 const NO_STUDENTS = [];
 
@@ -49,7 +50,7 @@ export default function useEnrollStudents(assessmentId) {
     return enrolledStudents.filter(
       (s) =>
         s?.name?.toLowerCase().includes(query) ||
-        s?.email?.toLowerCase().includes(query)
+        getSignInName(s).toLowerCase().includes(query)
     );
   }, [enrolledStudents, searchTerm]);
 

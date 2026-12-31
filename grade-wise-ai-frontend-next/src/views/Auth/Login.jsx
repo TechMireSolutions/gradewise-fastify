@@ -82,7 +82,7 @@ function Login() {
       }
       router.replace(destination);
     } catch (error) {
-      setRememberedAccounts(removeRememberedAccount(account.email));
+      setRememberedAccounts(removeRememberedAccount(account.id));
       const errorMessage =
         error.response?.status === 401
           ? "This saved sign-in has expired. Please sign in again."
@@ -93,14 +93,9 @@ function Login() {
     }
   };
 
-  const handleRemoveAccount = (email) => {
-    const account = rememberedAccounts.find(
-      (item) => item.email.toLowerCase() === email.toLowerCase()
-    );
-    if (account?.id) {
-      forgetAccountApi(account.id).catch(() => {});
-    }
-    setRememberedAccounts(removeRememberedAccount(email));
+  const handleRemoveAccount = (account) => {
+    forgetAccountApi(account.id).catch(() => {});
+    setRememberedAccounts(removeRememberedAccount(account.id));
   };
 
   return (
@@ -115,7 +110,7 @@ function Login() {
           <div className="mb-6 space-y-2.5">
             {rememberedAccounts.map((account) => (
               <RememberedAccountCard
-                key={account.email}
+                key={account.id}
                 account={account}
                 onSelect={handleSelectAccount}
                 onRemove={handleRemoveAccount}
@@ -144,7 +139,7 @@ function Login() {
           />
         )}
 
-        <AuthDivider />
+        <AuthDivider label="Or use your password" />
 
         <form onSubmit={handleLogin} className="space-y-5">
           <LoginFormFields register={register} errors={errors} />

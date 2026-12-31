@@ -1,4 +1,5 @@
 import { downloadUrl } from "./downloadUrl.js";
+import { getSignInName } from "./signInName.js";
 
 /**
  * Quotes a value for CSV. Spreadsheets run a cell that starts with =, +, -, @,
@@ -24,11 +25,11 @@ export function downloadCsv(content, fileName) {
 }
 
 export function buildUsersCsv(users = []) {
-  const headers = ["ID", "Name", "Email", "Role", "Verified", "Created At"];
+  const headers = ["ID", "Name", "Email or sign-in name", "Role", "Verified", "Created At"];
   const rows = users.map((u) => [
     u.id,
     u.name || "",
-    u.email || "",
+    getSignInName(u),
     u.role || "",
     u.verified ? "Yes" : "No",
     u.createdAt || u.created_at || "",

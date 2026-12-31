@@ -8,11 +8,13 @@ import { getOptionLabel, SOURCE_OPTIONS } from "@/utils/studentFilters.js";
 import { MAX_SELECTED } from "@/utils/studentSelection.js";
 import PageCheckbox, { checkbox } from "./PageCheckbox.jsx";
 import { PAGE_SIZE } from "./hooks/useStudentPicker.js";
+import { getSignInName } from "@/utils/signInName.js";
 
 const columns = "@3xl:grid @3xl:grid-cols-[minmax(0,1fr)_13rem_7rem] @3xl:items-center @3xl:gap-4";
 
 function StudentRow({ student, showSource, isSelected, disabled, onToggle }) {
-  const { name, email, source, createdAt, isEnrolled } = student;
+  const { name, source, createdAt, isEnrolled } = student;
+  const signInName = getSignInName(student);
   return (
     <li>
       <label
@@ -27,7 +29,7 @@ function StudentRow({ student, showSource, isSelected, disabled, onToggle }) {
           checked={isSelected}
           disabled={isEnrolled || disabled}
           onChange={() => onToggle(student)}
-          aria-label={`${name}, ${email}${isEnrolled ? ", already enrolled" : ""}`}
+          aria-label={`${name}, ${signInName}${isEnrolled ? ", already enrolled" : ""}`}
           className={checkbox}
         />
         <span className={cn("min-w-0 flex-1", columns)}>
@@ -40,7 +42,7 @@ function StudentRow({ student, showSource, isSelected, disabled, onToggle }) {
                 </StatusBadge>
               )}
             </span>
-            <span className="block truncate text-sm text-muted-foreground">{email}</span>
+            <span className="block truncate text-sm text-muted-foreground">{signInName}</span>
           </span>
           <span className="block text-xs text-muted-foreground @3xl:text-sm">{showSource && getOptionLabel(SOURCE_OPTIONS, source)}</span>
           <span className="block text-xs tabular-nums text-muted-foreground @3xl:text-end @3xl:text-sm">

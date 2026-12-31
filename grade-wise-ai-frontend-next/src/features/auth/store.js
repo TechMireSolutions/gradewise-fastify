@@ -58,7 +58,7 @@ const useAuthStore = create(
           await logoutApi();
         } finally {
           // The server ends 1-click sign-in on logout, so drop its shortcut too.
-          removeRememberedAccount(get().user?.email);
+          removeRememberedAccount(get().user?.id);
           set({ user: null });
         }
       },

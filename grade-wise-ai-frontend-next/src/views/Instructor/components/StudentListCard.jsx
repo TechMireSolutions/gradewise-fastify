@@ -3,6 +3,7 @@ import { card, cardHeader, focusRing } from "@/lib/ui.js";
 import { ErrorState, StatusBadge } from "@/components/ui/index.js";
 import { formatDate } from "@/utils/formatDate.js";
 import { FaEnvelope, FaTrash, FaUsers } from "react-icons/fa";
+import { getSignInName } from "@/utils/signInName.js";
 
 function StudentRow({ student, date, extra, onRemove }) {
   const name = student.name || "Student";
@@ -17,7 +18,7 @@ function StudentRow({ student, date, extra, onRemove }) {
           <p className="text-sm font-semibold text-foreground truncate">{name}</p>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
             <FaEnvelope className="shrink-0 text-[10px]" aria-hidden="true" />
-            <span className="truncate">{student.email || ""}</span>
+            <span className="truncate">{getSignInName(student)}</span>
           </p>
         </div>
       </div>

@@ -28,8 +28,9 @@ vi.mock("../../db/index.js", () => {
 vi.mock("../assessments/assessments-common.js", () => ({ loadAssessmentForManagement: mocks.load }));
 vi.mock("../../queue/invitations.js", () => ({ queueInvitations: mocks.queueInvitations }));
 
-import { CheckEmailsSchema, ImportStudentsSchema } from "./student-import.schema.js";
-import { checkEmailsService, importStudentsService, reissueSignInService } from "./student-import.service.js";
+import { CheckStudentsSchema, ImportStudentsSchema } from "./student-import.schema.js";
+import { matchByRollNumber } from "./account-matching.js";
+import { checkStudentsService, importStudentsService, reissueSignInService } from "./student-import.service.js";
 
 const teacher = { id: 2, role: "instructor" };
 const ali = { name: "Ali Khan", email: "ali@example.test" };
@@ -71,8 +72,8 @@ describe("the list sent for import", () => {
     expect(ImportStudentsSchema.safeParse({ students, signInMethod: "invite" }).success).toBe(false);
   });
 
-  it("limits a check to 500 addresses", () => {
-    expect(CheckEmailsSchema.safeParse({ emails: Array(501).fill(ali.email) }).success).toBe(false);
+  it("limits a check to 500 students", () => {
+    expect(CheckStudentsSchema.safeParse({ students: Array(501).fill(ali) }).success).toBe(false);
   });
 });
 
@@ -82,8 +83,8 @@ describe("importing students", () => {
       { id: 3, email: "old@example.test", role: "student" },
       { id: 4, email: "staff@example.test", role: "instructor" },
     ]);
-    const result = await checkEmailsService({ emails: ["old@example.test", "staff@example.test", ali.email] }, teacher);
-    expect(result.map(({ status }) => status)).toEqual(["existing", "unavailable", "new"]);
+    const students = ["old@example.test", "staff@example.test", ali.email].map((email) => ({ name: "Ali Khan", email }));
+    expect(await checkStudentsService({ students }, teacher)).toEqual(["existing", "unavailable", "new"]);
   });
 
   it("stores only a hash of a temporary password and does not trust the address yet", async () => {
@@ -145,15 +146,49 @@ describe("importing students", () => {
   });
 });
 
+describe("students without email", () => {
+  const sana = { name: "Sana Ali", rollNumber: "1042" };
+  const holder = { userId: 5, name: "Sana Ali", role: "student" as const, leftAt: null };
+
+  it("needs an institute and a roll number", () => {
+    const accepts = (extra: object) => ImportStudentsSchema.safeParse({ signInMethod: "invite", students: [sana], ...extra }).success;
+    expect(accepts({ instituteId: 3 })).toBe(true);
+    expect(accepts({})).toBe(false);
+    expect(accepts({ instituteId: 3, students: [{ name: "Sana Ali" }] })).toBe(false);
+    expect(CheckStudentsSchema.safeParse({ students: [sana] }).success).toBe(false);
+  });
+
+  it("finds a student again by roll number and name", () => {
+    expect(matchByRollNumber("Sana Ali", undefined).status).toBe("new");
+    expect(matchByRollNumber("sana  ali", holder)).toEqual({ status: "existing", userId: 5 });
+    expect(matchByRollNumber("Sana Ali", { ...holder, leftAt: new Date() }).status).toBe("existing");
+  });
+
+  it("never gives a new student the account of whoever had the roll number before", () => {
+    expect(matchByRollNumber("Omar", { ...holder, leftAt: new Date() })).toEqual({ status: "new", userId: null });
+    expect(matchByRollNumber("Omar", holder).status).toBe("unavailable");
+    expect(matchByRollNumber("Sana Ali", { ...holder, role: "teacher" }).status).toBe("unavailable");
+  });
+
+  it("gets a password and not an email, even when links were chosen", async () => {
+    mocks.rows.mockReturnValue([{ id: 9, name: "Sana Ali", email: null, signInName: "CITY-1042" }]);
+    const result = await reissueSignInService({ studentIds: [9], signInMethod: "invite" }, teacher);
+    expect(result).toMatchObject({ invited: 0, credentials: [{ signInName: "CITY-1042" }] });
+    expect(result.credentials[0]?.password).toMatch(PASSWORD_SHAPE);
+    expect(mocks.queueInvitations).not.toHaveBeenCalled();
+  });
+});
+
 describe("giving a new way to sign in", () => {
   it("returns passwords only for the accounts it changed", async () => {
-    mocks.rows.mockReturnValueOnce([ali]).mockReturnValueOnce([]);
+    const students = [9, 10].map((id) => ({ id, ...ali, signInName: ali.email }));
+    mocks.rows.mockReturnValueOnce(students).mockReturnValueOnce([{ id: 9 }]).mockReturnValueOnce([]);
     const result = await reissueSignInService({ studentIds: [9, 10, 10], signInMethod: "temporary_password" }, teacher);
-    expect(result).toMatchObject({ updated: 1, skipped: 1, credentials: [ali] });
+    expect(result).toMatchObject({ updated: 1, skipped: 1, credentials: [{ name: ali.name, signInName: ali.email }] });
   });
 
   it("ends the old link or password", async () => {
-    mocks.rows.mockReturnValue([ali]);
+    mocks.rows.mockReturnValue([{ id: 9, ...ali, signInName: ali.email }]);
     await reissueSignInService({ studentIds: [9], signInMethod: "invite" }, teacher);
     expect(mocks.set).toHaveBeenCalledWith(
       expect.objectContaining({ password: null, resetToken: null, temporaryPasswordExpires: null, inviteSentAt: null })

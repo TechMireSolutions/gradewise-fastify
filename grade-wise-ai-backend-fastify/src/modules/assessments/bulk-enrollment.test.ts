@@ -63,7 +63,7 @@ describe("choosing students", () => {
 
   it("returns only what the list shows", async () => {
     await getCandidatesService(1, CandidatesQuerySchema.parse({}), user);
-    expect(mocks.columns).toHaveBeenCalledWith(["id", "name", "email", "createdAt", "source", "isEnrolled"]);
+    expect(mocks.columns).toHaveBeenCalledWith(["id", "name", "email", "signInName", "createdAt", "source", "isEnrolled"]);
   });
 
   it("refuses to select more students than one request can enroll", async () => {

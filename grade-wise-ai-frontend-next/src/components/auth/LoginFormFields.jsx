@@ -2,19 +2,23 @@
 
 import { pageTitle } from "@/lib/ui.js";
 import { Button, FormFieldError, IconField, Label, PasswordInput } from "@/components/ui";
-import { FaEnvelope } from "react-icons/fa";
+import { FaUser } from "react-icons/fa";
 
 export default function LoginFormFields({ register, errors }) {
   return (
     <>
       <IconField
-        id="login-email"
-        type="email"
-        label="Email Address"
-        icon={FaEnvelope}
-        error={errors.email?.message}
-        placeholder="Enter your email address"
-        {...register("email")}
+        id="login-name"
+        label="Email or sign-in name"
+        icon={FaUser}
+        error={errors.signInName?.message}
+        placeholder="you@example.com or CITY-1042"
+        inputMode="email"
+        autoComplete="username"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        {...register("signInName")}
       />
 
       <div>

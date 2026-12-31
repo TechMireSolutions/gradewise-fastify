@@ -19,9 +19,9 @@ function createServer() {
   server.respond = (rawUrl, request) => {
     const { pathname } = new URL(rawUrl);
     if (pathname.endsWith("/students/import/check")) {
-      return request.postDataJSON().emails.map((email) => {
+      return request.postDataJSON().students.map(({ email }) => {
         const account = byEmail(email);
-        return { email, status: !account ? "new" : account.role === "student" ? "existing" : "unavailable" };
+        return !account ? "new" : account.role === "student" ? "existing" : "unavailable";
       });
     }
     if (pathname.endsWith("/students/import")) {
@@ -38,12 +38,13 @@ function createServer() {
       );
       return {
         created: created.length,
+        invited: body.signInMethod === "invite" ? created.length : 0,
         existing,
         unavailable: [],
         enrolled: body.assessmentId ? body.students.length : 0,
         alreadyEnrolled: 0,
         invitationsLater: 0,
-        credentials: body.signInMethod === "invite" ? [] : created.map((student) => ({ ...student, password: PASSWORD })),
+        credentials: body.signInMethod === "invite" ? [] : created.map(({ name, email }) => ({ name, signInName: email, password: PASSWORD })),
       };
     }
     if (pathname.endsWith("/students/reissue")) {
@@ -51,8 +52,8 @@ function createServer() {
       server.reissues.push(body);
       const students = accounts.filter(({ id }) => body.studentIds.includes(id));
       students.forEach((student) => (student.signInStatus = statusOf(body.signInMethod)));
-      const credentials = students.map(({ name, email }) => ({ name, email, password: PASSWORD }));
-      return { updated: students.length, skipped: 0, invitationsLater: 0, credentials: body.signInMethod === "invite" ? [] : credentials };
+      const credentials = students.map(({ name, email }) => ({ name, signInName: email, password: PASSWORD }));
+      return { updated: students.length, invited: body.signInMethod === "invite" ? students.length : 0, skipped: 0, invitationsLater: 0, credentials: body.signInMethod === "invite" ? [] : credentials };
     }
     if (pathname.endsWith("/auth/students")) return { body: { students: accounts.filter(({ role }) => role === "student") } };
     if (pathname.endsWith("/enrolled-students")) return [];
@@ -208,6 +209,7 @@ test("a student who has not signed in gets a new temporary password", async ({ p
 
 test("signing in with a temporary password leads to choosing a new one", async ({ page, baseURL }) => {
   let changed = null;
+  let signedIn = null;
   await page.route(/\/api\//, (route) => {
     const request = route.request();
     const headers = {
@@ -217,6 +219,7 @@ test("signing in with a temporary password leads to choosing a new one", async (
     };
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     if (request.url().endsWith("/auth/login")) {
+      signedIn = request.postDataJSON();
       return route.fulfill({ status: 200, headers, json: { success: true, passwordSetupRequired: true, resetId: "one-time-token" } });
     }
     if (request.url().endsWith("/auth/change-password")) {
@@ -226,11 +229,15 @@ test("signing in with a temporary password leads to choosing a new one", async (
     return route.fulfill({ status: 401, headers, json: { success: false, message: "Unauthorized" } });
   });
   await page.goto("/login");
-  await page.getByLabel("Email").fill("ali@example.test");
+  await page.getByLabel("Email or sign-in name").fill("1042");
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByText("a sign-in name such as CITY-1042")).toBeVisible();
+  await page.getByLabel("Email or sign-in name").fill("city-1042");
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
 
   await expect(page).toHaveURL(/\/reset-password\/one-time-token$/);
+  expect(signedIn).toMatchObject({ signInName: "city-1042", password: PASSWORD });
   await page.locator("#newPassword").fill("MyOwnPassword1!");
   await page.locator("#confirmPassword").fill("MyOwnPassword1!");
   await page.getByRole("button", { name: "Set New Password" }).click();

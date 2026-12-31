@@ -40,7 +40,7 @@ export async function verifyEmailService(token: string): Promise<{
 export async function resendVerificationService(email: string): Promise<{ sent: boolean }> {
   const user = await findUserByEmail(email);
   if (!user || user.verified || user.provider === "google") return { sent: false };
-  if (awaitsFirstSignIn(user)) return forgotPasswordService(user.email);
+  if (awaitsFirstSignIn(user)) return forgotPasswordService(email);
 
   const verificationToken = generateOneTimeToken();
   await db
@@ -48,7 +48,7 @@ export async function resendVerificationService(email: string): Promise<{ sent: 
     .set({ verificationToken: hashOneTimeToken(verificationToken), updatedAt: new Date() })
     .where(eq(users.id, user.id));
 
-  await sendVerificationEmail(user.email, user.name, verificationToken);
+  await sendVerificationEmail(email, user.name, verificationToken);
   return { sent: true };
 }
 

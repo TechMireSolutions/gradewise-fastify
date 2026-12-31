@@ -78,6 +78,10 @@ function ResetPassword() {
           </p>
         )}
 
+        <p className="mt-6 text-sm text-muted-foreground text-pretty">
+          Do you sign in with a name such as CITY-1042? Then ask the owner or an admin of your institute for a new password.
+        </p>
+
         {/* Footer */}
         <div className="mt-6 pt-6 border-t border-border space-y-4">
           <div className="text-center">

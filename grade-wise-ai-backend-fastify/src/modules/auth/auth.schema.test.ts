@@ -63,15 +63,23 @@ describe("Auth Module Schemas", () => {
   describe("LoginSchema & GoogleAuthSchema", () => {
     it("accepts valid email/password login", () => {
       const result = LoginSchema.safeParse({
-        email: "user@example.com",
+        signInName: "user@example.com",
         password: "p",
       });
       expect(result.success).toBe(true);
     });
 
+    it("accepts a sign-in name in any case, and nothing in between", () => {
+      const read = (signInName: string) => LoginSchema.safeParse({ signInName, password: "p" }).data?.signInName;
+      expect(read(" city-1042 ")).toBe("CITY-1042");
+      expect(read("City-9a-07/b")).toBe("CITY-9A-07/B");
+      expect(read(" User@Example.com")).toBe("user@example.com");
+      for (const wrong of ["1042", "CITY", "CITY-", "-1042", "9A-1042", "user@", "CITY 1042"]) expect(read(wrong)).toBeUndefined();
+    });
+
     it("rejects empty password in LoginSchema", () => {
       const result = LoginSchema.safeParse({
-        email: "user@example.com",
+        signInName: "user@example.com",
         password: "",
       });
       expect(result.success).toBe(false);

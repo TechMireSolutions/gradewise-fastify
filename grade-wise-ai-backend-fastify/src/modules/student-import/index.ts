@@ -2,9 +2,9 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireInstructor } from "../../hooks/guards.js";
 import { perUserRateLimit } from "../../plugins/rate-limit.js";
-import { CheckEmailsSchema, ImportStudentsSchema, ReissueSchema } from "./student-import.schema.js";
+import { CheckStudentsSchema, ImportStudentsSchema, ReissueSchema } from "./student-import.schema.js";
 import {
-  checkEmailsService,
+  checkStudentsService,
   importStudentsService,
   reissueSignInService,
 } from "./student-import.service.js";
@@ -15,9 +15,9 @@ export default async function studentImportModule(app: FastifyInstance) {
   f.post("/import/check", {
     preHandler: requireInstructor(),
     config: { rateLimit: perUserRateLimit(60) },
-    schema: { body: CheckEmailsSchema },
+    schema: { body: CheckStudentsSchema },
   }, async (request, reply) => {
-    return reply.send({ success: true, data: await checkEmailsService(request.body, request.user) });
+    return reply.send({ success: true, data: await checkStudentsService(request.body, request.user) });
   });
 
   // Both routes below may answer with passwords, which nothing on the way may keep.

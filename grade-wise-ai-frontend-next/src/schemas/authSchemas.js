@@ -2,8 +2,17 @@ import { z } from "zod";
 import { ASSIGNABLE_ROLES } from "../config/roles.js";
 import { emailField, matchesConfirmPassword, nameField, passwordField } from "./fields.js";
 
+/** An institute's code, a hyphen and a roll number: how students without email sign in. */
+const SIGN_IN_NAME = /^[A-Za-z][A-Za-z0-9]{1,9}-[A-Za-z0-9][A-Za-z0-9/-]{0,19}$/;
+
 export const loginSchema = z.object({
-  email: emailField,
+  signInName: z
+    .string()
+    .trim()
+    .refine(
+      (value) => SIGN_IN_NAME.test(value) || emailField.safeParse(value).success,
+      "Enter your email address, or a sign-in name such as CITY-1042"
+    ),
   password: z.string().min(1, "Password is required"),
 });
 

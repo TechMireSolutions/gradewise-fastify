@@ -9,10 +9,11 @@ import {
   jsonb,
   uniqueIndex,
   index,
+  check,
   pgEnum,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -68,7 +69,8 @@ export const users = pgTable(
   {
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
-    email: text("email").notNull(),
+    /** Null only for students an institute registered, who sign in with its code and their roll number. */
+    email: text("email"),
     password: text("password"),
     role: roleEnum("role").notNull().default("student"),
     verified: boolean("verified").notNull().default(false),
@@ -94,6 +96,7 @@ export const users = pgTable(
   (t) => [
     uniqueIndex("users_email_idx").on(t.email),
     uniqueIndex("users_uid_idx").on(t.uid),
+    check("users_email_or_student", sql`${t.email} is not null or ${t.role} = 'student'`),
     index("users_role_idx").on(t.role),
     index("users_created_by_idx").on(t.createdBy),
     index("users_verification_token_idx").on(t.verificationToken),

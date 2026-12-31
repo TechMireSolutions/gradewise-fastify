@@ -6,8 +6,8 @@ import { AUTH_COOKIE_NAME } from "../utils/auth-cookie.js";
 declare module "@fastify/jwt" {
   interface FastifyJWT {
     /** cv: fingerprint of the credential the session was opened with. */
-    payload: { id: number; email: string; role: string; cv?: string };
-    user: { id: number; email: string; role: string };
+    payload: { id: number; email: string | null; role: string; cv?: string };
+    user: { id: number; email: string | null; role: string };
   }
 }
 

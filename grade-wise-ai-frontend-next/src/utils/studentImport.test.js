@@ -5,9 +5,10 @@ import {
   buildSkippedCsv,
   checkStudents,
   detectColumns,
-  getCheckableEmails,
+  getCheckableStudents,
   normalizeRows,
   readStudents,
+  toListedStudent,
 } from "./studentImport.js";
 import { decodeCsv, readRowsFromFile, readRowsFromText } from "./readStudentList.js";
 
@@ -39,6 +40,24 @@ test("reads roll numbers only for an institute", () => {
   const students = ["A1", "A1", "", "", "A 1"].map((rollNumber, key) => ({ key, name: "Ali Khan", email: `a${key}@example.test`, rollNumber }));
   const known = new Map(students.map(({ email }) => [email, "new"]));
   assert.deepEqual(checkStudents(students, known).map(({ status }) => status), ["new", "invalid", "new", "new", "invalid"]);
+});
+
+test("takes students without email in an institute, by roll number", () => {
+  const rows = normalizeRows([["Roll No", "Name"], ["9a-7", "Ali Khan"], ["8", "Sara Ali"], ["", "No Number"]]);
+  const forInstitute = { hasRollNumbers: true };
+  const students = readStudents(rows, detectColumns(rows, forInstitute));
+  assert.deepEqual(getCheckableStudents(students).map(toListedStudent), [
+    { name: "Ali Khan", rollNumber: "9A-7" },
+    { name: "Sara Ali", rollNumber: "8" },
+  ]);
+  const known = new Map([["9A-7|Ali Khan", "new"], ["8|Sara Ali", "unavailable"]]);
+  const checked = checkStudents(students, known, forInstitute);
+  assert.deepEqual(checked.map(({ status }) => status), ["new", "unavailable", "invalid"]);
+  assert.match(checked[1].problem, /another name/);
+  assert.match(checked[2].problem, /or a roll number/);
+  // A corrected name is a new question for the server.
+  assert.equal(checkStudents([{ ...students[1], name: "Omar" }], known, forInstitute)[0].status, "checking");
+  assert.deepEqual(readStudents(rows, detectColumns(rows)), []);
 });
 
 test("reads a list without headings, or with unknown ones", async () => {
@@ -77,7 +96,7 @@ test("says what is wrong with a row", () => {
     checkStudents(students, known).map(({ status }) => status),
     ["new", "invalid", "invalid", "invalid", "invalid", "unavailable", "existing", "checking"]
   );
-  assert.deepEqual(getCheckableEmails(students), ["ali@example.test", "t@example.test", "old@example.test", "later@example.test"]);
+  assert.deepEqual(getCheckableStudents(students).map(({ email }) => email), ["ali@example.test", "t@example.test", "old@example.test", "later@example.test"]);
 });
 
 test("keeps Urdu letters and refuses files that lost them", () => {
@@ -95,5 +114,5 @@ test("refuses files it cannot read, before reading them", async () => {
 test("never writes a name that a spreadsheet would run as a formula", () => {
   const csv = buildSkippedCsv([{ name: "=HYPERLINK(1)", email: "a@example.test", problem: "Too short, sorry" }]);
   assert.equal(csv, "Name,Email,Reason\n'=HYPERLINK(1),a@example.test,\"Too short, sorry\"");
-  assert.match(buildPasswordsCsv([{ name: "Ali", email: "a@b.test", password: "Kf7m-Qp3x-9Tnd" }], "https://x.test/login"), /Ali,a@b\.test,Kf7m-Qp3x-9Tnd,https/);
+  assert.match(buildPasswordsCsv([{ name: "Ali", signInName: "a@b.test", password: "Kf7m-Qp3x-9Tnd" }], "https://x.test/login"), /Ali,a@b\.test,Kf7m-Qp3x-9Tnd,https/);
 });
