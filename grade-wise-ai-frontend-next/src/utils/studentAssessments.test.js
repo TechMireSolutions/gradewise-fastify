@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { countAssessments, getResultsPath, hasResults } from "./studentAssessments.js";
+import { countAssessments, getResultsPath, getSource, hasResults, listSources } from "./studentAssessments.js";
 
 const finished = { attemptId: 7, completedAt: "2026-01-15T10:00:00Z", status: "completed" };
 const retaking = { ...finished, status: "pending" };
@@ -19,4 +19,14 @@ test("countAssessments splits enrolled assessments into completed and pending", 
 test("getResultsPath links to the attempt when it is known", () => {
   assert.equal(getResultsPath(7), "/student/analytics?attempt=7");
   assert.equal(getResultsPath(null), "/student/analytics");
+});
+
+test("lists each institute and private teacher once", () => {
+  const fromSchool = { instituteId: 3, instituteName: "City School", instructorName: "Sara" };
+  const fromTeacher = { instituteId: null, instituteName: null, instructorName: "Ali" };
+  assert.deepEqual(listSources([fromSchool, fromTeacher, { ...fromSchool, instructorName: "Omar" }, {}]), [
+    { key: "teacher-Ali", label: "Ali" },
+    { key: "institute-3", label: "City School" },
+  ]);
+  assert.equal(getSource(fromSchool).label, "City School");
 });

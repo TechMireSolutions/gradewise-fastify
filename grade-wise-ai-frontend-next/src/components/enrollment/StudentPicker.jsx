@@ -25,7 +25,7 @@ export default function StudentPicker({ picker }) {
             Choose Students
           </h2>
           <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-            {isLoading || error ? "Every registered student" : `${total.toLocaleString("en-US")} ${total === 1 ? "match" : "matches"}`}
+            {isLoading || error ? "Students you can enroll" : `${total.toLocaleString("en-US")} ${total === 1 ? "match" : "matches"}`}
           </p>
         </div>
       </div>

@@ -1,8 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
-import { assessmentAttempts, generatedQuestions, studentAnswers } from "../../db/schema.js";
-import type { EphemeralProviderConfig } from "../../ai/generate.js";
-import { enforceStudentByokPolicy } from "../config/byok.service.js";
+import { assessmentAttempts, assessments, generatedQuestions, studentAnswers } from "../../db/schema.js";
+import { resolveGradingKey, type GradingKey } from "../config/assessment-ai-key.js";
 import { buildGradingItem, gradeOpenEndedAnswers, toGradedAnswer } from "./ai-grading.js";
 import { errorMessage } from "../../utils/errors.js";
 
@@ -30,16 +29,18 @@ export async function recalculateAttemptScore(trx: Transaction, attemptId: numbe
 }
 
 async function resolveGrader(
-  studentId: number,
+  attempt: { studentId: number; instructorId: number; instituteId: number | null },
   tries: number
-): Promise<EphemeralProviderConfig | undefined> {
-  if (tries >= STUDENT_KEY_TRIES) return undefined;
+): Promise<GradingKey> {
+  // The platform's key never grades for an institute, however often its own one fails.
+  if (attempt.instituteId) return resolveGradingKey(attempt, attempt.studentId);
+  if (tries >= STUDENT_KEY_TRIES) return {};
   try {
-    return await enforceStudentByokPolicy(undefined, studentId);
+    return await resolveGradingKey(attempt, attempt.studentId);
   } catch {
     // A key typed only at submit time is never stored, so none may be available
     // now. The student already submitted; grade with the platform provider.
-    return undefined;
+    return {};
   }
 }
 
@@ -49,8 +50,13 @@ async function resolveGrader(
  */
 async function regradeAttempt(attemptId: number, tries = 0): Promise<number> {
   const [attempt] = await db
-    .select({ studentId: assessmentAttempts.studentId })
+    .select({
+      studentId: assessmentAttempts.studentId,
+      instructorId: assessments.instructorId,
+      instituteId: assessments.instituteId,
+    })
     .from(assessmentAttempts)
+    .innerJoin(assessments, eq(assessments.id, assessmentAttempts.assessmentId))
     .where(eq(assessmentAttempts.id, attemptId))
     .limit(1);
   if (!attempt) return 0;
@@ -63,9 +69,7 @@ async function regradeAttempt(attemptId: number, tries = 0): Promise<number> {
   if (pending.length === 0) return 0;
 
   const items = pending.map(({ question, answer }) => buildGradingItem(question, answer ?? ""));
-  const results = await gradeOpenEndedAnswers(items, {
-    ephemeralProvider: await resolveGrader(attempt.studentId, tries),
-  });
+  const results = await gradeOpenEndedAnswers(items, await resolveGrader(attempt, tries));
   if (results.size === 0) return items.length;
 
   await db.transaction(async (trx) => {

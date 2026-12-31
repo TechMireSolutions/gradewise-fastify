@@ -61,8 +61,6 @@ export default function useTakeAssessment() {
   const byokPolicy =
     byokPolicyData ??
     (byokPolicyError ? { instructor: "optional", student: "optional" } : null);
-  const studentByokMode = byokPolicy?.student ?? "optional";
-
   const { data: savedKeyStatusData } = useGeminiKeyStatus("student");
   const hasSavedGeminiKey = Boolean(savedKeyStatusData?.hasGeminiApiKey);
 
@@ -77,6 +75,13 @@ export default function useTakeAssessment() {
     state.assessments.find((item) => String(item.id) === String(assessmentId))
   );
   const fetchAssessments = useStudentAnalyticsStore((state) => state.fetchAssessments);
+  const isAssessmentLoading = useStudentAnalyticsStore((state) => !state.hasLoaded && !state.error);
+  // An institute pays for grading with its own key, so its students never bring one.
+  const studentByokMode = assessment?.instituteId
+    ? "disabled"
+    : byokPolicyLoading || (!assessment && isAssessmentLoading)
+      ? null
+      : (byokPolicy?.student ?? "optional");
   useEffect(() => {
     fetchAssessments();
   }, [fetchAssessments]);
@@ -90,7 +95,7 @@ export default function useTakeAssessment() {
   }, [hasStarted]);
 
   const handleStart = async () => {
-    if (byokPolicyLoading || !byokPolicy) {
+    if (studentByokMode === null) {
       examToast("error", selectedLanguage, "keyChecking");
       return;
     }
@@ -313,8 +318,7 @@ export default function useTakeAssessment() {
     setGradingByok,
     hasSavedGeminiKey,
     byokError,
-    byokPolicy,
-    byokPolicyLoading,
+    studentByokMode,
     isQuranic,
     formatTime,
     handleStart,

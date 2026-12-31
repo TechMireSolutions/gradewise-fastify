@@ -4,8 +4,10 @@ import {
   assessmentAttempts,
   enrollments,
   generatedQuestions,
+  institutes,
   questionBlocks,
   studentAnswers,
+  users,
 } from "../../db/schema.js";
 import { eq, and, sql, desc, gte, inArray, type SQL } from "drizzle-orm";
 import { computeAttemptPercentage, roundScore } from "../../utils/scores.js";
@@ -101,10 +103,16 @@ export async function getStudentAssessments(studentId: number) {
       title: assessments.title,
       maxAttempts: assessments.maxAttempts,
       enrolledAt: enrollments.enrolledAt,
+      /** Whose exam it is: a private teacher's, or an institute's. */
+      instructorName: users.name,
+      instituteId: assessments.instituteId,
+      instituteName: institutes.name,
       ...examLengthColumns(),
     })
     .from(enrollments)
     .innerJoin(assessments, eq(enrollments.assessmentId, assessments.id))
+    .innerJoin(users, eq(users.id, assessments.instructorId))
+    .leftJoin(institutes, eq(institutes.id, assessments.instituteId))
     .where(eq(enrollments.studentId, studentId))
     .orderBy(desc(enrollments.enrolledAt));
 
@@ -152,6 +160,9 @@ export async function getStudentAssessments(studentId: number) {
     return {
       id: row.id,
       title: row.title,
+      instructorName: row.instructorName,
+      instituteId: row.instituteId,
+      instituteName: row.instituteName,
       enrolledAt: row.enrolledAt,
       maxAttempts,
       questionCount: Number(row.questionCount ?? 0),

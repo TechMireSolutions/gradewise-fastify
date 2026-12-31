@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { FaColumns } from "react-icons/fa";
+import { cn } from "@/lib/cn.js";
 import { Button, Label, Select } from "@/components/ui/index.js";
 
 const FIELDS = [
   { name: "name", label: "Name", isOptional: false },
   { name: "lastName", label: "Last name", isOptional: true },
   { name: "email", label: "Email", isOptional: false },
+  { name: "rollNumber", label: "Roll number", isOptional: true, isForInstitute: true },
 ];
 
 /** Which column holds what. Opens by itself when the columns were not recognised. */
 export default function ColumnPicker({ studentImport }) {
-  const { rows, layout, changeLayout, busy } = studentImport;
+  const { rows, layout, changeLayout, busy, isForInstitute } = studentImport;
   const { hasHeader, columns } = layout;
   const isMissing = columns.name === null || columns.email === null;
   const [isOpen, setIsOpen] = useState(isMissing);
@@ -35,8 +37,8 @@ export default function ColumnPicker({ studentImport }) {
       </Button>
       {isOpen && (
         <div id="import-columns" className="space-y-3 rounded-lg border border-border bg-input/50 p-4">
-          <div className="grid gap-3 @2xl:grid-cols-3">
-            {FIELDS.map(({ name, label, isOptional }) => (
+          <div className={cn("grid gap-3", isForInstitute ? "@md:grid-cols-2" : "@2xl:grid-cols-3")}>
+            {FIELDS.filter((field) => isForInstitute || !field.isForInstitute).map(({ name, label, isOptional }) => (
               <div key={name}>
                 <Label htmlFor={`import-column-${name}`}>{label} column</Label>
                 <Select

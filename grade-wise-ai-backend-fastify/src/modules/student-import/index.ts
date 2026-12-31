@@ -17,7 +17,7 @@ export default async function studentImportModule(app: FastifyInstance) {
     config: { rateLimit: perUserRateLimit(60) },
     schema: { body: CheckEmailsSchema },
   }, async (request, reply) => {
-    return reply.send({ success: true, data: await checkEmailsService(request.body.emails) });
+    return reply.send({ success: true, data: await checkEmailsService(request.body, request.user) });
   });
 
   // Both routes below may answer with passwords, which nothing on the way may keep.
@@ -35,8 +35,7 @@ export default async function studentImportModule(app: FastifyInstance) {
     config: { rateLimit: perUserRateLimit(20) },
     schema: { body: ReissueSchema },
   }, async (request, reply) => {
-    const { studentIds, signInMethod } = request.body;
-    const data = await reissueSignInService(studentIds, signInMethod, request.user.id);
+    const data = await reissueSignInService(request.body, request.user);
     return reply.header("cache-control", "no-store").send({ success: true, data });
   });
 }

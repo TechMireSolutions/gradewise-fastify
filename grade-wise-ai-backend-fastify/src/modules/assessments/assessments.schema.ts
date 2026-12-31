@@ -83,6 +83,8 @@ export const CreateAssessmentSchema = z.object({
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10),
   language: AssessmentLanguageSchema,
   maxAttempts: MaxAttemptsSchema.default(1),
+  /** The institute it is for. Without one it is private. It cannot be changed later. */
+  instituteId: z.number().int().positive().nullish(),
 });
 
 export const UpdateAssessmentSchema = z.object({
@@ -105,6 +107,8 @@ export const MAX_BULK_ENROLLMENTS = 1000;
 
 export const StudentIdsSchema = z.object({
   studentIds: z.array(z.number().int().positive()).min(1).max(MAX_BULK_ENROLLMENTS),
+  /** The class they were chosen from, which their results then count for. */
+  classId: z.number().int().positive().optional(),
 });
 
 export const CandidateFiltersSchema = z.object({
@@ -115,6 +119,8 @@ export const CandidateFiltersSchema = z.object({
   registeredBefore: z.coerce.date().optional(),
   /** Only students enrolled in this other assessment. */
   fromAssessmentId: z.coerce.number().int().positive().optional(),
+  /** Only students of this class of the institute. */
+  classId: z.coerce.number().int().positive().optional(),
 });
 export type CandidateFilters = z.infer<typeof CandidateFiltersSchema>;
 

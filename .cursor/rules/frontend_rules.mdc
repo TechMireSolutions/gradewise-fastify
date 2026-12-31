@@ -31,13 +31,14 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 
 ## Reuse first
 
-- `@/components/ui`: `Button` (use `size`, not padding classes: `cn` does not merge them), `SubmitButton`, `Input`, `IconField` (label, icon, input and error), `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `ErrorState` (failed load, with Try again), `Pagination`, `StatusBadge`, `Modal`, `NoticeModal` (renders `useModal`), `DialogShell`, `DialogActions`, `PageLoader`, `BusyNotice` and `TabList` with `TabPanel` (import these from their files).
+- `@/components/ui`: `Button` (use `size`, not padding classes: `cn` does not merge them), `SubmitButton`, `Input`, `IconField` (label, icon, input and error), `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `ErrorState` (failed load, with Try again), `Pagination`, `StatusBadge`, `Modal`, `NoticeModal` (renders `useModal`), `DialogShell`, `DialogActions`, `FormDialog` (a dialog with a few fields and a Zod schema), `PageLoader`, `BusyNotice` and `TabList` with `TabPanel` (import these from their files).
 - `@/components/dashboard/shared`: `DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`, skeletons.
-- Roles: `ProtectedRoute requiredRole="instructor"` and `hasRole(role, minimum)` also accept higher roles. `DashboardSwitcher` moves between dashboards; `getActiveDashboardRole` tells which one is open, and the menu follows it. `useAssessmentScope` with `AssessmentScopeSwitch` holds "My exams / All instructors".
+- Roles: `ProtectedRoute requiredRole="instructor"` and `hasRole(role, minimum)` also accept higher roles. `DashboardSwitcher` moves between dashboards; `getActiveDashboardRole` tells which one is open, and the menu follows it. `useAssessmentScope` with `AssessmentScopeSwitch` holds "My exams / each institute / All instructors".
 - `@/components/layout`: `MainLandmark`, `PageHeader` (page title, description and buttons), `StatusPage`, `AuthPageLayout`, `BrandMark` (the logo).
 - `@/components/enrollment`: `StudentPicker` with `useStudentPicker` to find, tick and enroll students. Invalidate `CANDIDATES_KEY` when enrollments change elsewhere.
 - `@/components/student-import`: `StudentImport` with `useStudentImport` (keep the hook above any tabs), `ReissueDialog`, `TemporaryPasswords`. Files are read in the browser by `utils/readStudentList.js` and never uploaded.
 - `toCsv` and `downloadCsv` in `utils/exportCsv.js` for every CSV: they guard against formulas and keep Urdu readable in Excel.
+- Institutes: `useMyInstitutes` and the other hooks in `hooks/useInstitutes.js` read, `useInstituteActions` saves, reports and refreshes. `InstituteKeyNotice` warns about the AI key. Ask `canManage`, `isOwner` and `canCreateAssessments` from the server, never a role name.
 - `useDebouncedCallback` for searching while typing.
 - Auth: `GoogleAuthButton`, `useLoginForm`, `useSignupForm`, `NewPasswordField`, `ConfirmPasswordField`, `AuthCardHeader`, `BackToLoginLink`.
 - Assessment form: `useAssessmentForm` with `AssessmentFormSections` for Create and Edit. The whole form is one value, converted in `utils/assessmentFormData.js`. Offer `useUndo` with `UndoNotice` instead of asking before an action that can be taken back.

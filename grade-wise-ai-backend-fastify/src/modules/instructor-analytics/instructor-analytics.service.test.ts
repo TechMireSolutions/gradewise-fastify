@@ -4,7 +4,7 @@ const select = vi.hoisted(() => vi.fn());
 vi.mock("../../db/index.js", () => ({ db: { select } }));
 vi.mock("../assessments/assessments-common.js", () => ({
   assessmentsInScope: vi.fn(),
-  loadAssessmentForManagement: async () => ({ instructorId: 7 }),
+  loadAssessmentForViewing: async () => ({ instructorId: 7, instituteId: null }),
 }));
 
 import { getAssessmentStudents } from "./instructor-analytics.service.js";
@@ -45,9 +45,9 @@ describe("getAssessmentStudents", () => {
     select
       .mockReturnValueOnce(
         query([
-          { studentId: 1, name: "Admin", role: "admin", enrollmentId: 4 },
-          { studentId: 2, name: "Now an instructor", role: "instructor", enrollmentId: 5 },
-          { studentId: 3, name: "Student", role: "student", enrollmentId: 6 },
+          { studentId: 1, name: "Admin", isStudent: false, enrollmentId: 4 },
+          { studentId: 2, name: "Now an instructor", isStudent: false, enrollmentId: 5 },
+          { studentId: 3, name: "Student", isStudent: true, enrollmentId: 6 },
         ])
       )
       .mockReturnValueOnce(query([]))

@@ -4,6 +4,8 @@ import {
   CardListSkeleton,
 } from "@/components/dashboard/shared/index.js";
 import EmptyState from "@/components/ui/EmptyState.jsx";
+import useSourceFilter from "../hooks/useSourceFilter.js";
+import SourceFilter from "./SourceFilter.jsx";
 import StudentAssessmentCard from "./StudentAssessmentCard.jsx";
 
 export default function StudentAssessmentsList({
@@ -11,16 +13,19 @@ export default function StudentAssessmentsList({
   loading = false,
   isStaff = false,
 }) {
+  const filter = useSourceFilter(assessments);
+
   return (
     <DashboardSectionCard
       title="Your Assessments"
       icon={FaBook}
+      actions={filter.sources.length > 1 && <SourceFilter id="assessment-source" filter={filter} />}
     >
       {loading ? (
         <CardListSkeleton count={3} />
       ) : assessments.length > 0 ? (
         <div className="space-y-4">
-          {assessments.map((assessment) => (
+          {filter.shown.map((assessment) => (
             <StudentAssessmentCard
               key={assessment.id}
               assessment={assessment}

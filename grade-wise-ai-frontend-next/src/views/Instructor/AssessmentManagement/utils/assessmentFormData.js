@@ -7,9 +7,12 @@ import { createBlockForType } from "./questionBlockTypes.js";
  * and how it becomes a request, a draft or a filled-in template. No React here.
  */
 
-/** What the form holds before anything is filled in. */
+/**
+ * What the form holds before anything is filled in. `audience` is "private", the id of an
+ * institute as text, or null while the instructor has not chosen. Only new assessments have one.
+ */
 export const createEmptyValues = () => ({
-  formState: { title: "", prompt: "", maxAttempts: 1 },
+  formState: { title: "", prompt: "", maxAttempts: 1, audience: null },
   linkEntries: [makeLinkEntry()],
   questionBlocks: [createBlockForType("multiple_choice")],
   appliedTemplate: null,
@@ -61,6 +64,7 @@ export function fromDraftContent(content) {
       title: String(formState?.title || ""),
       prompt: String(formState?.prompt || ""),
       maxAttempts: formState?.maxAttempts ?? 1,
+      audience: formState?.audience ? String(formState.audience) : null,
     },
     linkEntries: toRows(links, (url) => makeLinkEntry(url), makeLinkEntry).slice(0, LIMITS.MAX_LINKS),
     questionBlocks: toRows(questionBlocks, (block) => makeBlockEntry({ ...block, id: undefined }), createBlockForType).slice(0, LIMITS.MAX_BLOCKS),

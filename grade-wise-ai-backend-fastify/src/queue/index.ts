@@ -3,9 +3,9 @@ import { isRedisEnabled, pingRedis } from "../lib/redis.js";
 import {
   abandonAttempt,
   generateQuestionsForAttempt,
+  isNotReadyCode,
   loadAttemptQuestions,
 } from "../modules/student-assessments/generation.js";
-import { NOTHING_TO_WRITE_FROM } from "../modules/assessments/question-writer.js";
 import { AppError } from "../utils/errors.js";
 import { getQueueConnection, wasAdded } from "./shared.js";
 
@@ -66,9 +66,9 @@ export function startAssessmentWorker(): Worker | null {
       try {
         await generateQuestionsForAttempt(job.data);
       } catch (err) {
-        // Trying again cannot help until the instructor fixes the assessment.
-        if (err instanceof AppError && err.code === NOTHING_TO_WRITE_FROM) {
-          throw new UnrecoverableError(NOTHING_TO_WRITE_FROM);
+        // Trying again cannot help until the assessment or the institute's key is fixed.
+        if (err instanceof AppError && isNotReadyCode(err.code)) {
+          throw new UnrecoverableError(err.code);
         }
         throw err;
       }

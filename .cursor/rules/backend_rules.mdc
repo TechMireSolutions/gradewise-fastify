@@ -27,7 +27,7 @@ trigger: glob
 
 - Protect with a guard from `hooks/guards.ts` (`preHandler: requireInstructor()`), which also lets in every higher role, and validate with a Zod `schema`. `src/route-access.test.ts` lists every public and student route; update it deliberately when adding one.
 - Reply `{ success, message?, data? }`. Services throw `AppError` subclasses; `hooks/error-handler.ts` turns every error into the response, so routes need no `try/catch`.
-- Check ownership as well as role: `assessments-common.ts` for assessments, and filter instructor analytics by `instructorId`.
+- Check ownership as well as role: `assessments-common.ts` for assessments, `institute-access.ts` for institutes, and filter instructor analytics by `instructorId`.
 - Paths are kebab-case plural nouns.
 
 ## Auth
@@ -56,7 +56,7 @@ trigger: glob
 - Call `generateContent()` and friends from `src/ai/`; never instantiate a provider in a service. `callWithRotation()` handles failover and cooldowns.
 - Use `maxOutputTokens`, and pass an `abortSignal` using the limits in `ai/timeouts.ts`.
 - Student-written text is untrusted: rules go in `system`, answers only as JSON data.
-- Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors and students may supply their own keys (`modules/config/byok.service.ts`). Keys and models live in `system_configs` under `<PURPOSE>_<PROVIDER>_KEYS` / `_MODEL`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
+- Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors, students and institutes may supply their own keys (`modules/config/byok.service.ts`); `modules/config/assessment-ai-key.ts` decides whose key an exam uses. Keys and models live in `system_configs` under `<PURPOSE>_<PROVIDER>_KEYS` / `_MODEL`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
 - Invitation emails go through `queue/invitations.ts` (ids only, one a second, `INVITE_DAILY_LIMIT` a day), so they cannot use up the mail account that password resets need.
 - Long AI work goes through BullMQ when `USE_ASYNC_JOBS=true`, with a synchronous fallback when Redis is unavailable.
 

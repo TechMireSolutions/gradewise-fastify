@@ -1,0 +1,169 @@
+/** The owners, admins and teachers of an institute. */
+import { and, asc, count, eq, ne, sql } from "drizzle-orm";
+import { db } from "../../db/index.js";
+import { assessments, instituteInvitations, instituteMembers, institutes, users } from "../../db/schema.js";
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
+import { copyAssessment } from "../assessments/assessments-crud.service.js";
+import { enrollOwner } from "../assessments/assessments-enrollment.service.js";
+import type { Transaction } from "../auth/user-accounts.js";
+import {
+  canManageStaff,
+  isActiveMember,
+  isStaffRole,
+  requireInstituteManager,
+  type InstituteAccess,
+  type Requester,
+  type StaffRole,
+} from "./institute-access.js";
+import { endMembership, findActiveMember, lockInstitute } from "./institute-members.js";
+
+/** Whether this person works in any institute, which needs an instructor's account. */
+export async function isInstituteStaff(userId: number): Promise<boolean> {
+  const [member] = await db
+    .select({ id: instituteMembers.id })
+    .from(instituteMembers)
+    .where(and(eq(instituteMembers.userId, userId), ne(instituteMembers.role, "student"), isActiveMember))
+    .limit(1);
+  return member !== undefined;
+}
+
+/** The names of the institutes that would have no owner without this person. */
+export async function institutesOwnedOnlyBy(trx: Transaction, userId: number): Promise<string[]> {
+  const rows = await trx
+    .select({ name: institutes.name })
+    .from(instituteMembers)
+    .innerJoin(institutes, eq(institutes.id, instituteMembers.instituteId))
+    .where(
+      and(
+        eq(instituteMembers.userId, userId),
+        eq(instituteMembers.role, "owner"),
+        isActiveMember,
+        sql`not exists (
+          select 1 from ${instituteMembers} as other
+          where other.institute_id = ${institutes.id} and other.user_id <> ${userId}
+            and other.role = 'owner' and other.left_at is null
+        )`
+      )
+    );
+  return rows.map(({ name }) => name);
+}
+
+export async function listStaffService(instituteId: number, requester: Requester) {
+  const access = await requireInstituteManager(instituteId, requester);
+  const [staff, invitations] = await Promise.all([
+    db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: instituteMembers.role,
+        joinedAt: instituteMembers.joinedAt,
+        assessmentCount: sql<number>`(select count(*)::int from ${assessments}
+          where ${assessments.instructorId} = ${users.id} and ${assessments.instituteId} = ${instituteId})`,
+      })
+      .from(instituteMembers)
+      .innerJoin(users, eq(users.id, instituteMembers.userId))
+      .where(and(eq(instituteMembers.instituteId, instituteId), ne(instituteMembers.role, "student"), isActiveMember))
+      .orderBy(asc(instituteMembers.role), asc(users.name)),
+    db
+      .select({
+        id: instituteInvitations.id,
+        name: instituteInvitations.name,
+        email: instituteInvitations.email,
+        role: instituteInvitations.role,
+        sentAt: instituteInvitations.sentAt,
+        expiresAt: instituteInvitations.expiresAt,
+      })
+      .from(instituteInvitations)
+      .where(eq(instituteInvitations.instituteId, instituteId))
+      .orderBy(asc(instituteInvitations.createdAt)),
+  ]);
+  const withRights = <T extends { role: Parameters<typeof canManageStaff>[1] }>(person: T) => ({
+    ...person,
+    canChange: canManageStaff(access, person.role),
+  });
+  return { staff: staff.map(withRights), invitations: invitations.map(withRights) };
+}
+
+async function assertAnotherOwner(trx: Transaction, instituteId: number, userId: number): Promise<void> {
+  const [others] = await trx
+    .select({ total: count() })
+    .from(instituteMembers)
+    .where(
+      and(
+        eq(instituteMembers.instituteId, instituteId),
+        eq(instituteMembers.role, "owner"),
+        ne(instituteMembers.userId, userId),
+        isActiveMember
+      )
+    );
+  if ((others?.total ?? 0) === 0) {
+    throw new ConflictError("An institute needs an owner. Make someone else an owner first.");
+  }
+}
+
+/** The member of staff to change, when the requester may change someone with that role. */
+async function findStaffToChange(trx: Transaction, access: InstituteAccess, userId: number) {
+  await lockInstitute(trx, access.institute.id);
+  const member = await findActiveMember(trx, access.institute.id, userId);
+  if (!member || !isStaffRole(member.role)) throw new NotFoundError("Member of staff");
+  if (!canManageStaff(access, member.role)) {
+    throw new ForbiddenError("Only the institute's owner can change its owners and admins.");
+  }
+  return member;
+}
+
+export async function changeStaffRoleService(
+  instituteId: number,
+  userId: number,
+  role: StaffRole,
+  requester: Requester
+): Promise<void> {
+  const access = await requireInstituteManager(instituteId, requester);
+  if (!canManageStaff(access, role)) {
+    throw new ForbiddenError("Only the institute's owner can choose its owners and admins.");
+  }
+  await db.transaction(async (trx) => {
+    const member = await findStaffToChange(trx, access, userId);
+    if (member.role === role) return;
+    if (member.role === "owner") await assertAnotherOwner(trx, instituteId, userId);
+    await trx.update(instituteMembers).set({ role }).where(eq(instituteMembers.id, member.id));
+  });
+}
+
+/**
+ * Removes someone from the staff. The institute keeps their assessments with all results, which
+ * a colleague takes over. They get private copies, without students or results.
+ */
+export async function removeStaffService(
+  instituteId: number,
+  userId: number,
+  successorId: number | undefined,
+  requester: Requester
+): Promise<{ handedOver: number }> {
+  const access = await requireInstituteManager(instituteId, requester);
+  return db.transaction(async (trx) => {
+    const member = await findStaffToChange(trx, access, userId);
+    if (member.role === "owner") await assertAnotherOwner(trx, instituteId, userId);
+
+    const isTheirs = and(eq(assessments.instituteId, instituteId), eq(assessments.instructorId, userId));
+    const written = await trx.select().from(assessments).where(isTheirs).for("update");
+    if (written.length > 0) {
+      const successor = successorId ? await findActiveMember(trx, instituteId, successorId) : undefined;
+      if (!successor || successor.userId === userId || !isStaffRole(successor.role)) {
+        throw new AppError(
+          "SUCCESSOR_REQUIRED",
+          "Choose a member of staff who takes over this person's assessments.",
+          422
+        );
+      }
+      for (const assessment of written) {
+        await copyAssessment(trx, assessment, { title: assessment.title, ownerId: userId, instituteId: null });
+      }
+      await trx.update(assessments).set({ instructorId: successor.userId }).where(isTheirs);
+      for (const { id } of written) await enrollOwner(trx, id, successor.userId);
+    }
+    await endMembership(trx, member);
+    return { handedOver: written.length };
+  });
+}

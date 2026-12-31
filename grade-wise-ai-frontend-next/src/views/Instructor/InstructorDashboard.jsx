@@ -3,6 +3,8 @@
 import { page, pageInner } from "@/lib/ui.js";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import ErrorState from "@/components/ui/ErrorState.jsx";
+import { useMyInstitutes } from "@/hooks/useInstitutes.js";
+import InstituteKeyNotice from "./Institutes/components/InstituteKeyNotice.jsx";
 import useInstructorDashboard from "./hooks/useInstructorDashboard.js";
 import InstructorHeader from "./components/InstructorHeader.jsx";
 import InstructorStats from "./components/InstructorStats.jsx";
@@ -27,11 +29,15 @@ function InstructorDashboard() {
     closeModal,
     dialogs,
   } = useInstructorDashboard();
+  const { institutes } = useMyInstitutes();
 
   return (
     <div className={page}>
       <MainLandmark className={pageInner}>
         <InstructorHeader userName={user?.name} />
+        {institutes.map((institute) => (
+          <InstituteKeyNotice key={institute.id} institute={institute} showName className="mb-6" />
+        ))}
 
         {overviewFailed ? (
           <ErrorState

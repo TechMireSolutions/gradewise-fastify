@@ -7,6 +7,7 @@ import { completedAttemptPercentageAvgSql, isStudentAttempt } from "../analytics
 import { roundScore } from "../../utils/scores.js";
 import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
 import { canChangeUserRole } from "../../constants/roles.js";
+import { institutesOwnedOnlyBy, isInstituteStaff } from "../institutes/institute-staff.service.js";
 import { createManualUser, publicUserColumns, type CleanUser } from "../auth/user-accounts.js";
 
 /** Super admins are listed, and counted, only for another super admin. */
@@ -139,6 +140,12 @@ export async function changeUserRoleService(
     throw new ForbiddenError("You do not have permission to change this user's role");
   }
 
+  if (newRole === "student" && (await isInstituteStaff(userId))) {
+    throw new ConflictError(
+      "This user works in an institute, which needs an instructor account. Remove them from the institute's staff first."
+    );
+  }
+
   const [updated] = await db
     .update(users)
     .set({ role: newRole as User["role"], updatedAt: new Date() })
@@ -175,6 +182,13 @@ export async function removeUserService(userId: number, requesterId: number): Pr
     if (ownedCount > 0) {
       throw new ConflictError(
         `This user owns ${ownedCount} assessment${ownedCount === 1 ? "" : "s"}. Deleting the account would also erase them and all their student results. Delete the assessments first, or change the user's role to remove their access.`
+      );
+    }
+
+    const ownerless = await institutesOwnedOnlyBy(trx, userId);
+    if (ownerless.length > 0) {
+      throw new ConflictError(
+        `This user is the only owner of ${ownerless.join(", ")}. Give the institute another owner first.`
       );
     }
 

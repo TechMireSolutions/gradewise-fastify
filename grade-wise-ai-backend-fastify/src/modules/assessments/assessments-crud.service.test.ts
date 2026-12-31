@@ -15,7 +15,7 @@ vi.mock("../../db/index.js", () => {
     insert: () => ({
       values: (data: { title: string }) => {
         mocks.values(data);
-        return { returning: async () => [{ id: 2, ...data }] };
+        return { returning: async () => [{ id: 2, ...data }], onConflictDoNothing: async () => undefined };
       },
     }),
   };
@@ -75,7 +75,7 @@ describe("the owner of a new assessment", () => {
   const enrolled = { assessmentId: 2, studentId: 9 };
 
   it("is enrolled when it is created", async () => {
-    await createAssessmentService({ title: "Cells", prompt: "Cells", questionBlocks: [] } as unknown as Parameters<typeof createAssessmentService>[0], 9);
+    await createAssessmentService({ title: "Cells", prompt: "Cells", questionBlocks: [] } as unknown as Parameters<typeof createAssessmentService>[0], { id: 9, role: "instructor" });
     expect(mocks.values).toHaveBeenCalledWith(enrolled);
   });
 

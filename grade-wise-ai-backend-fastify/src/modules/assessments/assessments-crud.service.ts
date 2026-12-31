@@ -8,19 +8,28 @@ import {
   assessmentAttempts,
   studentAnswers,
   generatedQuestions,
+  institutes,
   users,
 } from "../../db/schema.js";
 import { eq, sql, and, inArray, ne } from "drizzle-orm";
 import { AppError, ConflictError, NotFoundError, ForbiddenError, ValidationError } from "../../utils/errors.js";
-import type { AssessmentScope } from "../../schemas/common.js";
+import type { AssessmentScopeQuery } from "../../schemas/common.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput } from "./assessments.schema.js";
 import {
   loadAssessmentForManagement,
   loadQuestionBlocks,
   assertCanManageAssessment,
   assessmentsInScope,
-  canManageAssessment,
+  decideAssessmentAccess,
+  getAssessmentAccess,
 } from "./assessments-common.js";
+import {
+  findInstituteAccess,
+  isStaffRole,
+  mayCreateAssessments,
+  type Requester,
+} from "../institutes/institute-access.js";
+import type { Transaction } from "../auth/user-accounts.js";
 import { enrollOwner } from "./assessments-enrollment.service.js";
 import { mapBlock, mapBlockForStudent, saveBlocks, toBlockRows } from "./question-blocks.service.js";
 
@@ -40,13 +49,21 @@ function assertHasSource(
 /** The longest title the assessment form accepts. */
 const MAX_FORM_TITLE_LENGTH = 200;
 
+/** Stops a new assessment for an institute the requester does not work in or may not add to. */
+async function assertMayCreateIn(instituteId: number, requester: Requester): Promise<void> {
+  const access = await findInstituteAccess(instituteId, requester);
+  if (!access || !(access.isSiteAdmin || isStaffRole(access.role))) throw new ForbiddenError("You do not work in this institute.");
+  if (!mayCreateAssessments(access)) {
+    throw new ForbiddenError("In this institute, only the owner and admins create assessments.");
+  }
+}
+
 // ─── Create ───────────────────────────────────────────────────────────────────
 
-export async function createAssessmentService(
-  input: CreateAssessmentInput,
-  instructorId: number
-) {
-  const { title, prompt, externalLinks, questionBlocks: blocks, language, maxAttempts } = input;
+export async function createAssessmentService(input: CreateAssessmentInput, requester: Requester) {
+  const { title, prompt, externalLinks, questionBlocks: blocks, language, maxAttempts, instituteId } = input;
+  const instructorId = requester.id;
+  if (instituteId) await assertMayCreateIn(instituteId, requester);
 
   const hasLinks = externalLinks && externalLinks.length > 0;
   assertHasSource(prompt, externalLinks, blocks);
@@ -59,6 +76,7 @@ export async function createAssessmentService(
         prompt: prompt?.trim() ?? null,
         externalLinks: hasLinks ? externalLinks : null,
         instructorId,
+        instituteId: instituteId ?? null,
         isExecuted: false,
         language: language ?? "en",
         maxAttempts: maxAttempts ?? 1,
@@ -84,33 +102,46 @@ export async function cloneAssessmentService(
   userId: number,
   role?: string
 ) {
-  const source = await loadAssessmentForManagement(sourceId, userId, role ?? "instructor");
-
-  const blocks = await loadQuestionBlocks(sourceId);
+  const requester = { id: userId, role: role ?? "instructor" };
+  const source = await loadAssessmentForManagement(sourceId, userId, requester.role);
+  // A copy stays in the institute, so its questions do not end up in someone's private work.
+  if (source.instituteId) await assertMayCreateIn(source.instituteId, requester);
 
   return db.transaction(async (trx) => {
-    const [cloned] = await trx
-      .insert(assessments)
-      .values({
-        title: `Clone of ${source.title}`.slice(0, MAX_FORM_TITLE_LENGTH).trim(),
-        prompt: source.prompt,
-        externalLinks: source.externalLinks,
-        instructorId: userId,
-        isExecuted: false,
-        language: source.language ?? "en",
-        maxAttempts: source.maxAttempts ?? 1,
-      } satisfies Omit<NewAssessment, "id" | "createdAt" | "updatedAt">)
-      .returning();
-
-    if (!cloned) throw new AppError("CLONE_FAILED", "Failed to clone assessment", 500);
-
-    if (blocks.length > 0) {
-      await trx.insert(questionBlocks).values(toBlockRows(blocks, cloned.id, userId));
-    }
-
-    await enrollOwner(trx, cloned.id, userId);
-    return mapAssessment(cloned);
+    const title = `Clone of ${source.title}`.slice(0, MAX_FORM_TITLE_LENGTH).trim();
+    return mapAssessment(await copyAssessment(trx, source, { title, ownerId: userId, instituteId: source.instituteId }));
   });
+}
+
+/** Copies the details and question blocks, without students, results or papers. */
+export async function copyAssessment(
+  trx: Transaction,
+  source: Assessment,
+  { title, ownerId, instituteId }: { title: string; ownerId: number; instituteId: number | null }
+): Promise<Assessment> {
+  const blocks = await loadQuestionBlocks(source.id, trx);
+  const [copy] = await trx
+    .insert(assessments)
+    .values({
+      title,
+      prompt: source.prompt,
+      externalLinks: source.externalLinks,
+      instructorId: ownerId,
+      instituteId,
+      isExecuted: false,
+      language: source.language ?? "en",
+      maxAttempts: source.maxAttempts ?? 1,
+    } satisfies Omit<NewAssessment, "id" | "createdAt" | "updatedAt">)
+    .returning();
+
+  if (!copy) throw new AppError("CLONE_FAILED", "Failed to clone assessment", 500);
+
+  if (blocks.length > 0) {
+    await trx.insert(questionBlocks).values(toBlockRows(blocks, copy.id, ownerId));
+  }
+
+  await enrollOwner(trx, copy.id, ownerId);
+  return copy;
 }
 
 // ─── Mappers ──────────────────────────────────────────────────────────────────
@@ -122,6 +153,7 @@ function mapAssessment(a: Assessment) {
     prompt: a.prompt,
     external_links: a.externalLinks,
     instructor_id: a.instructorId,
+    institute_id: a.instituteId,
     is_executed: a.isExecuted,
     language: a.language ?? "en",
     max_attempts: a.maxAttempts ?? 1,
@@ -133,18 +165,32 @@ function mapAssessment(a: Assessment) {
 
 // ─── Read ─────────────────────────────────────────────────────────────────────
 
-export async function getAssessmentsService(scope: AssessmentScope, requester: { id: number; role: string }) {
+export async function getAssessmentsService(query: AssessmentScopeQuery, requester: Requester) {
   const rows = await db
-    .select({ assessment: assessments, instructorName: users.name })
+    .select({ assessment: assessments, instructorName: users.name, instituteName: institutes.name })
     .from(assessments)
     .innerJoin(users, eq(users.id, assessments.instructorId))
-    .where(assessmentsInScope(scope, requester))
+    .leftJoin(institutes, eq(institutes.id, assessments.instituteId))
+    .where(await assessmentsInScope(query, requester))
     .orderBy(sql`${assessments.createdAt} DESC`);
 
-  return rows.map(({ assessment, instructorName }) => ({
+  // Only an institute's list can hold assessments its reader may see but not change.
+  const access =
+    query.scope === "institute" && query.instituteId
+      ? await findInstituteAccess(query.instituteId, requester)
+      : null;
+  return rows.map(({ assessment, instructorName, instituteName }) => ({
     ...mapAssessment(assessment),
     instructor_name: instructorName,
+    institute_name: instituteName,
+    can_edit: access === null || decideAssessmentAccess(assessment, requester, access) === "manage",
   }));
+}
+
+async function findInstituteName(instituteId: number | null): Promise<string | null> {
+  if (!instituteId) return null;
+  const [institute] = await db.select({ name: institutes.name }).from(institutes).where(eq(institutes.id, instituteId));
+  return institute?.name ?? null;
 }
 
 export async function getAssessmentService(
@@ -162,7 +208,8 @@ export async function getAssessmentService(
   if (!assessment) throw new NotFoundError("Assessment");
 
   // Anyone who does not manage the assessment sees it as its students do.
-  const isStudent = !canManageAssessment(assessment, userId, role);
+  const access = await getAssessmentAccess(assessment, { id: userId, role });
+  const isStudent = access === "none";
 
   if (isStudent) {
     const enrollment = await db
@@ -175,7 +222,8 @@ export async function getAssessmentService(
     }
   }
 
-  const [blocks, countResult] = await Promise.all([
+  const [instituteName, blocks, countResult] = await Promise.all([
+    findInstituteName(assessment.instituteId),
     loadQuestionBlocks(assessmentId),
     db
       .select({ count: sql<number>`count(*)` })
@@ -187,8 +235,10 @@ export async function getAssessmentService(
     ...mapAssessment(assessment),
     // The prompt and sources reveal what the exam will ask.
     ...(isStudent ? { prompt: null, external_links: [] } : {}),
+    institute_name: instituteName,
     question_blocks: blocks.map(isStudent ? mapBlockForStudent : mapBlock),
     enrolled_count: Number(countResult[0]?.count ?? 0),
+    can_edit: access === "manage",
   };
 }
 
@@ -216,7 +266,7 @@ export async function updateAssessmentService(
       .for("update");
 
     if (!existing) throw new NotFoundError("Assessment");
-    assertCanManageAssessment(existing, userId, role ?? "instructor");
+    await assertCanManageAssessment(existing, userId, role ?? "instructor", trx);
     if (input.revision !== undefined && input.revision !== existing.revision) {
       throw new ConflictError("This assessment was changed somewhere else since you opened it.");
     }
@@ -258,7 +308,7 @@ export async function deleteAssessmentService(
       .for("update");
 
     if (!existing) throw new NotFoundError("Assessment");
-    assertCanManageAssessment(existing, userId, role);
+    await assertCanManageAssessment(existing, userId, role, trx);
 
     // Remove attempts and their graded data first so executed assessments can
     // be deleted cleanly along with all dependent rows.

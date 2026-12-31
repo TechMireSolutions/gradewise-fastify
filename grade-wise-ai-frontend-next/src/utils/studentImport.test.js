@@ -31,6 +31,16 @@ test("recognises other headings and ignores other columns", async () => {
   assert.deepEqual(await read("الاسم الكامل,البريد الإلكتروني\nعلي,ali@example.test"), [["علي", "ali@example.test"]]);
 });
 
+test("reads roll numbers only for an institute", () => {
+  const rows = normalizeRows([["Roll No", "Name", "Email"], ["9a-7", "Ali Khan", "ali@example.test"], ["", "Sara Ali", "sara@example.test"]]);
+  const readRolls = (options) => readStudents(rows, detectColumns(rows, options)).map(({ rollNumber }) => rollNumber);
+  assert.deepEqual(readRolls({ hasRollNumbers: true }), ["9A-7", ""]);
+  assert.deepEqual(readRolls(), ["", ""]);
+  const students = ["A1", "A1", "", "", "A 1"].map((rollNumber, key) => ({ key, name: "Ali Khan", email: `a${key}@example.test`, rollNumber }));
+  const known = new Map(students.map(({ email }) => [email, "new"]));
+  assert.deepEqual(checkStudents(students, known).map(({ status }) => status), ["new", "invalid", "new", "new", "invalid"]);
+});
+
 test("reads a list without headings, or with unknown ones", async () => {
   assert.deepEqual(await read("1,Ali Khan,ali@example.test\n2,Sara Ali,sara@example.test"), [ALI, ["Sara Ali", "sara@example.test"]]);
   assert.deepEqual(await read("Nombre,Correo\nAli Khan,ali@example.test"), [ALI]);

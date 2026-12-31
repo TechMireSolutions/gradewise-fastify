@@ -35,12 +35,13 @@ export default function EnrollStudents() {
     unenroll,
     loadError,
     fetchStudents,
+    assessment,
     modal,
     showModal,
     closeModal,
   } = useEnrollStudents(assessmentId);
   // Kept here, above the tabs, so ticks survive a look at the enrolled students.
-  const picker = useStudentPicker({ assessmentId, onEnrollmentChange: fetchStudents });
+  const picker = useStudentPicker({ assessmentId, instituteId: assessment?.institute_id, onEnrollmentChange: fetchStudents });
   const studentImport = useStudentImport({ assessmentId, onImported: fetchStudents });
   const registration = useRegisterStudent({
     assessmentId,
@@ -52,10 +53,16 @@ export default function EnrollStudents() {
     },
   });
 
+  // In an institute only its owner and admins add students, on the institute's own page.
+  const canAddStudents = assessment && !assessment.institute_id;
   const tabs = [
     { value: "choose", label: "Choose Students", icon: FaUserGraduate },
-    { value: "register", label: "Register New Student", icon: FaUserPlus },
-    { value: "import", label: "Import List", icon: FaFileImport },
+    ...(canAddStudents
+      ? [
+          { value: "register", label: "Register New Student", icon: FaUserPlus },
+          { value: "import", label: "Import List", icon: FaFileImport },
+        ]
+      : []),
     { value: "enrolled", label: hasRoster ? `Enrolled (${enrolledStudents.length})` : "Enrolled", icon: FaUsers },
   ];
 
@@ -65,7 +72,11 @@ export default function EnrollStudents() {
         <PageHeader
           eyebrow="Instructor Portal"
           title="Enroll Students"
-          description="Enroll registered students together, register a new one, or import a whole list."
+          description={
+            assessment?.institute_id
+              ? `Choose students of ${assessment.institute_name}, or enroll a whole class at once.`
+              : "Enroll your students together, register a new one, or import a whole list."
+          }
         >
           <Link href="/instructor/assessments" className={btn.secondary}>
             <FaArrowLeft className="text-xs" aria-hidden="true" />

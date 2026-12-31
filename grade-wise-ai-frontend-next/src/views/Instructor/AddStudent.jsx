@@ -38,8 +38,8 @@ const MODES = [
 const TITLES = { register: "Add New Student", import: "Import Students", enroll: "Enroll Students" };
 
 /** Its own component, so that choosing another assessment starts with no ticks. */
-function AssessmentStudentPicker({ assessmentId, onEnrollmentChange }) {
-  return <StudentPicker picker={useStudentPicker({ assessmentId, onEnrollmentChange })} />;
+function AssessmentStudentPicker(props) {
+  return <StudentPicker picker={useStudentPicker(props)} />;
 }
 
 export default function AddStudent() {
@@ -70,6 +70,9 @@ export default function AddStudent() {
     closeModal,
   } = useAddStudent();
 
+  // An institute's own page adds its students.
+  const privateAssessments = assessments.filter((assessment) => !assessment.institute_id);
+
   return (
       <div className={page}>
         <MainLandmark className={pageInnerNarrow}>
@@ -98,7 +101,7 @@ export default function AddStudent() {
             )}
             {mode === "import" && (
               <StudentImport studentImport={studentImport}>
-                {assessments.length > 0 && (
+                {privateAssessments.length > 0 && (
                   <div>
                     <Label htmlFor="import-assessment">Also enroll them in an assessment (optional)</Label>
                     <Select
@@ -107,7 +110,7 @@ export default function AddStudent() {
                       onChange={(e) => setImportAssessmentId(e.target.value)}
                     >
                       <option value="">Register only</option>
-                      {assessments.map((a) => (
+                      {privateAssessments.map((a) => (
                         <option key={a.id} value={String(a.id)}>
                           {a.title}
                         </option>
@@ -147,6 +150,7 @@ export default function AddStudent() {
                   <AssessmentStudentPicker
                     key={activeAssessmentId}
                     assessmentId={activeAssessmentId}
+                    instituteId={assessments.find(({ id }) => id === activeAssessmentId)?.institute_id}
                     onEnrollmentChange={retryEnrolled}
                   />
                 )}

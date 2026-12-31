@@ -3,6 +3,7 @@ export { default as DialogActions } from "./DialogActions";
 export { default as DialogShell } from "./DialogShell";
 export { default as EmptyState } from "./EmptyState";
 export { default as ErrorState } from "./ErrorState";
+export { default as FormDialog } from "./FormDialog";
 export { default as FormFieldError } from "./FormFieldError";
 export { default as IconField } from "./IconField";
 export { default as Input } from "./Input";

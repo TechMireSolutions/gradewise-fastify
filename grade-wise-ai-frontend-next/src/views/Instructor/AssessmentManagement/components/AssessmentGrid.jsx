@@ -14,6 +14,7 @@ export default function AssessmentGrid({
   onOpenPaper,
   onRequestDelete,
   showOwner = false,
+  showInstitute = true,
 }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -45,6 +46,11 @@ export default function AssessmentGrid({
             </div>
             {showOwner && (
               <p className="mt-2 ps-1 text-xs text-secondary-foreground">Instructor: {assessment.instructor_name}</p>
+            )}
+            {showInstitute && assessment.institute_name && (
+              <p className="mt-2 ps-1 text-xs text-secondary-foreground">
+                Institute: <bdi>{assessment.institute_name}</bdi>
+              </p>
             )}
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 ps-1">
               <FaCalendarAlt className="w-3 h-3 opacity-70" aria-hidden="true" />

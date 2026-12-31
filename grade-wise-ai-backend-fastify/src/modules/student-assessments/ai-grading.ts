@@ -1,9 +1,10 @@
 /** Grades open-ended answers with one AI call per submission. */
-import { type EphemeralProviderConfig, generateContent } from "../../ai/generate.js";
+import { generateContent } from "../../ai/generate.js";
 import { parseAiJson, stripCodeFences, isRecord } from "../../ai/parse-json.js";
 import { redactApiKey } from "../../utils/api-keys.js";
 import { roundScore } from "../../utils/scores.js";
 import type { GeneratedQuestion } from "../../db/schema.js";
+import type { GradingKey } from "../config/assessment-ai-key.js";
 import { normalizeRubricPoints } from "../assessments/question-parsing.js";
 import { errorMessage } from "../../utils/errors.js";
 import {
@@ -32,9 +33,7 @@ interface GradingResult {
   feedback: string;
 }
 
-export interface GradeOpenEndedOptions {
-  ephemeralProvider?: EphemeralProviderConfig;
-}
+export type GradeOpenEndedOptions = GradingKey;
 
 export function buildGradingItem(
   question: GeneratedQuestion,
@@ -207,7 +206,7 @@ export async function gradeOpenEndedAnswers(
   items: GradingItem[],
   options: GradeOpenEndedOptions = {}
 ): Promise<Map<number, GradingResult>> {
-  if (items.length === 0) return new Map();
+  if (items.length === 0 || options.isUnavailable) return new Map();
 
   try {
     const raw = await generateContent(

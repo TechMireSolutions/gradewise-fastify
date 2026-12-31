@@ -25,6 +25,11 @@ test("getNavItems returns concise role-appropriate links", () => {
     ["Dashboard", "Assessments", "Create", "Students", "Profile"]
   );
 
+  const staff = getNavItems({ role: "instructor" }, "/instructor/dashboard", [{ id: 7 }]);
+  assert.deepStrictEqual(staff.filter(({ id }) => id === "institutes").map((i) => [i.name, i.href]), [
+    ["Institute", "/instructor/institutes/7"],
+  ]);
+
   const superAdmin = getNavItems({ role: "super_admin" });
   assert.strictEqual(superAdmin.length, 6);
   assert.strictEqual(superAdmin[0].href, "/super-admin/dashboard");

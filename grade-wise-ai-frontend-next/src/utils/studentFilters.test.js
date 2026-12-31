@@ -25,9 +25,10 @@ test("a date range includes its last day, and an unfinished date is ignored", ()
 
 test("each filter in use has a label and a way to turn it off", () => {
   assert.deepEqual(getActiveFilters(DEFAULT_FILTERS), []);
-  const filters = withFilters({ search: " ali ", source: "self", registered: "custom", from: "2026-12-01", fromAssessmentId: "6" });
-  const active = getActiveFilters(filters, [{ id: 6, title: "Biology" }]);
-  assert.deepEqual(active.map(({ label }) => label), ["“ali”", "Signed up themselves", "From Dec 1, 2026", "In Biology"]);
+  const filters = withFilters({ search: " ali ", source: "self", registered: "custom", from: "2026-12-01", fromAssessmentId: "6", classId: "2" });
+  assert.equal(toCandidateParams(filters).classId, "2");
+  const active = getActiveFilters(filters, [{ id: 6, title: "Biology" }], [{ id: 2, name: "9-A", schoolYear: "2026-27" }]);
+  assert.deepEqual(active.map(({ label }) => label), ["“ali”", "Signed up themselves", "From Dec 1, 2026", "In Biology", "Class 9-A, 2026-27"]);
   const cleared = active.reduce((current, { reset }) => ({ ...current, ...reset }), filters);
   assert.deepEqual(cleared, DEFAULT_FILTERS);
 });

@@ -7,6 +7,8 @@ paths:
   - "grade-wise-ai-backend-fastify/src/modules/instructor-analytics/**"
   - "grade-wise-ai-backend-fastify/src/modules/analytics/**"
   - "grade-wise-ai-backend-fastify/src/modules/admin/**"
+  - "grade-wise-ai-backend-fastify/src/modules/institutes/**"
+  - "grade-wise-ai-backend-fastify/src/modules/student-import/**"
   - "grade-wise-ai-backend-fastify/src/constants/**"
   - "grade-wise-ai-backend-fastify/src/queue/**"
   - "grade-wise-ai-backend-fastify/src/utils/pdf/**"
@@ -15,10 +17,11 @@ paths:
   - "grade-wise-ai-frontend-next/src/views/Instructor/**"
   - "grade-wise-ai-frontend-next/src/views/Student/**"
   - "grade-wise-ai-frontend-next/src/features/assessments/**"
+  - "grade-wise-ai-frontend-next/src/features/institutes/**"
   - "grade-wise-ai-frontend-next/src/features/student-assessment/**"
   - "grade-wise-ai-frontend-next/src/components/assessments/**"
   - "grade-wise-ai-frontend-next/src/components/paper/**"
-globs: "grade-wise-ai-backend-fastify/src/modules/assessments/**, grade-wise-ai-backend-fastify/src/modules/student-assessments/**, grade-wise-ai-backend-fastify/src/modules/student-analytics/**, grade-wise-ai-backend-fastify/src/modules/instructor-analytics/**, grade-wise-ai-backend-fastify/src/modules/analytics/**, grade-wise-ai-backend-fastify/src/modules/admin/**, grade-wise-ai-backend-fastify/src/constants/**, grade-wise-ai-backend-fastify/src/queue/**, grade-wise-ai-backend-fastify/src/utils/pdf/**, grade-wise-ai-backend-fastify/src/utils/docx/**, grade-wise-ai-backend-fastify/src/modules/physical-papers/**, grade-wise-ai-frontend-next/src/views/Instructor/**, grade-wise-ai-frontend-next/src/views/Student/**, grade-wise-ai-frontend-next/src/features/assessments/**, grade-wise-ai-frontend-next/src/features/student-assessment/**, grade-wise-ai-frontend-next/src/components/assessments/**, grade-wise-ai-frontend-next/src/components/paper/**"
+globs: "grade-wise-ai-backend-fastify/src/modules/assessments/**, grade-wise-ai-backend-fastify/src/modules/student-assessments/**, grade-wise-ai-backend-fastify/src/modules/student-analytics/**, grade-wise-ai-backend-fastify/src/modules/instructor-analytics/**, grade-wise-ai-backend-fastify/src/modules/analytics/**, grade-wise-ai-backend-fastify/src/modules/admin/**, grade-wise-ai-backend-fastify/src/modules/institutes/**, grade-wise-ai-backend-fastify/src/modules/student-import/**, grade-wise-ai-backend-fastify/src/constants/**, grade-wise-ai-backend-fastify/src/queue/**, grade-wise-ai-backend-fastify/src/utils/pdf/**, grade-wise-ai-backend-fastify/src/utils/docx/**, grade-wise-ai-backend-fastify/src/modules/physical-papers/**, grade-wise-ai-frontend-next/src/views/Instructor/**, grade-wise-ai-frontend-next/src/views/Student/**, grade-wise-ai-frontend-next/src/features/assessments/**, grade-wise-ai-frontend-next/src/features/institutes/**, grade-wise-ai-frontend-next/src/features/student-assessment/**, grade-wise-ai-frontend-next/src/components/assessments/**, grade-wise-ai-frontend-next/src/components/paper/**"
 alwaysApply: false
 trigger: glob
 ---
@@ -30,11 +33,24 @@ trigger: glob
 - Each role can do everything the roles below it can, on the server and in every lower dashboard. Lower roles never gain anything from this. The order is defined once per app: `hasRole` in backend `constants/roles.ts` and frontend `config/roles.js`. Use it for access instead of comparing roles.
 - `super_admin`: everything, including admins and AI provider keys. Only super admins may grant or change the super admin role (`canChangeUserRole`).
 - `admin`: manages admins, instructors and students, and may manage every instructor's assessments. Lists show their own first; `scope=all` (admins only) shows everyone's with the owner's name.
-- `instructor`: own assessments, enrollment and analytics; registers students. May find and enroll any student (`assessments-candidates.service.ts`), seeing only name, email, registration date and whether the student joined by themselves, through this instructor or through someone else. Never who that someone is, and never other instructors' assessments or results.
+- `instructor`: own assessments, enrollment and analytics; registers students. For private work finds only their own students: those they registered or already teach. Others only by exact email address (import). Never sees who registered a student, nor other instructors' assessments or results.
 - `student`: enrolled assessments and own results only.
 - Nobody changes their own role.
 - Whoever takes an exam is its student, whatever their role: check whether it is their own attempt before checking the role, or an admin sees the answers of an exam they are still taking.
-- Staff take an exam they manage through `POST /api/assessments/:id/enrollments/me`, with the usual timer, attempt limit and grading. `assessment_attempts.is_staff`, set at the start, keeps those attempts out of every class figure (`isStudentAttempt`), even if the person's role changes later. Lists for finding or importing students show only the role `student`.
+- Staff take an exam they manage through `POST /api/assessments/:id/enrollments/me`, with the usual timer, attempt limit and grading. `assessment_attempts.is_staff`, set at the start, keeps those attempts out of every class figure (`isStudentAttempt`), even if the person's role changes later. Lists for finding or importing students privately show only the role `student`.
+
+## Institutes
+
+- `users.role` is the site-wide role. What someone is inside an institute is `institute_members.role` (`owner`, `admin`, `teacher`, `student`), one per person and institute, and it never changes `users.role`, except that a `student` who accepts a staff invitation becomes `instructor`. Someone may teach in one institute and study in another, so inside an institute check the membership, never `users.role`.
+- Site admins create an institute, name its owner, and can do everything an owner can. Only an owner adds or removes owners and admins; the last owner cannot leave. The short `code` never changes.
+- `institute-access.ts` holds every institute check. An institute the requester does not belong to answers 404, as if it did not exist.
+- `assessments.institute_id` is null for private assessments and is set only on creation. Access is decided only in `decideAssessmentAccess` (`assessments-common.ts`): `manage`, `view` or `none`. Institute owners and admins get nothing on private assessments, not even on those of their own teachers. Use `loadAssessmentForViewing` for reading results and `loadAssessmentForManagement` for everything else.
+- Which students someone may find and enroll is decided only in `enrollableStudents`. The search and every write use it, because hiding a student from a search does not protect them.
+- Switches, on `institutes`: `teacher_student_access` (whole institute or own classes), `teachers_can_create`, `admin_assessment_access` (edit or view, changed only by an owner) and `allows_private_use` (whether teachers may use the institute's students privately).
+- People leave through `left_at`; the row stays for the history. When a teacher leaves, a manager picks who takes over their assessments and the teacher gets private copies without students or results. A student who leaves loses only enrollments they have not started.
+- Classes belong to a `school_year`. `enrollments.class_id` keeps the class a student was in when enrolled, so moving them later does not change old figures.
+- AI for an institute's assessments is paid with the institute's own Gemini key: `resolveAssessmentAiKey` and `resolveGradingKey` (`config/assessment-ai-key.ts`) are the only way to choose a key. Never fall back to the platform's keys or a student's key. Without a working key the exam does not start, no attempt is used and the managers see why. Only an owner saves or removes the key.
+- Staff join only through an emailed one-time link. Never show the link or its token to the person who invited them: they may have registered that account and would know its password. Accepting asks for a new password in that case.
 
 ## Assessments
 
@@ -55,7 +71,7 @@ trigger: glob
 - `assessment_templates` and `assessment_drafts` are private to their owner. A template never keeps the title or links. There is one draft per instructor; it is deleted when the assessment is created and after 30 days. Never keep drafts in browser storage: computers are shared.
 - Assessments can be edited and deleted even after students have taken them. Deleting also removes enrollments, attempts, questions and answers in one transaction, and the UI must warn first (`AssessmentDeleteModal`).
 - Students are enrolled in bulk through `POST /api/assessments/:id/enrollments`, which skips those already enrolled. Its undo never removes a student who has started the exam.
-- Many students are registered at once through `POST /api/students/import` (500 per request, 1,000 new accounts per instructor per day). Accounts and enrollments are saved together, and existing accounts are never changed. `POST /api/students/reissue` works only for students this instructor registered who have never signed in: anything wider would let an instructor take over an account.
+- Many students are registered at once through `POST /api/students/import` (500 per request, 1,000 new accounts per person per day), privately or, for managers, into an institute and a class. Accounts and enrollments are saved together, and existing accounts are never changed. `POST /api/students/reissue` works only for students who have never signed in and whom this instructor registered privately or this institute registered: anything wider would let someone take over an account.
 - Cloning (`POST /api/assessments/:id/clone`) copies details and blocks in one transaction, prefixes the title with "Clone of " and resets `is_executed`.
 
 ## Taking an exam
@@ -94,5 +110,5 @@ Not built, so do not assume them: on-demand AI explanations, source passages in 
 - `POST /api/assessments/:id/preview-questions/replace` writes one new question with AI. It fails rather than repeat a question or return a placeholder.
 - RTL text needs the bundled fonts. PDFKit does not order right-to-left words, so `rtl-text.ts` does.
 - The dialog loads the questions once and sends them with every print request, so previews never call the AI again.
-- Saved papers (`physical_papers`, `/api/assessments/:id/papers`) hold answers, so every endpoint goes through `loadAssessmentForManagement`. The dialog saves by itself after each change. An update must name the current `revision`; an older one gets 409. A downloaded paper is locked in the dialog and changed only as a copy, because its key is already printed.
+- Saved papers (`physical_papers`, `/api/assessments/:id/papers`) hold answers, so reading goes through `loadAssessmentForViewing` and changing through `loadAssessmentForManagement`. The dialog saves by itself after each change. An update must name the current `revision`; an older one gets 409. A downloaded paper is locked in the dialog and changed only as a copy, because its key is already printed.
 - Defaults for the next paper persist in `localStorage` under `gradewise_paper_settings`. The logo is kept only there and never saved with a paper. The browser turns the logo into a small JPEG, which is the only format the endpoint takes.

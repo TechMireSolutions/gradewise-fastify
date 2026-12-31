@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FaFilter, FaTimes } from "react-icons/fa";
+import { FaFilter, FaTimes, FaUserPlus } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { chip } from "@/lib/ui.js";
 import { Button, Input, Label, SearchField, Select } from "@/components/ui/index.js";
+import { getClassLabel } from "@/utils/institutes.js";
 import { REGISTERED_OPTIONS, SORT_OPTIONS, SOURCE_OPTIONS, STATUS_OPTIONS } from "@/utils/studentFilters.js";
 
 function FilterSelect({ id, label, options, value, onChange }) {
@@ -31,7 +32,7 @@ function DateField({ id, label, ...props }) {
 
 /** Search, filters and sorting of a `useStudentPicker` list, with the active filters as chips. */
 export default function StudentFilters({ picker }) {
-  const { filters, changeFilters, activeFilters, otherAssessments } = picker;
+  const { filters, changeFilters, activeFilters, otherAssessments, isForInstitute, classes } = picker;
   // Only on narrow screens, where the filters would push the students out of view.
   const [isOpen, setIsOpen] = useState(false);
   const change = (name) => (value) => changeFilters({ [name]: value });
@@ -65,7 +66,20 @@ export default function StudentFilters({ picker }) {
         className={cn("grid-cols-1 gap-3 @md:grid @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5", isOpen ? "grid" : "hidden")}
       >
         <FilterSelect id="filter-status" label="Enrollment" options={STATUS_OPTIONS} value={filters.status} onChange={change("status")} />
-        <FilterSelect id="filter-source" label="How they joined" options={SOURCE_OPTIONS} value={filters.source} onChange={change("source")} />
+        {isForInstitute ? (
+          <FilterSelect
+            id="filter-class"
+            label="Class"
+            options={[
+              { value: "", label: classes.length > 0 ? "All classes" : "No classes yet" },
+              ...classes.map((item) => ({ value: String(item.id), label: getClassLabel(item) })),
+            ]}
+            value={filters.classId}
+            onChange={change("classId")}
+          />
+        ) : (
+          <FilterSelect id="filter-source" label="How they joined" options={SOURCE_OPTIONS} value={filters.source} onChange={change("source")} />
+        )}
         <FilterSelect id="filter-registered" label="Registered" options={REGISTERED_OPTIONS} value={filters.registered} onChange={change("registered")} />
         <FilterSelect
           id="filter-assessment"
@@ -92,6 +106,13 @@ export default function StudentFilters({ picker }) {
             </p>
           )}
         </div>
+      )}
+
+      {filters.classId && (
+        <Button type="button" onClick={picker.enrollClass} loading={picker.busy === "enrollClass"} disabled={picker.busy !== null}>
+          {picker.busy !== "enrollClass" && <FaUserPlus aria-hidden="true" />}
+          Enroll whole class
+        </Button>
       )}
 
       {activeFilters.length > 0 && (

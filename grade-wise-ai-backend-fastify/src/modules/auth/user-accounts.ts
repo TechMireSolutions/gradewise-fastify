@@ -105,7 +105,8 @@ export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export function createPendingStudents(
   trx: Transaction,
   students: { name: string; email: string; password: string | null; temporaryPasswordExpires: Date | null }[],
-  createdBy: number
+  createdBy: number,
+  registeredInstituteId: number | null = null
 ) {
   return trx
     .insert(users)
@@ -116,6 +117,7 @@ export function createPendingStudents(
         provider: "manual" as const,
         verified: false,
         createdBy,
+        registeredInstituteId,
       }))
     )
     .onConflictDoNothing({ target: users.email })

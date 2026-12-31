@@ -43,6 +43,9 @@ export const VerifyTokenParamSchema = z.object({
   token: z.string().min(1),
 });
 
-/** Whose assessments a list shows. Only admins may ask for `all`. */
-export const AssessmentScopeQuerySchema = z.object({ scope: z.enum(["mine", "all"]).default("mine") });
-export type AssessmentScope = z.infer<typeof AssessmentScopeQuerySchema>["scope"];
+/** Whose assessments a list shows. Only admins may ask for `all`; `institute` needs its id. */
+export const AssessmentScopeQuerySchema = z.object({
+  scope: z.enum(["mine", "institute", "all"]).default("mine"),
+  instituteId: positiveId.optional(),
+});
+export type AssessmentScopeQuery = z.infer<typeof AssessmentScopeQuerySchema>;

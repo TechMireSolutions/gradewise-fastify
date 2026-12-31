@@ -4,6 +4,9 @@ import { FaGraduationCap } from "react-icons/fa";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import EmptyState from "@/components/ui/EmptyState.jsx";
 import { formatDate } from "@/utils/formatDate.js";
+import { getSource } from "@/utils/studentAssessments.js";
+import useSourceFilter from "../hooks/useSourceFilter.js";
+import SourceFilter from "./SourceFilter.jsx";
 import {
   DashboardSectionCard,
   CardListSkeleton,
@@ -15,18 +18,21 @@ export default function StudentAnalyticsList({
   onSelect,
   loading = false,
 }) {
+  const filter = useSourceFilter(assessments);
+
   return (
     <DashboardSectionCard
       title="Completed Assessments"
       subtitle="Select an assessment to see your score and answers"
       icon={FaGraduationCap}
+      actions={filter.sources.length > 1 && <SourceFilter id="results-source" filter={filter} />}
       className="max-w-5xl mx-auto"
     >
       {loading ? (
         <CardListSkeleton count={3} />
       ) : assessments.length > 0 ? (
         <div className="space-y-4">
-          {assessments.map((a) => {
+          {filter.shown.map((a) => {
             const isSelected = selectedAttemptId === a.attemptId;
 
             return (
@@ -44,6 +50,7 @@ export default function StudentAnalyticsList({
                   <h3 className="text-base sm:text-lg font-semibold text-foreground break-words">
                     {a.title || "Assessment"}
                   </h3>
+                  <bdi className="block truncate text-sm text-muted-foreground">{getSource(a).label}</bdi>
                   <div className="flex items-center gap-2 mt-1">
                     <StatusBadge variant="success">Completed</StatusBadge>
                     <span className="text-xs text-muted-foreground">{formatDate(a.completedAt)}</span>

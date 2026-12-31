@@ -2,7 +2,7 @@ import { and, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { physicalPapers, type PhysicalPaper } from "../../db/schema.js";
 import { AppError, ConflictError, NotFoundError } from "../../utils/errors.js";
-import { loadAssessmentForManagement } from "../assessments/assessments-common.js";
+import { loadAssessmentForManagement, loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import type { SavePaperInput, UpdatePaperInput } from "./physical-papers.schema.js";
 
 const MAX_PAPERS = 50;
@@ -32,7 +32,7 @@ const isPaper = (assessmentId: number, paperId: number) =>
   and(eq(physicalPapers.id, paperId), eq(physicalPapers.assessmentId, assessmentId));
 
 export async function listPapersService(assessmentId: number, user: Manager) {
-  await loadAssessmentForManagement(assessmentId, user.id, user.role);
+  await loadAssessmentForViewing(assessmentId, user.id, user.role);
   return db
     .select(summaryColumns)
     .from(physicalPapers)
@@ -41,7 +41,7 @@ export async function listPapersService(assessmentId: number, user: Manager) {
 }
 
 export async function getPaperService(assessmentId: number, paperId: number, user: Manager): Promise<PhysicalPaper> {
-  await loadAssessmentForManagement(assessmentId, user.id, user.role);
+  await loadAssessmentForViewing(assessmentId, user.id, user.role);
   const [paper] = await db.select().from(physicalPapers).where(isPaper(assessmentId, paperId)).limit(1);
   if (!paper) throw new NotFoundError("Paper");
   return paper;

@@ -18,6 +18,7 @@ const second = { id: "b", prompt: "Prompt B", maxAttempts: 3, blocks: [createBlo
 test("switching templates replaces the instructions and attempts of the first one", () => {
   const after = applyTemplate(applyTemplate(createEmptyValues(), first), second);
   assert.deepEqual([after.formState.prompt, after.formState.maxAttempts], ["Prompt B", 3]);
+  assert.equal(after.formState.audience, null);
   assert.deepEqual(after.questionBlocks.map((block) => block.questionType), ["true_false", "multiple_choice"]);
   assert.equal(after.appliedTemplate.id, "b");
 });
@@ -38,11 +39,13 @@ test("a template of the instructor's own does not bring along the ids of its blo
 test("a draft comes back as it was, also after JSON", () => {
   const values = applyTemplate(createEmptyValues(), first);
   values.formState.title = "حیاتیات";
+  values.formState.audience = "7";
   values.linkEntries = [{ id: "x", url: "https://example.com" }, { id: "y", url: "" }];
   const text = JSON.stringify(toDraftContent(values));
   const restored = fromDraftContent(JSON.parse(text));
   assert.equal(JSON.stringify(toDraftContent(restored)), text);
   assert.equal(restored.linkEntries[0].url, "https://example.com");
+  assert.equal(restored.formState.audience, "7");
 });
 
 test("a damaged draft still gives a usable form", () => {

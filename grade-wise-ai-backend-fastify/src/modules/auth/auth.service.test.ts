@@ -32,6 +32,7 @@ function makeUser(overrides: Partial<User> = {}): User {
     temporaryPasswordExpires: null,
     inviteSentAt: null,
     createdBy: null,
+    registeredInstituteId: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,

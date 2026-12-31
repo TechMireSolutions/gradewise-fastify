@@ -21,6 +21,8 @@ const PUBLIC_ROUTES = [
   "POST /api/auth/remembered-login",
   "POST /api/auth/resend-verification",
   "POST /api/auth/signup",
+  "POST /api/institutes/invitations/accept",
+  "POST /api/institutes/invitations/view",
 ];
 
 /** Everything a signed-in student may call; services then check ownership. */
@@ -94,6 +96,9 @@ const TASKS: Array<[task: string, route: string, lowest: Role]> = [
   ["register students", "POST /api/students/import", "instructor"],
   ["print a paper", "POST /api/assessments/:id/print", "instructor"],
   ["see student results", "GET /api/instructor-analytics/assessment/:id/students", "instructor"],
+  ["work in an institute", "GET /api/institutes/:id", "instructor"],
+  ["create an institute", "POST /api/institutes", "admin"],
+  ["see every institute", "GET /api/institutes/all", "admin"],
   ["list users", "GET /api/admin/users", "admin"],
   ["add a user", "POST /api/admin/users", "admin"],
   ["change a role", "PUT /api/admin/users/:userId/role", "admin"],

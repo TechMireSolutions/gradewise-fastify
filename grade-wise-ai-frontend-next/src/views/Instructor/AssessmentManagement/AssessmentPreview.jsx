@@ -113,7 +113,8 @@ function AssessmentPreview() {
         />
         <AssessmentInfoCard assessment={assessment} />
 
-        {byokPolicy?.instructor === "required" &&
+        {!assessment?.institute_id &&
+          byokPolicy?.instructor === "required" &&
           geminiKeyStatus &&
           !geminiKeyStatus.hasGeminiApiKey && (
             <div

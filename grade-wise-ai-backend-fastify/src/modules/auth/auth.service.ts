@@ -1,10 +1,11 @@
 import bcrypt from "bcryptjs";
-import { db, enrollments, assessments, users } from "../../db/index.js";
-import { exists, eq, and, or, desc, sql } from "drizzle-orm";
+import { db, users } from "../../db/index.js";
+import { eq, desc, sql } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
 import { isDevelopment } from "../../config/env.js";
 import { isAdminRole } from "../../constants/roles.js";
 import { normalizeEmail } from "../../utils/credentials.js";
+import { privateStudentsOf, registeredPrivatelyBy } from "../assessments/enrollable-students.js";
 import {
   createManualUser,
   findUserByEmail,
@@ -34,25 +35,7 @@ export {
 // ─── User queries ─────────────────────────────────────────────────────────────
 
 export async function getRegisteredStudentsService(requesterId: number, requesterRole: string) {
-  const isAdmin = isAdminRole(requesterRole);
-  const enrolledInInstructorAssessment = exists(
-    db
-      .select({ id: enrollments.id })
-      .from(enrollments)
-      .innerJoin(assessments, eq(enrollments.assessmentId, assessments.id))
-      .where(
-        and(
-          eq(enrollments.studentId, users.id),
-          eq(assessments.instructorId, requesterId)
-        )
-      )
-  );
-  const whereClause = isAdmin
-    ? eq(users.role, "student")
-    : and(
-        eq(users.role, "student"),
-        or(eq(users.createdBy, requesterId), enrolledInInstructorAssessment)
-      );
+  const whereClause = isAdminRole(requesterRole) ? eq(users.role, "student") : privateStudentsOf(requesterId);
 
   return db
     .select({
@@ -62,7 +45,7 @@ export async function getRegisteredStudentsService(requesterId: number, requeste
       role: users.role,
       createdAt: users.createdAt,
       signInStatus: signInStatusColumn,
-      canReissue: sql<boolean>`(${users.createdBy} = ${requesterId} and ${isAwaitingFirstSignIn}) is true`,
+      canReissue: sql<boolean>`(${registeredPrivatelyBy(requesterId)} and ${isAwaitingFirstSignIn}) is true`,
     })
     .from(users)
     .where(whereClause)

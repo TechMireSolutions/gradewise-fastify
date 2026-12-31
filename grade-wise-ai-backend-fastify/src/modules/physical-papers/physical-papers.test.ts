@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError } from "../../utils/errors.js";
 
-const mocks = vi.hoisted(() => ({ load: vi.fn(), rows: vi.fn(), set: vi.fn(), values: vi.fn(), remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({ load: vi.fn(), view: vi.fn(), rows: vi.fn(), set: vi.fn(), values: vi.fn(), remove: vi.fn() }));
 vi.mock("../../db/index.js", () => {
   /** Stands in for any query: every step returns it, and waiting for it gives the next rows. */
   const query = () => {
@@ -19,7 +19,10 @@ vi.mock("../../db/index.js", () => {
     },
   };
 });
-vi.mock("../assessments/assessments-common.js", () => ({ loadAssessmentForManagement: mocks.load }));
+vi.mock("../assessments/assessments-common.js", () => ({
+  loadAssessmentForManagement: mocks.load,
+  loadAssessmentForViewing: mocks.view,
+}));
 
 import { SavePaperSchema } from "./physical-papers.schema.js";
 import {
@@ -42,6 +45,7 @@ const paper = SavePaperSchema.parse({
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.load.mockResolvedValue({ id: 1 });
+  mocks.view.mockResolvedValue({ id: 1 });
 });
 
 describe("saved papers", () => {
@@ -53,6 +57,7 @@ describe("saved papers", () => {
 
   it("are closed to anyone who cannot manage the assessment", async () => {
     mocks.load.mockRejectedValue(new ForbiddenError());
+    mocks.view.mockRejectedValue(new ForbiddenError());
     const attempts = [
       listPapersService(1, user),
       getPaperService(1, 5, user),
@@ -65,6 +70,15 @@ describe("saved papers", () => {
     expect(mocks.rows).not.toHaveBeenCalled();
     expect(mocks.set).not.toHaveBeenCalled();
     expect(mocks.values).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it("can be read, but not changed, by someone who may only view the assessment", async () => {
+    mocks.load.mockRejectedValue(new ForbiddenError());
+    mocks.rows.mockReturnValue([{ id: 5 }]);
+    await expect(listPapersService(1, user)).resolves.toEqual([{ id: 5 }]);
+    await expect(getPaperService(1, 5, user)).resolves.toEqual({ id: 5 });
+    await expect(deletePaperService(1, 5, user)).rejects.toMatchObject({ statusCode: 403 });
     expect(mocks.remove).not.toHaveBeenCalled();
   });
 

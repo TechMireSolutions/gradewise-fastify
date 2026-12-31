@@ -17,6 +17,8 @@ export interface EphemeralProviderConfig {
   provider: ProviderType;
   apiKey: string;
   model: string;
+  /** Told how each call ended: with the provider's own error, or null when it worked. */
+  onResult?: (error: unknown) => void;
 }
 
 interface GenerateOptions {
@@ -115,17 +117,20 @@ export async function generateContent(
  * rethrown with the key redacted.
  */
 async function generateWithEphemeralProvider(
-  { provider, apiKey, model }: EphemeralProviderConfig,
+  { provider, apiKey, model, onResult }: EphemeralProviderConfig,
   run: (target: ModelTarget) => Promise<string>
 ): Promise<string> {
   const modelName = normalizeProviderModel(provider, model);
   try {
-    return await run({
+    const text = await run({
       type: provider,
       modelName,
       model: buildLanguageModel(provider, apiKey, modelName),
     });
+    onResult?.(null);
+    return text;
   } catch (err) {
+    onResult?.(err);
     const message = errorMessage(err, "Unknown provider error");
     throw new Error(`Ephemeral AI provider failed: ${redactApiKey(message, apiKey)}`);
   }

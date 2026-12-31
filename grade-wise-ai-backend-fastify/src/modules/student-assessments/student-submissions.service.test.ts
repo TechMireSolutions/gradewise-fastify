@@ -144,7 +144,7 @@ describe("getSubmissionDetailsService — higher roles", () => {
   it("shows a student's answers to the instructor of the exam and to admins", async () => {
     open(1, { instructorId: 3 });
     expect((await getSubmissionDetailsService(3, 99, "instructor")).results[0]).toHaveProperty("correctAnswer");
-    open(1);
+    open(1, { instructorId: 3 });
     expect((await getSubmissionDetailsService(4, 99, "admin")).results[0]).toHaveProperty("correctAnswer");
   });
 

@@ -14,7 +14,7 @@ import {
 } from "./question-writer.js";
 import { loadAssessmentForManagement, requireQuestionBlocks } from "./assessments-common.js";
 import { buildPreviewCacheKey, TtlPromiseCache } from "./preview-cache.js";
-import { getInstructorEphemeralProvider } from "../config/byok.service.js";
+import { resolveAssessmentAiKey } from "../config/assessment-ai-key.js";
 
 /** How long a generated preview paper is reused before a fresh one is made. */
 const PREVIEW_CACHE_TTL_MS = 15 * 60_000;
@@ -37,10 +37,11 @@ export async function generatePreviewQuestionsWithCoverage(
 ): Promise<PreviewQuestionsResult> {
   const blocks = await requireQuestionBlocks(assessment.id);
 
-  const ephemeralProvider = await getInstructorEphemeralProvider(assessment.instructorId);
-  // A sample written with the instructor's own key is kept apart from the platform's.
+  const ephemeralProvider = await resolveAssessmentAiKey(assessment);
+  // A sample written with someone's own key is kept apart from the platform's.
+  const payer = assessment.instituteId ? `institute-${assessment.instituteId}` : assessment.instructorId;
   const owner = ephemeralProvider
-    ? `${assessment.instructorId}:${ephemeralProvider.provider}:${ephemeralProvider.model}`
+    ? `${payer}:${ephemeralProvider.provider}:${ephemeralProvider.model}`
     : "platform";
 
   // Reuse a recent (or still running) preview of the same unchanged assessment
@@ -57,9 +58,9 @@ async function generateFreshPreview(
   assessment: Assessment,
   language: string,
   blocks: QuestionBlock[],
-  ephemeralProvider: EphemeralProviderConfig | null
+  ephemeralProvider: EphemeralProviderConfig | undefined
 ): Promise<PreviewQuestionsResult> {
-  const context = await gatherAssessmentContext(assessment.id, blocks, ephemeralProvider ?? undefined);
+  const context = await gatherAssessmentContext(assessment.id, blocks, ephemeralProvider);
   if (!hasSomethingToWriteFrom(assessment, blocks, context)) throw explainNothingToWriteFrom(context);
 
   const { questions, error } = await writeQuestions({
@@ -67,7 +68,7 @@ async function generateFreshPreview(
     blocks,
     context,
     language,
-    ephemeralProvider: ephemeralProvider ?? undefined,
+    ephemeralProvider,
   });
   if (error && questions.every((question) => !question)) throw error;
 
@@ -108,12 +109,7 @@ export async function getAssessmentAIPromptService(
   const blocks = await requireQuestionBlocks(assessmentId);
 
   const effectiveLang = (targetLanguage || "all").toLowerCase();
-  const ephemeralProvider = await getInstructorEphemeralProvider(assessment.instructorId);
-  const context = await gatherAssessmentContext(
-    assessment.id,
-    blocks,
-    ephemeralProvider ?? undefined
-  );
+  const context = await gatherAssessmentContext(assessment.id, blocks, await resolveAssessmentAiKey(assessment));
   const calls = planExamCalls({ assessment, blocks, context, language: effectiveLang });
   return {
     language: effectiveLang,

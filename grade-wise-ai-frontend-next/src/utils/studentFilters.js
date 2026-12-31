@@ -1,4 +1,5 @@
 import { formatDate } from "./formatDate.js";
+import { getClassLabel } from "./institutes.js";
 
 export const DEFAULT_FILTERS = {
   search: "",
@@ -8,6 +9,7 @@ export const DEFAULT_FILTERS = {
   from: "",
   to: "",
   fromAssessmentId: "",
+  classId: "",
 };
 
 export const STATUS_OPTIONS = [
@@ -55,6 +57,7 @@ export function toCandidateParams(filters, today = new Date()) {
     status: filters.status,
     source: filters.source || undefined,
     fromAssessmentId: filters.fromAssessmentId || undefined,
+    classId: filters.classId || undefined,
     registeredFrom: isCustom ? startOfDay(readDate(from)) : registered ? startOfDay(today, 1 - Number(registered)) : undefined,
     registeredBefore: isCustom ? startOfDay(readDate(to), 1) : undefined,
   };
@@ -67,9 +70,13 @@ function describeDates({ registered, from, to }) {
   return first ? `From ${first}` : last ? `Until ${last}` : "";
 }
 
-/** The filters in use, as `{ key, label, reset }`. Applying `reset` turns that filter off. */
-export function getActiveFilters(filters, assessments = []) {
-  const { search, status, source, fromAssessmentId } = filters;
+/**
+ * The filters in use, as `{ key, label, reset }`. Applying `reset` turns that filter off.
+ * `classes` are those of the assessment's institute.
+ */
+export function getActiveFilters(filters, assessments = [], classes = []) {
+  const { search, status, source, fromAssessmentId, classId } = filters;
+  const chosenClass = classes.find(({ id }) => String(id) === classId);
   const assessment = assessments.find(({ id }) => String(id) === fromAssessmentId);
   return [
     { key: "search", label: search.trim() && `“${search.trim()}”`, reset: { search: "" } },
@@ -81,6 +88,7 @@ export function getActiveFilters(filters, assessments = []) {
     { key: "source", label: source && getOptionLabel(SOURCE_OPTIONS, source), reset: { source: "" } },
     { key: "registered", label: describeDates(filters), reset: { registered: "", from: "", to: "" }, isOn: Boolean(filters.registered) },
     { key: "assessment", label: fromAssessmentId && `In ${assessment?.title ?? "another assessment"}`, reset: { fromAssessmentId: "" } },
+    { key: "class", label: classId && (chosenClass ? `Class ${getClassLabel(chosenClass)}` : "One class"), reset: { classId: "" } },
   ]
     .filter(({ label, isOn = true }) => label && isOn)
     .map(({ key, label, reset }) => ({ key, label, reset }));

@@ -11,6 +11,15 @@ vi.mock("../../db/index.js", () => ({
 }));
 vi.mock("../../ai/generate.js", () => ({ generateContent: mocks.generateContent }));
 vi.mock("../config/byok.service.js", () => ({ enforceStudentByokPolicy: async () => undefined }));
+vi.mock("../institutes/institute-ai-key.service.js", async () => {
+  const { AppError } = await import("../../utils/errors.js");
+  return {
+    INSTITUTE_KEY_PROBLEM: "KEY",
+    requireInstituteKey: async () => {
+      throw new AppError("KEY", "No key", 422);
+    },
+  };
+});
 
 import { sweepUngradedAnswers } from "./student-regrade.service.js";
 
@@ -73,5 +82,16 @@ describe("sweepUngradedAnswers", () => {
 
     expect(updates[0]).toMatchObject({ isCorrect: false, score: "4" });
     expect(updates[1]).toEqual({ score: "4.00" });
+  });
+
+  it("never falls back to the platform for an institute without a working key", async () => {
+    mocks.selectDistinct.mockImplementation(() => query([{ attemptId: 10 }]));
+    mocks.select.mockImplementation((fields: Record<string, unknown>) =>
+      query("studentId" in fields ? [{ studentId: 1, instructorId: 2, instituteId: 3 }] : [pendingRow])
+    );
+    const day = 24 * 60 * 60 * 1000;
+    for (let sweep = 0; sweep < 5; sweep++) await sweepUngradedAnswers(sweep * day);
+    expect(mocks.generateContent).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 });

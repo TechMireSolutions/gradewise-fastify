@@ -1,4 +1,5 @@
 import { getActiveDashboardRole, getDestinationRoute } from "../../utils/redirectByRole.js";
+import { getInstitutesPath } from "../../utils/institutes.js";
 import { ROLE_LABELS } from "../../utils/roleDisplay.js";
 
 export { ROLE_LABELS };
@@ -8,8 +9,11 @@ export function getBrandHref(user) {
   return getDestinationRoute(user.role);
 }
 
-/** The menu of the dashboard the user is in, which may be that of a lower role. */
-export function getNavItems(user, pathname) {
+/**
+ * The menu of the dashboard the user is in, which may be that of a lower role. `institutes` are
+ * those where the user works: only then does the instructor menu lead to them.
+ */
+export function getNavItems(user, pathname, institutes = []) {
   if (!user) {
     return [
       { id: "home", name: "Home", shortName: "Home", href: "/", iconKey: "home" },
@@ -39,6 +43,7 @@ export function getNavItems(user, pathname) {
     case "admin":
       return [
         { id: "dashboard", name: "Dashboard", shortName: "Dashboard", href: "/admin/dashboard", iconKey: "dashboard" },
+        { id: "institutes", name: "Institutes", shortName: "Institutes", href: "/admin/institutes", iconKey: "institutes" },
         profileLink,
       ];
     case "instructor":
@@ -47,6 +52,15 @@ export function getNavItems(user, pathname) {
         { id: "assessments", name: "Assessments", shortName: "Exams", href: "/instructor/assessments", iconKey: "assessments" },
         { id: "create", name: "Create", shortName: "Create", href: "/instructor/assessments/create", iconKey: "plus" },
         { id: "students", name: "Students", shortName: "Students", href: "/instructor/students", iconKey: "students" },
+        ...(institutes.length > 0
+          ? [{
+              id: "institutes",
+              name: institutes.length === 1 ? "Institute" : "Institutes",
+              shortName: "Institute",
+              href: getInstitutesPath(institutes),
+              iconKey: "institutes",
+            }]
+          : []),
         profileLink,
       ];
     case "student":

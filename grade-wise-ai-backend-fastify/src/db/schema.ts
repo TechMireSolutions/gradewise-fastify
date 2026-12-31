@@ -42,6 +42,14 @@ export const attemptStatusEnum = pgEnum("attempt_status", [
   "abandoned",
 ]);
 
+/** What a person is in one institute. It says nothing about their account's own role. */
+export const instituteRoleEnum = pgEnum("institute_role", ["owner", "admin", "teacher", "student"]);
+
+/** Which students a teacher finds: all of the institute, or those of the teacher's own classes. */
+export const TEACHER_STUDENT_ACCESS = ["institute", "classes"] as const;
+/** What an institute's admins may do with the assessments of its teachers. */
+export const ADMIN_ASSESSMENT_ACCESS = ["edit", "view"] as const;
+
 /** A question of a saved paper. It may still be unfinished. */
 export interface SavedPaperQuestion {
   questionText: string;
@@ -76,6 +84,10 @@ export const users = pgTable(
     createdBy: integer("created_by").references((): AnyPgColumn => users.id, {
       onDelete: "set null",
     }),
+    /** The institute that registered this student, who is then nobody's private student. */
+    registeredInstituteId: integer("registered_institute_id").references((): AnyPgColumn => institutes.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -106,6 +118,123 @@ export const userAiKeys = pgTable(
   (t) => [uniqueIndex("user_ai_keys_user_provider_idx").on(t.userId, t.provider)]
 );
 
+/** A school or academy. Its settings are switches its owner and admins control. */
+export const institutes = pgTable(
+  "institutes",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    /** Short and permanent, such as "CITY". */
+    code: text("code").notNull(),
+    teacherStudentAccess: text("teacher_student_access", { enum: TEACHER_STUDENT_ACCESS })
+      .notNull()
+      .default("institute"),
+    /** Whether teachers may create assessments themselves. */
+    teachersCanCreate: boolean("teachers_can_create").notNull().default(true),
+    adminAssessmentAccess: text("admin_assessment_access", { enum: ADMIN_ASSESSMENT_ACCESS })
+      .notNull()
+      .default("edit"),
+    /** Whether teachers may enroll the institute's students in their private assessments. */
+    allowsPrivateUse: boolean("allows_private_use").notNull().default(false),
+    createdBy: integer("created_by").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("institutes_code_idx").on(t.code)]
+);
+
+/** The staff and students of an institute. Those who leave stay listed with `left_at`, so that past results keep their place. */
+export const instituteMembers = pgTable(
+  "institute_members",
+  {
+    id: serial("id").primaryKey(),
+    instituteId: integer("institute_id")
+      .notNull()
+      .references(() => institutes.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: instituteRoleEnum("role").notNull(),
+    rollNumber: text("roll_number"),
+    joinedAt: timestamp("joined_at").notNull().defaultNow(),
+    leftAt: timestamp("left_at"),
+  },
+  (t) => [
+    uniqueIndex("institute_members_unique_idx").on(t.instituteId, t.userId),
+    uniqueIndex("institute_members_roll_number_idx").on(t.instituteId, t.rollNumber),
+    index("institute_members_user_idx").on(t.userId),
+  ]
+);
+
+/** A class of one school year, such as 9-A of 2026-27. */
+export const instituteClasses = pgTable(
+  "institute_classes",
+  {
+    id: serial("id").primaryKey(),
+    instituteId: integer("institute_id")
+      .notNull()
+      .references(() => institutes.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    schoolYear: text("school_year").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("institute_classes_unique_idx").on(t.instituteId, t.schoolYear, t.name)]
+);
+
+/** The teachers and students of a class. Which they are is their role in the institute. */
+export const classMembers = pgTable(
+  "class_members",
+  {
+    id: serial("id").primaryKey(),
+    classId: integer("class_id")
+      .notNull()
+      .references(() => instituteClasses.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    uniqueIndex("class_members_unique_idx").on(t.classId, t.userId),
+    index("class_members_user_idx").on(t.userId),
+  ]
+);
+
+/** Staff who were asked to join and have not accepted yet. */
+export const instituteInvitations = pgTable(
+  "institute_invitations",
+  {
+    id: serial("id").primaryKey(),
+    instituteId: integer("institute_id")
+      .notNull()
+      .references(() => institutes.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    role: instituteRoleEnum("role").notNull(),
+    /** Only the hash is kept. It is set when the email is sent. */
+    tokenHash: text("token_hash"),
+    expiresAt: timestamp("expires_at"),
+    sentAt: timestamp("sent_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("institute_invitations_unique_idx").on(t.instituteId, t.email),
+    uniqueIndex("institute_invitations_token_idx").on(t.tokenHash),
+  ]
+);
+
+/** The encrypted AI key that pays for an institute's exams. */
+export const instituteAiKeys = pgTable("institute_ai_keys", {
+  instituteId: integer("institute_id")
+    .primaryKey()
+    .references(() => institutes.id, { onDelete: "cascade" }),
+  encryptedApiKey: text("encrypted_api_key").notNull(),
+  model: text("model").notNull(),
+  /** Why the last request failed. Cleared by the next one that works. */
+  problem: text("problem"),
+  problemAt: timestamp("problem_at"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const assessments = pgTable(
   "assessments",
   {
@@ -116,6 +245,8 @@ export const assessments = pgTable(
     instructorId: integer("instructor_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** The institute it belongs to, or null for the instructor's private work. */
+    instituteId: integer("institute_id").references(() => institutes.id, { onDelete: "restrict" }),
     isExecuted: boolean("is_executed").notNull().default(false),
     language: text("language").notNull().default("en"),
     maxAttempts: integer("max_attempts").notNull().default(1),
@@ -124,7 +255,10 @@ export const assessments = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [index("assessments_instructor_idx").on(t.instructorId)]
+  (t) => [
+    index("assessments_instructor_idx").on(t.instructorId),
+    index("assessments_institute_idx").on(t.instituteId),
+  ]
 );
 
 export const questionBlocks = pgTable(
@@ -172,11 +306,14 @@ export const enrollments = pgTable(
     studentId: integer("student_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** The student's class at that time, so that its figures stay right after the student moves on. */
+    classId: integer("class_id").references(() => instituteClasses.id, { onDelete: "set null" }),
     enrolledAt: timestamp("enrolled_at").notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("enrollments_unique_idx").on(t.assessmentId, t.studentId),
     index("enrollments_student_idx").on(t.studentId),
+    index("enrollments_class_idx").on(t.classId),
   ]
 );
 
@@ -388,6 +525,9 @@ export const attemptsRelations = relations(
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+export type Institute = typeof institutes.$inferSelect;
+export type InstituteMember = typeof instituteMembers.$inferSelect;
+export type InstituteRole = InstituteMember["role"];
 export type Assessment = typeof assessments.$inferSelect;
 export type NewAssessment = typeof assessments.$inferInsert;
 export type QuestionBlock = typeof questionBlocks.$inferSelect;

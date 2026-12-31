@@ -16,16 +16,18 @@ import {
   generateQuestionsForAttempt,
   loadAttemptQuestions,
   abandonAttempt,
+  isNotReadyCode,
+  resolveExamKey,
   NOT_READY_MESSAGE,
 } from "./generation.js";
-import { NOTHING_TO_WRITE_FROM } from "../assessments/question-writer.js";
 import {
   computeTotalDurationSeconds,
   resolveEffectiveStartTime,
   computeRemainingSeconds,
   isAttemptExpired,
 } from "./attempt-timing.js";
-import { getInstructorEphemeralProvider } from "../config/byok.service.js";
+import type { Transaction } from "../auth/user-accounts.js";
+import { findInstituteAccess, isStaffRole } from "../institutes/institute-access.js";
 
 const useAsyncJobs = () =>
   isAsyncJobsRequested() && isRedisEnabled();
@@ -47,6 +49,22 @@ export function isExamExpired(startedAt: Date, questions: GeneratedQuestion[]): 
     resolveEffectiveStartTime(startedAt, questions),
     computeTotalDurationSeconds(questions)
   );
+}
+
+/**
+ * Whether this is a member of staff trying the exam, whose results stay out of the class figures.
+ * In an institute that depends on what they are there: a teacher elsewhere may be its student.
+ */
+async function isTakenByStaff(
+  trx: Transaction,
+  instituteId: number | null,
+  student: { id: number; role: string }
+): Promise<boolean> {
+  if (!instituteId) return hasRole(student.role, "instructor");
+  const access = await findInstituteAccess(instituteId, student, trx);
+  if (access?.role === "student") return false;
+  if (access && (access.isSiteAdmin || isStaffRole(access.role))) return true;
+  throw new ForbiddenError("You no longer belong to the institute that gives this exam.");
 }
 
 // ─── Start Assessment ────────────────────────────────────────────────────────
@@ -118,7 +136,7 @@ export async function startAssessmentService(
     if (pending) return pending;
 
     const [assessment] = await trx
-      .select({ id: assessments.id, maxAttempts: assessments.maxAttempts })
+      .select({ maxAttempts: assessments.maxAttempts, instituteId: assessments.instituteId })
       .from(assessments)
       .where(eq(assessments.id, assessmentId))
       .limit(1);
@@ -141,11 +159,12 @@ export async function startAssessmentService(
       );
     }
 
+    const isStaff = await isTakenByStaff(trx, assessment.instituteId, { id: studentId, role });
     // startedAt is set here rather than by the database default so exam
     // deadlines do not depend on the database session timezone.
     const [created] = await trx
       .insert(assessmentAttempts)
-      .values({ assessmentId, studentId, language, status: "pending", startedAt: new Date(), isStaff: hasRole(role, "instructor") })
+      .values({ assessmentId, studentId, language, status: "pending", startedAt: new Date(), isStaff })
       .returning();
 
     if (!created) throw new AppError("CREATE_FAILED", "Failed to start assessment", 500);
@@ -171,40 +190,40 @@ export async function startAssessmentService(
     };
   }
 
-  // Enforce instructor BYOK policy before enqueueing/running generation so a
-  // missing required key fails clearly instead of leaving a "generating" attempt.
+  try {
+    return await prepareExam({ attemptId, assessmentId, language }, studentId, attempt.startedAt);
+  } catch (err) {
+    // Closed without questions it does not use up a try, and the student's list does not offer to resume it.
+    await abandonAttempt(attemptId);
+    throw err;
+  }
+}
+
+/** Writes the questions of an attempt that has none, in the background where that is set up. */
+async function prepareExam(
+  input: { attemptId: number; assessmentId: number; language: string },
+  studentId: number,
+  startedAt: Date
+) {
+  const { attemptId, assessmentId, language } = input;
+  // Checked before enqueueing or running generation, so that a missing key fails clearly
+  // instead of leaving a "generating" attempt.
   const [assessmentOwner] = await db
-    .select({ instructorId: assessments.instructorId })
+    .select({ instructorId: assessments.instructorId, instituteId: assessments.instituteId })
     .from(assessments)
     .where(eq(assessments.id, assessmentId))
     .limit(1);
-  if (assessmentOwner) {
-    await getInstructorEphemeralProvider(assessmentOwner.instructorId);
-  }
+  if (assessmentOwner) await resolveExamKey(assessmentOwner);
 
   if (useAsyncJobs()) {
-    const queued = await enqueueAssessmentGeneration({
-      attemptId,
-      assessmentId,
-      studentId,
-      language,
-    });
-
-    if (queued) {
-      return {
-        attemptId,
-        questions: [],
-        status: "generating",
-        language,
-      };
-    }
+    const queued = await enqueueAssessmentGeneration({ ...input, studentId });
+    if (queued) return { attemptId, questions: [], status: "generating", language };
   }
 
-  const examLanguage = await generateOnce({ attemptId, assessmentId, language });
-
+  const examLanguage = await generateOnce(input);
   return {
     attemptId,
-    ...buildExamSession(attempt.startedAt, await loadAttemptQuestions(attemptId)),
+    ...buildExamSession(startedAt, await loadAttemptQuestions(attemptId)),
     status: "pending",
     language: examLanguage,
   };
@@ -235,7 +254,7 @@ export async function getAssessmentGenerationStatusService(
     return {
       attemptId,
       status: "failed",
-      ...(attempt[0].failureCode === NOTHING_TO_WRITE_FROM && { message: NOT_READY_MESSAGE }),
+      ...(isNotReadyCode(attempt[0].failureCode) && { message: NOT_READY_MESSAGE }),
       questions: [] as ReturnType<typeof sanitizeQuestion>[],
     };
   }

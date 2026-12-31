@@ -15,6 +15,7 @@ export default function AssessmentTable({
   onOpenPaper,
   onRequestDelete,
   showOwner = false,
+  showInstitute = true,
   label = "Assessments table",
   className = cn(card, "overflow-hidden"),
 }) {
@@ -47,15 +48,20 @@ export default function AssessmentTable({
                     <div className="p-2 rounded-lg bg-primary/10 border border-primary/25 shrink-0">
                       <FaClipboardList className="w-4 h-4 text-primary" aria-hidden="true" />
                     </div>
-                    <Link
-                      href={`/instructor/assessments/${assessment.id}`}
-                      className={cn(
-                        "inline-flex min-h-11 min-w-0 items-center rounded-md hover:text-primary hover:underline underline-offset-2",
-                        focusRing
+                    <div className="min-w-0">
+                      <Link
+                        href={`/instructor/assessments/${assessment.id}`}
+                        className={cn(
+                          "inline-flex min-h-11 min-w-0 items-center rounded-md hover:text-primary hover:underline underline-offset-2",
+                          focusRing
+                        )}
+                      >
+                        <span className="truncate max-w-sm">{assessment.title}</span>
+                      </Link>
+                      {showInstitute && assessment.institute_name && (
+                        <bdi className="block max-w-sm truncate text-xs font-normal text-muted-foreground">{assessment.institute_name}</bdi>
                       )}
-                    >
-                      <span className="truncate max-w-sm">{assessment.title}</span>
-                    </Link>
+                    </div>
                   </div>
                 </td>
                 {showOwner && (

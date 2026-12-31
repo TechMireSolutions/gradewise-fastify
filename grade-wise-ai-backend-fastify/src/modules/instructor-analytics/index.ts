@@ -28,7 +28,7 @@ export default async function instructorAnalyticsModule(app: FastifyInstance) {
     preHandler: requireInstructor(),
     schema: { querystring: AssessmentScopeQuerySchema },
   }, async (request, reply) => {
-    const data = await getExecutedAssessments(request.query.scope, request.user);
+    const data = await getExecutedAssessments(request.query, request.user);
     return reply.send({ success: true, data });
   });
 

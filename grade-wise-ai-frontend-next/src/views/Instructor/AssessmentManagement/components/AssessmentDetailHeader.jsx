@@ -16,6 +16,7 @@ import {
   FaBinoculars,
   FaChartBar,
   FaTrash,
+  FaUniversity,
 } from "react-icons/fa";
 
 export default function AssessmentDetailHeader({
@@ -27,6 +28,8 @@ export default function AssessmentDetailHeader({
   onDelete,
 }) {
   if (!assessment) return null;
+  // An institute may let its admins only look at what teachers made.
+  const canEdit = assessment.can_edit !== false;
 
   return (
     <>
@@ -67,27 +70,38 @@ export default function AssessmentDetailHeader({
                   </>
                 )}
               </StatusBadge>
+              {assessment.institute_name && (
+                <StatusBadge>
+                  <FaUniversity className="text-xs" aria-hidden="true" />
+                  <bdi>{assessment.institute_name}</bdi>
+                </StatusBadge>
+              )}
+              {!canEdit && <p className="text-sm text-muted-foreground">You can see this assessment, but not change it.</p>}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Link
-              href={`/instructor/assessments/${assessment.id}/preview`}
-              className={cn(btn.secondary, focusRing)}
-            >
-              <FaBinoculars aria-hidden="true" />
-              <span>Preview</span>
-            </Link>
-            <button
-              type="button"
-              onClick={takeMyself.takeExam}
-              disabled={takeMyself.isOpening}
-              title="Take it as a student would. Your result is marked as staff and left out of class averages."
-              className={cn(btn.secondary, focusRing)}
-            >
-              <FaPencilAlt aria-hidden="true" />
-              <span>{takeMyself.isOpening ? "Opening..." : "Take this exam myself"}</span>
-            </button>
+            {canEdit && (
+              <>
+                <Link
+                  href={`/instructor/assessments/${assessment.id}/preview`}
+                  className={cn(btn.secondary, focusRing)}
+                >
+                  <FaBinoculars aria-hidden="true" />
+                  <span>Preview</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={takeMyself.takeExam}
+                  disabled={takeMyself.isOpening}
+                  title="Take it as a student would. Your result is marked as staff and left out of class averages."
+                  className={cn(btn.secondary, focusRing)}
+                >
+                  <FaPencilAlt aria-hidden="true" />
+                  <span>{takeMyself.isOpening ? "Opening..." : "Take this exam myself"}</span>
+                </button>
+              </>
+            )}
             {assessment.is_executed && (
               <Link
                 href={`/instructor/assessments/${assessment.id}/analytics`}
@@ -97,46 +111,50 @@ export default function AssessmentDetailHeader({
                 <span>Analytics</span>
               </Link>
             )}
-            <button
-              type="button"
-              onClick={onClone}
-              disabled={isCloning}
-              className={cn(btn.secondary, focusRing)}
-              aria-label="Clone Assessment"
-            >
-              <FaCopy aria-hidden="true" />
-              <span>{isCloning ? "Cloning..." : "Clone"}</span>
-            </button>
-            <Link
-              href={`/instructor/assessments/${assessment.id}/edit`}
-              className={cn(btn.secondary, focusRing)}
-            >
-              <FaEdit aria-hidden="true" />
-              <span>Edit</span>
-            </Link>
-            <Link
-              href={`/instructor/assessments/${assessment.id}/enroll`}
-              className={cn(btn.secondary, focusRing)}
-            >
-              <FaUsers aria-hidden="true" />
-              <span>Enroll</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => onDelete(assessment)}
-              className={cn(btn.danger, focusRing)}
-            >
-              <FaTrash aria-hidden="true" />
-              <span>Delete</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenPaper(assessment)}
-              className={cn(btn.primary, focusRing)}
-            >
-              <FaPrint aria-hidden="true" />
-              <span>Print PDF</span>
-            </button>
+            {canEdit && (
+              <>
+                <button
+                  type="button"
+                  onClick={onClone}
+                  disabled={isCloning}
+                  className={cn(btn.secondary, focusRing)}
+                  aria-label="Clone Assessment"
+                >
+                  <FaCopy aria-hidden="true" />
+                  <span>{isCloning ? "Cloning..." : "Clone"}</span>
+                </button>
+                <Link
+                  href={`/instructor/assessments/${assessment.id}/edit`}
+                  className={cn(btn.secondary, focusRing)}
+                >
+                  <FaEdit aria-hidden="true" />
+                  <span>Edit</span>
+                </Link>
+                <Link
+                  href={`/instructor/assessments/${assessment.id}/enroll`}
+                  className={cn(btn.secondary, focusRing)}
+                >
+                  <FaUsers aria-hidden="true" />
+                  <span>Enroll</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => onDelete(assessment)}
+                  className={cn(btn.danger, focusRing)}
+                >
+                  <FaTrash aria-hidden="true" />
+                  <span>Delete</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenPaper(assessment)}
+                  className={cn(btn.primary, focusRing)}
+                >
+                  <FaPrint aria-hidden="true" />
+                  <span>Print PDF</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
