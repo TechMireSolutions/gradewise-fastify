@@ -39,11 +39,10 @@ export const NOTHING_TO_WRITE_FROM = "NOTHING_TO_WRITE_FROM";
 export function hasSomethingToWriteFrom(
   assessment: Pick<Assessment, "prompt">,
   blocks: ReadonlyArray<Pick<QuestionBlock, "instructions">>,
-  context: Pick<AssessmentContext, "assignments" | "extraText">
+  context: Pick<AssessmentContext, "assignments">
 ): boolean {
   return Boolean(
     context.assignments.length > 0 ||
-      context.extraText ||
       assessment.prompt?.trim() ||
       blocks.some((block) => block.instructions?.trim())
   );
@@ -62,7 +61,7 @@ export function explainNothingToWriteFrom({ failedLinks }: Pick<AssessmentContex
 interface ExamInput {
   assessment: ExamDetails;
   blocks: QuestionBlockLike[];
-  context: Pick<AssessmentContext, "assignments" | "extraText">;
+  context: Pick<AssessmentContext, "assignments">;
   language: string;
 }
 

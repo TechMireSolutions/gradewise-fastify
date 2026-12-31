@@ -46,6 +46,17 @@ export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
   const addBlock = (type) => insertBlock(questionBlocks.length, createBlockForType(type));
   const duplicateBlock = (index) => insertBlock(index + 1, { ...questionBlocks[index], id: createUniqueId("block") });
 
+  /** Puts other blocks in place of all of them. */
+  const replaceBlocks = (blocks, message) => {
+    const previous = questionBlocks;
+    editBlocks(() => blocks);
+    focusField("questionBlocks");
+    offerUndo(message, () => {
+      editBlocks(() => previous);
+      focusField("questionBlocks");
+    });
+  };
+
   const moveBlock = (index, direction) => {
     const target = index + direction;
     if (target < 0 || target >= questionBlocks.length) return;
@@ -65,5 +76,15 @@ export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
     });
   };
 
-  return { questionBlocks, setQuestionBlocks, changeBlock, settleBlock, addBlock, duplicateBlock, moveBlock, removeBlock };
+  return {
+    questionBlocks,
+    setQuestionBlocks,
+    changeBlock,
+    settleBlock,
+    addBlock,
+    duplicateBlock,
+    replaceBlocks,
+    moveBlock,
+    removeBlock,
+  };
 }

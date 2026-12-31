@@ -80,6 +80,8 @@ function parseChapterHeading(rawLine: string): ParsedChapterHeading | null {
   };
 }
 
+export const isChapterHeading = (line: string): boolean => parseChapterHeading(line) !== null;
+
 function looksLikeTocLine(rawLine: string): boolean {
   const line = rawLine.trim();
   return (

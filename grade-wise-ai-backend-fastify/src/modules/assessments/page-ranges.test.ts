@@ -21,7 +21,7 @@ describe("assignPagesToBlocks", () => {
     expect(pages.slice(15, 18).every(isBetween(90, 100))).toBe(true);
     expect(pages.slice(18).every(isBetween(1, 5))).toBe(true);
     expect(new Set(pages).size).toBe(20);
-    expect(coverage).toMatchObject({ onePagePerQuestion: true, pagesUsed: 20 });
+    expect(coverage).toMatchObject({ unit: "pages", used: 20 });
     expect(coverage.warning).toBeUndefined();
   });
 
@@ -39,7 +39,7 @@ describe("assignPagesToBlocks", () => {
   it("reuses pages and warns when a range is too small", () => {
     const { assignments, coverage } = assignPagesToBlocks(makeBook(20), [{ questionCount: 4, pageFrom: 7, pageTo: 8 }]);
     expect(numbers(assignments)).toEqual([7, 7, 8, 8]);
-    expect(coverage).toMatchObject({ onePagePerQuestion: false, warning: expect.stringContaining("pages 7-8") });
+    expect(coverage).toMatchObject({ used: 2, warning: expect.stringContaining("pages 7-8") });
   });
 
   it("uses the whole PDF and warns when the range has no readable page", () => {
@@ -48,10 +48,18 @@ describe("assignPagesToBlocks", () => {
       { questionCount: 4, pageFrom: 300, pageTo: 310 },
     ]);
     expect(assignments).toHaveLength(5);
-    expect(coverage.warning).toContain("Block 2: the PDF has no readable text on pages 300-310");
+    expect(coverage.warning).toContain("Block 2: there is no readable PDF text on pages 300-310");
   });
 
   it("has nothing to assign without a PDF", () => {
     expect(assignPagesToBlocks([], [{ questionCount: 4, pageFrom: 2 }]).assignments).toEqual([]);
+  });
+
+  it("leaves web pages out of a page range", () => {
+    const web = Array.from({ length: 20 }, (_, i) => ({ pageNumber: i + 1, text: `Web ${i + 1}`, isWebPage: true }));
+    const { assignments } = assignPagesToBlocks([...web, ...makeBook(20)], [{ questionCount: 5, pageFrom: 1, pageTo: 10 }, { questionCount: 20 }]);
+    expect(assignments.slice(0, 5).some((page) => page.isWebPage)).toBe(false);
+    expect(assignments.slice(5).some((page) => page.isWebPage)).toBe(true);
+    expect(new Set(assignments).size).toBe(25);
   });
 });

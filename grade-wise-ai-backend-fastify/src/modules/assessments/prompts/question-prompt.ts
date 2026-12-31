@@ -19,12 +19,10 @@ export interface QuestionRequest {
   /** Position in the exam, from 0. The AI sees it as Q1, Q2 and so on. */
   index: number;
   block: QuestionBlockLike;
-  /** The PDF page it is written from. */
+  /** The part of a page it is written from. */
   page?: SourcePage;
   /** Another page, or the book's list of chapters, that it must be connected with. */
   connectWith?: SourcePage | "chapter_map";
-  /** A part of the linked web pages. */
-  webText?: string;
 }
 
 export interface QuestionPromptInput {
@@ -106,9 +104,6 @@ function buildSources(requests: QuestionRequest[], pages: SourcePage[]): string 
         "</source>",
       ].join("\n");
     }),
-    ...[...Map.groupBy(requests, ({ webText }) => webText)].flatMap(([text, users]) =>
-      text ? [`<source id="WEB"${forQuestions(users)}>\n${asSource(text)}\n</source>`] : []
-    ),
   ].join("\n\n");
 }
 

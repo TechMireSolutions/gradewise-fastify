@@ -62,22 +62,6 @@ describe("planQuestions", () => {
   });
 });
 
-describe("web text", () => {
-  const extraText = Array.from({ length: 300 }, (_, i) => `Sentence number ${i} is here.`).join(" ");
-  const plan = (count: number, text: string) =>
-    planQuestions({ blocks: [block(count)], assignments: [], extraText: text, language: "ur" });
-
-  it("gives each call its own part, and together all of it", () => {
-    const parts = plan(30, extraText).map((group) => group[0]?.webText ?? "");
-    expect(new Set(parts).size).toBe(3);
-    expect(parts.join(" ")).toBe(extraText);
-  });
-
-  it("does not cut a short text into crumbs", () => {
-    expect(plan(30, "Cells are small.").map((group) => group[0]?.webText)).toEqual(Array(3).fill("Cells are small."));
-  });
-});
-
 it("recognises instructions that ask for connections", () => {
   expect(asksForConnections("Include cross-chapter synthesis questions")).toBe(true);
   expect(asksForConnections("Focus on definitions")).toBe(false);

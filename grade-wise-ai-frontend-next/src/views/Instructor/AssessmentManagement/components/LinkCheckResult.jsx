@@ -8,18 +8,29 @@ const TONES = {
   neutral: "text-muted-foreground",
 };
 
+/** What the text offers, and what was left out of it. */
+function describeContent({ analysis, skippedPages = 0 }) {
+  const parts = analysis?.parts;
+  return [
+    parts > 0 && ` · ${parts} usable ${parts === 1 ? "part" : "parts"}`,
+    skippedPages > 0 && ` · ${skippedPages} ${skippedPages === 1 ? "page" : "pages"} of contents or references left out`,
+  ]
+    .filter(Boolean)
+    .join("");
+}
+
 /** What is known about a link: its type before the check, and what the check found. */
 function describe(url, result) {
   if (result === "checking") return { icon: FiLoader, tone: "neutral", text: "Checking whether this link can be read…", isBusy: true };
   if (result?.ok) {
-    if (result.type === "text") return { icon: FiCheckCircle, tone: "success", text: `“${result.name}” · web page, can be read` };
+    if (result.type === "text") return { icon: FiCheckCircle, tone: "success", text: `“${result.name}” · web page, can be read${describeContent(result)}` };
     const { name, pageCount, readablePages } = result;
     const pages = `${pageCount} ${pageCount === 1 ? "page" : "pages"}`;
     const isPartial = readablePages < pageCount;
     return {
       icon: isPartial ? FiAlertTriangle : FiCheckCircle,
       tone: isPartial ? "warning" : "success",
-      text: `“${name}” · ${pages}, ${isPartial ? `${readablePages} readable. The others have no text, only pictures.` : "all readable"}`,
+      text: `“${name}” · ${pages}, ${isPartial ? `${readablePages} readable. The others have no text, only pictures.` : "all readable"}${describeContent(result)}`,
     };
   }
   if (result) return { icon: FiAlertTriangle, tone: "warning", text: result.message };

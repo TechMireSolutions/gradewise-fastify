@@ -10,8 +10,7 @@ vi.mock("pdf-parse", () => ({
   },
 }));
 
-import { htmlTitle, htmlToText } from "./html-text.js";
-import { checkSourceLink, readSourceLink } from "./source-links.js";
+import { checkSourceLink, readSourceLink, readSourceLinkForExam } from "./source-links.js";
 
 const file = (body: string | Buffer, contentType: string, contentDisposition?: string) => ({
   url: "https://site.example/files/My%20Book.pdf",
@@ -28,7 +27,16 @@ describe("checkSourceLink", () => {
     mocks.fetch.mockResolvedValue(file("%PDF-1.7", "application/octet-stream"));
     mocks.pages.mockResolvedValue({ pages: [{ text: "Secret text" }, { text: "" }, { text: "c" }] });
     const check = await checkSourceLink("https://site.example/book");
-    expect(check).toEqual({ ok: true, type: "pages", name: "My Book.pdf", pageCount: 3, readablePages: 2 });
+    expect(check).toEqual({
+      ok: true,
+      type: "pages",
+      name: "My Book.pdf",
+      pageCount: 3,
+      readablePages: 2,
+      skippedPages: 0,
+      analysis: { parts: 1, words: 3, terms: 0, facts: 0, reasons: 0 },
+    });
+    expect(JSON.stringify(check)).not.toContain("Secret");
   });
 
   it("reads a Google Doc as a PDF", async () => {
@@ -40,7 +48,21 @@ describe("checkSourceLink", () => {
 
   it("names a web page by its title, and never returns its text", async () => {
     mocks.fetch.mockResolvedValue(file(PAGE, "text/html"));
-    expect(await checkSourceLink("https://site.example/")).toEqual({ ok: true, type: "text", name: "Cells & tissue" });
+    expect(await checkSourceLink("https://site.example/")).toEqual({
+      ok: true,
+      type: "text",
+      name: "Cells & tissue",
+      analysis: { parts: 1, words: 33, terms: 0, facts: 0, reasons: 0 },
+    });
+  });
+
+  it("gives the next exam what was just checked", async () => {
+    mocks.fetch.mockResolvedValueOnce(file(PAGE, "text/html"));
+    await readSourceLinkForExam("https://site.example/lesson");
+    mocks.fetch.mockResolvedValueOnce(file(PAGE.replaceAll("small", "big"), "text/html"));
+    await checkSourceLink(" https://site.example/lesson ");
+    expect(await readSourceLinkForExam("https://site.example/lesson")).toMatchObject({ text: expect.stringContaining("big") });
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -75,19 +97,5 @@ describe("web page text", () => {
     const arabic = Buffer.from([0xe3, 0xd1, 0xcd, 0xc8, 0xc7, 0x20]);
     mocks.fetch.mockResolvedValue(file(Buffer.concat(Array(30).fill(arabic)), "text/html; charset=windows-1256"));
     expect(await readSourceLink("https://site.example/")).toMatchObject({ text: expect.stringContaining("مرحبا") });
-  });
-
-  it("leaves out what is not content and keeps symbols", () => {
-    const html = "<HEADER>x</HEADER>5 &lt; 6 &#8211; İ<script>if (a < b) {}</script > yes<!-- no --> <style>p{}</style>&copy; end";
-    expect(htmlToText(html)).toBe("5 < 6 – İ yes end");
-    expect(htmlTitle("<head><title>A &amp; B</title>")).toBe("A & B");
-  });
-
-  it.each(["<nav>", "<!--", "<", "<title>", "&a", "<script"])("stays fast on a page full of %s", (piece) => {
-    const html = piece.repeat(2_000_000 / piece.length);
-    const start = performance.now();
-    htmlToText(html);
-    htmlTitle(html);
-    expect(performance.now() - start).toBeLessThan(2_000);
   });
 });

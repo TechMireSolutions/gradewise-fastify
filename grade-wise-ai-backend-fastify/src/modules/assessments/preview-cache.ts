@@ -56,6 +56,12 @@ export class TtlPromiseCache<T> {
     return entry.promise;
   }
 
+  /** Replaces the value for `key`. */
+  set(key: string, value: T): void {
+    this.entries.delete(key);
+    void this.getOrCreate(key, async () => value);
+  }
+
   /** Whether there is a cached or in-flight value for `key`. */
   has(key: string): boolean {
     return this.find(key) !== undefined;

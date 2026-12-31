@@ -7,10 +7,6 @@ import { explainNothingToWriteFrom, hasSomethingToWriteFrom, writeQuestions } fr
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
 import type { QuestionBlockLike } from "./prompts/question-types.js";
 import { gatherAssessmentContext } from "./source-context.js";
-import { takeExcerpt } from "./text-excerpts.js";
-
-/** One question needs only a part of the linked web pages. */
-const MAX_WEB_CHARS = 4_000;
 
 /** Writes one new question of the asked type that is not among `existing`. */
 export async function replaceQuestionService(
@@ -40,7 +36,7 @@ export async function replaceQuestionService(
   const { questions, error } = await writeQuestions({
     assessment,
     blocks: [block],
-    context: { extraText: takeExcerpt(context.extraText, MAX_WEB_CHARS), assignments: page ? [page] : [] },
+    context: { assignments: page ? [page] : [] },
     language,
     ephemeralProvider: provider,
     existing: existing.filter((text) => text.trim()),

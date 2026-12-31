@@ -3,50 +3,48 @@ import { db } from "../../db/index.js";
 import { assessments } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import { annotateSourcePages } from "./page-headings.js";
-import {
-  type PageCoverage,
-  type SourcePage,
-  assignPagesToBlocks,
-  takeExcerpts,
-} from "./source-pages.js";
+import { type PageCoverage, type SourcePage, assignPagesToBlocks } from "./source-pages.js";
+import { splitWebPage } from "./content-chunks.js";
 import { getExternalBookIdentity } from "./book-identity.service.js";
 import { runWithConcurrency } from "../../utils/concurrency.js";
 import { type FailedLink, type SourceContent, readSourceLinkForExam, toFailedLink } from "./source-links.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import { errorMessage } from "../../utils/errors.js";
 
-const MAX_EXTRA_CHARS_TOTAL = 12_000;
-const MAX_CHARS_PER_WEB_PAGE = 4_000;
 const LINKS_READ_AT_ONCE = 3;
 
 export interface AssessmentContext {
-  /** How well the one-question-per-page rule could be met. */
+  /** How well the content covers the questions. */
   coverage: PageCoverage;
-  /**
-   * Page assigned to each question, in question order. Empty when the
-   * assessment has no PDF pages.
-   */
+  /** The part of a page each question is written from, in question order. Empty without readable links. */
   assignments: SourcePage[];
-  /** Text of the linked web pages, which belongs to no single question. */
-  extraText: string;
   /** Links that could not be read, for the instructor. */
   failedLinks: FailedLink[];
 }
 
+/** The pages of one link, with their headings and the book they belong to. */
+async function toSourcePages(content: SourceContent, ephemeralProvider?: EphemeralProviderConfig): Promise<SourcePage[]> {
+  if (content.type === "text") return annotateSourcePages(splitWebPage(content.name, content.text));
+  // Contents pages and repeated headers say most about a book, so these are read before the cleaning.
+  const pages = content.pages.flatMap((text, i) => (text ? [{ pageNumber: i + 1, sourceName: content.name, text }] : []));
+  const card = await getExternalBookIdentity(content.name, pages, ephemeralProvider);
+  return annotateSourcePages(pages).map((page) => ({
+    ...page,
+    text: content.cleanPages[page.pageNumber - 1] ?? "",
+    ...(card && { bookIdentity: card }),
+  }));
+}
+
 /**
- * Collects reference material for an assessment. Every page of a linked PDF
- * or Google Doc joins one page
- * pool, and distinct pages are drawn from it at random, within each block's page
- * range, so that each question is written from its own page.
+ * Collects reference material for an assessment. The pages of every linked PDF
+ * and the parts of every web page join one pool, and distinct ones are drawn
+ * from it at random, within each block's page range.
  */
 export async function gatherAssessmentContext(
   assessmentId: number,
   blocks: Array<{ questionCount: number; pageFrom?: number | null; pageTo?: number | null }>,
   ephemeralProvider?: EphemeralProviderConfig
 ): Promise<AssessmentContext> {
-  const pagePool: SourcePage[] = [];
-  const extraParts: string[] = [];
-
   // External links stored on the assessment: Drive PDFs join the page pool.
   const [assessmentData] = await db
     .select({ externalLinks: assessments.externalLinks })
@@ -67,44 +65,11 @@ export async function gatherAssessmentContext(
   });
   const failedLinks = failures.filter((failure) => failure !== null);
 
-  const externalPageGroups: Array<{ title: string; pages: SourcePage[] }> = [];
-  contents.forEach((content, index) => {
-    if (content?.type === "text") {
-      extraParts.push(`--- Source Link: ${links[index]} ---\n${content.text.slice(0, MAX_CHARS_PER_WEB_PAGE)}`);
-    } else if (content) {
-      const pages = content.pages.flatMap((text, i) =>
-        text ? [{ pageNumber: i + 1, sourceName: content.name, text }] : []
-      );
-      pagePool.push(...pages);
-      externalPageGroups.push({ title: content.name, pages });
-    }
-  });
-
-  // Layer 1 for external Drive PDFs (no resource row to cache against).
-  for (const group of externalPageGroups) {
-    const card = await getExternalBookIdentity(group.title, group.pages, ephemeralProvider);
-    if (card) {
-      for (const page of group.pages) page.bookIdentity = card;
-    }
-  }
-
-  // Layer 2: deterministic section breadcrumbs + chapter index for every page.
-  const annotatedPages = annotateSourcePages(pagePool);
-
-  const { assignments, coverage } = assignPagesToBlocks(
-    annotatedPages,
-    blocks
-  );
+  const sources = await Promise.all(contents.map((content) => (content ? toSourcePages(content, ephemeralProvider) : [])));
+  const { assignments, coverage } = assignPagesToBlocks(sources.flat(), blocks);
   if (coverage.warning) {
     console.warn(`[PageSelection] Assessment ${assessmentId}: ${coverage.warning}`);
   }
 
-  let extraText = "";
-  for (const part of extraParts) {
-    if (extraText.length >= MAX_EXTRA_CHARS_TOTAL) break;
-    extraText += (extraText ? "\n\n" : "") + part;
-  }
-  extraText = extraText.slice(0, MAX_EXTRA_CHARS_TOTAL);
-
-  return { coverage, assignments: takeExcerpts(assignments), extraText, failedLinks };
+  return { coverage, assignments, failedLinks };
 }

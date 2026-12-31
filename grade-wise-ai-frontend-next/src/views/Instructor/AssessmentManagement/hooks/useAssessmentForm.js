@@ -8,6 +8,7 @@ import {
 import { settleNumber } from "../utils/assessmentFormValues.js";
 import { toggleSuggestion } from "../utils/aiSuggestions.js";
 import { getFieldKey, validateAssessmentBuilder } from "../utils/assessmentValidation.js";
+import { buildSuggestedBlocks } from "../utils/questionSuggestion.js";
 import { focusField } from "../utils/focusField.js";
 import useLinkChecks from "./useLinkChecks.js";
 import useLinkEntries from "./useLinkEntries.js";
@@ -148,6 +149,8 @@ export default function useAssessmentForm() {
       onDuplicateBlock: blocks.duplicateBlock,
       onMoveBlock: blocks.moveBlock,
       onRemoveBlock: blocks.removeBlock,
+      onUseSuggestion: (counts) =>
+        blocks.replaceBlocks(buildSuggestedBlocks(counts), "Your question blocks were replaced with the suggested questions."),
     },
   };
 }
