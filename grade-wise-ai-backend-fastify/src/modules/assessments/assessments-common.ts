@@ -30,8 +30,13 @@ export async function loadAssessmentForManagement(
   return assessment;
 }
 
+/** Blocks in the order the instructor arranged them: they are always inserted in that order. */
 export function loadQuestionBlocks(assessmentId: number): Promise<QuestionBlock[]> {
-  return db.select().from(questionBlocks).where(eq(questionBlocks.assessmentId, assessmentId));
+  return db
+    .select()
+    .from(questionBlocks)
+    .where(eq(questionBlocks.assessmentId, assessmentId))
+    .orderBy(questionBlocks.id);
 }
 
 /** For work that is impossible without blocks, such as previews and papers. */

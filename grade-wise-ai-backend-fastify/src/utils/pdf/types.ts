@@ -1,24 +1,42 @@
+export type PaperTextSize = "small" | "normal" | "large";
+/** Where a section after the first one begins. */
+export type SectionStart = "continue" | "column" | "page";
+
 export interface PhysicalPaperOptions {
   instituteName: string;
   teacherName: string;
   subjectName: string;
+  /** Such as "Mid-Term Exam 2026". */
+  examTitle?: string;
+  className?: string;
   paperDate: string;
-  paperTime: string;
+  paperTime?: string;
   paperDuration: string;
   totalMarks: number;
   notes?: string;
+  /** JPEG bytes. */
+  logo?: Buffer;
   pageSize: "A4" | "A5" | "LETTER";
-  headerFontSize: number;
-  bodyFontSize: number;
-  optionFontSize?: number;
+  textSize?: PaperTextSize;
+  /** A5 pages are too narrow for two columns and always use one. */
+  columns?: 1 | 2;
+  sectionStart?: SectionStart;
+  /** By question type, how many of a section's questions students answer, when not all. */
+  sectionAttempts?: Record<string, number>;
   questions: PaperQuestion[];
   language?: string;
-  includeAnswerKey?: boolean;
   includeStudentInfo?: boolean;
-  groupBySection?: boolean;
+  includeAnswerSheet?: boolean;
   showMarksPerQuestion?: boolean;
-  shortAnswerLines?: number;
-  showPageNumbers?: boolean;
+  /** Lines to write a short answer on: as many as the question has marks, or a fixed number. */
+  shortAnswerLines?: number | "marks";
+  /** A table on the first page for the marks given in each section. */
+  showMarksTable?: boolean;
+  /** Large pale text across every page of the paper. */
+  watermark?: string;
+  /** How many versions of the paper exist, and which one to print, counted from 0. */
+  versionCount?: number;
+  version?: number;
 }
 
 export interface PaperQuestion {
@@ -40,11 +58,14 @@ export interface PdfValidationResult {
 
 export interface LangLabels {
   subject: string;
+  className: string;
   teacher: string;
   total: string;
   duration: string;
   instructions: string;
   question: string;
+  /** One mark, and any other number of marks. */
+  mark: string;
   marks: string;
   date: string;
   time: string;
@@ -58,6 +79,15 @@ export interface LangLabels {
   studentName: string;
   rollNo: string;
   answerKeyTitle: string;
+  answerSheetTitle: string;
+  answerSheetHint: string;
+  /** `{count}` and `{total}` stand for the numbers. */
+  attemptAny: string;
+  version: string;
+  /** Rows and last column of the marks table. */
+  marksRow: string;
+  marksGiven: string;
+  marksSum: string;
   pageLabel: string;
   ofLabel: string;
 }
@@ -67,15 +97,17 @@ export const RTL_LANG_CODES = ["ur", "ar", "fa", "sd", "ps"] as const;
 export const LABELS: Record<string, LangLabels> = {
   ar: {
     subject: "المادة:",
+    className: "الصف:",
     teacher: "المعلم:",
     total: "المجموع الكلي:",
     duration: "المدة:",
     instructions: "التعليمات:",
     question: "السؤال",
+    mark: "علامة",
     marks: "علامة",
     date: "التاريخ:",
     time: "الوقت:",
-    options: ["أ", "ب", "ج", "د", "هـ", "و"],
+    options: ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح"],
     sectionPrefix: "القسم",
     sectionLetters: ["أ", "ب", "ج", "د", "هـ", "و"],
     sectionTitles: {
@@ -91,20 +123,29 @@ export const LABELS: Record<string, LangLabels> = {
     studentName: "اسم الطالب:",
     rollNo: "رقم الجلوس:",
     answerKeyTitle: "مفتاح الإجابات",
+    answerSheetTitle: "ورقة الإجابة",
+    answerSheetHint: "ظلّل دائرة واحدة فقط لكل سؤال.",
+    attemptAny: "عدد الأسئلة المطلوب الإجابة عنها: {count} من {total}",
+    version: "النموذج",
+    marksRow: "العلامات",
+    marksGiven: "العلامات المستحقة",
+    marksSum: "المجموع",
     pageLabel: "صفحة",
     ofLabel: "من",
   },
   fa: {
     subject: "موضوع:",
+    className: "کلاس:",
     teacher: "معلم:",
     total: "مجموع نمرات:",
     duration: "مدت:",
     instructions: "دستورالعمل:",
     question: "سوال",
+    mark: "نمره",
     marks: "نمره",
     date: "تاریخ:",
     time: "زمان:",
-    options: ["ا", "ب", "ج", "د", "هـ", "و"],
+    options: ["ا", "ب", "ج", "د", "هـ", "و", "ز", "ح"],
     sectionPrefix: "بخش",
     sectionLetters: ["الف", "ب", "ج", "د", "هـ", "و"],
     sectionTitles: {
@@ -120,20 +161,29 @@ export const LABELS: Record<string, LangLabels> = {
     studentName: "نام دانش‌آموز:",
     rollNo: "شماره دانشجویی:",
     answerKeyTitle: "کلید پاسخ",
+    answerSheetTitle: "پاسخ‌برگ",
+    answerSheetHint: "برای هر سوال فقط یک دایره را کامل پر کنید.",
+    attemptAny: "از {total} سوال، به {count} سوال به دلخواه پاسخ دهید.",
+    version: "نسخه",
+    marksRow: "نمره",
+    marksGiven: "نمره کسب‌شده",
+    marksSum: "جمع",
     pageLabel: "صفحه",
     ofLabel: "از",
   },
   ur: {
     subject: "مضمون:",
+    className: "جماعت:",
     teacher: "استاد:",
     total: "کل نمبر:",
     duration: "دورانیہ:",
     instructions: "ہدایات:",
     question: "سوال",
+    mark: "نمبر",
     marks: "نمبر",
     date: "تاریخ:",
     time: "وقت:",
-    options: ["ا", "ب", "ج", "د", "ہ", "و"],
+    options: ["ا", "ب", "ج", "د", "ہ", "و", "ز", "ح"],
     sectionPrefix: "حصہ",
     sectionLetters: ["الف", "ب", "ج", "د", "ہ", "و"],
     sectionTitles: {
@@ -149,20 +199,29 @@ export const LABELS: Record<string, LangLabels> = {
     studentName: "طالب علم کا نام:",
     rollNo: "رول نمبر:",
     answerKeyTitle: "جوابات کی کنجی",
+    answerSheetTitle: "جوابی شیٹ",
+    answerSheetHint: "ہر سوال کے لیے صرف ایک دائرہ مکمل بھریں۔",
+    attemptAny: "{total} میں سے کوئی سے {count} سوالات حل کریں۔",
+    version: "ورژن",
+    marksRow: "نمبر",
+    marksGiven: "حاصل کردہ نمبر",
+    marksSum: "کل",
     pageLabel: "صفحہ",
     ofLabel: "از",
   },
   en: {
     subject: "Subject:",
+    className: "Class:",
     teacher: "Teacher:",
     total: "Total Marks:",
     duration: "Duration:",
     instructions: "Instructions:",
     question: "Question",
+    mark: "mark",
     marks: "marks",
     date: "Date:",
     time: "Time:",
-    options: ["A", "B", "C", "D", "E", "F"],
+    options: ["A", "B", "C", "D", "E", "F", "G", "H"],
     sectionPrefix: "Section",
     sectionLetters: ["A", "B", "C", "D", "E", "F"],
     sectionTitles: {
@@ -178,6 +237,13 @@ export const LABELS: Record<string, LangLabels> = {
     studentName: "Student Name:",
     rollNo: "Roll No:",
     answerKeyTitle: "Answer Key",
+    answerSheetTitle: "Answer Sheet",
+    answerSheetHint: "Fill in one circle completely for each question.",
+    attemptAny: "Attempt any {count} of {total} questions.",
+    version: "Version",
+    marksRow: "Marks",
+    marksGiven: "Marks Given",
+    marksSum: "Total",
     pageLabel: "Page",
     ofLabel: "of",
   },

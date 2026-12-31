@@ -42,101 +42,51 @@ export function patchFontkitNullAnchorGuard(doc: PDFKit.PDFDocument): void {
   proto._anchorPatched = true;
 }
 
-interface FontRegistrationResult {
-  fontLoaded: boolean;
-  activeFontKey: string;
-  fallbackRtlFontLoaded: boolean;
-  fallbackLatinFontKey: string;
+/** Font names to try in order for each character: the paper's own font comes first. */
+export interface PaperFonts {
+  regular: string[];
+  bold: string[];
+  /** Whether the paper's own font can write the script of a right-to-left language. */
+  hasScript: boolean;
 }
 
-export function registerPaperFonts(
-  doc: PDFKit.PDFDocument,
-  langKey: string,
-  isUrdu: boolean,
-  isRTL: boolean
-): FontRegistrationResult {
-  const fontsDir = path.join(__dirname, "..", "..", "assets", "fonts");
-  const notoNastaliqUrduFontPath = path.join(fontsDir, "NotoNastaliqUrdu-Regular.ttf");
-  const notoArabicFontPath = path.join(fontsDir, "NotoSansArabic-Regular.ttf");
-  const arabicFontPath = path.join(fontsDir, "Amiri-Regular.ttf");
-  const quranicFontPath =
-    process.env["ARABIC_FONT_PATH"] ?? path.join(fontsDir, "AmiriQuran-Regular.ttf");
-  const customUrduFontPath = process.env["URDU_FONT_PATH"];
+const FONTS_DIR = path.join(__dirname, "..", "..", "assets", "fonts");
+const NASTALIQ = "NotoNastaliqUrdu-Regular.ttf";
+const NOTO_ARABIC = "NotoSansArabic-Regular.ttf";
+const AMIRI = "Amiri-Regular.ttf";
 
-  let fontLoaded = false;
-  let activeFontKey = "";
-  let fallbackRtlFontLoaded = false;
-  // Latin-capable fallback for characters missing from the Nastaliq/Arabic font
-  // (English letters, %, _, ?, etc.) so they never render as tofu boxes.
-  let fallbackLatinFontKey = "Helvetica";
+/** The first of these files that exists, from the fonts folder unless its path is absolute. */
+const findFont = (...files: Array<string | undefined>): string | undefined =>
+  files
+    .filter((file): file is string => Boolean(file))
+    .map((file) => path.resolve(FONTS_DIR, file))
+    .find((file) => fs.existsSync(file));
 
-  if (isUrdu) {
-    if (customUrduFontPath && fs.existsSync(customUrduFontPath)) {
-      doc.registerFont("UrduFont", customUrduFontPath);
-      activeFontKey = "UrduFont";
-      fontLoaded = true;
-    } else if (fs.existsSync(notoNastaliqUrduFontPath)) {
-      doc.registerFont("UrduFont", notoNastaliqUrduFontPath);
-      activeFontKey = "UrduFont";
-      fontLoaded = true;
-    } else if (fs.existsSync(notoArabicFontPath)) {
-      doc.registerFont("UrduFont", notoArabicFontPath);
-      activeFontKey = "UrduFont";
-      fontLoaded = true;
-    } else if (fs.existsSync(arabicFontPath)) {
-      doc.registerFont("UrduFont", arabicFontPath);
-      activeFontKey = "UrduFont";
-      fontLoaded = true;
-    }
-  } else if (isRTL) {
-    if (langKey === "fa" && fs.existsSync(notoArabicFontPath)) {
-      doc.registerFont("ArabicFont", notoArabicFontPath);
-      activeFontKey = "ArabicFont";
-      fontLoaded = true;
-    } else if (fs.existsSync(arabicFontPath)) {
-      doc.registerFont("ArabicFont", arabicFontPath);
-      activeFontKey = "ArabicFont";
-      fontLoaded = true;
-    } else if (fs.existsSync(notoArabicFontPath)) {
-      doc.registerFont("ArabicFont", notoArabicFontPath);
-      activeFontKey = "ArabicFont";
-      fontLoaded = true;
-    } else if (fs.existsSync(quranicFontPath)) {
-      doc.registerFont("ArabicFont", quranicFontPath);
-      activeFontKey = "ArabicFont";
-      fontLoaded = true;
-    }
-  } else {
-    // Register a single Latin+RTL font for mixed-script ("all") papers so
-    // Urdu/Arabic/Persian text is never mojibaked by WinAnsi Helvetica.
-    if (fs.existsSync(notoArabicFontPath)) {
-      doc.registerFont("FallbackRtlFont", notoArabicFontPath);
-      fallbackRtlFontLoaded = true;
-      if (langKey === "all") {
-        activeFontKey = "FallbackRtlFont";
-        fontLoaded = true;
-      }
-    } else if (fs.existsSync(arabicFontPath)) {
-      doc.registerFont("FallbackRtlFont", arabicFontPath);
-      fallbackRtlFontLoaded = true;
-      if (langKey === "all") {
-        activeFontKey = "FallbackRtlFont";
-        fontLoaded = true;
-      }
-    }
-  }
+export function registerPaperFonts(doc: PDFKit.PDFDocument, langKey: string, isRTL: boolean): PaperFonts {
+  const register = (name: string, file: string | undefined): string[] => {
+    if (!file) return [];
+    doc.registerFont(name, file);
+    return [name];
+  };
 
-  if (isRTL && fontLoaded) {
-    const latinFallbackPath = fs.existsSync(notoArabicFontPath)
-      ? notoArabicFontPath
-      : fs.existsSync(arabicFontPath)
-        ? arabicFontPath
-        : undefined;
-    if (latinFallbackPath) {
-      fallbackLatinFontKey = "FallbackLatinFont";
-      doc.registerFont(fallbackLatinFontKey, latinFallbackPath);
-    }
-  }
+  const main = () => {
+    if (langKey === "ur") return findFont(process.env["URDU_FONT_PATH"], NASTALIQ, NOTO_ARABIC, AMIRI);
+    if (langKey === "ar") return findFont(AMIRI, NOTO_ARABIC, process.env["ARABIC_FONT_PATH"], "AmiriQuran-Regular.ttf");
+    // Papers in all languages at once use one font that has both scripts.
+    return isRTL || langKey === "all" ? findFont(NOTO_ARABIC, AMIRI) : undefined;
+  };
+  const own = register("PaperFont", main());
+  const otherScripts = register("OtherScripts", findFont(NOTO_ARABIC, AMIRI));
+  // Symbols of mathematics and science, which none of the others have.
+  const symbols = register("Symbols", findFont("DejaVuSans.ttf"));
+  const boldSymbols = register("BoldSymbols", findFont("DejaVuSans-Bold.ttf"));
 
-  return { fontLoaded, activeFontKey, fallbackRtlFontLoaded, fallbackLatinFontKey };
+  const latin = own.length > 0 ? [] : ["Helvetica"];
+  const boldLatin = own.length > 0 ? [] : ["Helvetica-Bold"];
+  return {
+    regular: [...own, ...latin, ...otherScripts, ...symbols],
+    // The fonts of the other scripts have no bold style.
+    bold: [...own, ...boldLatin, ...otherScripts, ...(own.length > 0 ? symbols : boldSymbols)],
+    hasScript: own.length > 0,
+  };
 }

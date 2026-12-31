@@ -1,176 +1,177 @@
 /** Fonts, direction and text printing for one paper, shared by every section renderer. */
-import { RTL_LANG_CODES } from "./types.js";
-import { ensureRoom } from "./layout.js";
-import { registerPaperFonts, patchFontkitNullAnchorGuard } from "./fonts.js";
-import { createMixedFontLineRenderer } from "./mixed-font-line.js";
-import { isRtlText, wrapMixedParagraph, wrapRtlParagraph } from "./rtl-text.js";
+import {
+  LABELS,
+  RTL_LANG_CODES,
+  type LangLabels,
+  type PaperTextSize,
+  type PhysicalPaperOptions,
+} from "./types.js";
+import { alignedX, type LineAlign } from "./layout.js";
+import { PageFlow } from "./flow.js";
+import { registerPaperFonts } from "./fonts.js";
+import { createLineRenderer } from "./mixed-font-line.js";
+import { findFormulaCode, toCleanText } from "./plain-math.js";
+import { isRtlText, reorderMixedLine, startsRtl, toNativeDigits, wrapMixedParagraph, wrapRtlParagraph } from "./rtl-text.js";
 
-export interface PdfTextContext {
-  langKey: string;
-  isUrdu: boolean;
-  isRTL: boolean;
-  fontLoaded: boolean;
-  fallbackRtlFontLoaded: boolean;
-  contentLeft: number;
-  contentWidth: number;
-  applyFont: (isBold?: boolean) => void;
-  useEnglish: (isBold?: boolean) => void;
-  printRTLText: (
-    text: string,
-    xOrOptions?: number | PDFKit.Mixins.TextOptions,
-    y?: number,
-    options?: PDFKit.Mixins.TextOptions
-  ) => void;
+export interface FontSizes {
+  header: number;
+  body: number;
+  option: number;
 }
 
-export function createPdfTextContext(
+export const FONT_SIZES: Record<PaperTextSize, FontSizes> = {
+  small: { header: 15, body: 9, option: 8 },
+  normal: { header: 18, body: 10, option: 9 },
+  large: { header: 21, body: 12, option: 11 },
+};
+
+interface PrintOptions {
+  size?: number;
+  bold?: boolean;
+  /** "start" is the side the language is read from. */
+  align?: "start" | "center" | "end";
+  /** Distance from the left edge of the column. */
+  offset?: number;
+  width?: number;
+  /** Height to print at. Defaults to below the last thing printed. */
+  y?: number;
+}
+
+/** What it takes to word a label, whatever kind of file it goes into. */
+export type Wording = Pick<PaperContext, "lbl" | "digits" | "isRTL">;
+
+export interface PaperContext {
+  doc: PDFKit.PDFDocument;
+  flow: PageFlow;
+  lbl: LangLabels;
+  sizes: FontSizes;
+  isUrdu: boolean;
+  isRTL: boolean;
+  /** Numbers and dates in the digits of the paper's language. */
+  digits: (value: string | number) => string;
+  setFont: (size: number, bold?: boolean) => void;
+  /** Width of a text on one line, in the font last set. */
+  widthOf: (text: string) => number;
+  /** Characters and formula code that could not be printed. */
+  problems: Set<string>;
+  /** Prints wrapped text and leaves `doc.y` below it. */
+  print: (text: string, options?: PrintOptions) => void;
+  /** Prints large pale text across the page, below what is printed after it. */
+  stamp: (text: string) => void;
+  /** Leaves `lines` lines of the current text size empty. */
+  space: (lines: number) => void;
+}
+
+export function createPaperContext(
   doc: PDFKit.PDFDocument,
-  language: string,
-  bodyFontSize: number
-): PdfTextContext {
+  { language = "en", textSize = "normal" }: Pick<PhysicalPaperOptions, "language" | "textSize">
+): PaperContext {
   const langKey = language.toLowerCase();
   const isUrdu = langKey === "ur";
-  const isRTL = (RTL_LANG_CODES as readonly string[]).includes(langKey);
+  const sizes = FONT_SIZES[textSize];
+  const flow = new PageFlow(doc);
 
-  const { fontLoaded, activeFontKey, fallbackRtlFontLoaded, fallbackLatinFontKey } =
-    registerPaperFonts(doc, langKey, isUrdu, isRTL);
+  const isRtlLanguage = (RTL_LANG_CODES as readonly string[]).includes(langKey);
+  const fonts = registerPaperFonts(doc, langKey, isRtlLanguage);
+  // Without a font for the script, the paper falls back to a left-to-right layout.
+  const isRTL = isRtlLanguage && fonts.hasScript;
+  const problems = new Set<string>();
+  const lines = createLineRenderer(doc, problems);
+  let activeFonts = fonts.regular;
 
-  const sanitizeTextForActiveFont = (input: string): string => {
-    let text = input.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "");
+  const setFont = (size: number, bold = false) => {
+    activeFonts = bold ? fonts.bold : fonts.regular;
+    doc.font(activeFonts[0]!).fontSize(size);
+  };
+  const widthOf = (text: string) => lines.layout(text, activeFonts).width;
 
-    if (isRTL && fontLoaded) {
-      // Nastaliq/Arabic fonts have curly quotes and RTL punctuation, but not
-      // their straight ASCII counterparts; normalize before rendering.
-      text = text
-        .replace(/[“”«»]/g, (ch) => (ch === "«" ? "‹" : ch === "»" ? "›" : "”"))
-        .replace(/[‘’]/g, "’")
-        .replace(/\?/g, "؟")
-        .replace(/;/g, "؛");
+  const toPrintable = (input: string): string => {
+    const text = toCleanText(input).replace(/\u2212/g, "-");
+    for (const code of findFormulaCode(text)) problems.add(code);
+    if (!isRTL) return text.replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'");
 
-      const internalFont = (
-        doc as unknown as {
-          _font?: { font?: { hasGlyphForCodePoint?: (cp: number) => boolean } };
-        }
-      )._font?.font;
-      const hasUnderscore = internalFont?.hasGlyphForCodePoint?.(0x005f) ?? true;
-      if (!hasUnderscore) {
-        text = text.replace(/_{2,}/g, "ــــــــــ");
-      }
-    } else {
-      text = text.replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'");
-    }
-    return text;
+    // Nastaliq/Arabic fonts have curly quotes and RTL punctuation, but not
+    // their straight ASCII counterparts; normalize before rendering.
+    return text
+      .replace(/[“”«»]/g, (ch) => (ch === "«" ? "‹" : ch === "»" ? "›" : "”"))
+      .replace(/[‘’]/g, "’")
+      .replace(/\?/g, "؟")
+      .replace(/;/g, "؛");
   };
 
-  const applyFont = (isBold = false) => {
-    if (fontLoaded && activeFontKey) {
-      doc.font(activeFontKey);
-      patchFontkitNullAnchorGuard(doc);
-    } else {
-      doc.font(isBold ? "Helvetica-Bold" : "Helvetica");
+  const toSide = (align: PrintOptions["align"], fromRight: boolean): LineAlign => {
+    if (align === "center") return "center";
+    return (align === "end") !== fromRight ? "right" : "left";
+  };
+
+  const print: PaperContext["print"] = (text, options = {}) => {
+    const { size = sizes.body, bold = false, align = "start", offset = 0, y } = options;
+    const width = options.width ?? flow.width - offset;
+    const lineGap = sizes.body * (isUrdu ? 0.45 : 0.22);
+
+    if (y !== undefined) doc.y = y;
+    setFont(size, bold);
+    const wrapped = toPrintable(text)
+      .split("\n")
+      .flatMap((paragraph) => {
+        // A paper in several languages also has paragraphs that are read from the right.
+        const fromRight = isRTL || startsRtl(paragraph);
+        const side = toSide(align, fromRight);
+        const parts = fromRight
+          ? wrapRtlParagraph(widthOf, paragraph, width)
+          : wrapMixedParagraph(widthOf, paragraph, width).map((line) => (isRtlText(line) ? reorderMixedLine(line) : line));
+        return parts.map((visual) => ({ visual, side }));
+      });
+    for (const { visual, side } of wrapped) {
+      const layout = lines.layout(visual, activeFonts);
+      flow.ensure(layout.height);
+      const x = flow.left + offset;
+      const lineTop = doc.y;
+      lines.draw(layout, Math.max(x, alignedX(x, width, layout.width, side)), lineTop, activeFonts);
+      doc.y = lineTop + layout.height + lineGap;
     }
   };
 
-  // For "all" language papers this resolves to the Latin+RTL combined font;
-  // for English-only papers it stays Helvetica.
-  const useEnglish = (isBold = false) => {
-    applyFont(isBold);
-  };
-
-  const contentLeft = doc.page.margins.left;
-  const contentWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-
-  const renderMixedFontLine = createMixedFontLineRenderer(doc, {
-    applyFont,
-    primaryKey: activeFontKey || "Helvetica",
-    fallbackKey: fallbackLatinFontKey,
-    bodyFontSize,
-  });
-
-  const printRTLText = (
-    text: string,
-    xOrOptions?: number | PDFKit.Mixins.TextOptions,
-    y?: number,
-    options?: PDFKit.Mixins.TextOptions
-  ) => {
-    let x: number | undefined;
-    let finalY: number | undefined;
-    let printOptions: PDFKit.Mixins.TextOptions = {};
-
-    if (typeof xOrOptions === "number") {
-      x = xOrOptions;
-      finalY = y;
-      printOptions = options || {};
-    } else if (typeof xOrOptions === "object") {
-      printOptions = xOrOptions;
-    }
-
-    const startX = x ?? contentLeft;
-    const targetWidth = printOptions.width ?? doc.page.width - doc.page.margins.right - startX;
-
-    const mergedOptions: PDFKit.Mixins.TextOptions = {
-      ...printOptions,
-      width: targetWidth,
-      align: printOptions.align || (isRTL ? "right" : "left"),
-      lineGap: printOptions.lineGap ?? (isUrdu ? bodyFontSize * 0.45 : bodyFontSize * 0.22),
-    };
-
-    const cleanInput = sanitizeTextForActiveFont(text);
-
-    if ((isRTL && fontLoaded) || (!isRTL && fallbackRtlFontLoaded && isRtlText(cleanInput))) {
-      if (!isRTL && fallbackRtlFontLoaded) {
-        doc.font("FallbackRtlFont");
-      }
-      const formattedLines =
-        !isRTL && fontLoaded
-          ? wrapMixedParagraph(doc, cleanInput, targetWidth)
-          : wrapRtlParagraph(doc, cleanInput, targetWidth);
-      if (finalY !== undefined) {
-        doc.y = finalY;
-      }
-      for (const line of formattedLines) {
-        ensureRoom(doc, doc.currentLineHeight());
-        try {
-          if (isRTL && fontLoaded) {
-            renderMixedFontLine(line, startX, doc.y, mergedOptions, targetWidth);
-          } else {
-            doc.text(line, startX, doc.y, mergedOptions);
-          }
-        } catch (err) {
-          console.warn("[PDFKit] RTL text print warning:", err);
-          try {
-            doc.text(line, startX, doc.y, { ...mergedOptions, features: [] });
-          } catch (innerErr) {
-            console.error("PDFKit fallback rendering failed:", innerErr);
-          }
-        }
-      }
-      if (!isRTL && fallbackRtlFontLoaded) {
-        useEnglish(false);
-      }
-    } else {
-      try {
-        if (finalY !== undefined) {
-          doc.text(text, startX, finalY, mergedOptions);
-        } else {
-          doc.text(text, startX, doc.y, mergedOptions);
-        }
-      } catch (err) {
-        console.error("PDFKit LTR rendering failed:", err);
-      }
-    }
+  const stamp = (text: string) => {
+    // Pages are added in the middle of printing, so the font in use is put back.
+    const internal = doc as unknown as { _font: unknown; _fontSize: number };
+    const { _font, _fontSize } = internal;
+    const fontsInUse = activeFonts;
+    const { width, height } = doc.page;
+    const [line = ""] = startsRtl(text) ? wrapRtlParagraph(widthOf, toPrintable(text)) : [toPrintable(text)];
+    setFont(72, true);
+    const size = Math.min(110, (72 * 0.75 * Math.hypot(width, height)) / Math.max(1, widthOf(line)));
+    doc.fontSize(size);
+    const layout = lines.layout(line, activeFonts);
+    const top = height / 2 - layout.height / 2;
+    const { y } = doc;
+    doc.save().fillOpacity(0.07).rotate(-(Math.atan2(height, width) * 180) / Math.PI, { origin: [width / 2, height / 2] });
+    const bottomMargin = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+    lines.draw(layout, width / 2 - layout.width / 2, top, activeFonts);
+    doc.page.margins.bottom = bottomMargin;
+    doc.restore();
+    doc.y = y;
+    activeFonts = fontsInUse;
+    internal._font = _font;
+    internal._fontSize = _fontSize;
   };
 
   return {
-    langKey,
+    stamp,
+    doc,
+    flow,
+    lbl: LABELS[langKey] ?? LABELS.en!,
+    sizes,
     isUrdu,
     isRTL,
-    fontLoaded,
-    fallbackRtlFontLoaded,
-    contentLeft,
-    contentWidth,
-    applyFont,
-    useEnglish,
-    printRTLText,
+    digits: (value) => toNativeDigits(value, langKey),
+    problems,
+    setFont,
+    widthOf: (text) => widthOf(toPrintable(text)),
+    print,
+    space: (lines) => {
+      doc.y += doc.currentLineHeight(true) * lines;
+    },
   };
 }

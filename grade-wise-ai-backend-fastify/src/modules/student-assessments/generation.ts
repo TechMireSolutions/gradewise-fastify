@@ -254,9 +254,10 @@ export async function generateQuestionsForAttempt(input: {
         .where(eq(assessmentAttempts.id, attemptId));
     }
 
+    // `updatedAt` stays: it marks edits, and a new value would discard cached previews.
     await trx
       .update(assessments)
-      .set({ isExecuted: true, updatedAt: new Date() })
+      .set({ isExecuted: true })
       .where(eq(assessments.id, assessmentId));
   });
 }

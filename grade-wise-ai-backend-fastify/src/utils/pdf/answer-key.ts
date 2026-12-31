@@ -1,30 +1,28 @@
-import { drawLine, ensureRoom } from "./layout.js";
-import type { LangLabels, PhysicalPaperOptions } from "./types.js";
-import type { PdfTextContext } from "./text-context.js";
-import { toNativeDigits, isRtlText } from "./rtl-text.js";
+import { versionLabel } from "./header.js";
+import { drawLine } from "./layout.js";
+import { drawSectionHeading, marksText, questionLabel } from "./questions.js";
+import type { PaperContext, Wording } from "./text-context.js";
+import type { PhysicalPaperOptions } from "./types.js";
+import type { PrintedSection } from "./versions.js";
 
-export interface AnswerKeyEntry {
-  num: number;
-  answer: string;
-}
-
-function formatAnswerDisplay(raw: string): string {
+export function formatAnswerDisplay(raw: string, isRTL: boolean): string {
+  const arrow = isRTL ? "<-" : "->";
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       return Object.entries(parsed as Record<string, unknown>)
-        .map(([k, v]) => `${k} -> ${String(v)}`)
+        .map(([k, v]) => `${k} ${arrow} ${String(v)}`)
         .join(" | ");
     }
     if (Array.isArray(parsed)) {
       return parsed
         .map((item) => {
           if (Array.isArray(item) && item.length >= 2) {
-            return `${String(item[0])} -> ${String(item[1])}`;
+            return `${String(item[0])} ${arrow} ${String(item[1])}`;
           }
           if (item && typeof item === "object") {
             return Object.entries(item as Record<string, unknown>)
-              .map(([k, v]) => `${k} -> ${String(v)}`)
+              .map(([k, v]) => `${k} ${arrow} ${String(v)}`)
               .join(", ");
           }
           return String(item);
@@ -37,85 +35,46 @@ function formatAnswerDisplay(raw: string): string {
   return raw;
 }
 
+export const answerKeyTitle = (wording: Wording, { subjectName, versionCount, version }: PhysicalPaperOptions): string =>
+  [subjectName, wording.lbl.answerKeyTitle, versionLabel(wording, versionCount, version)].filter(Boolean).join(" — ");
+
+/** Prints the answers to one version of the paper. */
 export function renderAnswerKey(
-  doc: PDFKit.PDFDocument,
-  ctx: PdfTextContext,
-  lbl: LangLabels,
-  options: PhysicalPaperOptions,
-  answerKeyEntries: AnswerKeyEntry[]
+  ctx: PaperContext,
+  sections: PrintedSection[],
+  options: PhysicalPaperOptions
 ): void {
-  const { subjectName, headerFontSize, bodyFontSize } = options;
-  const {
-    isRTL,
-    fontLoaded,
-    fallbackRtlFontLoaded,
-    langKey,
-    contentLeft,
-    contentWidth,
-    applyFont,
-    useEnglish,
-    printRTLText,
-  } = ctx;
+  const { doc, flow, isRTL, sizes, print } = ctx;
+  print(answerKeyTitle(ctx, options), { size: sizes.header, bold: true, align: "center" });
+  doc.y += 4;
+  drawLine(doc, flow.left, flow.left + flow.width, doc.y, { lineWidth: 0.75 });
+  doc.y += 10;
 
-  doc.addPage();
-  applyFont(true);
-  doc.fontSize(headerFontSize + 2);
-  printRTLText(`${subjectName} — ${lbl.answerKeyTitle}`, { align: "center" });
-  doc.moveDown(0.4);
-  drawLine(doc, contentLeft, contentLeft + contentWidth, doc.y, { lineWidth: 0.75 });
-  doc.moveDown(0.8);
-
-  doc.fontSize(bodyFontSize);
-  for (const entry of answerKeyEntries) {
-    ensureRoom(doc, doc.currentLineHeight() + 10);
-    const displayAnswer = formatAnswerDisplay(entry.answer);
-    if (isRTL && fontLoaded) {
-      applyFont(false);
-      const localizedNum = toNativeDigits(entry.num, langKey);
-      printRTLText(`${lbl.question} ${localizedNum}: ${displayAnswer}`, { align: "right" });
-    } else if (fallbackRtlFontLoaded && isRtlText(displayAnswer)) {
-      printRTLText(`Q${entry.num}. ${displayAnswer}`, { align: "left" });
-    } else {
-      useEnglish(true);
-      doc.text(`Q${entry.num}. `, contentLeft, doc.y, { continued: true, align: "left" });
-      useEnglish(false);
-      doc.text(displayAnswer, { align: "left", width: contentWidth });
+  sections.forEach((section, index) => {
+    if (index > 0) doc.y += 8;
+    flow.ensure(4 * doc.currentLineHeight(true));
+    drawSectionHeading(ctx, section, index);
+    for (const { number, answer, marks } of section.questions) {
+      const shown = answer ? formatAnswerDisplay(answer, isRTL) : "—";
+      print(`${questionLabel(ctx, number)} ${shown} ${marksText(ctx, marks)}`);
+      doc.y += 3;
     }
-    doc.moveDown(0.35);
-  }
+  });
 }
 
-export function renderPageNumbers(
-  doc: PDFKit.PDFDocument,
-  ctx: PdfTextContext,
-  lbl: LangLabels
-): void {
-  const { isRTL, fontLoaded, langKey, contentLeft, contentWidth, applyFont, useEnglish, printRTLText } = ctx;
-  const range = doc.bufferedPageRange();
-  const totalPages = range.count;
-  for (let p = 0; p < totalPages; p++) {
-    doc.switchToPage(range.start + p);
-    const prevBottomMargin = doc.page.margins.bottom;
-    const savedY = doc.y;
+/** Numbers every page at the bottom, with the version when there are several. */
+export function renderPageNumbers(ctx: PaperContext, version: string | null): void {
+  const { doc, flow, lbl, digits, print } = ctx;
+  const { start, count } = doc.bufferedPageRange();
+  for (let page = 0; page < count; page++) {
+    doc.switchToPage(start + page);
+    // The footer stands inside the bottom margin, where text would start a new page.
+    const margin = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
-    const footerY = doc.page.height - 32;
-    doc.fontSize(9);
-    if (isRTL && fontLoaded) {
-      applyFont(false);
-      const pageStr = `${lbl.pageLabel} ${toNativeDigits(p + 1, langKey)} ${lbl.ofLabel} ${toNativeDigits(totalPages, langKey)}`;
-      printRTLText(pageStr, contentLeft, footerY, {
-        width: contentWidth,
-        align: "center",
-      });
-    } else {
-      useEnglish(false);
-      doc.text(`${lbl.pageLabel} ${p + 1} ${lbl.ofLabel} ${totalPages}`, contentLeft, footerY, {
-        width: contentWidth,
-        align: "center",
-        lineBreak: false,
-      });
-    }
-    doc.page.margins.bottom = prevBottomMargin;
-    doc.y = savedY;
+    doc.y = doc.page.height - 36;
+    flow.startColumns({});
+    const number = `${lbl.pageLabel} ${digits(page + 1)} ${lbl.ofLabel} ${digits(count)}`;
+    print([number, version].filter(Boolean).join(" — "), { size: 8, align: "center" });
+    doc.page.margins.bottom = margin;
   }
 }

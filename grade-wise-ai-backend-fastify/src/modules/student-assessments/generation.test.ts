@@ -90,7 +90,7 @@ describe("Student Assessment Generation Helpers", () => {
       const chain: Record<string, unknown> = {
         then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
       };
-      for (const method of ["from", "where", "limit", "for", "set"]) chain[method] = () => chain;
+      for (const method of ["from", "where", "orderBy", "limit", "for", "set"]) chain[method] = () => chain;
       return chain;
     };
     const input = { attemptId: 1, assessmentId: 1, language: "en" };

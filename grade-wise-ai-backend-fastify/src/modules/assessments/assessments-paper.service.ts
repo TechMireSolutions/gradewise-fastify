@@ -1,7 +1,14 @@
 import { errorMessage, AppError } from "../../utils/errors.js";
 import type { PhysicalPaperInput } from "./assessments.schema.js";
-import { generatePhysicalPaperPdf, validateAndProcessPdf } from "../../utils/pdf.js";
-import { shuffled } from "../../utils/shuffle.js";
+import {
+  generateAnswerKeyPdf,
+  generatePhysicalPaperPdf,
+  validateAndProcessPdf,
+  type PaperQuestion,
+  type PhysicalPaperOptions,
+} from "../../utils/pdf.js";
+import { generateAnswerKeyDocx, generatePaperDocx } from "../../utils/docx.js";
+import { decodeLogo } from "../../utils/pdf/logo.js";
 import { PassThrough } from "stream";
 import { loadAssessmentForManagement, requireQuestionBlocks } from "./assessments-common.js";
 import { extractMatchingFromOptions, alignMatchingColumns } from "./matching-pairs.js";
@@ -18,7 +25,7 @@ export async function generatePhysicalPaperService(
   options: PhysicalPaperInput,
   userId?: number,
   role?: string
-): Promise<{ pdf: Buffer; pageWarning?: string }> {
+): Promise<{ file: Buffer; pageWarning?: string; unprintable: string[] }> {
   const assessment = await loadAssessmentForManagement(assessmentId, userId ?? -1, role ?? "instructor");
 
   const blocks = await requireQuestionBlocks(assessmentId);
@@ -60,7 +67,7 @@ export async function generatePhysicalPaperService(
     }
   }
 
-  const paperQuestions: import("../../utils/pdf.js").PaperQuestion[] = questionsToUse.map((q, i) => {
+  const paperQuestions: PaperQuestion[] = questionsToUse.map((q, i) => {
     const qType = String(q["question_type"] ?? q["questionType"] ?? "multiple_choice");
     const rawOpts = q["options"];
     let parsedOptions: string[] | undefined;
@@ -115,10 +122,6 @@ export async function generatePhysicalPaperService(
       }
     }
 
-    if (options.shuffleOptions && qType === "multiple_choice" && parsedOptions && parsedOptions.length > 1) {
-      parsedOptions = shuffled(parsedOptions);
-    }
-
     return {
       questionNumber: Number(q["questionNumber"] ?? i + 1),
       questionText: String(rawQuestionText(q) ?? `Question ${i + 1}`),
@@ -131,30 +134,20 @@ export async function generatePhysicalPaperService(
     };
   });
 
-
-  const paperOptions: import("../../utils/pdf.js").PhysicalPaperOptions = {
-    instituteName: options.instituteName,
-    teacherName: options.teacherName,
-    subjectName: options.subjectName,
-    paperDate: options.paperDate,
-    paperTime: options.paperTime,
-    paperDuration: options.paperDuration,
-    totalMarks: options.totalMarks,
-    notes: options.notes,
-    pageSize: options.pageSize,
-    headerFontSize: options.headerFontSize,
-    bodyFontSize: options.bodyFontSize,
-    optionFontSize: options.optionFontSize,
-    language: options.language,
-    includeAnswerKey: options.includeAnswerKey,
-    includeStudentInfo: options.includeStudentInfo,
-    groupBySection: options.groupBySection,
-    showMarksPerQuestion: options.showMarksPerQuestion,
-    shortAnswerLines: options.shortAnswerLines,
-    showPageNumbers: options.showPageNumbers,
-    questions: options.shuffleQuestions ? shuffled(paperQuestions) : paperQuestions,
+  const { document, format, logo, questions: _requested, ...settings } = options;
+  const paperOptions: PhysicalPaperOptions = {
+    ...settings,
+    logo: logo ? decodeLogo(logo) : undefined,
+    questions: paperQuestions,
   };
 
+  const isKey = document === "answer_key";
+  if (format === "docx") {
+    const word = await (isKey ? generateAnswerKeyDocx : generatePaperDocx)(paperOptions);
+    return { ...word, pageWarning };
+  }
+
+  let unprintable: string[] = [];
   const pdfBuffer: Buffer = await new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     const stream = new PassThrough();
@@ -162,7 +155,7 @@ export async function generatePhysicalPaperService(
     stream.on("end", () => resolve(Buffer.concat(chunks)));
     stream.on("error", reject);
     try {
-      generatePhysicalPaperPdf(paperOptions, stream);
+      unprintable = (isKey ? generateAnswerKeyPdf : generatePhysicalPaperPdf)(paperOptions, stream);
     } catch (err) {
       reject(err);
     }
@@ -174,5 +167,5 @@ export async function generatePhysicalPaperService(
     console.warn("[PhysicalPaper] PDF check pipeline reported formatting warnings:", validation.issues);
   }
 
-  return { pdf: validation.buffer, pageWarning };
+  return { file: validation.buffer, pageWarning, unprintable };
 }

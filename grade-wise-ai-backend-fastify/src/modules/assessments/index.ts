@@ -7,6 +7,7 @@ import {
   UpdateAssessmentSchema,
   EnrollStudentSchema,
   PhysicalPaperSchema,
+  ReplaceQuestionSchema,
 } from "./assessments.schema.js";
 import {
   createAssessmentService,
@@ -23,8 +24,15 @@ import {
   cloneAssessmentService,
 } from "./assessments.service.js";
 
-import { PAGE_COVERAGE_WARNING_HEADER } from "../../constants/headers.js";
+import { replaceQuestionService } from "./question-replacement.service.js";
+import { perUserRateLimit } from "../../plugins/rate-limit.js";
+import { PAGE_COVERAGE_WARNING_HEADER, UNPRINTABLE_TEXT_HEADER } from "../../constants/headers.js";
 import { IdParamSchema, IdStudentIdParamSchema } from "../../schemas/common.js";
+
+const PAPER_CONTENT_TYPES = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+} as const;
 
 export default async function assessmentsModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
@@ -142,6 +150,17 @@ export default async function assessmentsModule(app: FastifyInstance) {
     return reply.send({ success: true, questions, pageCoverage });
   });
 
+  // POST /api/assessments/:id/preview-questions/replace
+  f.post("/:id/preview-questions/replace", {
+    preHandler: requireInstructor(),
+    // Every call is a paid AI request.
+    config: { rateLimit: perUserRateLimit(40) },
+    schema: { params: IdParamSchema, body: ReplaceQuestionSchema },
+  }, async ({ params, body, user }, reply) => {
+    const data = await replaceQuestionService(params.id, body, user);
+    return reply.send({ success: true, data });
+  });
+
   // GET /api/assessments/:id/ai-prompt
   f.get("/:id/ai-prompt", {
     preHandler: requireInstructor(),
@@ -169,7 +188,7 @@ export default async function assessmentsModule(app: FastifyInstance) {
     },
   }, async (request, reply) => {
     const user = request.user;
-    const { pdf: pdfBuffer, pageWarning } = await generatePhysicalPaperService(
+    const { file, pageWarning, unprintable } = await generatePhysicalPaperService(
       request.params.id,
       request.body,
       user.id,
@@ -178,8 +197,12 @@ export default async function assessmentsModule(app: FastifyInstance) {
     if (pageWarning) {
       reply.header(PAGE_COVERAGE_WARNING_HEADER, encodeURIComponent(pageWarning));
     }
-    reply.header("Content-Type", "application/pdf");
-    reply.header("Content-Disposition", `attachment; filename="assessment-${request.params.id}.pdf"`);
-    return reply.send(pdfBuffer);
+    if (unprintable.length > 0) {
+      reply.header(UNPRINTABLE_TEXT_HEADER, encodeURIComponent(unprintable.slice(0, 20).join(" ")));
+    }
+    const { format } = request.body;
+    reply.header("Content-Type", PAPER_CONTENT_TYPES[format]);
+    reply.header("Content-Disposition", `attachment; filename="assessment-${request.params.id}.${format}"`);
+    return reply.send(file);
   });
 }

@@ -35,7 +35,7 @@ describe("PDF Utility & Validation", () => {
       expect(result.issues).toContain("Truncated PDF structure: Missing %%EOF trailer marker");
     });
 
-    it("validates paper options constraints (totalMarks and paperTime)", () => {
+    it("validates paper options constraints (totalMarks)", () => {
       const validPdf = Buffer.alloc(300, 0);
       validPdf.write("%PDF-1.4", 0);
       validPdf.write("%%EOF", 290);
@@ -43,10 +43,6 @@ describe("PDF Utility & Validation", () => {
       const invalidMarksResult = validateAndProcessPdf(validPdf, { totalMarks: 0 });
       expect(invalidMarksResult.isValid).toBe(false);
       expect(invalidMarksResult.issues).toContain("Total marks must be a positive numeric value");
-
-      const emptyTimeResult = validateAndProcessPdf(validPdf, { paperTime: "   " });
-      expect(emptyTimeResult.isValid).toBe(false);
-      expect(emptyTimeResult.issues).toContain("Paper time field is empty or unformatted");
     });
 
     it("returns isValid true for structurally intact PDF with valid options", () => {
@@ -75,8 +71,6 @@ describe("PDF Utility & Validation", () => {
         paperDuration: "60 mins",
         totalMarks: 20,
         pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 11,
         language: "en",
         notes: "Answer all questions clearly.",
         questions: [
@@ -125,8 +119,6 @@ describe("PDF Utility & Validation", () => {
         paperDuration: "90 mins",
         totalMarks: 25,
         pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 11,
         language: "en",
         questions: [
           {
@@ -191,8 +183,6 @@ describe("PDF Utility & Validation", () => {
         paperDuration: "2 گھنٹے",
         totalMarks: 20,
         pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 11,
         language: "ur",
         notes: "تمام سوالات کے جوابات خوشخط تحریر کریں۔",
         questions: [
@@ -252,7 +242,7 @@ describe("PDF Utility & Validation", () => {
       expect(pdfBuffer.toString("latin1")).toContain("NotoNastaliqUrdu");
     });
 
-    it("appends Answer Key page, student info strip, and page numbers when enabled", async () => {
+    it("prints a paper with matching and multiple choice without marks per question", async () => {
       const options: PhysicalPaperOptions = {
         instituteName: "GradeWise Academy",
         teacherName: "Dr. Hopper",
@@ -262,15 +252,10 @@ describe("PDF Utility & Validation", () => {
         paperDuration: "1 Hour",
         totalMarks: 10,
         pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 11,
         language: "en",
-        includeAnswerKey: true,
         includeStudentInfo: true,
-        groupBySection: false,
         showMarksPerQuestion: false,
         shortAnswerLines: 4,
-        showPageNumbers: true,
         questions: [
           {
             questionNumber: 1,
@@ -305,9 +290,6 @@ describe("PDF Utility & Validation", () => {
 
       const validation = validateAndProcessPdf(pdfBuffer, options);
       expect(validation.isValid).toBe(true);
-      // Multiple pages (exam + answer key)
-      const pageCountMatches = pdfBuffer.toString("latin1").match(/\/Type\s*\/Page\b/g);
-      expect(pageCountMatches?.length ?? 0).toBeGreaterThanOrEqual(2);
     });
 
     it("renders two-column matching questions supplied as a JSON option string", async () => {
@@ -329,8 +311,6 @@ describe("PDF Utility & Validation", () => {
         paperDuration: "1 hour",
         totalMarks: 10,
         pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 11,
         language: "en",
         questions: [
           {
@@ -362,7 +342,7 @@ describe("PDF Utility & Validation", () => {
       expect(validateAndProcessPdf(pdfBuffer, options).isValid).toBe(true);
 
       // Two text blocks on the same baseline with the right column starting
-      // ~35% across the content width prove full-width 35/65 single-line rows.
+      // ~40% across the content width prove full-width 40/60 single-line rows.
       const streams = pdfBuffer.toString("latin1").match(/stream\r?\n[\s\S]*?\r?\nendstream/g) ?? [];
       const hasFullWidthPairs = streams.some((raw) => {
         const content = raw.replace(/^stream\r?\n/, "").replace(/\r?\nendstream$/, "");
@@ -379,7 +359,7 @@ describe("PDF Utility & Validation", () => {
         return positions.some(
           (a) =>
             positions.some(
-              (b) => Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 150 && Math.abs(a.x - b.x) < 195
+              (b) => Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 150 && Math.abs(a.x - b.x) < 215
             )
         );
       });
@@ -418,12 +398,8 @@ describe("PDF Utility & Validation", () => {
           paperDuration: "1 Hour",
           totalMarks: 10,
           pageSize: "A4",
-          headerFontSize: 16,
-          bodyFontSize: 11,
           language: c.language,
-          includeAnswerKey: true,
           includeStudentInfo: true,
-          showPageNumbers: true,
           questions: [
             {
               questionNumber: 1,
@@ -462,8 +438,6 @@ describe("PDF Utility & Validation", () => {
         paperDuration: "2 \u06AF\u06BE\u0646\u0679\u06D2",
         totalMarks: 10,
         pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 11,
         language: "ur",
         notes: "All questions; include pH and CO2 units (20%).",
         questions: [
@@ -476,8 +450,6 @@ describe("PDF Utility & Validation", () => {
             marks: 10,
           },
         ],
-        includeAnswerKey: true,
-        showPageNumbers: true,
       };
 
       const stream = new PassThrough();
@@ -551,8 +523,6 @@ describe("PDF Utility & Validation", () => {
         paperDuration: "2 hours",
         totalMarks: 10,
         pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 11,
         language: "all",
         notes: "pH 7; CO2 20% - \u062A\u0645\u0627\u0645 \u0633\u0648\u0627\u0644\u0627\u062A \u06A9\u06D2 \u062C\u0648\u0627\u0628\u0627\u062A \u0644\u06A9\u06BE\u06CC\u06DA\u06D4",
         questions: [
@@ -564,8 +534,6 @@ describe("PDF Utility & Validation", () => {
             marks: 10,
           },
         ],
-        includeAnswerKey: true,
-        showPageNumbers: true,
       };
 
       const stream = new PassThrough();
@@ -593,12 +561,8 @@ describe("PDF Utility & Validation", () => {
         paperDuration: "20 منٹ",
         totalMarks: 40,
         pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 11,
         language: "ur",
-        includeAnswerKey: false,
         includeStudentInfo: true,
-        showPageNumbers: true,
         questions: [
           {
             questionNumber: 1,

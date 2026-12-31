@@ -12,7 +12,7 @@ import {
   generatedQuestions,
 } from "../../db/schema.js";
 import { eq, sql, and, inArray } from "drizzle-orm";
-import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
+import { AppError, NotFoundError, ForbiddenError, ValidationError } from "../../utils/errors.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput } from "./assessments.schema.js";
 import {
   loadAssessmentForManagement,
@@ -45,6 +45,15 @@ function toBlockRows(
   }));
 }
 
+/** An assessment needs something to write questions from. */
+function assertHasSource(prompt?: string | null, externalLinks?: string[] | null): void {
+  if (prompt?.trim() || externalLinks?.length) return;
+  throw new ValidationError("Provide at least one source: prompt or external links.");
+}
+
+/** The longest title the assessment form accepts. */
+const MAX_FORM_TITLE_LENGTH = 200;
+
 // ─── Create ───────────────────────────────────────────────────────────────────
 
 export async function createAssessmentService(
@@ -54,13 +63,7 @@ export async function createAssessmentService(
   const { title, prompt, externalLinks, questionBlocks: blocks, language, maxAttempts } = input;
 
   const hasLinks = externalLinks && externalLinks.length > 0;
-  if (!prompt?.trim() && !hasLinks) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Provide at least one source: prompt or external links.",
-      422
-    );
-  }
+  assertHasSource(prompt, externalLinks);
 
   return db.transaction(async (trx) => {
     const [assessment] = await trx
@@ -102,7 +105,7 @@ export async function cloneAssessmentService(
     const [cloned] = await trx
       .insert(assessments)
       .values({
-        title: `Clone of ${source.title}`,
+        title: `Clone of ${source.title}`.slice(0, MAX_FORM_TITLE_LENGTH).trim(),
         prompt: source.prompt,
         externalLinks: source.externalLinks,
         instructorId: userId,
@@ -213,7 +216,7 @@ export async function getAssessmentService(
     // The prompt and sources reveal what the exam will ask.
     ...(isStudent ? { prompt: null, external_links: [] } : {}),
     question_blocks: blocks.map(mapBlock),
-    enrolled_count: countResult[0]?.count ?? 0,
+    enrolled_count: Number(countResult[0]?.count ?? 0),
   };
 }
 
@@ -242,6 +245,12 @@ export async function updateAssessmentService(
 
     if (!existing) throw new NotFoundError("Assessment");
     assertCanManageAssessment(existing, userId, role ?? "instructor");
+    if (input.prompt !== undefined || input.externalLinks !== undefined) {
+      assertHasSource(
+        input.prompt !== undefined ? input.prompt : existing.prompt,
+        input.externalLinks ?? existing.externalLinks
+      );
+    }
 
     const [updated] = await trx
       .update(assessments)

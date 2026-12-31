@@ -1,6 +1,12 @@
-/** Starts a new page unless `height` points still fit above the bottom margin. */
-export function ensureRoom(doc: PDFKit.PDFDocument, height: number): void {
-  if (doc.y + height > doc.page.height - doc.page.margins.bottom) doc.addPage();
+import type { PhysicalPaperOptions } from "./types.js";
+
+export type LineAlign = "left" | "center" | "right";
+
+/** Where a line `lineWidth` wide starts inside a box that begins at `x`. */
+export function alignedX(x: number, boxWidth: number, lineWidth: number, align: LineAlign): number {
+  if (align === "right") return x + boxWidth - lineWidth;
+  if (align === "center") return x + (boxWidth - lineWidth) / 2;
+  return x;
 }
 
 interface LineOptions {
@@ -21,4 +27,16 @@ export function drawLine(
   doc.moveTo(x1, y).lineTo(x2, y).stroke();
   if (dashed) doc.undash();
   doc.restore();
+}
+
+/** Points between two columns. */
+export const COLUMN_GAP = 22;
+
+/** Columns of a paper: an A5 page is too narrow for two. */
+export const getColumnCount = ({ pageSize, columns = 1 }: Pick<PhysicalPaperOptions, "pageSize" | "columns">): number =>
+  pageSize === "A5" ? 1 : columns;
+
+export function getMargins(pageSize: PhysicalPaperOptions["pageSize"], columns: number) {
+  const side = columns > 1 || pageSize === "A5" ? 38 : 56;
+  return { top: 44, bottom: 50, left: side, right: side };
 }

@@ -21,7 +21,10 @@ function rows(result: unknown[], onWhere?: (condition: SQL) => void) {
     from: () => ({
       where: (condition: SQL) => {
         onWhere?.(condition);
-        return Object.assign(Promise.resolve(result), { limit: async () => result });
+        return Object.assign(Promise.resolve(result), {
+          limit: async () => result,
+          orderBy: async () => result,
+        });
       },
     }),
   };

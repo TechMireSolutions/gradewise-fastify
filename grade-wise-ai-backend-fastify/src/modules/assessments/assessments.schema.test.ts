@@ -132,60 +132,52 @@ describe("Assessments Module Schemas", () => {
   });
 
   describe("PhysicalPaperSchema", () => {
-    it("validates complete physical paper generation settings", () => {
-      const payload = {
-        instituteName: "Springfield Academy",
-        teacherName: "Prof. John Smith",
-        subjectName: "Physics 201",
-        paperDate: "2026-10-20",
-        paperTime: "10:00 AM",
-        paperDuration: "2 Hours",
-        totalMarks: 100,
-        pageSize: "A4",
-        headerFontSize: 16,
-        bodyFontSize: 12,
-      };
+    const paper = {
+      instituteName: "Springfield Academy",
+      teacherName: "Prof. John Smith",
+      subjectName: "Physics 201",
+      paperDate: "2026-10-20",
+      paperDuration: "2 Hours",
+      totalMarks: 100,
+    };
 
-      const result = PhysicalPaperSchema.safeParse(payload);
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.includeAnswerKey).toBe(true);
-        expect(result.data.includeStudentInfo).toBe(true);
-        expect(result.data.groupBySection).toBe(true);
-        expect(result.data.showMarksPerQuestion).toBe(true);
-        expect(result.data.showPageNumbers).toBe(true);
-        expect(result.data.shortAnswerLines).toBe(2);
-        expect(result.data.shuffleQuestions).toBe(false);
-        expect(result.data.shuffleOptions).toBe(false);
-      }
+    it("needs no start time, and fills in the layout", () => {
+      expect(PhysicalPaperSchema.parse(paper)).toMatchObject({
+        columns: 1,
+        sectionStart: "continue",
+        textSize: "normal",
+        includeStudentInfo: true,
+        includeAnswerSheet: false,
+        showMarksPerQuestion: true,
+        shortAnswerLines: "marks",
+        versionCount: 1,
+        version: 0,
+        document: "paper",
+      });
     });
 
-    it("accepts custom dynamic layout and shuffling options", () => {
-      const payload = {
-        instituteName: "Springfield Academy",
-        teacherName: "Prof. John Smith",
-        subjectName: "Physics 201",
-        paperDate: "2026-10-20",
-        paperTime: "10:00 AM",
-        paperDuration: "2 Hours",
-        totalMarks: 100,
-        includeAnswerKey: false,
-        includeStudentInfo: false,
-        groupBySection: false,
-        showMarksPerQuestion: false,
-        shortAnswerLines: 5,
-        shuffleQuestions: true,
-        shuffleOptions: true,
-        showPageNumbers: false,
-      };
+    it("ignores settings that no longer exist", () => {
+      const result = PhysicalPaperSchema.parse({ ...paper, headerFontSize: 16, includeAnswerKey: true });
+      expect(result).not.toHaveProperty("headerFontSize");
+      expect(result).not.toHaveProperty("includeAnswerKey");
+    });
 
-      const result = PhysicalPaperSchema.safeParse(payload);
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.includeAnswerKey).toBe(false);
-        expect(result.data.shortAnswerLines).toBe(5);
-        expect(result.data.shuffleQuestions).toBe(true);
-      }
+    it("refuses a layout or version that does not exist", () => {
+      const isValid = (changes: object) => PhysicalPaperSchema.safeParse({ ...paper, ...changes }).success;
+      expect(isValid({ columns: 2, sectionStart: "column", versionCount: 4, version: 3 })).toBe(true);
+      expect(isValid({ columns: 3 })).toBe(false);
+      expect(isValid({ sectionAttempts: { short_answer: 5 } })).toBe(true);
+      expect(isValid({ sectionAttempts: { short_answer: 0 } })).toBe(false);
+      expect(isValid({ versionCount: 5 })).toBe(false);
+      expect(isValid({ versionCount: 2, version: 2 })).toBe(false);
+    });
+
+    it("accepts only a JPEG logo of a limited size", () => {
+      const isValid = (logo: string) => PhysicalPaperSchema.safeParse({ ...paper, logo }).success;
+      expect(isValid("data:image/jpeg;base64,/9j/")).toBe(true);
+      expect(isValid("https://example.com/logo.jpg")).toBe(false);
+      expect(isValid("data:image/svg+xml;base64,PHN2Zz4=")).toBe(false);
+      expect(isValid(`data:image/jpeg;base64,${"A".repeat(600_000)}`)).toBe(false);
     });
 
     it("rejects total marks <= 0", () => {
@@ -228,5 +220,25 @@ describe("Assessments Module Schemas", () => {
         expect(result.data.questions?.[0]?.correctAnswer).toContain("Definition 2");
       }
     });
+  });
+});
+
+describe("titles and source links", () => {
+  const base = {
+    title: "Biology",
+    prompt: "Cells",
+    questionBlocks: [{ questionType: "true_false" as const }],
+  };
+  const isValid = (changes: object) => CreateAssessmentSchema.safeParse({ ...base, ...changes }).success;
+
+  it("rejects a title of only spaces", () => {
+    expect(isValid({})).toBe(true);
+    expect(isValid({ title: "   " })).toBe(false);
+  });
+
+  it("accepts only web links, and at most ten", () => {
+    expect(isValid({ externalLinks: ["https://example.com/a"] })).toBe(true);
+    expect(isValid({ externalLinks: ["javascript:alert(1)"] })).toBe(false);
+    expect(isValid({ externalLinks: Array(11).fill("https://example.com/a") })).toBe(false);
   });
 });

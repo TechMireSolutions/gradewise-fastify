@@ -1,288 +1,78 @@
-import { ensureRoom, drawLine } from "./layout.js";
-import { getPrintedMatchingColumns, optionLetter } from "./matching-columns.js";
-import type { PaperQuestion, LangLabels, PhysicalPaperOptions } from "./types.js";
-import type { PdfTextContext } from "./text-context.js";
-import { toNativeDigits } from "./rtl-text.js";
-import type { AnswerKeyEntry } from "./answer-key.js";
+import { drawLine } from "./layout.js";
+import { NO_BREAK } from "./rtl-text.js";
+import { renderMatching, renderOptions, renderWritingLines } from "./question-body.js";
+import type { PaperContext, Wording } from "./text-context.js";
+import type { PhysicalPaperOptions } from "./types.js";
+import type { PrintedQuestion, PrintedSection } from "./versions.js";
 
-const SECTION_TYPE_ORDER = [
-  "multiple_choice",
-  "true_false",
-  "fill_in_the_blank",
-  "short_answer",
-  "matching",
-] as const;
+/** Runs a drawing function without printing it, and returns the height it needs. */
+export type Measure = (draw: (ctx: PaperContext) => void) => number;
 
-interface SectionGroup {
-  typeKey: string;
-  questions: PaperQuestion[];
-  showHeader: boolean;
+export function marksText({ lbl, digits }: Wording, marks: number): string {
+  return `(${digits(marks)}${NO_BREAK}${marks === 1 ? lbl.mark : lbl.marks})`;
 }
 
-function formatUnknownTypeTitle(typeKey: string): string {
-  return typeKey
-    .split("_")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+export function sectionHeading(wording: Wording, section: PrintedSection, index: number): string {
+  const { lbl } = wording;
+  const letter = lbl.sectionLetters[index] ?? String(index + 1);
+  return `${lbl.sectionPrefix} ${letter}: ${section.title} ${marksText(wording, section.marks)}`;
 }
 
+/** "Attempt any 3 of 5 questions.", or nothing when all are to be answered. */
+export const attemptText = ({ lbl, digits }: Wording, { attempt, questions }: PrintedSection): string =>
+  attempt ? lbl.attemptAny.replace("{count}", digits(attempt)).replace("{total}", digits(questions.length)) : "";
+
+export const questionLabel = ({ isRTL, lbl, digits }: Wording, number: number): string =>
+  isRTL ? `${lbl.question} ${digits(number)}:` : `Q${number}.`;
+
+export function drawSectionHeading(ctx: PaperContext, section: PrintedSection, index: number): void {
+  const { doc, flow, sizes, print } = ctx;
+  print(sectionHeading(ctx, section, index), { size: sizes.body + 2, bold: true });
+  drawLine(doc, flow.left, flow.left + flow.width, doc.y, { lineWidth: 0.75 });
+  doc.y += 7;
+  if (section.attempt) {
+    print(attemptText(ctx, section));
+    doc.y += 4;
+  }
+}
+
+/** How many lines to leave for a short answer. */
+export const getLineCount = (setting: number | "marks", marks: number): number =>
+  setting === "marks" ? Math.min(15, Math.max(2, Math.ceil(marks))) : setting;
+
+function drawQuestion(ctx: PaperContext, question: PrintedQuestion, options: PhysicalPaperOptions): void {
+  const { doc, print } = ctx;
+  const { showMarksPerQuestion = true, shortAnswerLines = "marks" } = options;
+  const marks = showMarksPerQuestion ? ` ${marksText(ctx, question.marks)}` : "";
+  print(`${questionLabel(ctx, question.number)} ${question.text}${marks}`, { bold: true });
+
+  if (question.matching) renderMatching(ctx, question.matching);
+  else if (question.options.length > 0) renderOptions(ctx, question.options);
+  else if (question.type === "short_answer") renderWritingLines(ctx, getLineCount(shortAnswerLines, question.marks));
+  doc.y += 9;
+}
+
+/** Prints every section. A question moves whole to the next column or page when it does not fit. */
 export function renderQuestionSections(
-  doc: PDFKit.PDFDocument,
-  ctx: PdfTextContext,
-  lbl: LangLabels,
+  ctx: PaperContext,
+  measure: Measure,
+  sections: PrintedSection[],
   options: PhysicalPaperOptions
-): AnswerKeyEntry[] {
-  const {
-    bodyFontSize,
-    optionFontSize,
-    questions,
-    groupBySection = true,
-    showMarksPerQuestion = true,
-    shortAnswerLines = 2,
-  } = options;
-  const {
-    isRTL,
-    isUrdu,
-    fontLoaded,
-    langKey,
-    contentLeft,
-    contentWidth,
-    applyFont,
-    useEnglish,
-    printRTLText,
-  } = ctx;
-  const optionFontSizeFinal = Math.max(7, optionFontSize ?? bodyFontSize - 1);
+): void {
+  const { doc, flow } = ctx;
+  sections.forEach((section, sectionIndex) => {
+    if (sectionIndex > 0) flow.startSection(options.sectionStart ?? "continue");
 
-  const sections: SectionGroup[] = [];
-  if (groupBySection) {
-    const groupedByType = new Map<string, PaperQuestion[]>();
-    for (const q of questions) {
-      const typeKey = (q.questionType || "multiple_choice").toLowerCase();
-      const list = groupedByType.get(typeKey) ?? [];
-      list.push(q);
-      groupedByType.set(typeKey, list);
-    }
-
-    const orderedTypes: string[] = [
-      ...SECTION_TYPE_ORDER.filter((t) => groupedByType.has(t)),
-      ...Array.from(groupedByType.keys()).filter(
-        (t) => !(SECTION_TYPE_ORDER as readonly string[]).includes(t)
-      ),
-    ];
-
-    for (const typeKey of orderedTypes) {
-      const list = groupedByType.get(typeKey) ?? [];
-      if (list.length > 0) {
-        sections.push({ typeKey, questions: list, showHeader: true });
-      }
-    }
-  } else if (questions.length > 0) {
-    sections.push({ typeKey: "all", questions, showHeader: false });
-  }
-
-  let sequentialNumber = 1;
-  const answerKeyEntries: AnswerKeyEntry[] = [];
-
-  for (let sIdx = 0; sIdx < sections.length; sIdx++) {
-    const section = sections[sIdx]!;
-    const sectionQuestions = section.questions;
-    if (sectionQuestions.length === 0) continue;
-
-    if (section.showHeader) {
-      // Ensure section header is not orphaned at the bottom of a page
-      ensureRoom(doc, 100);
-
-      const sectionLetter = lbl.sectionLetters[sIdx] ?? String(sIdx + 1);
-      const sectionTitle =
-        lbl.sectionTitles[section.typeKey] ?? formatUnknownTypeTitle(section.typeKey);
-      const sectionMarks = sectionQuestions.reduce((sum, item) => sum + Number(item.marks || 0), 0);
-
-      applyFont(true);
-      doc.fontSize(bodyFontSize + 2);
-      if (isRTL && fontLoaded) {
-        const marksText = `(${toNativeDigits(sectionMarks, langKey)} ${lbl.marks})`;
-        printRTLText(`${lbl.sectionPrefix} ${sectionLetter}: ${sectionTitle} ${marksText}`, {
-          align: "right",
-        });
-      } else {
-        useEnglish(true);
-        doc.text(
-          `Section ${sectionLetter}: ${sectionTitle}  (${sectionMarks} marks)`,
-          contentLeft,
-          doc.y,
-          { align: "left", width: contentWidth }
-        );
-      }
-
-      doc.moveDown(0.25);
-      drawLine(doc, contentLeft, contentLeft + contentWidth, doc.y, { lineWidth: 0.75 });
-      doc.moveDown(0.7);
-    }
-
-    for (const q of sectionQuestions) {
-      const qNum = sequentialNumber++;
-      const typeKey = (q.questionType || "multiple_choice").toLowerCase();
-      const matchingCols = typeKey === "matching" ? getPrintedMatchingColumns(q, lbl) : null;
-      const answer = matchingCols ? matchingCols.answer : q.correctAnswer?.trim();
-      if (answer) answerKeyEntries.push({ num: qNum, answer });
-      const optionList =
-        typeKey === "true_false" && (!q.options || q.options.length === 0)
-          ? lbl.trueFalseOptions
-          : typeKey === "matching"
-            ? undefined
-            : q.options;
-
-      const clampedShortLines = Math.max(0, Math.min(8, Math.round(shortAnswerLines)));
-      const extraRows = matchingCols
-        ? Math.max(matchingCols.leftItems.length, matchingCols.rightItems.length) + 1
-        : typeKey === "short_answer"
-          ? clampedShortLines
-          : optionList?.length || 0;
-
-      const rowHeight = optionFontSizeFinal + (isUrdu ? 14 : 8);
-      const estQuestionHeight = 32 + extraRows * rowHeight + 24;
-
-      ensureRoom(doc, estQuestionHeight);
-
-      applyFont(true);
-      doc.fontSize(bodyFontSize);
-
-      const cleanQuestionText = (q.questionText || "")
-        .replace(
-          /^(?:Q\d+[:.]?|Question\s*\d+[:.]?|سوال\s*[\d\u0660-\u0669\u06F0-\u06F9]+[:.]?|السؤال\s*[\d\u0660-\u0669\u06F0-\u06F9]+[:.]?|[\d\u0660-\u0669\u06F0-\u06F9]+[:.-])\s*/i,
-          ""
-        )
-        .replace(/\s*\(\s*\d+\s*(?:marks?|mark|علامات?|علامة|نمبر|نمره)?\s*\)\s*$/i, "")
-        .trim();
-
-      if (isRTL && fontLoaded) {
-        const localizedNum = toNativeDigits(qNum, langKey);
-        const marksSuffix = showMarksPerQuestion
-          ? ` (${toNativeDigits(q.marks, langKey)} ${lbl.marks})`
-          : "";
-        const questionFullText = `${lbl.question} ${localizedNum}: ${cleanQuestionText}${marksSuffix}`;
-        printRTLText(questionFullText, { align: "right" });
-      } else {
-        useEnglish(true);
-        const marksSuffix = showMarksPerQuestion ? `  (${q.marks} marks)` : "";
-        doc.text(`Q${qNum}. ${cleanQuestionText}${marksSuffix}`, contentLeft, doc.y, {
-          align: "left",
-          width: contentWidth,
-        });
-      }
-
-      if (
-        typeKey === "matching" &&
-        matchingCols &&
-        (matchingCols.leftItems.length > 0 || matchingCols.rightItems.length > 0)
-      ) {
-        doc.moveDown(0.3);
-        // Full-width single-line pairs: narrow prompt column (~35%) and wide
-        // answer column (~65%) so long A/B/C/D entries reach the page edge.
-        const leftColWidth = contentWidth * 0.35 - 6;
-        const rightColWidth = contentWidth * 0.65 - 6;
-        const leftColX = isRTL ? contentLeft + contentWidth * 0.65 + 6 : contentLeft;
-        const rightColX = isRTL ? contentLeft : contentLeft + contentWidth * 0.35 + 6;
-
-        applyFont(true);
-        doc.fontSize(optionFontSizeFinal);
-        const headerY = doc.y;
-        if (isRTL && fontLoaded) {
-          printRTLText(lbl.columnA, leftColX, headerY, { width: leftColWidth, align: "right" });
-          printRTLText(lbl.columnB, rightColX, headerY, { width: rightColWidth, align: "right" });
-          doc.y = Math.max(doc.y, headerY + doc.currentLineHeight() + 4);
-        } else {
-          useEnglish(true);
-          doc.text(lbl.columnA, leftColX, headerY, { width: leftColWidth, align: "left" });
-          doc.text(lbl.columnB, rightColX, headerY, { width: rightColWidth, align: "left" });
-          doc.y = Math.max(doc.y, headerY + doc.currentLineHeight() + 4);
-        }
-
-        const pairCount = Math.max(matchingCols.leftItems.length, matchingCols.rightItems.length);
-        applyFont(false);
-        doc.fontSize(optionFontSizeFinal);
-
-        for (let i = 0; i < pairCount; i++) {
-          ensureRoom(doc, doc.currentLineHeight() + 6);
-          const rowY = doc.y;
-          const leftVal = matchingCols.leftItems[i];
-          const rightVal = matchingCols.rightItems[i];
-          const optLetter = optionLetter(lbl, i);
-
-          if (isRTL && fontLoaded) {
-            if (leftVal) {
-              printRTLText(`${toNativeDigits(i + 1, langKey)}. ${leftVal}`, leftColX, rowY, {
-                width: leftColWidth,
-                align: "right",
-              });
-            }
-            const afterLeftY = doc.y;
-            if (rightVal) {
-              printRTLText(`${optLetter}. ${rightVal}`, rightColX, rowY, {
-                width: rightColWidth,
-                align: "right",
-              });
-            }
-            doc.y = Math.max(afterLeftY, doc.y, rowY + doc.currentLineHeight() + 4);
-          } else {
-            useEnglish(false);
-            if (leftVal) {
-              doc.text(`${i + 1}. ${leftVal}`, leftColX, rowY, {
-                width: leftColWidth,
-                align: "left",
-              });
-            }
-            const afterLeftY = doc.y;
-            if (rightVal) {
-              doc.text(`${optLetter}. ${rightVal}`, rightColX, rowY, {
-                width: rightColWidth,
-                align: "left",
-              });
-            }
-            doc.y = Math.max(afterLeftY, doc.y, rowY + doc.currentLineHeight() + 4);
-          }
-        }
-      } else if (optionList && optionList.length > 0) {
-        doc.moveDown(0.15);
-        applyFont(false);
-        doc.fontSize(optionFontSizeFinal);
-        for (let i = 0; i < optionList.length; i++) {
-          const optLabel = optionLetter(lbl, i);
-          const optionVal = optionList[i] || "";
-          if (isRTL && fontLoaded) {
-            printRTLText(`${optLabel}.  ${optionVal}`, { align: "right" });
-          } else {
-            useEnglish(false);
-            doc.text(`   ${optLabel}. ${optionVal}`, contentLeft, doc.y, {
-              align: "left",
-              width: contentWidth,
-            });
-          }
-        }
-      } else if (typeKey === "short_answer") {
-        // Leave clean writing lines for short-answer questions on physical paper
-        const lineCount = Math.max(0, Math.min(8, Math.round(shortAnswerLines)));
-        if (lineCount > 0) {
-          doc.moveDown(0.5);
-          const lineSpacing = Math.max(18, bodyFontSize * 1.6);
-          for (let l = 0; l < lineCount; l++) {
-            ensureRoom(doc, lineSpacing);
-            doc.y += lineSpacing * 0.6;
-            drawLine(doc, contentLeft, contentLeft + contentWidth, doc.y, {
-              lineWidth: 0.4,
-              dashed: true,
-            });
-            doc.y += lineSpacing * 0.4;
-          }
-        }
-      }
-
-      doc.moveDown(0.9);
-    }
-
-    doc.moveDown(0.6);
-  }
-
-  return answerKeyEntries;
+    section.questions.forEach((question, index) => {
+      // A heading is placed together with its first question, so it never stands alone.
+      const draw = (target: PaperContext) => {
+        if (index === 0) drawSectionHeading(target, section, sectionIndex);
+        drawQuestion(target, question, options);
+      };
+      flow.ensure(measure(draw) - 9);
+      draw(ctx);
+    });
+    doc.y += 6;
+  });
+  flow.finishPage();
 }
