@@ -8,6 +8,9 @@ import { cn } from "@/lib/cn.js";
 import { card, headingGradient, nav, btn, shape, focusRing } from "@/lib/ui.js";
 import { getRoleBadgeColor } from "@/utils/roleDisplay.js";
 import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
+import { getDashboardRoles } from "@/config/roles.js";
+import { getActiveDashboardRole } from "@/utils/redirectByRole.js";
+import DashboardSwitcher, { DashboardLinks } from "./DashboardSwitcher.jsx";
 import useAuthStore from "@/features/auth/store.js";
 import { ThemeToggle } from "@/components/theme";
 import {
@@ -52,6 +55,22 @@ export function NavIcon({ iconKey, className = "w-4 h-4 shrink-0" }) {
   return <Icon className={className} aria-hidden="true" />;
 }
 
+const userChip = "flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-border bg-card/70 shadow-none";
+
+function UserSummary({ user, icon: Icon, detail }) {
+  return (
+    <>
+      <span className="text-indigo-700 dark:text-indigo-400 text-sm shrink-0">
+        <Icon aria-hidden="true" />
+      </span>
+      <span className="hidden xl:block max-w-[9rem]">
+        <span className="block text-xs font-semibold text-foreground leading-tight truncate">{user.name}</span>
+        <span className="block text-xs text-muted-foreground leading-tight truncate">{detail}</span>
+      </span>
+    </>
+  );
+}
+
 function Navbar() {
   const { user, logout } = useAuthStore();
   const pathname = usePathname();
@@ -60,7 +79,9 @@ function Navbar() {
 
   const UserRoleIcon = ROLE_ICON_MAP[user?.role] ?? FaUser;
   const brandHref = getBrandHref(user);
-  const navLinks = getNavItems(user);
+  const navLinks = getNavItems(user, pathname);
+  const activeRole = user && getActiveDashboardRole(user.role, pathname);
+  const canSwitch = getDashboardRoles(user?.role).length > 1;
   const roleLabel = user ? (ROLE_LABELS[user.role] ?? user.role) : "";
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
@@ -131,26 +152,19 @@ function Navbar() {
 
             {user && (
               <div className="flex items-center gap-2 ps-2.5 ms-1 border-s border-border shrink-0">
-                <div
-                  title={`${user.name} (${roleLabel})`}
-                  className={cn(
-                    "flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-border bg-card/70 shadow-none"
-                  )}
-                >
-                  <div className="text-indigo-700 dark:text-indigo-400 text-sm shrink-0">
-                    <UserRoleIcon aria-hidden="true" />
+                {canSwitch ? (
+                  <DashboardSwitcher role={user.role} activeRole={activeRole} className={userChip}>
+                    <UserSummary user={user} icon={ROLE_ICON_MAP[activeRole]} detail={`${ROLE_LABELS[activeRole]} dashboard`} />
+                  </DashboardSwitcher>
+                ) : (
+                  <div title={`${user.name} (${roleLabel})`} className={userChip}>
+                    <UserSummary
+                      user={user}
+                      icon={UserRoleIcon}
+                      detail={user.name?.trim().toLowerCase() === roleLabel.toLowerCase() ? user.email || roleLabel : roleLabel}
+                    />
                   </div>
-                  <div className="hidden xl:block max-w-[9rem]">
-                    <div className="text-xs font-semibold text-foreground leading-tight truncate">
-                      {user.name}
-                    </div>
-                    <div className="text-xs text-muted-foreground leading-tight truncate">
-                      {user.name?.trim().toLowerCase() === roleLabel.toLowerCase()
-                        ? user.email || roleLabel
-                        : roleLabel}
-                    </div>
-                  </div>
-                </div>
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -243,6 +257,14 @@ function Navbar() {
                         </Link>
                       );
                     })}
+                    {canSwitch && (
+                      <div role="group" aria-labelledby="drawer-dashboards" className="mt-4 space-y-1 border-t border-border pt-4">
+                        <p id="drawer-dashboards" className="px-3 pb-1 text-xs font-semibold text-muted-foreground">
+                          Switch dashboard
+                        </p>
+                        <DashboardLinks role={user.role} activeRole={activeRole} onNavigate={closeMobileMenu} />
+                      </div>
+                    )}
                   </nav>
 
                   {user && (

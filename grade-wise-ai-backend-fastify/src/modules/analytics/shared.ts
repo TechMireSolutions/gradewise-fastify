@@ -79,6 +79,9 @@ export function completedAttemptPercentageAvgSql() {
 }
 
 
+/** Attempts that count in class figures: staff trying an exam must not change them. */
+export const isStudentAttempt = eq(assessmentAttempts.isStaff, false);
+
 /** Completed attempts of one student. */
 export function completedAttemptsOf(studentId: number) {
   return and(

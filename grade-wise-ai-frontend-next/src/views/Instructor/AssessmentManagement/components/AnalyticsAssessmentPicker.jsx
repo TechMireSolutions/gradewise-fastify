@@ -10,6 +10,7 @@ export default function AnalyticsAssessmentPicker({
   assessments = [],
   selectedAssessmentId,
   onSelectAssessment,
+  showOwner = false,
 }) {
   return (
     <div className={cn(card, "shadow-2xl overflow-hidden")}>
@@ -47,6 +48,9 @@ export default function AnalyticsAssessmentPicker({
                       <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2">
                         {assessment.title}
                       </h3>
+                      {showOwner && (
+                        <p className="mb-1 text-sm text-secondary-foreground">Instructor: {assessment.instructorName}</p>
+                      )}
                       <div className="flex items-center text-sm text-muted-foreground">
                         <FaCalendarAlt className="me-2 text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
                         Created: {createdLabel}
@@ -68,7 +72,11 @@ export default function AnalyticsAssessmentPicker({
           <EmptyState
             icon={FaChartBar}
             title="No results yet"
-            description="Results appear here once a student starts one of your assessments. Enroll students to get going."
+            description={
+              showOwner
+                ? "Results appear here once a student starts an assessment."
+                : "Results appear here once a student starts one of your assessments. Enroll students to get going."
+            }
           />
         )}
       </div>

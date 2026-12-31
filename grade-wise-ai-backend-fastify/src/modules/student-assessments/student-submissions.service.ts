@@ -6,7 +6,7 @@ import {
 } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import { NotFoundError, ForbiddenError } from "../../utils/errors.js";
-import { isAdminRole } from "../../constants/roles.js";
+import { hasRole, isAdminRole } from "../../constants/roles.js";
 import { computeAttemptPercentage } from "../../utils/scores.js";
 import { loadAttemptQuestions, studentSafeOptions } from "./generation.js";
 
@@ -25,11 +25,13 @@ export async function getSubmissionDetailsService(
 
   if (!attempt[0]) throw new NotFoundError("Submission");
 
-  if (role === "student") {
-    if (attempt[0].studentId !== userId) {
-      throw new ForbiddenError("Access denied to this submission");
-    }
-  } else if (!isAdminRole(role)) {
+  // Whoever takes an exam is its student, whatever their role: an admin must not
+  // see the answers of their own open attempt either.
+  const isOwnAttempt = attempt[0].studentId === userId;
+  if (!isOwnAttempt && !hasRole(role, "instructor")) {
+    throw new ForbiddenError("Access denied to this submission");
+  }
+  if (!isOwnAttempt && !isAdminRole(role)) {
     const [assessment] = await db
       .select({ instructorId: assessments.instructorId })
       .from(assessments)
@@ -53,7 +55,7 @@ export async function getSubmissionDetailsService(
   let totalPossibleMarks = 0;
   let pendingGradingCount = 0;
   const canRevealAnswerMaterial =
-    role !== "student" || attempt[0].status === "completed";
+    !isOwnAttempt || attempt[0].status === "completed";
 
   const results = questions.map((q) => {
     const answer = answerMap.get(q.id);

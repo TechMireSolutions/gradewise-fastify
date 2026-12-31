@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 const select = vi.hoisted(() => vi.fn());
 vi.mock("../../db/index.js", () => ({ db: { select } }));
-vi.mock("../assessments/assessments-common.js", () => ({ loadAssessmentForManagement: vi.fn() }));
+vi.mock("../assessments/assessments-common.js", () => ({
+  assessmentsInScope: vi.fn(),
+  loadAssessmentForManagement: vi.fn(),
+}));
 
 import { getAssessmentStudents } from "./instructor-analytics.service.js";
 
@@ -35,5 +38,24 @@ describe("getAssessmentStudents", () => {
     const [ali, sana] = await getAssessmentStudents(5, 7, "instructor");
     expect(ali).toMatchObject({ isEnrolled: true, status: null, percentage: null });
     expect(sana).toMatchObject({ isEnrolled: false, status: "completed", percentage: 80 });
+  });
+
+  it("marks staff, before and after they take the exam", async () => {
+    const attempt = { status: "completed", score: "1", startedAt: null, completedAt: null };
+    select
+      .mockReturnValueOnce(
+        query([
+          { studentId: 1, name: "Admin", role: "admin", enrollmentId: 4 },
+          { studentId: 2, name: "Now an instructor", role: "instructor", enrollmentId: 5 },
+          { studentId: 3, name: "Student", role: "student", enrollmentId: 6 },
+        ])
+      )
+      .mockReturnValueOnce(query([]))
+      // Taken while still a student, so it keeps counting for the class.
+      .mockReturnValueOnce(query([{ id: 9, studentId: 2, isStaff: false, ...attempt }]))
+      .mockReturnValueOnce(query([]))
+      .mockReturnValueOnce(query([]));
+    const students = await getAssessmentStudents(5, 7, "instructor");
+    expect(students.map(({ isStaff }) => isStaff)).toEqual([true, false, false]);
   });
 });

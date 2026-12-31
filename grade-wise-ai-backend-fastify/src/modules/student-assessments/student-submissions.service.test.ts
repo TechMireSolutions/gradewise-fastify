@@ -118,3 +118,41 @@ describe("getSubmissionDetailsService — student visibility", () => {
     expect(reviewed["rubricBreakdown"]).toEqual(answer.rubricBreakdown);
   });
 });
+
+describe("getSubmissionDetailsService — higher roles", () => {
+  beforeEach(() => mocks.select.mockReset());
+
+  const open = (studentId: number, ...assessment: unknown[]) => {
+    mocks.select.mockReturnValueOnce(
+      attemptChain({ id: 99, assessmentId: 7, studentId, status: "pending", score: "0" })
+    );
+    for (const row of assessment) mocks.select.mockReturnValueOnce(attemptChain(row as Record<string, unknown>));
+    mocks.select.mockReturnValueOnce(questionChain([question])).mockReturnValueOnce(answerChain([]));
+  };
+
+  it.each(["instructor", "admin", "super_admin"])(
+    "hides the answers of their own open attempt from: %s",
+    async (role) => {
+      open(3);
+      const [reviewed] = (await getSubmissionDetailsService(3, 99, role)).results;
+      expect(reviewed).toMatchObject({ questionId: 501 });
+      expect(reviewed).not.toHaveProperty("correctAnswer");
+      expect(reviewed).not.toHaveProperty("rubricPoints");
+    }
+  );
+
+  it("shows a student's answers to the instructor of the exam and to admins", async () => {
+    open(1, { instructorId: 3 });
+    expect((await getSubmissionDetailsService(3, 99, "instructor")).results[0]).toHaveProperty("correctAnswer");
+    open(1);
+    expect((await getSubmissionDetailsService(4, 99, "admin")).results[0]).toHaveProperty("correctAnswer");
+  });
+
+  it("refuses other students and other instructors", async () => {
+    open(1);
+    await expect(getSubmissionDetailsService(2, 99, "student")).rejects.toMatchObject({ statusCode: 403 });
+    mocks.select.mockReset();
+    open(1, { instructorId: 8 });
+    await expect(getSubmissionDetailsService(3, 99, "instructor")).rejects.toMatchObject({ statusCode: 403 });
+  });
+});

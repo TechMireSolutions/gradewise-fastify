@@ -3,6 +3,8 @@
 import { cn } from "@/lib/cn.js";
 import { accentPanel, card, cardHeader, chip, chipTone, focusRing, iconBadge, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
 import { ErrorState, LoadingSpinner, SearchField } from "@/components/ui";
+import StaffBadge from "@/components/ui/StaffBadge.jsx";
+import { hasRole } from "@/config/roles.js";
 import { FaUsers, FaUserGraduate, FaUserMinus } from "react-icons/fa";
 
 function UnenrollButton({ student, onClick }) {
@@ -100,7 +102,7 @@ export default function EnrolledRosterTable({
                   {students.map((s) => (
                     <tr key={s?.id} className={tableRowHover}>
                       <td className="px-6 py-3.5 text-sm font-medium text-foreground">
-                        {s?.name}
+                        {s?.name} {hasRole(s?.role, "instructor") && <StaffBadge className="ms-1" />}
                       </td>
                       <td className="px-6 py-3.5 text-sm text-muted-foreground">
                         {s?.email}
@@ -124,6 +126,7 @@ export default function EnrolledRosterTable({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-foreground text-sm truncate">{s?.name}</p>
+                    {hasRole(s?.role, "instructor") && <StaffBadge />}
                     <p className="text-xs text-muted-foreground truncate">{s?.email}</p>
                   </div>
                   <UnenrollButton student={s} onClick={onRequestUnenroll} />

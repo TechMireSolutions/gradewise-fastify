@@ -8,9 +8,15 @@ import {
   enrollments,
 } from "../../db/schema.js";
 import { eq, and, sql, desc, inArray, isNotNull, or } from "drizzle-orm";
-import { loadAssessmentForManagement } from "../assessments/assessments-common.js";
+import { assessmentsInScope, loadAssessmentForManagement } from "../assessments/assessments-common.js";
 import { roundScore } from "../../utils/scores.js";
-import { getCompletedAttempt, getAttemptQuestionsWithAnswers, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
+import {
+  completedAttemptPercentageAvgSql,
+  getAttemptQuestionsWithAnswers,
+  getCompletedAttempt,
+  isStudentAttempt,
+} from "../analytics/shared.js";
+import type { AssessmentScope } from "../../schemas/common.js";
 
 export async function getInstructorOverview(instructorId: number) {
   const [assessmentCounts] = await db
@@ -25,7 +31,8 @@ export async function getInstructorOverview(instructorId: number) {
     .select({ count: sql<number>`count(distinct ${enrollments.studentId})` })
     .from(enrollments)
     .innerJoin(assessments, eq(enrollments.assessmentId, assessments.id))
-    .where(eq(assessments.instructorId, instructorId));
+    .innerJoin(users, eq(enrollments.studentId, users.id))
+    .where(and(eq(assessments.instructorId, instructorId), eq(users.role, "student")));
 
   const [attemptMetrics] = await db
     .select({
@@ -37,7 +44,8 @@ export async function getInstructorOverview(instructorId: number) {
     .where(
       and(
         eq(assessments.instructorId, instructorId),
-        eq(assessmentAttempts.status, "completed")
+        eq(assessmentAttempts.status, "completed"),
+        isStudentAttempt
       )
     );
 
@@ -50,21 +58,23 @@ export async function getInstructorOverview(instructorId: number) {
   };
 }
 
-export async function getInstructorExecutedAssessments(instructorId: number) {
+export async function getExecutedAssessments(scope: AssessmentScope, requester: { id: number; role: string }) {
   const rows = await db
     .select({
       id: assessments.id,
       title: assessments.title,
       isExecuted: assessments.isExecuted,
       createdAt: assessments.createdAt,
+      instructorName: users.name,
       attemptCount: sql<number>`count(distinct ${assessmentAttempts.id})`,
       completedCount: sql<number>`count(distinct case when ${assessmentAttempts.status} = 'completed' then ${assessmentAttempts.id} end)`,
       avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessments)
-    .leftJoin(assessmentAttempts, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(and(eq(assessments.instructorId, instructorId), eq(assessments.isExecuted, true)))
-    .groupBy(assessments.id)
+    .innerJoin(users, eq(users.id, assessments.instructorId))
+    .leftJoin(assessmentAttempts, and(eq(assessmentAttempts.assessmentId, assessments.id), isStudentAttempt))
+    .where(and(assessmentsInScope(scope, requester), eq(assessments.isExecuted, true)))
+    .groupBy(assessments.id, users.name)
     .orderBy(sql`${assessments.createdAt} DESC`);
 
   return rows.map((row) => ({
@@ -102,6 +112,7 @@ export async function getAssessmentStudents(
       studentId: users.id,
       name: users.name,
       email: users.email,
+      role: users.role,
       enrollmentId: enrollments.id,
     })
     .from(users)
@@ -138,6 +149,7 @@ export async function getAssessmentStudents(
       score: assessmentAttempts.score,
       startedAt: assessmentAttempts.startedAt,
       completedAt: assessmentAttempts.completedAt,
+      isStaff: assessmentAttempts.isStaff,
     })
     .from(assessmentAttempts)
     .where(eq(assessmentAttempts.assessmentId, assessmentId))
@@ -218,6 +230,8 @@ export async function getAssessmentStudents(
       name: student.name,
       email: student.email,
       isEnrolled: student.enrollmentId !== null,
+      /** Listed, but left out of the class figures. */
+      isStaff: attempt?.isStaff ?? student.role !== "student",
       status: attempt?.status ?? null,
       score: attempt?.score ?? null,
       startedAt: attempt?.startedAt ?? null,

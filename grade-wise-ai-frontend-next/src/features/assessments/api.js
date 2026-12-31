@@ -7,6 +7,11 @@ import apiClient from "@/lib/apiClient.js";
 export const fetchInstructorAssessments = () =>
   apiClient.get("/assessments");
 
+/** First part of the query key of the list with every instructor's assessments (admins only). */
+export const ALL_ASSESSMENTS_KEY = "all-assessments";
+
+export const fetchAllAssessmentsApi = () => apiClient.get("/assessments", { params: { scope: "all" } });
+
 export const fetchAssessmentById = (assessmentId) =>
   apiClient.get(`/assessments/${assessmentId}`);
 
@@ -74,6 +79,9 @@ export const fetchAllCandidatesApi = (assessmentId, params) =>
 
 export const enrollStudentsApi = (assessmentId, studentIds) =>
   apiClient.post(`/assessments/${assessmentId}/enrollments`, { studentIds });
+
+/** Lets the signed-in instructor or admin take an exam they manage. */
+export const enrollMyselfApi = (assessmentId) => apiClient.post(`/assessments/${assessmentId}/enrollments/me`);
 
 export const undoEnrollmentsApi = (assessmentId, studentIds) =>
   apiClient.post(`/assessments/${assessmentId}/enrollments/undo`, { studentIds });

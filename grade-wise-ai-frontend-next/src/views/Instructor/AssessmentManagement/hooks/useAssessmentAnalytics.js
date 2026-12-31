@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
+import useAssessmentScope from "@/features/assessments/scopeStore.js";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
 import { scrollToElement } from "@/utils/scrollToElement.js";
 
@@ -24,19 +25,23 @@ export default function useAssessmentAnalytics() {
     fetchAssessmentStudents,
     fetchStudentQuestions,
   } = useInstructorAnalyticsStore();
+  const { scope } = useAssessmentScope();
   const questionsRef = useRef(null);
 
   useEffect(() => {
-    fetchAssessments();
+    fetchAssessments(scope);
+  }, [assessmentId, scope, fetchAssessments]);
+
+  useEffect(() => {
     if (assessmentId) fetchAssessmentStudents(assessmentId);
-  }, [assessmentId, fetchAssessments, fetchAssessmentStudents]);
+  }, [assessmentId, fetchAssessmentStudents]);
 
   const viewStudentAnswers = async (studentId) => {
     const isShown = await fetchStudentQuestions(assessmentId, studentId);
     if (isShown) scrollToElement(questionsRef);
   };
 
-  // Until the effect above runs, the store may still hold another assessment's results.
+  // Until the effects above run, the store may still hold another assessment's results.
   const hasOwnResults = assessmentId !== null && selectedAssessmentId === assessmentId;
 
   return {
@@ -44,7 +49,8 @@ export default function useAssessmentAnalytics() {
     assessments,
     assessmentsLoaded,
     assessmentsStatus: sections.assessments,
-    retryAssessments: fetchAssessments,
+    retryAssessments: () => fetchAssessments(scope),
+    showsAll: scope === "all",
     selectedAssessment: assessments.find((item) => item.id === assessmentId) ?? null,
     students: hasOwnResults ? students : [],
     studentsStatus: hasOwnResults ? sections.students : { loading: true, error: null },

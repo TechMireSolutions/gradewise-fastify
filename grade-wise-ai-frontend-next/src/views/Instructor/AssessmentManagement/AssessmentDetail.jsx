@@ -23,6 +23,7 @@ export default function AssessmentDetail() {
     loadAssessment,
     isCloning,
     handleClone,
+    takeMyself,
     dialogs,
     modal,
     closeModal,
@@ -59,6 +60,7 @@ export default function AssessmentDetail() {
             assessment={currentAssessment}
             isCloning={isCloning}
             onClone={handleClone}
+            takeMyself={takeMyself}
             onOpenPaper={dialogs.openPaper}
             onDelete={dialogs.requestDelete}
           />

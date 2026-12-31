@@ -12,6 +12,7 @@ import {
   FaCopy,
   FaUsers,
   FaPrint,
+  FaPencilAlt,
   FaBinoculars,
   FaChartBar,
   FaTrash,
@@ -21,6 +22,7 @@ export default function AssessmentDetailHeader({
   assessment,
   isCloning,
   onClone,
+  takeMyself,
   onOpenPaper,
   onDelete,
 }) {
@@ -76,6 +78,16 @@ export default function AssessmentDetailHeader({
               <FaBinoculars aria-hidden="true" />
               <span>Preview</span>
             </Link>
+            <button
+              type="button"
+              onClick={takeMyself.takeExam}
+              disabled={takeMyself.isOpening}
+              title="Take it as a student would. Your result is marked as staff and left out of class averages."
+              className={cn(btn.secondary, focusRing)}
+            >
+              <FaPencilAlt aria-hidden="true" />
+              <span>{takeMyself.isOpening ? "Opening..." : "Take this exam myself"}</span>
+            </button>
             {assessment.is_executed && (
               <Link
                 href={`/instructor/assessments/${assessment.id}/analytics`}

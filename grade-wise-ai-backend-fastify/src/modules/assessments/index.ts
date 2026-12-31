@@ -15,12 +15,13 @@ import {
 } from "./assessments.schema.js";
 import {
   createAssessmentService,
-  getInstructorAssessmentsService,
+  getAssessmentsService,
   getAssessmentService,
   updateAssessmentService,
   deleteAssessmentService,
   enrollStudentService,
   enrollStudentsService,
+  enrollMyselfService,
   undoEnrollmentsService,
   getCandidatesService,
   getSelectableCandidatesService,
@@ -36,7 +37,7 @@ import { replaceQuestionService } from "./question-replacement.service.js";
 import { checkSourceLink } from "./source-links.js";
 import { perUserRateLimit } from "../../plugins/rate-limit.js";
 import { PAGE_COVERAGE_WARNING_HEADER, UNPRINTABLE_TEXT_HEADER } from "../../constants/headers.js";
-import { IdParamSchema, IdStudentIdParamSchema } from "../../schemas/common.js";
+import { AssessmentScopeQuerySchema, IdParamSchema, IdStudentIdParamSchema } from "../../schemas/common.js";
 
 const PAPER_CONTENT_TYPES = {
   pdf: "application/pdf",
@@ -67,12 +68,12 @@ export default async function assessmentsModule(app: FastifyInstance) {
     return reply.send({ success: true, data });
   });
 
-  // GET /api/assessments
+  // GET /api/assessments: the user's own, or with `scope=all` everyone's (admins only)
   f.get("/", {
     preHandler: requireInstructor(),
+    schema: { querystring: AssessmentScopeQuerySchema },
   }, async (request, reply) => {
-    const user = request.user;
-    const data = await getInstructorAssessmentsService(user.id);
+    const data = await getAssessmentsService(request.query.scope, request.user);
     return reply.send({ success: true, data });
   });
 
@@ -161,6 +162,15 @@ export default async function assessmentsModule(app: FastifyInstance) {
     const { id, role } = request.user;
     const data = await enrollStudentsService(request.params.id, request.body.studentIds, id, role);
     return reply.send({ success: true, message: `${data.enrolledIds.length} students enrolled.`, data });
+  });
+
+  // POST /api/assessments/:id/enrollments/me: take an exam you manage, as its students do
+  f.post("/:id/enrollments/me", {
+    preHandler: requireInstructor(),
+    schema: { params: IdParamSchema },
+  }, async ({ params, user }, reply) => {
+    await enrollMyselfService(params.id, user.id, user.role);
+    return reply.send({ success: true, message: "You can now take this exam." });
   });
 
   // POST /api/assessments/:id/enrollments/undo

@@ -197,6 +197,8 @@ export const assessmentAttempts = pgTable(
     language: text("language").notNull().default("en"),
     /** Why the questions could not be generated, when trying again cannot help. */
     failureCode: text("failure_code"),
+    /** Taken by an instructor or admin, so left out of class figures. Stays true if their role changes. */
+    isStaff: boolean("is_staff").notNull().default(false),
   },
   (t) => [
     index("attempts_assessment_idx").on(t.assessmentId),

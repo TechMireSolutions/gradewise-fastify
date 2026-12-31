@@ -21,7 +21,7 @@ export default function MobileBottomNav() {
 
   if (!user) return null;
 
-  const items = getBottomNavItems(user);
+  const items = getBottomNavItems(user, pathname);
   if (items.length === 0) return null;
 
   const gridCols = GRID_COLS_MAP[items.length] ?? "grid-cols-4";

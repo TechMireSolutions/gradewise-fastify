@@ -3,7 +3,7 @@ import { containsPattern } from "../../utils/search-pattern.js";
 import { eq, ne, sql, and, or, ilike, desc } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
-import { completedAttemptPercentageAvgSql } from "../analytics/shared.js";
+import { completedAttemptPercentageAvgSql, isStudentAttempt } from "../analytics/shared.js";
 import { roundScore } from "../../utils/scores.js";
 import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
 import { canChangeUserRole } from "../../constants/roles.js";
@@ -40,7 +40,8 @@ export async function getAdminOverviewService(requesterRole?: string): Promise<A
       completed: sql<number>`count(case when ${assessmentAttempts.status} = 'completed' then 1 end)`,
       avgScore: completedAttemptPercentageAvgSql(),
     })
-    .from(assessmentAttempts);
+    .from(assessmentAttempts)
+    .where(isStudentAttempt);
 
   return {
     users: {

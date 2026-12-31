@@ -57,3 +57,10 @@ test("isActiveNavPath matches exact and nested paths without matching create und
   assert.strictEqual(isActiveNavPath("/instructor/assessments/create", "/instructor/assessments"), false);
   assert.strictEqual(isActiveNavPath("/instructor/assessments/create", "/instructor/assessments/create"), true);
 });
+
+test("the menu follows the open dashboard, and only downwards", () => {
+  const hrefs = (role, pathname) => getNavItems({ role }, pathname).map((item) => item.href);
+  assert.deepStrictEqual(hrefs("admin", "/instructor/students"), hrefs("instructor"));
+  assert.deepStrictEqual(hrefs("super_admin", "/student/analytics"), hrefs("student"));
+  assert.deepStrictEqual(hrefs("student", "/admin/dashboard"), hrefs("student"));
+});

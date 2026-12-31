@@ -78,6 +78,12 @@ export async function enrollStudentsService(
   return db.transaction((trx) => enrollStudentsWithin(trx, assessmentId, requested));
 }
 
+/** Lets staff take an exam they manage. Doing it again changes nothing. */
+export async function enrollMyselfService(assessmentId: number, userId: number, role: string): Promise<void> {
+  await loadAssessmentForManagement(assessmentId, userId, role);
+  await db.insert(enrollments).values({ assessmentId, studentId: userId }).onConflictDoNothing();
+}
+
 /** Takes back enrollments just made. Students who have started the exam since then stay enrolled. */
 export async function undoEnrollmentsService(
   assessmentId: number,

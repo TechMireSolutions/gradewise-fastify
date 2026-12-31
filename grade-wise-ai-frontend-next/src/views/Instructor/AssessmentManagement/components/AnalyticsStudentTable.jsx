@@ -5,6 +5,7 @@ import { accentPanel, card, statSurface, tableHead, tableHeadCell, tableRowHover
 import Button from "@/components/ui/Button.jsx";
 import EmptyState from "@/components/ui/EmptyState";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import StaffBadge from "@/components/ui/StaffBadge.jsx";
 import { FaUsers, FaEye } from "react-icons/fa";
 
 function PendingGradingNote({ count }) {
@@ -40,6 +41,7 @@ function toRow(student, index) {
     pendingGrading: student.pendingGrading,
     isCompleted,
     isEnrolled: student.isEnrolled !== false,
+    isStaff: Boolean(student.isStaff),
     canView: Boolean(id) && isCompleted,
   };
 }
@@ -123,6 +125,7 @@ export default function AnalyticsStudentTable({
                       <td className="px-6 py-4 font-semibold text-foreground text-sm">
                         <div className="flex flex-wrap items-center gap-2">
                           {row.name}
+                          {row.isStaff && <StaffBadge />}
                           {!row.isEnrolled && <NotEnrolledBadge />}
                         </div>
                       </td>
@@ -172,6 +175,7 @@ export default function AnalyticsStudentTable({
             >
               <div className={cn(accentPanel, "rounded-xl p-4 mb-4")}>
                 <h3 className="font-bold text-lg text-foreground">{row.name}</h3>
+                {row.isStaff && <StaffBadge />}
                 {!row.isEnrolled && <NotEnrolledBadge />}
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm mb-4">

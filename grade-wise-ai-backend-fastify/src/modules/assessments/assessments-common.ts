@@ -1,16 +1,31 @@
 import { db } from "../../db/index.js";
 import { assessments, questionBlocks, type Assessment, type QuestionBlock } from "../../db/schema.js";
-import { eq } from "drizzle-orm";
+import { eq, type SQL } from "drizzle-orm";
 import { isAdminRole } from "../../constants/roles.js";
+import type { AssessmentScope } from "../../schemas/common.js";
 import { AppError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
+
+export const canManageAssessment = (assessment: Assessment, userId: number, role: string): boolean =>
+  isAdminRole(role) || assessment.instructorId === userId;
+
+/** The condition for a list: the requester's own assessments, or everyone's (`all`, for admins only). */
+export function assessmentsInScope(
+  scope: AssessmentScope,
+  requester: { id: number; role: string }
+): SQL | undefined {
+  if (scope === "mine") return eq(assessments.instructorId, requester.id);
+  if (!isAdminRole(requester.role)) {
+    throw new ForbiddenError("Only admins can see every instructor's assessments");
+  }
+  return undefined;
+}
 
 export function assertCanManageAssessment(
   assessment: Assessment,
   userId: number,
   role: string
 ): void {
-  if (isAdminRole(role)) return;
-  if (assessment.instructorId !== userId) {
+  if (!canManageAssessment(assessment, userId, role)) {
     throw new ForbiddenError("Access denied to this assessment");
   }
 }

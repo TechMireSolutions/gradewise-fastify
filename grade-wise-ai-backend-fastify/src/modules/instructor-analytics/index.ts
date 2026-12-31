@@ -1,13 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireInstructor } from "../../hooks/guards.js";
+import { AssessmentScopeQuerySchema } from "../../schemas/common.js";
 import {
   AssessmentIdParamsSchema,
   AssessmentStudentParamsSchema,
 } from "./instructor-analytics.schema.js";
 import {
   getInstructorOverview,
-  getInstructorExecutedAssessments,
+  getExecutedAssessments,
   getAssessmentStudents,
   getStudentAttemptQuestions,
 } from "./instructor-analytics.service.js";
@@ -25,9 +26,9 @@ export default async function instructorAnalyticsModule(app: FastifyInstance) {
 
   f.get("/assessments", {
     preHandler: requireInstructor(),
+    schema: { querystring: AssessmentScopeQuerySchema },
   }, async (request, reply) => {
-    const user = request.user;
-    const data = await getInstructorExecutedAssessments(user.id);
+    const data = await getExecutedAssessments(request.query.scope, request.user);
     return reply.send({ success: true, data });
   });
 

@@ -10,7 +10,7 @@ import ProfileCard from "./Profile/components/ProfileCard.jsx";
 import AccountDetailsCard from "./Profile/components/AccountDetailsCard.jsx";
 import GeminiApiKeyCard from "./Profile/components/GeminiApiKeyCard.jsx";
 import AccessDenied from "./Profile/components/AccessDenied.jsx";
-import { STAFF_ROLES } from "@/config/roles.js";
+import { hasRole } from "@/config/roles.js";
 
 function Profile() {
   const { user } = useAuthStore();
@@ -43,7 +43,7 @@ function Profile() {
                   dashboardLink={dashboardLink}
                   onChangePassword={handleChangePassword}
                 />
-                <GeminiApiKeyCard owner={STAFF_ROLES.includes(user.role) ? "instructor" : "student"} />
+                <GeminiApiKeyCard owner={hasRole(user.role, "instructor") ? "instructor" : "student"} />
               </div>
             </div>
           </>

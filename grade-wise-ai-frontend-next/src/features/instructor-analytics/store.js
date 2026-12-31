@@ -8,7 +8,7 @@ import {
   fetchInstructorOverviewAPI,
 } from "./api.js";
 
-const useInstructorAnalyticsStore = create((set) => {
+const useInstructorAnalyticsStore = create((set, get) => {
   const request = createStoreRequest(set);
   const { load, cancel } = createSectionLoader(set);
   const onError = (message) => toast.error(message);
@@ -27,6 +27,8 @@ const useInstructorAnalyticsStore = create((set) => {
     /** Loading and error of each part of the analytics page. */
     sections: idleSections(["assessments", "students", "answers"]),
     assessmentsLoaded: false,
+    /** Whose assessments the list holds: "mine" or "all". */
+    assessmentsScope: "mine",
     assessments: [],
     students: [],
     studentQuestions: [],
@@ -49,11 +51,11 @@ const useInstructorAnalyticsStore = create((set) => {
         };
       }, { silent, onError }),
 
-    fetchAssessments: () =>
-      load("assessments", "Your assessments could not be loaded.", async () => {
-        const res = await fetchInstructorAssessmentsAPI();
+    fetchAssessments: (scope = "mine") =>
+      load("assessments", "The assessments could not be loaded.", async () => {
+        const res = await fetchInstructorAssessmentsAPI(scope);
         return { assessments: res.data.data || [], assessmentsLoaded: true };
-      }),
+      }, get().assessmentsScope === scope ? {} : { assessmentsScope: scope, assessments: [], assessmentsLoaded: false }),
 
     fetchAssessmentStudents: (assessmentId) => {
       cancel("answers");

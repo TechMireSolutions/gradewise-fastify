@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getDestinationRoute, getLoginPath, getPostLoginRoute } from "./redirectByRole.js";
+import { getActiveDashboardRole, getDestinationRoute, getLoginPath, getPostLoginRoute } from "./redirectByRole.js";
 
 test("getDestinationRoute", async (t) => {
   await t.test("returns /super-admin/dashboard for super_admin", () => {
@@ -43,4 +43,18 @@ test("signing in never leaves the site or enters another role's section", () => 
   for (const next of attacks) {
     assert.equal(getPostLoginRoute("student", `?next=${encodeURIComponent(next)}`), "/student/dashboard", next);
   }
+});
+
+test("higher roles return to the dashboards below them, lower roles never go up", () => {
+  const exam = "/student/assessments/5/take";
+  for (const role of ["instructor", "admin", "super_admin"]) assert.equal(getPostLoginRoute(role, `?next=${exam}`), exam);
+  assert.equal(getPostLoginRoute("instructor", "?next=/admin/dashboard"), "/instructor/dashboard");
+  assert.equal(getPostLoginRoute("admin", "?next=/super-admin/users"), "/admin/dashboard");
+});
+
+test("the open dashboard follows the address, within what the role may open", () => {
+  assert.equal(getActiveDashboardRole("super_admin", "/instructor/students"), "instructor");
+  assert.equal(getActiveDashboardRole("admin", "/student/analytics"), "student");
+  assert.equal(getActiveDashboardRole("admin", "/profile"), "admin");
+  assert.equal(getActiveDashboardRole("student", "/admin/dashboard"), "student");
 });

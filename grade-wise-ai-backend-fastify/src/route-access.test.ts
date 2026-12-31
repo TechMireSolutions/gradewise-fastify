@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "./app.js";
+import type { Role } from "./constants/roles.js";
 import { authenticate } from "./hooks/authenticate.js";
 
 type Handler = (request: unknown, reply: unknown) => unknown;
@@ -78,7 +79,47 @@ async function allows(route: Route, role: string): Promise<boolean> {
   return !rejected;
 }
 
+/** One task of each role, and the lowest role that may do it. Higher roles must be able to as well. */
+const TASKS: Array<[task: string, route: string, lowest: Role]> = [
+  ["see own exams", "GET /api/student-analytics/assessments", "student"],
+  ["take an exam", "POST /api/taking/assessments/:assessmentId/start", "student"],
+  ["submit an exam", "POST /api/taking/assessments/:assessmentId/submit", "student"],
+  ["see own results", "GET /api/taking/submissions/:submissionId", "student"],
+  ["save an own AI key for grading", "PUT /api/taking/byok/key", "student"],
+  ["create an assessment", "POST /api/assessments", "instructor"],
+  ["edit an assessment", "PUT /api/assessments/:id", "instructor"],
+  ["delete an assessment", "DELETE /api/assessments/:id", "instructor"],
+  ["enroll students", "POST /api/assessments/:id/enrollments", "instructor"],
+  ["take an own exam", "POST /api/assessments/:id/enrollments/me", "instructor"],
+  ["register students", "POST /api/students/import", "instructor"],
+  ["print a paper", "POST /api/assessments/:id/print", "instructor"],
+  ["see student results", "GET /api/instructor-analytics/assessment/:id/students", "instructor"],
+  ["list users", "GET /api/admin/users", "admin"],
+  ["add a user", "POST /api/admin/users", "admin"],
+  ["change a role", "PUT /api/admin/users/:userId/role", "admin"],
+  ["delete a user", "DELETE /api/admin/users/:userId", "super_admin"],
+  ["manage AI keys", "GET /api/config", "super_admin"],
+];
+const LOWEST_FIRST: Role[] = ["student", "instructor", "admin", "super_admin"];
+
 describe("API route access", () => {
+  it.each(TASKS)("%s: open to its role and those above, closed below", async (_task, name, lowest) => {
+    const route = routes.find((known) => known.name === name);
+    if (!route) throw new Error(`No route ${name}`);
+    for (const [rank, role] of LOWEST_FIRST.entries()) {
+      expect([role, await allows(route, role)]).toEqual([role, rank >= LOWEST_FIRST.indexOf(lowest)]);
+    }
+  });
+
+  it("never lets a role do what the role above it cannot", async () => {
+    for (const route of routes) {
+      if (!route.handlers.includes(authenticate as Handler)) continue;
+      const access = [];
+      for (const role of LOWEST_FIRST) access.push(await allows(route, role));
+      expect([route.name, access]).toEqual([route.name, [...access].sort()]);
+    }
+  });
+
   it("requires sign-in everywhere except the known public routes", () => {
     const open = routes.filter((r) => !r.handlers.includes(authenticate as Handler));
     expect(open.map((r) => r.name).sort()).toEqual([...PUBLIC_ROUTES].sort());

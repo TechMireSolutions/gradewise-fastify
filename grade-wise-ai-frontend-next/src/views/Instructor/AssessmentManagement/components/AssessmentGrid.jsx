@@ -13,6 +13,7 @@ export default function AssessmentGrid({
   onClone,
   onOpenPaper,
   onRequestDelete,
+  showOwner = false,
 }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -42,6 +43,9 @@ export default function AssessmentGrid({
                 {assessment.is_executed ? "In use" : "Draft"}
               </StatusBadge>
             </div>
+            {showOwner && (
+              <p className="mt-2 ps-1 text-xs text-secondary-foreground">Instructor: {assessment.instructor_name}</p>
+            )}
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 ps-1">
               <FaCalendarAlt className="w-3 h-3 opacity-70" aria-hidden="true" />
               <span>Created: {formatDate(assessment.created_at || assessment.createdAt)}</span>

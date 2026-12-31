@@ -8,6 +8,7 @@ import useModal from "@/hooks/useModal.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import useAssessmentDialogs from "./useAssessmentDialogs.js";
 import useCloneAssessment from "./useCloneAssessment.js";
+import useTakeExamMyself from "./useTakeExamMyself.js";
 
 export default function useAssessmentDetail() {
   const { id } = useParams();
@@ -19,6 +20,7 @@ export default function useAssessmentDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const { cloningId, handleClone } = useCloneAssessment({ showModal, openClone: true });
+  const takeMyself = useTakeExamMyself({ assessmentId: id, showModal });
   const dialogs = useAssessmentDialogs({
     showModal,
     announceDeleted: () => {
@@ -56,6 +58,7 @@ export default function useAssessmentDetail() {
     loadAssessment,
     isCloning: Boolean(cloningId),
     handleClone: () => handleClone(id),
+    takeMyself,
     dialogs,
     modal,
     closeModal,
