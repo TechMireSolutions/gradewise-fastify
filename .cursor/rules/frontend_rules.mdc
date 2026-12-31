@@ -55,6 +55,8 @@ The look is an exam paper: plain paper surfaces, fountain-pen ink (`primary`) fo
 - No gradients, glows, blurred backgrounds, colored shadows, uppercase tracked labels, greeting titles ("Welcome back"), exclamation marks or icons in colored tiles. Shadows only on things that float: menus and dialogs.
 - `primary` is the only accent. Green, amber and red mean a result, a warning or a problem, never decoration. Roles and AI providers get neutral badges. Question types use `series-1` to `series-5`.
 - `font-display` (Newsreader) is for page titles and the home page only. Everything else is IBM Plex Sans, weights 400 to 600.
+- Fonts in `app/layout.js` need `adjustFontFallback: false`: the stand-in that Next.js adds is Arial, which has Arabic letters and would be used before our own fonts.
+- Questions, choices and answers take `examText` (`examTextSmall` for 14px and less, `examInput` or `examInputSmall` for one-line text boxes) from `lib/ui.js`, with the exam's language as `lang` on or around them. It draws Urdu in Nastaliq and leaves other languages alone. Screens that are not told the language use `detectUrdu`.
 - Radius: cards and dialogs `rounded-xl`, controls and panels `rounded-lg`, badges `rounded-md`.
 - Figures in `DashboardStatCard` are a label and a number, with no icon or color.
 - Order of preference: UI primitive, then a token from `lib/ui.js`, then Tailwind utilities. Repeated patterns become a new `ui.js` export, never a CSS class. `globals.css` holds tokens and animations only.

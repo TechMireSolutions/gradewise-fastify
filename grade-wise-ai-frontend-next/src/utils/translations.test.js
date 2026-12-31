@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isRTLLanguage,
+  detectUrdu,
   isQuranicLanguage,
   LANGUAGE_OPTIONS,
   RTL_LANGUAGES,
@@ -160,4 +161,12 @@ test("translations dictionary completeness", async (t) => {
       assert.strictEqual(typeof list[0], "string");
     }
   });
+});
+
+test("Urdu text is told apart from Arabic and Persian", () => {
+  assert.equal(detectUrdu("یہ کون سا شہر ہے؟"), "ur");
+  assert.equal(detectUrdu("کراچی", "لاہور"), "ur", "one text with an Urdu letter is enough");
+  assert.equal(detectUrdu("ما هي المدينة؟"), undefined);
+  assert.equal(detectUrdu("کدام شهر پایتخت ایران است؟", null, undefined), undefined);
+  assert.equal(detectUrdu("Which city?"), undefined);
 });

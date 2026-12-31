@@ -121,8 +121,9 @@ export default function PaperLanguageStep({
                       {lang.name || lang.label.split(" ").slice(1).join(" ")}
                     </h5>
                     <span
+                      lang={lang.value}
                       className={cn(
-                        "text-sm font-semibold text-secondary-foreground shrink-0",
+                        "text-sm font-semibold text-secondary-foreground shrink-0 urdu:font-urdu",
                         isRTLLanguage(lang.value) && "font-quran"
                       )}
                     >

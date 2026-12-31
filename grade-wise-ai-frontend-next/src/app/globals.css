@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:is(.dark *));
+/* Text inside an element with lang="ur" */
+@custom-variant urdu (&:lang(ur));
 
 /* ── Theme tokens (light default, .dark overrides) ──
    The world is an exam paper: neutral paper, fountain-pen ink for actions,
@@ -71,6 +73,8 @@
   --font-sans: var(--font-plex-sans), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-newsreader), var(--font-amiri), Georgia, serif;
   --font-quran: var(--font-amiri), "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif;
+
+  --font-urdu: var(--font-plex-sans), var(--font-nastaliq), var(--font-plex-arabic), serif;
 
   --color-background: var(--app-bg);
   --color-foreground: var(--app-text);

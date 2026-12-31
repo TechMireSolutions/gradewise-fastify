@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
+import { examText, focusRing } from "@/lib/ui.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import { getExamTranslation } from "@/utils/translations.js";
 
@@ -23,6 +23,7 @@ export default function TrueFalseRenderer({ question, onAnswer }) {
               isSelected
                 ? "bg-primary/15 border-primary text-primary"
                 : "bg-input border-border text-foreground hover:bg-surface-elevated",
+              examText,
               focusRing
             )}
             aria-pressed={isSelected}

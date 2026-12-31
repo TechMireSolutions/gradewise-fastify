@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn.js";
-import { card, focusRing, statusTone } from "@/lib/ui.js";
+import { card, examText, examInputSmall, examTextSmall, focusRing, statusTone } from "@/lib/ui.js";
 import { Input, Label, Textarea } from "@/components/ui";
 import { isRTLLanguage, getExamTranslation } from "@/utils/translations.js";
 import { splitBlankRuns } from "@/utils/blankSegments.js";
@@ -72,7 +72,7 @@ function PreviewOption({ optionKey, selected, onSelect, className, children }) {
       >
         {optionKey}
       </span>
-      <span className={cn("text-secondary-foreground", className)}>{children}</span>
+      <span className={cn("text-secondary-foreground", examText, className)}>{children}</span>
     </button>
   );
 }
@@ -116,6 +116,7 @@ function WrittenQuestion({ question, index, selectedLanguage }) {
 
   return (
     <div
+      lang={selectedLanguage === "all" ? undefined : selectedLanguage}
       className={cn(card, "@container", "p-4", "sm:p-6", "hover:border-primary/30", "transition", "duration-200", "animate-slide-in-up", "[content-visibility:auto] [contain-intrinsic-size:1px_180px]")}
       style={{ animationDelay: `${index * 0.1}s` }}
     >
@@ -123,7 +124,7 @@ function WrittenQuestion({ question, index, selectedLanguage }) {
         {isFillInBlank && blankCount > 0 ? (
           <div
             dir={dir}
-            className="text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-loose text-start"
+            className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-loose text-start", examText)}
           >
             <InlineBlanks
               runs={blankRuns}
@@ -134,7 +135,7 @@ function WrittenQuestion({ question, index, selectedLanguage }) {
             />
           </div>
         ) : (
-          <p dir={dir} className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-relaxed whitespace-pre-line text-start")}>
+          <p dir={dir} className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-relaxed whitespace-pre-line text-start", examText)}>
             <FormulaText text={rawQuestionStr} />
           </p>
         )}
@@ -168,6 +169,7 @@ function WrittenQuestion({ question, index, selectedLanguage }) {
               onChange={(e) => setPreviewAnswer(e.target.value)}
               placeholder={shortAnswerPlaceholder}
               rows={4}
+              className={examTextSmall}
             />
           </div>
         ) : isFillInBlank ? (
@@ -178,6 +180,7 @@ function WrittenQuestion({ question, index, selectedLanguage }) {
                 id={`preview-fill-blank-${index}`}
                 type="text"
                 hasIcon={false}
+                className={examInputSmall}
                 value={previewAnswer}
                 onChange={(e) => setPreviewAnswer(e.target.value)}
                 placeholder={missingWordPlaceholder}

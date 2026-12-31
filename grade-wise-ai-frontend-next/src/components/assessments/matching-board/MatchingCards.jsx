@@ -1,5 +1,5 @@
 import { FaTimes } from "react-icons/fa";
-import { focusRing } from "@/lib/ui.js";
+import { examTextSmall, focusRing } from "@/lib/ui.js";
 import { cn } from "@/lib/cn.js";
 import { toPlainText } from "@/utils/plainMath.js";
 import FormulaText from "../FormulaText.jsx";
@@ -76,11 +76,11 @@ export function LeftMatchCard({
             : "border-border bg-input hover:border-primary/40 hover:bg-surface-elevated"
       )}
     >
-      <div className="flex items-start gap-2 min-w-0">
+      <div className="flex items-baseline gap-2 min-w-0">
         <span className="font-semibold text-muted-foreground tabular-nums text-sm">
           {number}.
         </span>
-        <span className="text-xs sm:text-sm text-secondary-foreground break-words">
+        <span className={cn("text-xs sm:text-sm text-secondary-foreground break-words", examTextSmall)}>
           <FormulaText text={text} />
         </span>
       </div>
@@ -162,11 +162,11 @@ export function RightMatchCard({
         isCorrect={isCorrect}
       />
 
-      <div className="flex items-start gap-2 min-w-0 ps-1">
+      <div className="flex items-baseline gap-2 min-w-0 ps-1">
         <span className="font-semibold text-muted-foreground tabular-nums text-sm">
           {letter}.
         </span>
-        <span className="text-xs sm:text-sm text-secondary-foreground break-words">
+        <span className={cn("text-xs sm:text-sm text-secondary-foreground break-words", examTextSmall)}>
           <FormulaText text={text} />
         </span>
       </div>

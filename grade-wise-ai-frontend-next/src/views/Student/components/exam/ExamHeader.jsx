@@ -53,7 +53,7 @@ export default function ExamHeader({
                     aria-expanded={jumpOpen}
                     aria-controls="exam-question-jump-nav"
                     className={cn(
-                      "sm:hidden min-h-11 px-3 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer",
+                      "sm:hidden min-h-11 px-2 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer",
                       "border", statusTone.info,
                       shape.pill,
                       focusRing
@@ -103,7 +103,7 @@ export default function ExamHeader({
               role="timer"
               aria-live="off"
               className={cn(
-                "px-3 py-1.5 inline-flex items-center tabular-nums text-xs font-semibold",
+                "px-2 sm:px-3 py-1.5 inline-flex items-center tabular-nums text-xs font-semibold",
                 "border",
                 questionTimeLeft <= 10 ? statusTone.danger : statusTone.neutral,
                 shape.pill
@@ -115,7 +115,7 @@ export default function ExamHeader({
               role="timer"
               aria-live="off"
               className={cn(
-                "inline-flex items-center border px-3 py-1.5 text-xs font-semibold tabular-nums",
+                "inline-flex items-center border px-2 sm:px-3 py-1.5 text-xs font-semibold tabular-nums",
                 examTimeTone,
                 shape.pill
               )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
+import { examTextSmall, focusRing } from "@/lib/ui.js";
 import FormulaText from "@/components/assessments/FormulaText.jsx";
 import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
 
@@ -32,7 +32,7 @@ export default function MultipleChoiceRenderer({ question, onAnswer }) {
             <span className="font-semibold inline-block me-2 text-primary">
               {key}.
             </span>
-            <span><FormulaText text={opt} /></span>
+            <span className={examTextSmall}><FormulaText text={opt} /></span>
           </button>
         );
       })}
