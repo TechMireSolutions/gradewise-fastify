@@ -1,4 +1,4 @@
-import { getDestinationRoute } from "../../utils/redirectByRole.js";
+import { getActiveDashboardRole, getDestinationRoute } from "../../utils/redirectByRole.js";
 import { ROLE_LABELS } from "../../utils/roleDisplay.js";
 
 export { ROLE_LABELS };
@@ -8,7 +8,8 @@ export function getBrandHref(user) {
   return getDestinationRoute(user.role);
 }
 
-export function getNavItems(user) {
+/** The menu of the dashboard the user is in, which may be that of a lower role. */
+export function getNavItems(user, pathname) {
   if (!user) {
     return [
       { id: "home", name: "Home", shortName: "Home", href: "/", iconKey: "home" },
@@ -25,7 +26,7 @@ export function getNavItems(user) {
     iconKey: "user",
   };
 
-  switch (user.role) {
+  switch (getActiveDashboardRole(user.role, pathname)) {
     case "super_admin":
       return [
         { id: "overview", name: "Overview", shortName: "Overview", href: "/super-admin/dashboard", iconKey: "dashboard" },
@@ -59,11 +60,11 @@ export function getNavItems(user) {
   }
 }
 
-export function getBottomNavItems(user) {
+export function getBottomNavItems(user, pathname) {
   if (!user) return [];
 
-  const allItems = getNavItems(user);
-  switch (user.role) {
+  const allItems = getNavItems(user, pathname);
+  switch (getActiveDashboardRole(user.role, pathname)) {
     case "super_admin":
       return allItems.filter((item) =>
         ["overview", "users", "api-config", "analytics", "system"].includes(item.id)

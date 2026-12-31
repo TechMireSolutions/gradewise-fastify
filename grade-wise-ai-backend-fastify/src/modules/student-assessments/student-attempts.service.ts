@@ -7,6 +7,7 @@ import {
 } from "../../db/schema.js";
 import { and, eq, sql } from "drizzle-orm";
 import { ForbiddenError, NotFoundError, AppError } from "../../utils/errors.js";
+import { hasRole } from "../../constants/roles.js";
 import { isAsyncJobsRequested } from "../../config/env.js";
 import { isRedisEnabled } from "../../lib/redis.js";
 import { enqueueAssessmentGeneration } from "../../queue/index.js";
@@ -80,7 +81,8 @@ async function generateOnce(input: {
 export async function startAssessmentService(
   studentId: number,
   assessmentId: number,
-  language = "en"
+  language = "en",
+  role = "student"
 ) {
   // Serialize concurrent starts for the same enrollment: locking the
   // enrollment row guarantees only one pending attempt can be created.
@@ -143,7 +145,7 @@ export async function startAssessmentService(
     // deadlines do not depend on the database session timezone.
     const [created] = await trx
       .insert(assessmentAttempts)
-      .values({ assessmentId, studentId, language, status: "pending", startedAt: new Date() })
+      .values({ assessmentId, studentId, language, status: "pending", startedAt: new Date(), isStaff: hasRole(role, "instructor") })
       .returning();
 
     if (!created) throw new AppError("CREATE_FAILED", "Failed to start assessment", 500);

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRole } from "@/config/roles.js";
 import { page, pageInner } from "@/lib/ui.js";
 import { ErrorState } from "@/components/ui/index.js";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -21,7 +22,11 @@ function StudentDashboard() {
         ) : (
           <>
             <StudentStats stats={stats} loading={loading} />
-            <StudentAssessmentsList assessments={assessments} loading={loading} />
+            <StudentAssessmentsList
+              assessments={assessments}
+              loading={loading}
+              isStaff={hasRole(user?.role, "instructor")}
+            />
           </>
         )}
       </MainLandmark>

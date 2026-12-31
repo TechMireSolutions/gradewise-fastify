@@ -14,6 +14,7 @@ export default function AssessmentTable({
   onClone,
   onOpenPaper,
   onRequestDelete,
+  showOwner = false,
   label = "Assessments table",
   className = cn(card, "overflow-hidden"),
 }) {
@@ -26,6 +27,7 @@ export default function AssessmentTable({
               <th className={tableHeadCell}>
                 Assessment Title
               </th>
+              {showOwner && <th className={tableHeadCell}>Instructor</th>}
               <th className={tableHeadCell}>
                 Created On
               </th>
@@ -56,6 +58,9 @@ export default function AssessmentTable({
                     </Link>
                   </div>
                 </td>
+                {showOwner && (
+                  <td className="px-6 py-4 text-sm text-secondary-foreground">{assessment.instructor_name}</td>
+                )}
                 <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">
                   <div className="flex items-center gap-2">
                     <FaCalendarAlt className="w-3.5 h-3.5 shrink-0 opacity-70" aria-hidden="true" />

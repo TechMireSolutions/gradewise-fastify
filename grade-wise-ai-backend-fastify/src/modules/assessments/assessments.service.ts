@@ -2,6 +2,7 @@
 export {
   enrollStudentService,
   enrollStudentsService,
+  enrollMyselfService,
   undoEnrollmentsService,
   unenrollStudentService,
   getEnrolledStudentsService,
@@ -17,7 +18,7 @@ export {
 export {
   createAssessmentService,
   cloneAssessmentService,
-  getInstructorAssessmentsService,
+  getAssessmentsService,
   getAssessmentService,
   updateAssessmentService,
   deleteAssessmentService,

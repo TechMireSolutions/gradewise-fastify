@@ -1,26 +1,18 @@
-export const getDestinationRoute = (role) => {
-  switch (role) {
-    case "super_admin":
-      return "/super-admin/dashboard";
-    case "admin":
-      return "/admin/dashboard";
-    case "instructor":
-      return "/instructor/dashboard";
-    case "student":
-      return "/student/dashboard";
-    default:
-      return "/profile";
-  }
-};
+import { getDashboardRoles } from "../config/roles.js";
+
+/** The first part of the address of a role's pages. */
+const sectionOf = (role) => role.replace("_", "-");
+const DASHBOARD_ROLES = getDashboardRoles("super_admin");
+
+export const getDestinationRoute = (role) =>
+  DASHBOARD_ROLES.includes(role) ? `/${sectionOf(role)}/dashboard` : "/profile";
+
+/** The role whose dashboard `pathname` belongs to. Shared pages such as the profile count as the user's own. */
+export const getActiveDashboardRole = (role, pathname) =>
+  getDashboardRoles(role).find((lower) => pathname?.split("/")[1] === sectionOf(lower)) ?? role;
 
 /** Sections each role may return to after signing in. */
-const ROLE_SECTIONS = {
-  super_admin: ["super-admin", "admin", "instructor", "profile"],
-  admin: ["admin", "instructor", "profile"],
-  instructor: ["instructor", "profile"],
-  student: ["student", "profile"],
-};
-const ALL_SECTIONS = [...new Set(Object.values(ROLE_SECTIONS).flat())];
+const sectionsFor = (role) => [...getDashboardRoles(role).map(sectionOf), "profile"];
 
 /**
  * Returns `target` as a path when it is a page of this site inside one of the
@@ -40,7 +32,7 @@ const pathInSections = (target, sections) => {
 
 /** Login page address that brings the user back to `currentPath` afterwards. */
 export const getLoginPath = (currentPath) => {
-  const next = pathInSections(currentPath, ALL_SECTIONS);
+  const next = pathInSections(currentPath, sectionsFor("super_admin"));
   return next ? `/login?next=${encodeURIComponent(next)}` : "/login";
 };
 
@@ -49,5 +41,5 @@ export const getPostLoginRoute = (
   role,
   search = typeof window === "undefined" ? "" : window.location.search
 ) =>
-  pathInSections(new URLSearchParams(search).get("next"), ROLE_SECTIONS[role] ?? []) ??
+  pathInSections(new URLSearchParams(search).get("next"), sectionsFor(role)) ??
   getDestinationRoute(role);

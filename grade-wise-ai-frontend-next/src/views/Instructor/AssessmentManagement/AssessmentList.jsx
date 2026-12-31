@@ -12,16 +12,19 @@ import { EmptyState, ErrorState, PageLoader, Button } from "@/components/ui/inde
 import { FaPlus } from "react-icons/fa";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import { CardListSkeleton } from "@/components/dashboard/shared/index.js";
 import useAssessmentList from "./hooks/useAssessmentList.js";
 import AssessmentSearchControls from "./components/AssessmentSearchControls.jsx";
+import AssessmentScopeSwitch from "./components/AssessmentScopeSwitch.jsx";
 import AssessmentTable from "./components/AssessmentTable.jsx";
 import AssessmentGrid from "./components/AssessmentGrid.jsx";
 import AssessmentDialogs from "./components/AssessmentDialogs.jsx";
 
 export default function AssessmentList() {
   const {
-    assessments,
     filteredAssessments,
+    showsAll,
+    isFirstLoad,
     loading,
     loadError,
     loadAssessments,
@@ -36,7 +39,7 @@ export default function AssessmentList() {
     closeModal,
   } = useAssessmentList();
 
-  if (loading && !loadError && assessments.length === 0) {
+  if (isFirstLoad && !showsAll && !loadError) {
     return <PageLoader message="Loading assessments..." />;
   }
 
@@ -57,23 +60,30 @@ export default function AssessmentList() {
           </Link>
         </PageHeader>
 
+        <AssessmentScopeSwitch className="mb-4" />
+
         {/* Search & View Controls */}
         <AssessmentSearchControls
           searchTerm={searchTerm}
           onSearchChange={(e) => setSearchTerm(e.target.value)}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          placeholder={showsAll ? "Search by title or instructor..." : undefined}
         />
 
         {/* Content Listing */}
         {loadError ? (
-          <ErrorState title="Could not load your assessments" message={loadError} onRetry={loadAssessments} retrying={loading} />
+          <ErrorState title={showsAll ? "Could not load the assessments" : "Could not load your assessments"} message={loadError} onRetry={loadAssessments} retrying={loading} />
+        ) : isFirstLoad ? (
+          <CardListSkeleton count={3} />
         ) : filteredAssessments.length === 0 ? (
           <EmptyState
             title="No Assessments Found"
             description={
               searchTerm
                 ? "No assessments match your search criteria. Try a different query."
+                : showsAll
+                ? "No instructor has created an assessment yet."
                 : "You haven't created any assessments yet. Click 'Create Assessment' to get started."
             }
             action={
@@ -98,6 +108,7 @@ export default function AssessmentList() {
             <div className="lg:hidden">
               <AssessmentGrid
                 assessments={filteredAssessments}
+                showOwner={showsAll}
                 cloningId={cloningId}
                 onClone={handleClone}
                 onOpenPaper={dialogs.openPaper}
@@ -110,6 +121,7 @@ export default function AssessmentList() {
               {viewMode === "table" ? (
                 <AssessmentTable
                   assessments={filteredAssessments}
+                showOwner={showsAll}
                   cloningId={cloningId}
                   onClone={handleClone}
                   onOpenPaper={dialogs.openPaper}
@@ -118,6 +130,7 @@ export default function AssessmentList() {
               ) : (
                 <AssessmentGrid
                   assessments={filteredAssessments}
+                showOwner={showsAll}
                   cloningId={cloningId}
                   onClone={handleClone}
                   onOpenPaper={dialogs.openPaper}
