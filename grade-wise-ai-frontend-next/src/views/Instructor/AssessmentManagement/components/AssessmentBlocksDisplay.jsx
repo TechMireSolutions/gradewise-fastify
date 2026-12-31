@@ -92,9 +92,11 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                         </StatusBadge>
                       </td>
                       <td className="px-6 py-4 text-sm">
-                        <StatusBadge variant="danger">
-                          -{b.negativeMarks}
-                        </StatusBadge>
+                        {b.negativeMarks > 0 ? (
+                          <StatusBadge variant="danger">-{b.negativeMarks}</StatusBadge>
+                        ) : (
+                          <span className="text-muted-foreground">None</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -143,7 +145,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                 <div>
                   <span className="text-xs text-muted-foreground">Marks (+ / -):</span>
                   <p className="font-semibold text-foreground">
-                    +{b.positiveMarks} / -{b.negativeMarks}
+                    +{b.positiveMarks} / {b.negativeMarks > 0 ? `-${b.negativeMarks}` : "None"}
                   </p>
                 </div>
               </div>

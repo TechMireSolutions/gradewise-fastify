@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn.js";
 import { btnSm, card, focusRing, iconBadge } from "@/lib/ui.js";
 import { StatusBadge } from "@/components/ui/index.js";
 import { FiLayout, FiRotateCcw, FiCheck } from "react-icons/fi";
-import { ASSESSMENT_PRESETS } from "../utils/assessmentBuilderUtils.js";
+import { ASSESSMENT_PRESETS, computeAssessmentSummary } from "../utils/assessmentBuilderUtils.js";
 
 export default function AssessmentTemplatesBar({
   activePreset = null,
@@ -56,6 +56,7 @@ export default function AssessmentTemplatesBar({
         <div className="grid grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-4 gap-3">
           {ASSESSMENT_PRESETS.map((preset) => {
             const isActive = activePreset === preset.id;
+            const { totalQuestions, formattedDuration } = computeAssessmentSummary({}, preset.blocks);
             return (
               <button
                 key={preset.id}
@@ -85,7 +86,7 @@ export default function AssessmentTemplatesBar({
                   {preset.description}
                 </p>
                 <span className="inline-flex items-center rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-                  {preset.tag}
+                  {totalQuestions} Qs · {formattedDuration}
                 </span>
               </button>
             );

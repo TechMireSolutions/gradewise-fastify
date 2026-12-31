@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { accentPanel, btn, card, statSurface, tableHead, tableHeadCell, tableRowHover } from "@/lib/ui.js";
+import { accentPanel, card, statSurface, tableHead, tableHeadCell, tableRowHover } from "@/lib/ui.js";
+import Button from "@/components/ui/Button.jsx";
 import EmptyState from "@/components/ui/EmptyState";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { FaUsers, FaEye } from "react-icons/fa";
@@ -12,6 +13,15 @@ function PendingGradingNote({ count }) {
     <p className="mt-1 text-xs text-muted-foreground">
       Provisional: {count} awaiting grading
     </p>
+  );
+}
+
+/** Results stay listed after a student is removed from the assessment. */
+function NotEnrolledBadge() {
+  return (
+    <StatusBadge variant="neutral" size="sm">
+      Not enrolled
+    </StatusBadge>
   );
 }
 
@@ -29,23 +39,23 @@ function toRow(student, index) {
     timeUsed: student.time_used ?? student.timeUsed ?? "—",
     pendingGrading: student.pendingGrading,
     isCompleted,
+    isEnrolled: student.isEnrolled !== false,
     canView: Boolean(id) && isCompleted,
   };
 }
 
-function ViewAnswersButton({ row, label, onView, className }) {
+function ViewAnswersButton({ row, label, onView, loading, className }) {
   return (
-    <button
+    <Button
       type="button"
       disabled={!row.canView}
+      loading={loading}
       onClick={() => onView(row.id)}
-      className={cn(
-        btn.primary,
-        className
-      )}
+      aria-label={row.isCompleted ? `${label} of ${row.name}` : undefined}
+      className={className}
     >
-      <FaEye aria-hidden="true" /> {row.isCompleted ? label : "Not Submitted"}
-    </button>
+      {!loading && <FaEye aria-hidden="true" />} {row.isCompleted ? label : "Not Submitted"}
+    </Button>
   );
 }
 
@@ -65,6 +75,7 @@ export default function AnalyticsStudentTable({
   students = [],
   assessmentTitle = "",
   onViewStudentAnswers,
+  loadingStudentId = null,
 }) {
   const rows = students.map(toRow);
 
@@ -109,7 +120,12 @@ export default function AnalyticsStudentTable({
                 <tbody className="divide-y divide-border">
                   {rows.map((row) => (
                     <tr key={row.key} className={tableRowHover}>
-                      <td className="px-6 py-4 font-semibold text-foreground text-sm">{row.name}</td>
+                      <td className="px-6 py-4 font-semibold text-foreground text-sm">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {row.name}
+                          {!row.isEnrolled && <NotEnrolledBadge />}
+                        </div>
+                      </td>
                       <td className="px-6 py-4 text-secondary-foreground font-medium text-sm">
                         {row.questionCount}
                       </td>
@@ -126,6 +142,7 @@ export default function AnalyticsStudentTable({
                           row={row}
                           label="View Answers"
                           onView={onViewStudentAnswers}
+                loading={row.id === loadingStudentId}
                           className="inline-flex py-2.5"
                         />
                       </td>
@@ -137,8 +154,8 @@ export default function AnalyticsStudentTable({
           ) : (
             <EmptyState
               icon={FaUsers}
-              title="No Students Yet"
-              description="No students have completed this assessment."
+              title="No students enrolled"
+              description="Enroll students in this assessment to see their results here."
             />
           )}
         </div>
@@ -155,6 +172,7 @@ export default function AnalyticsStudentTable({
             >
               <div className={cn(accentPanel, "rounded-xl p-4 mb-4")}>
                 <h3 className="font-bold text-lg text-foreground">{row.name}</h3>
+                {!row.isEnrolled && <NotEnrolledBadge />}
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm mb-4">
                 <StatTile label="Questions" value={row.questionCount} />
@@ -178,6 +196,7 @@ export default function AnalyticsStudentTable({
                 row={row}
                 label="View Detailed Answers"
                 onView={onViewStudentAnswers}
+                loading={row.id === loadingStudentId}
                 className="flex w-full justify-center py-3"
               />
             </div>
@@ -185,8 +204,8 @@ export default function AnalyticsStudentTable({
         ) : (
           <EmptyState
             icon={FaUsers}
-            title="No Results Yet"
-            description="No students have completed this assessment yet."
+            title="No students enrolled"
+            description="Enroll students in this assessment to see their results here."
           />
         )}
       </div>

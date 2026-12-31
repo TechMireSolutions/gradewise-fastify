@@ -121,7 +121,6 @@ export const ASSESSMENT_PRESETS = [
     id: "quick_quiz",
     label: "Quick Quiz",
     description: "Fast diagnostic check",
-    tag: "8 Qs · 6m",
     maxAttempts: 2,
     starterPrompt:
       "Create a concise diagnostic quiz focusing on core definitions and foundational understanding.",
@@ -134,7 +133,6 @@ export const ASSESSMENT_PRESETS = [
     id: "balanced_midterm",
     label: "Balanced Midterm",
     description: "Mixed objective & written",
-    tag: "15 Qs · 18m",
     maxAttempts: 1,
     starterPrompt:
       "Generate a balanced midterm covering conceptual mastery and practical application across topics.",
@@ -148,7 +146,6 @@ export const ASSESSMENT_PRESETS = [
     id: "concept_vocab",
     label: "Concept & Vocab",
     description: "Terms, pairs & recall",
-    tag: "11 Qs · 9m",
     maxAttempts: 2,
     starterPrompt:
       "Emphasize accurate terminology, definitions, and relationships between key concepts.",
@@ -162,7 +159,6 @@ export const ASSESSMENT_PRESETS = [
     id: "comprehensive_exam",
     label: "Comprehensive Exam",
     description: "All 5 question formats",
-    tag: "24 Qs · 32m",
     maxAttempts: 1,
     starterPrompt:
       "Design a comprehensive exam spanning all difficulty tiers with conceptual, analytical, and terminology questions.",
@@ -268,6 +264,11 @@ export function classifyExternalLink(rawUrl) {
   };
 }
 
+/** Whether a link points to a file or page the AI can read. Drive folders cannot be read. */
+function isUsableSource({ status, kind }) {
+  return status === "valid" && kind !== "google_drive_folder";
+}
+
 function roundTwo(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
 }
@@ -316,7 +317,7 @@ export function computeAssessmentSummary(formData, questionBlocks = []) {
     }));
 
   const links = Array.isArray(formData?.externalLinks) ? formData.externalLinks : [];
-  const validLinkCount = links.filter((url) => classifyExternalLink(url).status === "valid").length;
+  const validLinkCount = links.filter((url) => isUsableSource(classifyExternalLink(url))).length;
   const hasPrompt = Boolean(formData?.prompt && String(formData.prompt).trim().length > 0);
   const titleValid = String(formData?.title || "").trim().length >= ASSESSMENT_LIMITS.MIN_TITLE;
   const blocksValid =
@@ -393,7 +394,7 @@ export function validateAssessmentBuilder(formData, questionBlocks = []) {
     const classified = classifyExternalLink(trimmed);
     if (classified.status === "invalid") {
       setError(`external-link-${index}`, classified.error || "Enter a valid URL.");
-    } else if (classified.status === "valid") {
+    } else if (isUsableSource(classified)) {
       validLinkCount += 1;
     }
   });

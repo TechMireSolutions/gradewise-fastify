@@ -16,6 +16,7 @@ import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import UnsavedChangesModal from "@/components/assessments/UnsavedChangesModal.jsx";
 import useUnsavedChanges from "@/hooks/useUnsavedChanges.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
@@ -29,14 +30,15 @@ export default function EditAssessment() {
   const router = useRouter();
   const {
     currentAssessment,
-    loading,
-    error,
     getAssessmentById,
     updateAssessment,
   } = useAssessmentStore();
 
   const { modal, showModal, closeModal } = useModal();
   const [isProcessing, setIsProcessing] = useState(false);
+  // Kept here because the store's own flags also change while saving or cloning.
+  const [isFetching, setIsFetching] = useState(true);
+  const [error, setError] = useState(null);
 
   const { hydrateFromAssessment, isDirty, getSubmission, validateForSubmit, sectionProps } = useAssessmentForm();
   const { cloningId, handleClone } = useCloneAssessment({ showModal, openClone: true });
@@ -44,8 +46,17 @@ export default function EditAssessment() {
   const goToList = () => changes.guard(() => router.push("/instructor/assessments"));
   const isLoaded = Boolean(currentAssessment) && currentAssessment.id === Number(id);
 
-  // The store keeps the message, which the error screen below shows.
-  const loadAssessment = useCallback(() => getAssessmentById(id).catch(() => {}), [id, getAssessmentById]);
+  const loadAssessment = useCallback(async () => {
+    setIsFetching(true);
+    setError(null);
+    try {
+      await getAssessmentById(id);
+    } catch (err) {
+      setError(getErrorMessage(err, "The assessment could not be loaded."));
+    } finally {
+      setIsFetching(false);
+    }
+  }, [id, getAssessmentById]);
 
   useEffect(() => {
     if (id) loadAssessment();
@@ -88,11 +99,11 @@ export default function EditAssessment() {
     }
   };
 
-  if (loading || (!isLoaded && !error)) {
+  if (isFetching) {
     return <PageLoader message="Loading assessment details..." />;
   }
 
-  if (!isLoaded) {
+  if (error || !isLoaded) {
     return (
       <div className={page}>
         <AmbientBackground />
@@ -103,7 +114,7 @@ export default function EditAssessment() {
               Back to Assessments
             </Button>
           </PageHeader>
-          <ErrorState title="Could not load this assessment" message={error} onRetry={loadAssessment} />
+          <ErrorState title="Could not load this assessment" message={error ?? undefined} onRetry={loadAssessment} />
         </MainLandmark>
       </div>
     );

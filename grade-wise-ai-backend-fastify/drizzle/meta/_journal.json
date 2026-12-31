@@ -92,6 +92,13 @@
       "when": 1798620550772,
       "tag": "0012_lumpy_christian_walker",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798690196319,
+      "tag": "0013_natural_iron_monger",
+      "breakpoints": true
     }
   ]
 }

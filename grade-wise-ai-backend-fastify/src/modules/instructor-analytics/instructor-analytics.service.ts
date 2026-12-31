@@ -7,7 +7,7 @@ import {
   users,
   enrollments,
 } from "../../db/schema.js";
-import { eq, and, sql, desc, inArray } from "drizzle-orm";
+import { eq, and, sql, desc, inArray, isNotNull, or } from "drizzle-orm";
 import { loadAssessmentForManagement } from "../assessments/assessments-common.js";
 import { roundScore } from "../../utils/scores.js";
 import { getCompletedAttempt, getAttemptQuestionsWithAnswers, completedAttemptPercentageAvgSql } from "../analytics/shared.js";
@@ -51,7 +51,7 @@ export async function getInstructorOverview(instructorId: number) {
 }
 
 export async function getInstructorExecutedAssessments(instructorId: number) {
-  return db
+  const rows = await db
     .select({
       id: assessments.id,
       title: assessments.title,
@@ -66,6 +66,13 @@ export async function getInstructorExecutedAssessments(instructorId: number) {
     .where(and(eq(assessments.instructorId, instructorId), eq(assessments.isExecuted, true)))
     .groupBy(assessments.id)
     .orderBy(sql`${assessments.createdAt} DESC`);
+
+  return rows.map((row) => ({
+    ...row,
+    attemptCount: Number(row.attemptCount),
+    completedCount: Number(row.completedCount),
+    avgScore: row.avgScore === null ? null : roundScore(row.avgScore),
+  }));
 }
 
 function formatDuration(startedAt: Date | null, completedAt: Date | null, status: string | null): string {
@@ -82,6 +89,7 @@ function formatDuration(startedAt: Date | null, completedAt: Date | null, status
   return "—";
 }
 
+/** Everyone enrolled, plus students who were removed after finishing: their results are kept. */
 export async function getAssessmentStudents(
   assessmentId: number,
   userId: number,
@@ -89,18 +97,38 @@ export async function getAssessmentStudents(
 ) {
   await loadAssessmentForManagement(assessmentId, userId, role);
 
-  const enrolledStudents = await db
+  const students = await db
     .select({
       studentId: users.id,
       name: users.name,
       email: users.email,
+      enrollmentId: enrollments.id,
     })
-    .from(enrollments)
-    .innerJoin(users, eq(enrollments.studentId, users.id))
-    .where(eq(enrollments.assessmentId, assessmentId))
+    .from(users)
+    .leftJoin(
+      enrollments,
+      and(eq(enrollments.studentId, users.id), eq(enrollments.assessmentId, assessmentId))
+    )
+    .where(
+      or(
+        isNotNull(enrollments.id),
+        inArray(
+          users.id,
+          db
+            .select({ studentId: assessmentAttempts.studentId })
+            .from(assessmentAttempts)
+            .where(
+              and(
+                eq(assessmentAttempts.assessmentId, assessmentId),
+                eq(assessmentAttempts.status, "completed")
+              )
+            )
+        )
+      )
+    )
     .orderBy(users.name);
 
-  if (enrolledStudents.length === 0) return [];
+  if (students.length === 0) return [];
 
   const attempts = await db
     .select({
@@ -164,7 +192,7 @@ export async function getAssessmentStudents(
     }
   }
 
-  return enrolledStudents.map((student) => {
+  return students.map((student) => {
     const attempt = attemptByStudent.get(student.studentId);
     const qStats = attempt ? questionStatsMap.get(attempt.id) : undefined;
     const aStats = attempt ? answerStatsMap.get(attempt.id) : undefined;
@@ -189,6 +217,7 @@ export async function getAssessmentStudents(
       studentId: student.studentId,
       name: student.name,
       email: student.email,
+      isEnrolled: student.enrollmentId !== null,
       status: attempt?.status ?? null,
       score: attempt?.score ?? null,
       startedAt: attempt?.startedAt ?? null,

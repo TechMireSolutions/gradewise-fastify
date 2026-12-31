@@ -1,5 +1,7 @@
 import { focusRing } from "@/lib/ui.js";
 import { cn } from "@/lib/cn.js";
+import { toPlainText } from "@/utils/plainMath.js";
+import FormulaText from "../FormulaText.jsx";
 
 /** The point on a card where its line attaches. `pairColor` is unset in the answer preview. */
 function ConnectorDot({ dotRef, side, isActive, isMatched, pairColor, isCorrect }) {
@@ -60,7 +62,7 @@ export function LeftMatchCard({
       role="button"
       tabIndex={0}
       aria-pressed={isSelected}
-      aria-label={`${columnLabel} ${number}: ${text}`}
+      aria-label={`${columnLabel} ${number}: ${toPlainText(text)}`}
       onPointerDown={onPointerDown}
       onKeyDown={onActivate(onToggle)}
       className={cn(
@@ -78,7 +80,7 @@ export function LeftMatchCard({
           {number}.
         </span>
         <span className="text-xs sm:text-sm text-secondary-foreground break-words">
-          {text}
+          <FormulaText text={text} />
         </span>
       </div>
 
@@ -135,7 +137,7 @@ export function RightMatchCard({
       ref={cardRef}
       role="button"
       tabIndex={0}
-      aria-label={`${columnLabel} ${letter}: ${text}`}
+      aria-label={`${columnLabel} ${letter}: ${toPlainText(text)}`}
       onClick={onSelect}
       onKeyDown={onActivate(onSelect)}
       className={cn(
@@ -164,7 +166,7 @@ export function RightMatchCard({
           {letter}.
         </span>
         <span className="text-xs sm:text-sm text-secondary-foreground break-words">
-          {text}
+          <FormulaText text={text} />
         </span>
       </div>
     </div>

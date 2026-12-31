@@ -32,9 +32,6 @@ export function validateAndProcessPdf(
     if (options.totalMarks !== undefined && options.totalMarks <= 0) {
       issues.push("Total marks must be a positive numeric value");
     }
-    if (options.paperTime !== undefined && options.paperTime.trim() === "") {
-      issues.push("Paper time field is empty or unformatted");
-    }
   }
 
   return {

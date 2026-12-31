@@ -31,7 +31,7 @@ function PairInput({ label, value, onChange, isRtl, className }) {
  * change which option is matched with that line (swapping options keeps every
  * pair unique).
  */
-export default function MatchingPairsEditor({ question, language = "en", onChange }) {
+export default function MatchingPairsEditor({ question, language = "en", onChange, t }) {
   const { leftItems, rightItems } = getEditableRows(question, language);
   const count = Math.max(leftItems.length, rightItems.length);
   const isRtl = isRTLLanguage(language);
@@ -81,8 +81,8 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
   return (
     <div dir={isRtl ? "rtl" : "ltr"} className="space-y-2 pt-1 border-t border-border/50">
       <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-        <span>Matching Pairs (change the match for any line):</span>
-        <span>{count} pairs</span>
+        <span>{t("pairs")}</span>
+        <span>{count}</span>
       </div>
 
       {Array.from({ length: count }, (_, i) => (
@@ -90,7 +90,7 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
           <div className="flex w-full sm:w-[35%] shrink-0 items-center gap-2">
             <span className="text-xs font-bold text-muted-foreground tabular-nums">{i + 1}.</span>
             <PairInput
-              label={`Left item ${i + 1}`}
+              label={`${t("leftItem")} ${i + 1}`}
               value={leftItems[i] ?? ""}
               onChange={(value) => handleLeftChange(i, value)}
               isRtl={isRtl}
@@ -101,7 +101,7 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
             <select
               value={String(i)}
               onChange={(e) => handleMatchChange(i, e.target.value)}
-              aria-label={`Matched option for row ${i + 1}`}
+              aria-label={`${t("matchedOption")} ${i + 1}`}
               className={cn(
                 "w-14 shrink-0 rounded-xl border border-border bg-card px-2 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm font-bold text-foreground focus:outline-none focus:border-accent",
                 focusRing
@@ -114,7 +114,7 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
               ))}
             </select>
             <PairInput
-              label={`Matched answer ${i + 1}`}
+              label={`${t("matchedAnswer")} ${i + 1}`}
               value={rightItems[i] ?? ""}
               onChange={(value) => handleRightTextChange(i, value)}
               isRtl={isRtl}
@@ -122,8 +122,8 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
             />
             {count > 2 && (
               <RemoveRowButton
-                label={`Remove matching pair ${i + 1}`}
-                title="Remove this pair"
+                label={`${t("removePair")} ${i + 1}`}
+                title={t("removePair")}
                 onClick={() => handleRemovePair(i)}
               />
             )}
@@ -132,7 +132,7 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
       ))}
 
       {count < 10 && (
-        <AddRowButton onClick={handleAddPair}>Add Pair</AddRowButton>
+        <AddRowButton onClick={handleAddPair}>{t("addPair")}</AddRowButton>
       )}
     </div>
   );

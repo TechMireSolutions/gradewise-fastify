@@ -10,7 +10,7 @@ export function optionLetter(lbl: LangLabels, index: number): string {
   return lbl.options[index] ?? String.fromCharCode(65 + index);
 }
 
-interface PrintedMatchingColumns {
+export interface PrintedMatchingColumns {
   leftItems: string[];
   rightItems: string[];
   /** What the answer key shows, e.g. "Cat -> B. Meow | Dog -> A. Bark". */
@@ -23,7 +23,8 @@ interface PrintedMatchingColumns {
  */
 export function getPrintedMatchingColumns(
   q: PaperQuestion,
-  lbl: LangLabels
+  lbl: LangLabels,
+  random?: () => number
 ): PrintedMatchingColumns {
   const embedded = q.options?.length === 1 ? extractMatchingFromOptions(q.options) : null;
   const aligned = alignMatchingColumns(
@@ -32,7 +33,7 @@ export function getPrintedMatchingColumns(
     q.correctAnswer
   );
   const { leftItems } = aligned;
-  const rightItems = shuffledOutOfOrder(aligned.rightItems);
+  const rightItems = shuffledOutOfOrder(aligned.rightItems, random);
   const storedAnswer = q.correctAnswer?.trim() || undefined;
 
   // An answer that could not be read as pairs is printed as written, not guessed from the rows.

@@ -11,6 +11,7 @@ import {
   makeLinkEntry,
   toBlockPayload,
 } from "../utils/assessmentFormValues.js";
+import { focusField } from "../utils/focusField.js";
 import useAssessmentDraft from "./useAssessmentDraft.js";
 import useQuestionBlocks from "./useQuestionBlocks.js";
 
@@ -219,13 +220,7 @@ export default function useAssessmentForm({ enableDraft = false } = {}) {
   const validateForSubmit = () => {
     setHasSubmitted(true);
     const result = validateAssessmentBuilder(formData, questionBlocks);
-    if (!result.valid && result.firstErrorId && typeof document !== "undefined") {
-      const target = document.getElementById(result.firstErrorId);
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "center" });
-        target.focus({ preventScroll: true });
-      }
-    }
+    if (!result.valid && result.firstErrorId) focusField(result.firstErrorId);
     return result;
   };
 

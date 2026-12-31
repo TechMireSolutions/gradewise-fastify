@@ -1,178 +1,124 @@
 import { drawLine } from "./layout.js";
-import type { LangLabels, PhysicalPaperOptions } from "./types.js";
-import type { PdfTextContext } from "./text-context.js";
-import { toNativeDigits } from "./rtl-text.js";
+import { formatPaperDate, formatPaperTime } from "./paper-date.js";
+import type { PhysicalPaperOptions } from "./types.js";
+import type { PaperContext, Wording } from "./text-context.js";
 
-export function renderHeaderAndMetadata(
-  doc: PDFKit.PDFDocument,
-  ctx: PdfTextContext,
-  lbl: LangLabels,
-  options: PhysicalPaperOptions
-): void {
-  const {
-    instituteName,
-    teacherName,
-    subjectName,
-    paperDate,
-    paperTime,
-    paperDuration,
-    totalMarks,
-    notes,
-    headerFontSize,
-    bodyFontSize,
-    includeStudentInfo = true,
-  } = options;
-  const {
-    isRTL,
-    fontLoaded,
-    langKey,
-    contentLeft,
-    contentWidth,
-    applyFont,
-    useEnglish,
-    printRTLText,
-  } = ctx;
+const LOGO_SIZE = 54;
 
-  // 1. Header (Centered Layout)
-  applyFont(true);
-  doc.fontSize(headerFontSize + 6);
-  printRTLText(instituteName, { align: "center" });
+export const versionLetter = (version: number): string => String.fromCharCode(65 + version);
 
-  doc.moveDown(0.35);
-  doc.fontSize(headerFontSize + 1);
-  printRTLText(`${lbl.subject} ${subjectName}`, { align: "center" });
+/** "Version B", or nothing when there is only one version. */
+export function versionLabel({ lbl }: Pick<Wording, "lbl">, versionCount = 1, version = 0): string | null {
+  return versionCount > 1 ? `${lbl.version} ${versionLetter(version)}` : null;
+}
 
-  doc.moveDown(0.8);
+/** The two rows under the title: who, when, how long and for how many marks. */
+export function getInfoRows(wording: Wording, options: PhysicalPaperOptions): string[][] {
+  const { lbl, digits } = wording;
+  const { language, paperTime } = options;
+  const className = options.className?.trim();
+  const version = versionLabel(wording, options.versionCount, options.version);
+  const time = paperTime ? [`${lbl.time} ${digits(formatPaperTime(paperTime, language))}`] : [];
+  return [
+    [
+      `${lbl.teacher} ${options.teacherName}`,
+      ...(className ? [`${lbl.className} ${className}`] : []),
+      `${lbl.date} ${digits(formatPaperDate(options.paperDate, language))}`,
+      ...(className ? [] : time),
+    ],
+    [
+      `${lbl.total} ${digits(options.totalMarks)}`,
+      ...(version ? [version] : []),
+      ...(className ? time : []),
+      `${lbl.duration} ${digits(options.paperDuration)}`,
+    ],
+  ];
+}
 
-  // 2. Grid Metadata Table
-  const startY = doc.y;
+/** Prints cells side by side: the first at the reading side, the last at the other. */
+function printRow(ctx: PaperContext, cells: string[]): void {
+  const { doc, flow, isRTL, sizes, print, setFont, widthOf } = ctx;
+  const y = doc.y;
+  let bottom = y;
 
-  doc.fontSize(bodyFontSize);
-  if (isRTL && fontLoaded) {
-    const metadataCol = contentWidth / 3;
-    applyFont(false);
-    // Right col: Teacher
-    printRTLText(`${lbl.teacher} ${teacherName}`, contentLeft + 2 * metadataCol, startY, {
-      width: metadataCol,
-      align: "right",
+  setFont(sizes.body);
+  const widths = cells.map((cell) => Math.ceil(widthOf(cell)) + 1);
+  const free = flow.width - widths.reduce((sum, width) => sum + width, 0);
+  const gap = free / Math.max(1, cells.length - 1);
+  if (gap >= 8) {
+    let from = 0;
+    cells.forEach((cell, index) => {
+      const width = widths[index]!;
+      print(cell, { offset: isRTL ? flow.width - from - width : from, width, y });
+      from += width + gap;
     });
-    const row1Col1Y = doc.y;
-    // Center col: Date
-    printRTLText(
-      `${lbl.date} ${toNativeDigits(paperDate, langKey)}`,
-      contentLeft + metadataCol,
-      startY,
-      { width: metadataCol, align: "center" }
-    );
-    const row1Col2Y = doc.y;
-    // Left col: Time
-    printRTLText(`${lbl.time} ${toNativeDigits(paperTime, langKey)}`, contentLeft, startY, {
-      width: metadataCol,
-      align: "left",
-    });
-
-    const nextY = Math.max(row1Col1Y, row1Col2Y, doc.y, startY + doc.currentLineHeight() + 6);
-    applyFont(false);
-    // Right col: Total Marks
-    const displayTotalMarks = toNativeDigits(totalMarks, langKey);
-    printRTLText(`${lbl.total} ${displayTotalMarks}`, contentLeft + contentWidth / 2, nextY, {
-      width: contentWidth / 2,
-      align: "right",
-    });
-    const row2Col1Y = doc.y;
-    // Left col: Duration
-    printRTLText(`${lbl.duration} ${toNativeDigits(paperDuration, langKey)}`, contentLeft, nextY, {
-      width: contentWidth / 2,
-      align: "left",
-    });
-    doc.y = Math.max(row2Col1Y, doc.y, nextY + doc.currentLineHeight()) + 6;
-  } else {
-    useEnglish();
-    const metadataCol = contentWidth / 3;
-    doc.text(`${lbl.teacher} ${teacherName}`, contentLeft, startY, {
-      width: metadataCol,
-      align: "left",
-    });
-    const row1Col1Y = doc.y;
-    doc.text(`${lbl.date} ${paperDate}`, contentLeft + metadataCol, startY, {
-      width: metadataCol,
-      align: "center",
-    });
-    const row1Col2Y = doc.y;
-    doc.text(`${lbl.time} ${paperTime}`, contentLeft + 2 * metadataCol, startY, {
-      width: metadataCol,
-      align: "right",
-    });
-
-    const nextY = Math.max(row1Col1Y, row1Col2Y, doc.y, startY + doc.currentLineHeight() + 6);
-    doc.text(`${lbl.total} ${totalMarks}`, contentLeft, nextY, {
-      width: contentWidth / 2,
-      align: "left",
-    });
-    const row2Col1Y = doc.y;
-    doc.text(`${lbl.duration} ${paperDuration}`, contentLeft + contentWidth / 2, nextY, {
-      width: contentWidth / 2,
-      align: "right",
-    });
-    doc.y = Math.max(row2Col1Y, doc.y, nextY + doc.currentLineHeight()) + 6;
+    doc.y += 3;
+    return;
   }
 
-  if (includeStudentInfo) {
-    doc.moveDown(0.5);
-    const studentY = doc.y;
-    doc.fontSize(bodyFontSize - 0.5);
-    if (isRTL && fontLoaded) {
-      applyFont(false);
-      const nameLabel = lbl.studentName;
-      const rollLabel = lbl.rollNo;
-      const nameLabelWidth = doc.widthOfString(nameLabel) + 8;
-      const rollLabelWidth = doc.widthOfString(rollLabel) + 8;
-      const rightColX = contentLeft + contentWidth * 0.45;
-      const rightColWidth = contentWidth * 0.55;
-      const leftColWidth = contentWidth * 0.4;
+  // Too long for one line: equal cells, in which the text wraps.
+  const width = flow.width / cells.length;
+  cells.forEach((cell, index) => {
+    const position = isRTL ? cells.length - 1 - index : index;
+    const align = index === 0 ? "start" : index === cells.length - 1 ? "end" : "center";
+    print(cell, { offset: position * width, width, y, align });
+    bottom = Math.max(bottom, doc.y);
+  });
+  doc.y = bottom + 3;
+}
 
-      printRTLText(nameLabel, rightColX, studentY, { width: rightColWidth, align: "right" });
-      const lineY = studentY + doc.currentLineHeight() - 3;
-      drawLine(doc, rightColX, rightColX + rightColWidth - nameLabelWidth, lineY, { lineWidth: 0.6 });
+/** Labels with a line to write on: the student's name and roll number. */
+export function printStudentInfo(ctx: PaperContext): void {
+  const { doc, flow, isRTL, lbl, sizes, print, setFont, widthOf } = ctx;
+  const fields = [
+    { label: lbl.studentName, from: 0, share: 0.57 },
+    { label: lbl.rollNo, from: 0.61, share: 0.39 },
+  ];
+  setFont(sizes.body);
+  const y = doc.y + 6;
+  let bottom = y;
+  for (const { label, from, share } of fields) {
+    const width = flow.width * share;
+    const offset = flow.width * (isRTL ? 1 - from - share : from);
+    print(label, { offset, width, y });
+    bottom = Math.max(bottom, doc.y);
+    const labelWidth = widthOf(label) + 8;
+    const left = flow.left + offset;
+    const lineY = y + doc.currentLineHeight() - 2;
+    drawLine(doc, isRTL ? left : left + labelWidth, isRTL ? left + width - labelWidth : left + width, lineY, {
+      lineWidth: 0.6,
+    });
+  }
+  doc.y = bottom + 4;
+}
 
-      printRTLText(rollLabel, contentLeft, studentY, { width: leftColWidth, align: "right" });
-      drawLine(doc, contentLeft, contentLeft + leftColWidth - rollLabelWidth, lineY, { lineWidth: 0.6 });
+export function renderHeader(ctx: PaperContext, options: PhysicalPaperOptions): void {
+  const { doc, flow, isRTL, lbl, sizes, print, space } = ctx;
+  const { instituteName, subjectName, notes, logo } = options;
 
-      doc.y = Math.max(doc.y, studentY + doc.currentLineHeight()) + 6;
-    } else {
-      useEnglish(false);
-      const nameLabelWidth = doc.widthOfString(lbl.studentName) + 8;
-      const rollLabelWidth = doc.widthOfString(lbl.rollNo) + 8;
-      const leftColWidth = contentWidth * 0.56;
-      const rightColX = contentLeft + contentWidth * 0.6;
-      const rightColWidth = contentWidth * 0.4;
-      const lineY = studentY + doc.currentLineHeight() - 3;
+  // The title stays centered on the page, so the logo's width is kept free on both sides.
+  const top = doc.y;
+  const inset = logo ? LOGO_SIZE + 10 : 0;
+  const title = { align: "center", offset: inset, width: flow.width - 2 * inset, bold: true } as const;
+  if (logo) {
+    const x = isRTL ? flow.left + flow.width - LOGO_SIZE : flow.left;
+    doc.image(logo, x, top, { fit: [LOGO_SIZE, LOGO_SIZE], align: "center", valign: "center" });
+  }
+  print(instituteName, { ...title, size: sizes.header + 4 });
+  if (options.examTitle?.trim()) print(options.examTitle.trim(), { ...title, size: sizes.header - 3 });
+  print(`${lbl.subject} ${subjectName}`, { ...title, size: sizes.header - 2 });
+  if (logo) doc.y = Math.max(doc.y, top + LOGO_SIZE);
+  doc.y += 10;
 
-      doc.text(lbl.studentName, contentLeft, studentY, { width: leftColWidth, align: "left" });
-      drawLine(doc, contentLeft + nameLabelWidth, contentLeft + leftColWidth, lineY, { lineWidth: 0.6 });
+  for (const row of getInfoRows(ctx, options)) printRow(ctx, row);
 
-      doc.text(lbl.rollNo, rightColX, studentY, { width: rightColWidth, align: "left" });
-      drawLine(doc, rightColX + rollLabelWidth, rightColX + rightColWidth, lineY, { lineWidth: 0.6 });
-
-      doc.y = Math.max(doc.y, studentY + doc.currentLineHeight()) + 6;
-    }
+  if (options.includeStudentInfo ?? true) printStudentInfo(ctx);
+  if (notes?.trim()) {
+    doc.y += 4;
+    print(`${lbl.instructions} ${notes.trim()}`);
   }
 
-  if (notes) {
-    doc.moveDown(0.5);
-    doc.fontSize(bodyFontSize - 1);
-    if (isRTL && fontLoaded) {
-      applyFont(false);
-      printRTLText(`${lbl.instructions} ${notes}`, { align: "right" });
-    } else {
-      if (fontLoaded) applyFont(false);
-      else doc.font("Helvetica-Oblique");
-      printRTLText(`${lbl.instructions} ${notes}`, { align: "left" });
-    }
-  }
-
-  // 3. Separator
-  doc.moveDown(1.1);
-  doc.moveTo(contentLeft, doc.y).lineTo(contentLeft + contentWidth, doc.y).stroke();
-  doc.moveDown(1.4);
+  space(0.4);
+  drawLine(doc, flow.left, flow.left + flow.width, doc.y, { lineWidth: 1 });
+  doc.y += 12;
 }

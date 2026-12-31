@@ -15,6 +15,7 @@ import { errorHandler } from "./hooks/error-handler.js";
 // Modules
 import authModule from "./modules/auth/index.js";
 import assessmentsModule from "./modules/assessments/index.js";
+import physicalPapersModule from "./modules/physical-papers/index.js";
 import configModule from "./modules/config/index.js";
 import studentAssessmentsModule from "./modules/student-assessments/index.js";
 import instructorAnalyticsModule from "./modules/instructor-analytics/index.js";
@@ -70,6 +71,7 @@ export function buildApp() {
   // API routes
   app.register(authModule, { prefix: "/api/auth" });
   app.register(assessmentsModule, { prefix: "/api/assessments" });
+  app.register(physicalPapersModule, { prefix: "/api/assessments/:id/papers" });
   app.register(configModule, { prefix: "/api/config" });
   app.register(studentAssessmentsModule, { prefix: "/api/taking" });
   app.register(instructorAnalyticsModule, { prefix: "/api/instructor-analytics" });

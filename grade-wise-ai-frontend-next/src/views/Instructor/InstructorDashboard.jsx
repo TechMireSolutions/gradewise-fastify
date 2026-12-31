@@ -3,6 +3,7 @@
 import { page, pageInner } from "@/lib/ui.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import ErrorState from "@/components/ui/ErrorState.jsx";
 import useInstructorDashboard from "./hooks/useInstructorDashboard.js";
 import InstructorHeader from "./components/InstructorHeader.jsx";
 import InstructorStats from "./components/InstructorStats.jsx";
@@ -16,6 +17,10 @@ function InstructorDashboard() {
     assessments,
     overview,
     isInitialLoading,
+    overviewFailed,
+    overviewError,
+    isRetryingOverview,
+    retryOverview,
     assessmentsError,
     isRetrying,
     loadDashboard,
@@ -31,10 +36,17 @@ function InstructorDashboard() {
       <MainLandmark className={pageInner}>
         <InstructorHeader userName={user?.name} />
 
-        <InstructorStats
-          overview={overview}
-          loading={isInitialLoading}
-        />
+        {overviewFailed ? (
+          <ErrorState
+            title="Could not load your figures"
+            message={overviewError ?? undefined}
+            onRetry={retryOverview}
+            retrying={isRetryingOverview}
+            className="mb-8"
+          />
+        ) : (
+          <InstructorStats overview={overview} loading={isInitialLoading} />
+        )}
 
         <InstructorQuickActions />
 

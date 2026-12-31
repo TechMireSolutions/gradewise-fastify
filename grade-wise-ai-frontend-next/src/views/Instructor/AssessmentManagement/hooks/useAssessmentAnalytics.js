@@ -13,20 +13,18 @@ export default function useAssessmentAnalytics() {
   const router = useRouter();
   const assessmentId = Number(params?.id || params?.assessmentId) || null;
   const {
-    loading,
-    error,
-    failedStep,
+    sections,
     assessments,
     assessmentsLoaded,
     students,
     studentQuestions,
+    selectedAssessmentId,
     selectedStudentId,
     fetchAssessments,
     fetchAssessmentStudents,
     fetchStudentQuestions,
   } = useInstructorAnalyticsStore();
   const questionsRef = useRef(null);
-  const requestedStudentId = useRef(null);
 
   useEffect(() => {
     fetchAssessments();
@@ -34,28 +32,27 @@ export default function useAssessmentAnalytics() {
   }, [assessmentId, fetchAssessments, fetchAssessmentStudents]);
 
   const viewStudentAnswers = async (studentId) => {
-    requestedStudentId.current = studentId;
-    await fetchStudentQuestions(assessmentId, studentId);
-    scrollToElement(questionsRef);
+    const isShown = await fetchStudentQuestions(assessmentId, studentId);
+    if (isShown) scrollToElement(questionsRef);
   };
 
-  const retry = () => {
-    if (!assessmentsLoaded) fetchAssessments();
-    if (failedStep === "answers") viewStudentAnswers(requestedStudentId.current);
-    else if (assessmentId) fetchAssessmentStudents(assessmentId);
-  };
+  // Until the effect above runs, the store may still hold another assessment's results.
+  const hasOwnResults = assessmentId !== null && selectedAssessmentId === assessmentId;
 
   return {
     assessmentId,
     assessments,
     assessmentsLoaded,
+    assessmentsStatus: sections.assessments,
+    retryAssessments: fetchAssessments,
     selectedAssessment: assessments.find((item) => item.id === assessmentId) ?? null,
-    students,
-    studentQuestions: selectedStudentId ? studentQuestions : [],
-    loading,
-    error: failedStep ? error : null,
-    failedStep,
-    retry,
+    students: hasOwnResults ? students : [],
+    studentsStatus: hasOwnResults ? sections.students : { loading: true, error: null },
+    retryStudents: () => fetchAssessmentStudents(assessmentId),
+    selectedStudent: hasOwnResults ? (students.find((item) => item.studentId === selectedStudentId) ?? null) : null,
+    studentQuestions: hasOwnResults ? studentQuestions : [],
+    answersStatus: sections.answers,
+    retryAnswers: () => viewStudentAnswers(selectedStudentId),
     questionsRef,
     viewStudentAnswers,
     selectAssessment: (id) => router.push(`/instructor/assessments/${id}/analytics#${RESULTS_SECTION_ID}`),

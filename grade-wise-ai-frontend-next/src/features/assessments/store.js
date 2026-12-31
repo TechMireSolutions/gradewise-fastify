@@ -16,9 +16,9 @@ import {
 import { createStoreRequest } from "@/lib/storeRequest.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
-/** Reads the backend's "fewer PDF pages than questions" note from a paper response. */
-function readPageCoverageWarning(headers) {
-  const raw = headers?.["x-page-coverage-warning"];
+/** Reads a response header that the backend writes as URI-encoded text. */
+function readEncodedHeader(headers, name) {
+  const raw = headers?.[name];
   if (!raw) return null;
   try {
     return decodeURIComponent(raw);
@@ -34,6 +34,8 @@ const useAssessmentStore = create((set, get) => {
     assessments: [],
     currentAssessment: null,
     enrolledStudents: [],
+    /** The assessment `enrolledStudents` belongs to, as text. */
+    rosterAssessmentId: null,
     loading: false,
     hasLoaded: false,
     error: null,
@@ -99,18 +101,19 @@ const useAssessmentStore = create((set, get) => {
        Physical Paper
     ========================= */
 
+    // Papers and previews leave `loading` and `error` alone: those describe the
+    // page behind the dialog, which must stay as it is.
     generatePhysicalPaper: async (assessmentId, payload) => {
-      set({ loading: true, error: null });
       try {
         const response = await generatePhysicalPaperApi(assessmentId, payload, {
           responseType: "blob",
         });
 
-        set({
-          loading: false,
-          pageCoverageWarning: readPageCoverageWarning(response.headers),
-        });
-        return new Blob([response.data], { type: "application/pdf" });
+        return {
+          blob: response.data,
+          /** Characters and formula code that are missing from the paper. */
+          unprintable: readEncodedHeader(response.headers, "x-unprintable-text"),
+        };
       } catch (error) {
         // When responseType is "blob" and the server returns a JSON error (or HTML proxy error),
         // axios gives us a Blob instead of a plain object — read it as text first.
@@ -126,7 +129,7 @@ const useAssessmentStore = create((set, get) => {
           } catch {
             if (status === 504) {
               message =
-                "Paper generation timed out on the server (504). Click 'Edit Questions First' to customize questions before downloading.";
+                "The server took too long to make the paper (504). Please try again.";
             } else if (status === 502 || status === 503) {
               message = `Paper generation service is temporarily unavailable (${status}). Please try again.`;
             } else if (status === 403) {
@@ -145,7 +148,6 @@ const useAssessmentStore = create((set, get) => {
           message = getErrorMessage(error, message);
         }
 
-        set({ error: message, loading: false });
         throw new Error(message);
       }
     },
@@ -154,40 +156,39 @@ const useAssessmentStore = create((set, get) => {
        Enrollment
     ========================= */
 
-    getEnrolledStudents: (assessmentId) =>
-      request("Failed to fetch enrolled students", async () => {
+    getEnrolledStudents: (assessmentId) => {
+      const rosterAssessmentId = String(assessmentId);
+      const isCurrent = () => get().rosterAssessmentId === rosterAssessmentId;
+      return request("Failed to fetch enrolled students", async () => {
         const response = await fetchEnrolledStudentsApi(assessmentId);
         const enrolledStudents = Array.isArray(response.data?.data)
           ? response.data.data.filter(Boolean)
           : [];
         return { enrolledStudents, result: enrolledStudents };
-      }),
+      }, { isCurrent, reset: isCurrent() ? {} : { rosterAssessmentId, enrolledStudents: [] } });
+    },
 
     enrollStudent: (assessmentId, email) =>
       request("Failed to enroll student", async () => {
-        const created = (await enrollStudentApi(assessmentId, email)).data?.data;
-        const enrolled = get().enrolledStudents.filter(Boolean);
-        return { enrolledStudents: created ? [...enrolled, created] : enrolled, result: created };
+        await enrollStudentApi(assessmentId, email);
       }),
 
     unenrollStudent: (assessmentId, studentId) =>
       request("Failed to unenroll student", async () => {
         await unenrollStudentApi(assessmentId, studentId);
-        return { enrolledStudents: get().enrolledStudents.filter((s) => s && s.id !== studentId) };
+        if (get().rosterAssessmentId !== String(assessmentId)) return {};
+        return { enrolledStudents: get().enrolledStudents.filter((s) => s.id !== studentId) };
       }),
 
     /* =========================
        AI Preview
     ========================= */
 
-    fetchPreviewQuestions: (assessmentId, language) =>
-      request("Failed to generate preview questions", async () => {
-        const { data } = await fetchPreviewQuestionsApi(assessmentId, language);
-        return {
-          pageCoverageWarning: data.pageCoverage?.warning || null,
-          result: data.questions,
-        };
-      }),
+    fetchPreviewQuestions: async (assessmentId, language) => {
+      const { data } = await fetchPreviewQuestionsApi(assessmentId, language);
+      set({ pageCoverageWarning: data.pageCoverage?.warning || null });
+      return data.questions;
+    },
 
     getAIPrompt: async (assessmentId, language) => {
       try {

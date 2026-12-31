@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ existing: vi.fn(), set: vi.fn(), values: vi.fn() }));
+vi.mock("../../db/index.js", () => {
+  const trx = {
+    select: () => ({
+      from: () => ({ where: () => ({ limit: () => ({ for: async () => [mocks.existing()] }) }) }),
+    }),
+    update: () => ({
+      set: (data: unknown) => {
+        mocks.set(data);
+        return { where: () => ({ returning: async () => [] }) };
+      },
+    }),
+    insert: () => ({
+      values: (data: { title: string }) => {
+        mocks.values(data);
+        return { returning: async () => [{ id: 2, ...data }] };
+      },
+    }),
+  };
+  return { db: { transaction: (work: (t: typeof trx) => unknown) => work(trx) } };
+});
+vi.mock("./assessments-common.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./assessments-common.js")>()),
+  loadAssessmentForManagement: async () => mocks.existing(),
+  loadQuestionBlocks: async () => [],
+}));
+
+import { cloneAssessmentService, updateAssessmentService } from "./assessments-crud.service.js";
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("updateAssessmentService", () => {
+  it("refuses to remove the last source", async () => {
+    mocks.existing.mockReturnValue({ id: 1, instructorId: 2, prompt: "Cells", externalLinks: null });
+    await expect(updateAssessmentService(1, { prompt: "" }, 2, "instructor")).rejects.toMatchObject({
+      statusCode: 422,
+    });
+    expect(mocks.set).not.toHaveBeenCalled();
+  });
+
+  it("lets the prompt go while links remain", async () => {
+    mocks.existing.mockReturnValue({ id: 1, instructorId: 2, prompt: "Cells", externalLinks: ["https://a.test"] });
+    await updateAssessmentService(1, { prompt: "" }, 2, "instructor").catch(() => {});
+    expect(mocks.set).toHaveBeenCalledWith(expect.objectContaining({ prompt: "" }));
+  });
+});
+
+describe("cloneAssessmentService", () => {
+  it("keeps the copy's title within what the form accepts", async () => {
+    mocks.existing.mockReturnValue({ id: 1, instructorId: 2, title: "x".repeat(200) });
+    const copy = await cloneAssessmentService(1, 2, "instructor");
+    expect(copy.title).toHaveLength(200);
+    expect(copy.title.startsWith("Clone of x")).toBe(true);
+  });
+});

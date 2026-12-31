@@ -17,7 +17,8 @@ import AnalyticsQuestionReview from "./components/AnalyticsQuestionReview.jsx";
 
 export default function AssessmentAnalytics() {
   const analytics = useAssessmentAnalytics();
-  const { assessmentId, assessmentsLoaded, students, studentQuestions, loading, error, failedStep } = analytics;
+  const { assessmentId, assessmentsLoaded, students, studentQuestions, selectedStudent } = analytics;
+  const { assessmentsStatus, studentsStatus, answersStatus } = analytics;
   const [showScrollTop, setShowScrollTop] = useState(false);
   const topRef = useRef(null);
   const assessmentsRef = useRef(null);
@@ -27,10 +28,6 @@ export default function AssessmentAnalytics() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  const errorState = (
-    <ErrorState title="Could not load analytics" message={error} onRetry={analytics.retry} retrying={loading} className="mb-8" />
-  );
 
   return (
     <div className={page} ref={topRef}>
@@ -45,41 +42,61 @@ export default function AssessmentAnalytics() {
         />
 
         <div ref={assessmentsRef} className="scroll-mt-24 mb-8">
-          {assessmentsLoaded ? (
+          {assessmentsLoaded && (
             <AnalyticsAssessmentPicker
               assessments={analytics.assessments}
               selectedAssessmentId={assessmentId}
               onSelectAssessment={analytics.selectAssessment}
             />
-          ) : error ? (
-            errorState
+          )}
+          {assessmentsStatus.error ? (
+            <ErrorState
+              title="Could not load your assessments"
+              message={assessmentsStatus.error}
+              onRetry={analytics.retryAssessments}
+              className={cn(assessmentsLoaded && "mt-6")}
+            />
           ) : (
-            <CardListSkeleton count={3} />
+            !assessmentsLoaded && <CardListSkeleton count={3} />
           )}
         </div>
 
-        {assessmentsLoaded && error && errorState}
-
         {assessmentId && (
           <section id={RESULTS_SECTION_ID} aria-label="Student results" className="scroll-mt-24">
-            {loading && students.length === 0 ? (
+            {studentsStatus.loading ? (
               <CardListSkeleton count={3} />
+            ) : studentsStatus.error ? (
+              <ErrorState
+                title="Could not load student results"
+                message={studentsStatus.error}
+                onRetry={analytics.retryStudents}
+                className="mb-8"
+              />
             ) : (
-              (!error || failedStep === "answers") && (
-                <AnalyticsStudentTable
-                  students={students}
-                  assessmentTitle={analytics.selectedAssessment?.title}
-                  onViewStudentAnswers={analytics.viewStudentAnswers}
-                />
-              )
+              <AnalyticsStudentTable
+                students={students}
+                assessmentTitle={analytics.selectedAssessment?.title}
+                onViewStudentAnswers={analytics.viewStudentAnswers}
+                loadingStudentId={answersStatus.loading ? selectedStudent?.studentId : null}
+              />
             )}
           </section>
+        )}
+
+        {selectedStudent && answersStatus.error && (
+          <ErrorState
+            title={`Could not load the answers of ${selectedStudent.name}`}
+            message={answersStatus.error}
+            onRetry={analytics.retryAnswers}
+            className="mb-8"
+          />
         )}
 
         {studentQuestions.length > 0 && (
           <div ref={analytics.questionsRef} className="scroll-mt-24">
             <AnalyticsQuestionReview
               studentQuestions={studentQuestions}
+              studentName={selectedStudent?.name}
               onScrollToAssessments={() => scrollToElement(assessmentsRef)}
             />
           </div>

@@ -1,10 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { FaEdit, FaFilePdf, FaGlobe, FaTimes } from "react-icons/fa";
+import { FaEdit, FaEye, FaFilePdf, FaFolderOpen, FaGlobe, FaTimes } from "react-icons/fa";
 
-const STEP_ICONS = { language: FaGlobe, "edit-questions": FaEdit };
+const STEP_ICONS = { papers: FaFolderOpen, language: FaGlobe, questions: FaEdit, preview: FaEye };
+
+const STEP_TITLES = { papers: "savedPapers", questions: "editQuestions", preview: "previewPaper" };
+const STEP_DESCRIPTIONS = { language: "modalSubtitle", questions: "editorDesc" };
 
 /** The paper dialog's title bar. */
-export default function PaperModalHeader({ step, selectedLanguage, assessmentTitle, t }) {
+export default function PaperModalHeader({ step, assessmentTitle, t }) {
   const Icon = STEP_ICONS[step] ?? FaFilePdf;
 
   return (
@@ -15,21 +18,17 @@ export default function PaperModalHeader({ step, selectedLanguage, assessmentTit
         </div>
         <div className="min-w-0">
           <Dialog.Title className="text-xl sm:text-2xl font-bold text-white text-balance">
-            {step === "edit-questions" ? "Customize Exam Questions" : t("modalTitle")}
+            {t(STEP_TITLES[step] ?? "modalTitle")}
           </Dialog.Title>
           <Dialog.Description className="text-indigo-100 dark:text-indigo-200 text-xs sm:text-sm truncate max-w-xs sm:max-w-md">
-            {step === "language"
-              ? t("modalSubtitle")
-              : step === "edit-questions"
-              ? `Adjust questions & choices for ${selectedLanguage.toUpperCase()} paper`
-              : assessmentTitle}
+            {STEP_DESCRIPTIONS[step] ? t(STEP_DESCRIPTIONS[step]) : assessmentTitle}
           </Dialog.Description>
         </div>
       </div>
       <Dialog.Close asChild>
         <button
           type="button"
-          aria-label="Close modal"
+          aria-label={t("close")}
           className="flex min-h-11 min-w-11 shrink-0 items-center justify-center text-white/80 hover:text-white hover:bg-white/10 rounded-full p-2 transition duration-200 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <FaTimes className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />

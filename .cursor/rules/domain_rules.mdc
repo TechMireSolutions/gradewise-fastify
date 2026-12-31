@@ -10,13 +10,15 @@ paths:
   - "grade-wise-ai-backend-fastify/src/constants/**"
   - "grade-wise-ai-backend-fastify/src/queue/**"
   - "grade-wise-ai-backend-fastify/src/utils/pdf/**"
+  - "grade-wise-ai-backend-fastify/src/utils/docx/**"
+  - "grade-wise-ai-backend-fastify/src/modules/physical-papers/**"
   - "grade-wise-ai-frontend-next/src/views/Instructor/**"
   - "grade-wise-ai-frontend-next/src/views/Student/**"
   - "grade-wise-ai-frontend-next/src/features/assessments/**"
   - "grade-wise-ai-frontend-next/src/features/student-assessment/**"
   - "grade-wise-ai-frontend-next/src/components/assessments/**"
   - "grade-wise-ai-frontend-next/src/components/paper/**"
-globs: "grade-wise-ai-backend-fastify/src/modules/assessments/**, grade-wise-ai-backend-fastify/src/modules/student-assessments/**, grade-wise-ai-backend-fastify/src/modules/student-analytics/**, grade-wise-ai-backend-fastify/src/modules/instructor-analytics/**, grade-wise-ai-backend-fastify/src/modules/analytics/**, grade-wise-ai-backend-fastify/src/modules/admin/**, grade-wise-ai-backend-fastify/src/constants/**, grade-wise-ai-backend-fastify/src/queue/**, grade-wise-ai-backend-fastify/src/utils/pdf/**, grade-wise-ai-frontend-next/src/views/Instructor/**, grade-wise-ai-frontend-next/src/views/Student/**, grade-wise-ai-frontend-next/src/features/assessments/**, grade-wise-ai-frontend-next/src/features/student-assessment/**, grade-wise-ai-frontend-next/src/components/assessments/**, grade-wise-ai-frontend-next/src/components/paper/**"
+globs: "grade-wise-ai-backend-fastify/src/modules/assessments/**, grade-wise-ai-backend-fastify/src/modules/student-assessments/**, grade-wise-ai-backend-fastify/src/modules/student-analytics/**, grade-wise-ai-backend-fastify/src/modules/instructor-analytics/**, grade-wise-ai-backend-fastify/src/modules/analytics/**, grade-wise-ai-backend-fastify/src/modules/admin/**, grade-wise-ai-backend-fastify/src/constants/**, grade-wise-ai-backend-fastify/src/queue/**, grade-wise-ai-backend-fastify/src/utils/pdf/**, grade-wise-ai-backend-fastify/src/utils/docx/**, grade-wise-ai-backend-fastify/src/modules/physical-papers/**, grade-wise-ai-frontend-next/src/views/Instructor/**, grade-wise-ai-frontend-next/src/views/Student/**, grade-wise-ai-frontend-next/src/features/assessments/**, grade-wise-ai-frontend-next/src/features/student-assessment/**, grade-wise-ai-frontend-next/src/components/assessments/**, grade-wise-ai-frontend-next/src/components/paper/**"
 alwaysApply: false
 trigger: glob
 ---
@@ -60,8 +62,20 @@ trigger: glob
 
 Students see their score, each question with their answer, the correct answer and any grading feedback, plus rule-based (not AI) study recommendations.
 
-Not built, so do not assume them: on-demand AI explanations, source passages in feedback, DOCX papers, bulk user registration.
+Not built, so do not assume them: on-demand AI explanations, source passages in feedback, bulk user registration.
 
 ## Physical papers
 
-`POST /api/assessments/:id/print` streams a PDF; nothing is stored. Header details, page size and font sizes are configurable, and font sizes persist in `localStorage` under `gradewise_paper_settings`. RTL text needs the bundled fonts. Matching columns are stored aligned, so the paper shuffles column B when it is drawn and the answer key shows the printed letter.
+`POST /api/assessments/:id/print` returns one file: `document: "paper"` for one `version`, or `"answer_key"` for all versions, as `format` `pdf` or `docx`. It stores nothing. The student paper never contains answers.
+
+- Questions are grouped into sections by type. `columns` (A5 always uses one) and `sectionStart` control the layout. `PageFlow` moves a question whole to the next column or page; draw through `ctx.print` and `ctx.flow`, never at fixed page positions.
+- `sectionAttempts` ("Attempt any N of M", by question type) counts only N questions in the marks. It applies only when N is below the count and all marks in the section are equal; the backend (`getAttempt`) and the dialog (`getPaperFacts`) must agree.
+- Versions: `buildPaperVersion` orders questions and choices from the version number and the question text, never at random, so the paper, its preview and its key agree. Version 0 keeps the given order.
+- Matching columns are stored aligned, so the paper shuffles column B when it is drawn and the answer key shows the printed letter.
+- Word files (`utils/docx/`) share the order, wording and rules of the PDF through `buildPaperVersion` and the helpers in `utils/pdf/`. Answer sheets and watermarks are PDF only.
+- `toCleanText` turns formula code into plain symbols, and DejaVu Sans prints characters the main font lacks. What still cannot be printed goes into the `X-Unprintable-Text` header; never drop text silently.
+- `POST /api/assessments/:id/preview-questions/replace` writes one new question with AI. It fails rather than repeat a question or return a placeholder.
+- RTL text needs the bundled fonts. PDFKit does not order right-to-left words, so `rtl-text.ts` does.
+- The dialog loads the questions once and sends them with every print request, so previews never call the AI again.
+- Saved papers (`physical_papers`, `/api/assessments/:id/papers`) hold answers, so every endpoint goes through `loadAssessmentForManagement`. The dialog saves by itself after each change. An update must name the current `revision`; an older one gets 409. A downloaded paper is locked in the dialog and changed only as a copy, because its key is already printed.
+- Defaults for the next paper persist in `localStorage` under `gradewise_paper_settings`. The logo is kept only there and never saved with a paper. The browser turns the logo into a small JPEG, which is the only format the endpoint takes.

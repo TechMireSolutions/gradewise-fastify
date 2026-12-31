@@ -1,175 +1,169 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { FaFolderOpen } from "react-icons/fa";
 import * as Dialog from "@radix-ui/react-dialog";
-import { cn } from "@/lib/cn.js";
+import { Button } from "@/components/ui";
 import Modal from "@/components/ui/Modal.jsx";
+import { cn } from "@/lib/cn.js";
+import { isQuranicLanguage, isRTLLanguage } from "@/utils/translations.js";
 import FormattingOptions from "./FormattingOptions.jsx";
 import PaperFormFields from "./PaperFormFields.jsx";
 import PaperFormFooter from "./PaperFormFooter.jsx";
 import PaperIssueAlertModal from "./PaperIssueAlertModal.jsx";
 import PaperLanguageStep from "./PaperLanguageStep.jsx";
 import PaperModalHeader from "./PaperModalHeader.jsx";
+import PaperPreviewStep from "./PaperPreviewStep.jsx";
 import PaperQuestionsEditor from "./PaperQuestionsEditor.jsx";
+import PaperSaveBar from "./PaperSaveBar.jsx";
 import PaperSummaryCard from "./PaperSummaryCard.jsx";
-import { INITIAL_NOTIFY, INITIAL_ISSUE } from "./paperModalHelpers.js";
-import usePhysicalPaperModal from "./hooks/usePhysicalPaperModal.js";
+import SavedPapersStep from "./SavedPapersStep.jsx";
+import { hasOtherTotal } from "./paperSettings.js";
+import usePaperSteps from "./hooks/usePaperSteps.js";
 
-const PhysicalPaperModal = ({
-  isOpen,
-  onClose,
-  assessmentId,
-  assessmentTitle,
-  assessment,
-}) => {
-  const {
-    step,
-    setStep,
-    selectedLanguage,
-    form,
-    loading,
-    notify,
-    setNotify,
-    issueAlert,
-    setIssueAlert,
-    customQuestions,
-    setCustomQuestions,
-    loadingQuestions,
-    targetAssessment,
-    calculatedTotalMarks,
-    calculatedDurationStr,
-    t,
-    isRTL,
-    isQuranic,
-    handleLanguageSelect,
-    handleChange,
-    handleSetField,
-    handleOpenEditMode,
-    handleSubmit,
-    handleClose,
-  } = usePhysicalPaperModal({
-    isOpen,
-    onClose,
-    assessmentId,
-    assessmentTitle,
-    assessment,
-  });
+/** Prints an assessment on paper, and keeps the papers made. Mount it to open it. */
+export default function PhysicalPaperModal({ onClose, assessmentId, assessmentTitle, assessment }) {
+  const steps = usePaperSteps({ assessmentId, assessmentTitle, assessment });
+  const { step, setStep, language, paper, source, saving, savedPapers, request, t } = steps;
+  const isRTL = isRTLLanguage(language);
+  const hasIssue = Boolean(source.error);
+  const [isAskingToClose, setIsAskingToClose] = useState(false);
+  const contentRef = useRef(null);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [step]);
 
-  const questionProps = {
-    customCount: customQuestions?.length ?? 0,
-    loading,
-    loadingQuestions,
-    t,
-    onEditQuestions: handleOpenEditMode,
+  const keepOpenBehindIssue = (event) => {
+    if (hasIssue || isAskingToClose) event.preventDefault();
+  };
+
+  const close = async () => {
+    if (!saving.hasChanges || (await saving.saveNow())) onClose();
+    else setIsAskingToClose(true);
+  };
+
+  const content = {
+    papers: () => <SavedPapersStep saved={savedPapers} onStartNew={steps.startNewPaper} t={t} />,
+    language: () => (
+      <>
+        {steps.canShowPapers && (
+          <Button type="button" variant="secondary" size="sm" onClick={steps.showPapers}>
+            <FaFolderOpen aria-hidden="true" />
+            {t("savedPapers")}
+          </Button>
+        )}
+        <PaperLanguageStep selectedLanguage={language} onSelectLanguage={steps.chooseLanguage} t={t} />
+      </>
+    ),
+    form: () => (
+      <>
+        <PaperSummaryCard
+          selectedLanguage={language}
+          blocks={steps.assessment?.question_blocks}
+          isRTL={isRTL}
+          t={t}
+          onChangeLanguage={() => setStep("language")}
+        />
+        <fieldset disabled={saving.isLocked} className="min-w-0 space-y-6">
+          <PaperFormFields paper={paper} t={t} />
+          <FormattingOptions paper={paper} t={t} />
+        </fieldset>
+        <PaperFormFooter
+          loading={source.loading}
+          t={t}
+          onCancel={close}
+          onEditQuestions={steps.openQuestions}
+          onPreview={steps.openPreview}
+        />
+      </>
+    ),
+    questions: () => (
+      <PaperQuestionsEditor
+        assessmentId={assessmentId}
+        questions={source.questions}
+        isLocked={saving.isLocked}
+        totalMarks={paper.facts.totalMarks}
+        onChange={source.setQuestions}
+        language={language}
+        showProblems={steps.showProblems}
+        isRTL={isRTL}
+        onBack={() => setStep("form")}
+        onPreview={steps.openPreview}
+        t={t}
+      />
+    ),
+    preview: () => (
+      <PaperPreviewStep
+        assessmentId={assessmentId}
+        request={request}
+        warnings={[
+          source.warning,
+          request.questions.some((question) => !question.correctAnswer) && t("missingAnswers"),
+          hasOtherTotal(paper.settings, paper.facts) &&
+            t("marksDiffer").replace("{total}", paper.facts.totalMarks),
+        ].filter(Boolean)}
+        isRTL={isRTL}
+        onDownloaded={saving.markDownloaded}
+        onBack={() => setStep("form")}
+        onEditQuestions={() => setStep("questions")}
+        t={t}
+      />
+    ),
   };
 
   return (
     <>
-      <Modal
-        isOpen={notify.isOpen}
-        onClose={() => setNotify(INITIAL_NOTIFY)}
-        type={notify.type}
-        title={notify.title}
-        zIndex="z-[110]"
-      >
-        {notify.message}
-      </Modal>
-
       <PaperIssueAlertModal
-        issueAlert={issueAlert}
-        onClose={() => setIssueAlert(INITIAL_ISSUE)}
-        onEnterEditMode={handleOpenEditMode}
+        message={source.error}
+        onClose={source.dismissError}
+        onRetry={steps.retry}
+        onWriteMyself={steps.writeQuestions}
+        t={t}
+      />
+
+      <Modal
+        isOpen={isAskingToClose}
+        onClose={() => setIsAskingToClose(false)}
+        type="warning"
+        title={t("closeUnsavedTitle")}
+        message={t("closeUnsavedText")}
+        confirmText={t("closeAnyway")}
+        cancelText={t("keepEditing")}
+        closeLabel={t("close")}
+        zIndex="z-[120]"
+        onConfirm={onClose}
       />
 
       <Dialog.Root
-        open={isOpen}
+        open
         onOpenChange={(open) => {
-          if (!open && !notify.isOpen && !issueAlert.isOpen) handleClose();
+          if (!open && !hasIssue && !isAskingToClose) close();
         }}
       >
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm" />
           <Dialog.Content
+            ref={contentRef}
             dir={isRTL ? "rtl" : "ltr"}
-            onInteractOutside={(e) => {
-              if (notify.isOpen || issueAlert.isOpen) e.preventDefault();
-            }}
-            onEscapeKeyDown={(e) => {
-              if (notify.isOpen || issueAlert.isOpen) e.preventDefault();
-            }}
+            onInteractOutside={keepOpenBehindIssue}
+            onEscapeKeyDown={keepOpenBehindIssue}
             className={cn(
               "fixed left-1/2 top-1/2 z-[100] -translate-x-1/2 -translate-y-1/2",
-              "bg-card border border-border rounded-2xl sm:rounded-3xl shadow-2xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain transition duration-300 text-start focus-visible:outline-none",
-              isQuranic && "font-quran"
+              "bg-background border border-border rounded-2xl sm:rounded-3xl shadow-2xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain transition duration-300 text-start focus-visible:outline-none",
+              isQuranicLanguage(language) && "font-quran"
             )}
           >
-            <PaperModalHeader
-              step={step}
-              selectedLanguage={selectedLanguage}
-              assessmentTitle={assessmentTitle}
-              t={t}
-            />
-
+            <PaperModalHeader step={step} assessmentTitle={assessmentTitle} t={t} />
             <div className="p-4 sm:p-6 space-y-6">
-              {step === "language" ? (
-                <PaperLanguageStep
-                  selectedLanguage={selectedLanguage}
-                  onSelectLanguage={handleLanguageSelect}
-                  t={t}
-                />
-              ) : step === "edit-questions" ? (
-                <PaperQuestionsEditor
-                  questions={customQuestions || []}
-                  onChangeQuestions={(updated) => setCustomQuestions(updated)}
-                  onSaveAndDownload={(sanitizedQuestions) => {
-                    setCustomQuestions(sanitizedQuestions);
-                    handleSubmit(sanitizedQuestions);
-                  }}
-                  onCancel={() => setStep("form")}
-                  loading={loading}
-                  language={selectedLanguage}
-                  assessmentTitle={assessmentTitle}
-                />
-              ) : (
-                <>
-                  <PaperSummaryCard
-                    {...questionProps}
-                    selectedLanguage={selectedLanguage}
-                    blocks={targetAssessment?.question_blocks}
-                    isRTL={isRTL}
-                    onChangeLanguage={() => setStep("language")}
-                  />
-
-                  <PaperFormFields
-                    form={form}
-                    onChange={handleChange}
-                    onSetField={handleSetField}
-                    calculatedMarks={calculatedTotalMarks}
-                    calculatedDuration={calculatedDurationStr}
-                    language={selectedLanguage}
-                  />
-
-                  <FormattingOptions
-                    form={form}
-                    onChange={handleChange}
-                    onSetField={handleSetField}
-                    language={selectedLanguage}
-                  />
-
-                  <PaperFormFooter
-                    {...questionProps}
-                    onCancel={handleClose}
-                    onGenerate={() => handleSubmit()}
-                  />
-                </>
+              {source.questions && step !== "papers" && (
+                <PaperSaveBar saving={saving} onLoadLatest={() => savedPapers.open(saving.paperId)} t={t} />
               )}
+              {content[step]()}
             </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
     </>
   );
-};
-
-export default PhysicalPaperModal;
+}

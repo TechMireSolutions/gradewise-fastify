@@ -116,3 +116,15 @@ test("every preset in ASSESSMENT_PRESETS passes validation with title and prompt
     assert.strictEqual(result.valid, true, `Preset ${preset.id} failed: ${JSON.stringify(result.errors)}`);
   }
 });
+
+test("a Drive folder link alone is not a source the AI can use", () => {
+  const form = { title: "Physics", prompt: "", maxAttempts: 1, externalLinks: ["https://drive.google.com/drive/folders/xyz789"] };
+  const { blocks } = ASSESSMENT_PRESETS[0];
+
+  assert.strictEqual(computeAssessmentSummary(form, blocks).hasValidSource, false);
+  assert.ok(validateAssessmentBuilder(form, blocks).errors.prompt);
+
+  const withFile = { ...form, externalLinks: [...form.externalLinks, "https://drive.google.com/file/d/abc123/view"] };
+  assert.strictEqual(computeAssessmentSummary(withFile, blocks).validLinkCount, 1);
+  assert.strictEqual(validateAssessmentBuilder(withFile, blocks).valid, true);
+});

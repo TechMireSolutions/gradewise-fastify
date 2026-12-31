@@ -1,136 +1,119 @@
 import { patchFontkitNullAnchorGuard } from "./fonts.js";
+import { NO_BREAK, isRtlText } from "./rtl-text.js";
 
-interface MixedFontOptions {
-  /** Selects the paper's main font on the document. */
-  applyFont: (isBold?: boolean) => void;
-  primaryKey: string;
-  fallbackKey: string;
-  bodyFontSize: number;
+/** The characters above 0xFF that PDF's built-in fonts, such as Helvetica, can print. */
+const BUILT_IN_EXTRAS = new Set([..."€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ"].map((ch) => ch.codePointAt(0)!));
+const isInBuiltInFont = (cp: number) =>
+  (cp >= 0x20 && cp <= 0x7e) || (cp >= 0xa0 && cp <= 0xff) || BUILT_IN_EXTRAS.has(cp);
+
+interface Run {
+  text: string;
+  font: string;
 }
 
-/** Returns a function that draws one line, switching font for characters the main one lacks. */
-export function createMixedFontLineRenderer(
-  doc: PDFKit.PDFDocument,
-  { applyFont, primaryKey, fallbackKey, bodyFontSize }: MixedFontOptions
-) {
-  // Cached glyph coverage check for any registered font (including PDFKit built-ins).
-  const glyphSupportCache = new Map<string, Map<number, boolean>>();
-  const fontSupports = (fontKey: string, cp: number): boolean => {
-    let cache = glyphSupportCache.get(fontKey);
-    if (!cache) {
-      cache = new Map<number, boolean>();
-      glyphSupportCache.set(fontKey, cache);
+interface InternalFont {
+  ascender?: number;
+  font?: { hasGlyphForCodePoint?: (cp: number) => boolean };
+}
+
+/** Text of one line, split where the font changes. */
+export interface LineLayout {
+  runs: Array<Run & { width: number; ascender: number }>;
+  width: number;
+  height: number;
+}
+
+/**
+ * Lays out and draws lines in which each character uses the first font of a list
+ * that has it: the paper's own font, then those for other scripts and symbols.
+ */
+export function createLineRenderer(doc: PDFKit.PDFDocument, unprintable: Set<string>) {
+  const support = new Map<string, boolean>();
+  const widths = new Map<string, number>();
+  const internal = doc as unknown as { _font: InternalFont; _fontSize: number };
+
+  const useFont = (font: string) => {
+    doc.font(font);
+    patchFontkitNullAnchorGuard(doc);
+  };
+
+  const supports = (font: string, cp: number): boolean => {
+    const key = `${font}|${cp}`;
+    let supported = support.get(key);
+    if (supported === undefined) {
+      useFont(font);
+      const { font: file } = internal._font;
+      supported = file?.hasGlyphForCodePoint ? file.hasGlyphForCodePoint(cp) : isInBuiltInFont(cp);
+      support.set(key, supported);
     }
-    const cached = cache.get(cp);
-    if (cached !== undefined) return cached;
-
-    const docInternal = doc as unknown as {
-      _font?: { font?: { hasGlyphForCodePoint?: (cp: number) => boolean } };
-    };
-    const savedFont = docInternal._font;
-    doc.font(fontKey);
-    const internalFont = docInternal._font?.font;
-    docInternal._font = savedFont;
-
-    const supported =
-      typeof internalFont?.hasGlyphForCodePoint === "function"
-        ? internalFont.hasGlyphForCodePoint(cp)
-        : true;
-    cache.set(cp, supported);
     return supported;
   };
 
-  // Renders one visual RTL line, using a Latin-capable fallback font for code
-  // points absent from the active Urdu/Arabic font (Latin letters, %, _, etc.).
-  // This prevents .notdef tofu boxes mid-sentence in mixed-script Urdu papers.
-  return (
-    line: string,
-    x: number,
-    y: number,
-    options: PDFKit.Mixins.TextOptions,
-    targetWidth: number
-  ): void => {
-    applyFont(false);
-
-    // Drop only characters missing from BOTH fonts (e.g. emoji).
-    const usableLine = [...line]
-      .filter((ch) => {
-        const cp = ch.codePointAt(0) ?? 0;
-        return fontSupports(primaryKey, cp) || fontSupports(fallbackKey, cp);
-      })
-      .join("");
-
-    if (![...usableLine].some((ch) => !fontSupports(primaryKey, ch.codePointAt(0) ?? 0))) {
-      doc.text(usableLine, x, y, options);
-      return;
-    }
-
-    const runs: Array<{ text: string; fallback: boolean }> = [];
-    let lastFallback = false;
-    for (const ch of usableLine) {
-      const cp = ch.codePointAt(0) ?? 0;
-      const fallback: boolean = /\s/.test(ch)
-        ? lastFallback
-        : !fontSupports(primaryKey, cp) && fontSupports(fallbackKey, cp);
-      const last = runs[runs.length - 1];
-      if (last && last.fallback === fallback) {
-        last.text += ch;
-      } else {
-        runs.push({ text: ch, fallback });
-      }
-      lastFallback = fallback;
-    }
-
-    const measured = runs.map((run) => {
-      const fontKey = run.fallback ? fallbackKey : primaryKey;
-      doc.font(fontKey);
-      patchFontkitNullAnchorGuard(doc);
-      return {
-        ...run,
-        fontKey,
-        width: doc.widthOfString(run.text),
-        ascender: (doc as unknown as { _font?: { ascender?: number } })._font?.ascender ?? 800,
-      };
-    });
-    applyFont(false);
-    const primaryAscender =
-      (doc as unknown as { _font?: { ascender?: number } })._font?.ascender ?? 800;
-    const fontSize = (doc as unknown as { _fontSize?: number })._fontSize ?? bodyFontSize;
-    // PDFKit places the baseline at y + ascender/1000*fontSize. Aligning every
-    // font run to one shared baseline keeps fallback English letters on the
-    // same visual line as Nastaliq instead of riding above it.
-    const sharedBaselineY = y + (primaryAscender / 1000) * fontSize;
-    const lineHeight = Math.max(
-      doc.currentLineHeight(),
-      (() => {
-        doc.font(fallbackKey);
-        const h = doc.currentLineHeight();
-        applyFont(false);
-        return h;
-      })()
-    );
-
-    const totalWidth = measured.reduce((sum, run) => sum + run.width, 0);
-    const align = options.align || "right";
-    let cursorX = x;
-    if (align === "right") cursorX = x + targetWidth - totalWidth;
-    else if (align === "center") cursorX = x + (targetWidth - totalWidth) / 2;
-    if (cursorX < x) cursorX = x;
-
-    const segmentOptions: PDFKit.Mixins.TextOptions = {
-      ...options,
-      width: undefined,
-      align: "left",
-      lineBreak: false,
+  const splitRuns = (line: string, fonts: string[]): Run[] => {
+    const runs: Run[] = [];
+    // A space drawn with a right-to-left word would land on the wrong side of it,
+    // so such words are always runs of their own.
+    const add = (text: string, font: string, joins: boolean) => {
+      const last = runs.at(-1);
+      if (joins && last?.font === font) last.text += text;
+      else runs.push({ text, font });
     };
-    for (const run of measured) {
-      doc.font(run.fontKey);
-      patchFontkitNullAnchorGuard(doc);
-      const segmentY = sharedBaselineY - (run.ascender / 1000) * fontSize;
-      doc.text(run.text, cursorX, segmentY, segmentOptions);
-      cursorX += run.width;
+    for (const word of line.split(/( +)/).filter(Boolean)) {
+      if (word.trim() === "") {
+        const last = runs.at(-1);
+        add(word, last?.font ?? fonts[0]!, last !== undefined && !isRtlText(last.text));
+        continue;
+      }
+      let isWordStart = true;
+      for (const ch of word) {
+        const cp = ch.codePointAt(0)!;
+        const font = fonts.find((name) => supports(name, cp));
+        if (font === undefined) {
+          // Marks that only guide the shaping of letters are nothing to miss.
+          if (!/[\p{Cf}\p{Cc}\p{Mn}]/u.test(ch)) unprintable.add(ch);
+          continue;
+        }
+        const last = runs.at(-1);
+        add(ch, font, !isWordStart || (last !== undefined && !isRtlText(last.text) && !isRtlText(word)));
+        isWordStart = false;
+      }
     }
-    doc.y = y + lineHeight;
-    applyFont(false);
+    return runs;
   };
+
+  const layout = (line: string, fonts: string[]): LineLayout => {
+    useFont(fonts[0]!);
+    let height = doc.currentLineHeight(true);
+    // Symbols fit in the lines of the main font. Other scripts may need taller ones.
+    const mayGrow = isRtlText(line);
+    const runs = splitRuns(line.replaceAll(NO_BREAK, " "), fonts).map((run) => {
+      useFont(run.font);
+      const key = `${run.font}|${internal._fontSize}|${run.text}`;
+      let width = widths.get(key);
+      if (width === undefined) {
+        width = doc.widthOfString(run.text);
+        widths.set(key, width);
+      }
+      if (mayGrow) height = Math.max(height, doc.currentLineHeight(true));
+      return { ...run, width, ascender: internal._font.ascender ?? 800 };
+    });
+    useFont(fonts[0]!);
+    return { runs, width: runs.reduce((sum, run) => sum + run.width, 0), height };
+  };
+
+  /** Draws a line whose words are already in the order they are seen, from left to right. */
+  const draw = ({ runs }: LineLayout, x: number, y: number, fonts: string[]): void => {
+    useFont(fonts[0]!);
+    // PDFKit places text by its top. All runs share the baseline of the main font.
+    const baseline = y + ((internal._font.ascender ?? 800) / 1000) * internal._fontSize;
+    let left = x;
+    for (const run of runs) {
+      useFont(run.font);
+      doc.text(run.text, left, baseline - (run.ascender / 1000) * internal._fontSize, { lineBreak: false });
+      left += run.width;
+    }
+    useFont(fonts[0]!);
+  };
+
+  return { layout, draw };
 }

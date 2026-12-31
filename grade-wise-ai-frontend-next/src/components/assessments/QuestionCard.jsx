@@ -5,9 +5,10 @@ import { cn } from "@/lib/cn.js";
 import { card, focusRing } from "@/lib/ui.js";
 import { Input, Label, Textarea } from "@/components/ui";
 import { isRTLLanguage, getExamTranslation } from "@/utils/translations.js";
-import { splitBlankSegments } from "@/utils/blankSegments.js";
+import { splitBlankRuns } from "@/utils/blankSegments.js";
 import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
 import { getQuestionType } from "@/utils/questionTypes.js";
+import FormulaText from "./FormulaText.jsx";
 import InlineBlanks from "./InlineBlanks.jsx";
 import MatchingPreview from "./MatchingPreview.jsx";
 
@@ -96,9 +97,9 @@ function QuestionCard({ question, index, selectedLanguage }) {
 
   const optionEntries = normalizeQuestionOptionEntries(questionOptions);
   const rawQuestionStr = displayText(questionText);
-  const { parts: blankParts, blankCount } = isFillInBlank
-    ? splitBlankSegments(rawQuestionStr)
-    : { parts: [rawQuestionStr], blankCount: 0 };
+  const { runs: blankRuns, blankCount } = isFillInBlank
+    ? splitBlankRuns(rawQuestionStr)
+    : { runs: [], blankCount: 0 };
 
   return (
     <div
@@ -112,7 +113,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
             className="text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-loose text-start"
           >
             <InlineBlanks
-              parts={blankParts}
+              runs={blankRuns}
               values={blankAnswers}
               label={missingWordLabel}
               onChange={(blankIdx, value) => setBlankAnswers((prev) => ({ ...prev, [blankIdx]: value }))}
@@ -121,7 +122,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
           </div>
         ) : (
           <p dir={dir} className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-relaxed whitespace-pre-line text-start")}>
-            {rawQuestionStr}
+            <FormulaText text={rawQuestionStr} />
           </p>
         )}
 
@@ -180,7 +181,7 @@ function QuestionCard({ question, index, selectedLanguage }) {
                 onSelect={setPreviewAnswer}
                 className="break-words whitespace-pre-line"
               >
-                {displayText(text)}
+                <FormulaText text={displayText(text)} />
               </PreviewOption>
             ))}
           </div>

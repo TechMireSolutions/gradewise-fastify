@@ -1,11 +1,12 @@
 import { cn } from "@/lib/cn.js";
 import EmptyState from "@/components/ui/EmptyState.jsx";
+import ErrorState from "@/components/ui/ErrorState.jsx";
 import BusyNotice from "@/components/ui/BusyNotice.jsx";
 import LanguagePicker from "./LanguagePicker.jsx";
 import QuestionCard from "./QuestionCard.jsx";
-import { FiAlertCircle, FiList } from "react-icons/fi";
+import { FiList } from "react-icons/fi";
 
-function SampleQuestionsTab({ questions, questionError, loading, selectedLanguage, onLanguageChange }) {
+function SampleQuestionsTab({ questions, questionError, loading, selectedLanguage, onLanguageChange, onRetry }) {
   return (
     <div className="animate-fade-in">
       <div className="mb-6">
@@ -21,17 +22,7 @@ function SampleQuestionsTab({ questions, questionError, loading, selectedLanguag
       </div>
 
       {questionError ? (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-6 text-center shadow-2xl">
-          <div className="flex justify-center mb-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-red-700 to-rose-700 shadow-lg shadow-red-500/25">
-              <FiAlertCircle className="text-white text-lg" />
-            </div>
-          </div>
-          <p className="text-red-700 dark:text-red-400 font-semibold mb-1">
-            Failed to generate preview questions
-          </p>
-          <p className={cn("text-sm", "text-muted-foreground")}>{questionError}</p>
-        </div>
+        <ErrorState title="Failed to generate preview questions" message={questionError} onRetry={onRetry} />
       ) : loading ? (
         <BusyNotice>
           <p>Generating real sample questions from AI...</p>

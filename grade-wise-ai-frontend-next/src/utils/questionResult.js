@@ -199,7 +199,10 @@ function getReadableAnswer({ questionType, options }, answer) {
   return String(answer ?? "");
 }
 
-/** Results ready for a review list, in exam order: readable answers, `number`, `key` and `outcome`. */
+/** Questions that students answer in their own words. */
+const TYPED_ANSWER_TYPES = new Set(["short_answer", "fill_in_the_blank"]);
+
+/** Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome` and `isTypedAnswer`. */
 export function getReviewQuestions(results) {
   if (!Array.isArray(results)) return [];
   return results.map((raw, index) => {
@@ -211,6 +214,7 @@ export function getReviewQuestions(results) {
       options: getReadableOptions(question),
       correctAnswer: getReadableAnswer(question, question.correctAnswer),
       studentAnswer: getReadableAnswer(question, question.studentAnswer),
+      isTypedAnswer: TYPED_ANSWER_TYPES.has(question.questionType),
       outcome: getAnswerOutcome(question.isCorrect, question.score, question.isPendingGrading),
     };
   });

@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
+import FormulaText from "@/components/assessments/FormulaText.jsx";
 import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
 
 export default function MultipleChoiceRenderer({ question, onAnswer }) {
@@ -31,7 +32,7 @@ export default function MultipleChoiceRenderer({ question, onAnswer }) {
             <span className="font-bold inline-block me-2 text-indigo-700 dark:text-indigo-400">
               {key}.
             </span>
-            <span>{opt}</span>
+            <span><FormulaText text={opt} /></span>
           </button>
         );
       })}

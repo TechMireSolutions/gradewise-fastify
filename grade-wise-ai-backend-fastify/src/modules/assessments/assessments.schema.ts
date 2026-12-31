@@ -30,6 +30,13 @@ export const QuestionBlockSchema = z
     }
   );
 
+const TitleSchema = z.string().trim().min(1).max(255);
+
+const MAX_SOURCE_LINKS = 10;
+const SourceLinksSchema = z
+  .array(z.string().url().regex(/^https?:\/\//i, "Links must start with http:// or https://"))
+  .max(MAX_SOURCE_LINKS, `An assessment can have at most ${MAX_SOURCE_LINKS} links`);
+
 const AssessmentLanguageSchema = z.enum(LANGUAGE_CODES).default("en");
 
 const MaxAttemptsSchema = z.coerce
@@ -39,18 +46,18 @@ const MaxAttemptsSchema = z.coerce
   .max(20, "Number of attempts cannot exceed 20");
 
 export const CreateAssessmentSchema = z.object({
-  title: z.string().min(1).max(255).trim(),
+  title: TitleSchema,
   prompt: z.string().max(5000).optional(),
-  externalLinks: z.array(z.string().url()).optional().default([]),
+  externalLinks: SourceLinksSchema.optional().default([]),
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10),
   language: AssessmentLanguageSchema,
   maxAttempts: MaxAttemptsSchema.default(1),
 });
 
 export const UpdateAssessmentSchema = z.object({
-  title: z.string().min(1).max(255).trim().optional(),
+  title: TitleSchema.optional(),
   prompt: z.string().max(5000).optional().nullable(),
-  externalLinks: z.array(z.string().url()).optional(),
+  externalLinks: SourceLinksSchema.optional(),
   questionBlocks: z.array(QuestionBlockSchema).min(1).max(10).optional(),
   language: AssessmentLanguageSchema.optional(),
   maxAttempts: MaxAttemptsSchema.optional(),
@@ -59,6 +66,19 @@ export const UpdateAssessmentSchema = z.object({
 export const EnrollStudentSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
 });
+
+export const MAX_PAPER_QUESTIONS = 200;
+
+export const ReplaceQuestionSchema = z.object({
+  questionType: z.enum(questionTypeEnum.enumValues),
+  language: z.enum(["en", "ur", "ar", "fa", "all"]),
+  /** The text of every question on the paper, the replaced one included. */
+  existing: z.array(z.string().max(10_000)).max(MAX_PAPER_QUESTIONS).default([]),
+});
+export type ReplaceQuestionInput = z.infer<typeof ReplaceQuestionSchema>;
+
+/** 400 KB of image as base64. */
+const MAX_LOGO_LENGTH = 550_000;
 
 const PhysicalPaperQuestionSchema = z.object({
   questionNumber: z.number().optional(),
@@ -75,25 +95,42 @@ export const PhysicalPaperSchema = z.object({
   instituteName: z.string().min(1),
   teacherName: z.string().min(1),
   subjectName: z.string().min(1),
+  examTitle: z.string().trim().max(120).optional(),
+  className: z.string().trim().max(60).optional(),
   paperDate: z.string().min(1),
-  paperTime: z.string().min(1),
+  paperTime: z.string().optional(),
   paperDuration: z.string().min(1),
   totalMarks: z.coerce.number().transform((val) => Math.abs(val)).refine((val) => val > 0, "Total marks must be greater than 0"),
   notes: z.string().optional(),
   pageSize: z.enum(["A4", "A5", "LETTER"]).default("A4"),
-  headerFontSize: z.number().int().min(8).max(40).default(14),
-  bodyFontSize: z.number().int().min(8).max(24).default(11),
-  optionFontSize: z.number().int().min(8).max(24).optional(),
+  textSize: z.enum(["small", "normal", "large"]).default("normal"),
+  columns: z.union([z.literal(1), z.literal(2)]).default(1),
+  sectionStart: z.enum(["continue", "column", "page"]).default("continue"),
+  /** By question type, how many questions of that section to answer. */
+  sectionAttempts: z.record(z.string(), z.number().int().min(1)).optional(),
+  /** A JPEG data URL. JPEG only: unlike PNG, it is placed in the PDF without being decoded. */
+  logo: z
+    .string()
+    .max(MAX_LOGO_LENGTH, "The logo is too large. Use an image under 400 KB.")
+    .startsWith("data:image/jpeg;base64,", "The logo must be a JPEG image.")
+    .optional(),
   language: z.string().default("en"),
-  questions: z.array(PhysicalPaperQuestionSchema).optional(),
-  includeAnswerKey: z.boolean().default(true),
+  questions: z.array(PhysicalPaperQuestionSchema).max(MAX_PAPER_QUESTIONS).optional(),
   includeStudentInfo: z.boolean().default(true),
-  groupBySection: z.boolean().default(true),
+  includeAnswerSheet: z.boolean().default(false),
   showMarksPerQuestion: z.boolean().default(true),
-  shortAnswerLines: z.number().int().min(0).max(8).default(2),
-  shuffleQuestions: z.boolean().default(false),
-  shuffleOptions: z.boolean().default(false),
-  showPageNumbers: z.boolean().default(true),
+  shortAnswerLines: z.union([z.literal("marks"), z.number().int().min(0).max(8)]).default("marks"),
+  showMarksTable: z.boolean().default(false),
+  watermark: z.string().trim().max(30).optional(),
+  versionCount: z.number().int().min(1).max(4).default(1),
+  /** Which version to print, counted from 0. */
+  version: z.number().int().min(0).max(3).default(0),
+  document: z.enum(["paper", "answer_key"]).default("paper"),
+  /** A Word file can be edited. It has no answer sheet and no watermark. */
+  format: z.enum(["pdf", "docx"]).default("pdf"),
+}).refine((paper) => paper.version < paper.versionCount, {
+  message: "That version does not exist.",
+  path: ["version"],
 });
 
 export type CreateAssessmentInput = z.infer<typeof CreateAssessmentSchema>;

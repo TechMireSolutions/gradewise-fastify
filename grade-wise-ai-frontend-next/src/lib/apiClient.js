@@ -32,6 +32,7 @@ apiClient.interceptors.request.use(
     const url = config.url || "";
     const isHeavyEndpoint =
       url.includes("/preview") ||
+      url.includes("/ai-prompt") ||
       url.includes("/generate") ||
       url.includes("/take") ||
       url.includes("/submit") ||

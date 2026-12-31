@@ -1,3 +1,5 @@
+import { downloadUrl } from "./downloadUrl.js";
+
 /**
  * Quotes a value for CSV. Spreadsheets run a cell that starts with =, +, -, @,
  * a tab or a line break as a formula, so those get a leading apostrophe.
@@ -29,14 +31,6 @@ export function exportUsersToCsv(users = []) {
   const csvContent = buildUsersCsv(users);
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.setAttribute("href", url);
-  link.setAttribute(
-    "download",
-    `gradewise_users_${new Date().toISOString().slice(0, 10)}.csv`
-  );
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  downloadUrl(url, `gradewise_users_${new Date().toISOString().slice(0, 10)}.csv`);
   URL.revokeObjectURL(url);
 }

@@ -1,75 +1,26 @@
-import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
-import { FaDownload, FaEdit } from "react-icons/fa";
+import { FaEdit, FaEye } from "react-icons/fa";
 import { Button } from "@/components/ui";
-import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
 
-/** Cancel, edit questions and generate buttons under the paper settings. */
-export default function PaperFormFooter({
-  customCount,
-  loading,
-  loadingQuestions,
-  t,
-  onCancel,
-  onEditQuestions,
-  onGenerate,
-}) {
+/** Cancel, edit questions and preview buttons under the paper settings. */
+export default function PaperFormFooter({ loading, t, onCancel, onEditQuestions, onPreview }) {
   return (
-    <div className="border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 pt-4 mt-6">
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={onCancel}
-        disabled={loading}
-        className={cn("w-full sm:w-auto", focusRing)}
-      >
+    <div className="border-t border-border flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-4 mt-6">
+      <Button type="button" variant="secondary" onClick={onCancel} className="w-full sm:w-auto">
         {t("cancel")}
       </Button>
-
       <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={onEditQuestions}
-          disabled={loadingQuestions || loading}
-          className={cn(
-            "w-full sm:w-auto border-indigo-500/30 text-indigo-700 dark:text-indigo-300",
-            focusRing
-          )}
-        >
-          {loadingQuestions ? (
-            <LoadingSpinner size="xs" />
-          ) : (
-            <FaEdit className="text-sm" />
-          )}
-          <span>
-            {customCount
-              ? `Review / Edit (${customCount})`
-              : "Edit Questions First"}
-          </span>
+        {loading && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("preparingQuestions")}
+          </p>
+        )}
+        <Button type="button" variant="secondary" onClick={onEditQuestions} disabled={loading} className="w-full sm:w-auto">
+          <FaEdit aria-hidden="true" />
+          {t("editQuestions")}
         </Button>
-
-        <Button
-          type="button"
-          variant="success"
-          onClick={onGenerate}
-          disabled={loading}
-          className={cn(
-            "w-full sm:w-auto shadow-lg shadow-emerald-500/20",
-            focusRing
-          )}
-        >
-          {loading ? (
-            <>
-              <LoadingSpinner size="sm" color="white" type="dots" />
-              <span>{t("generating")}</span>
-            </>
-          ) : (
-            <>
-              <FaDownload className="text-lg sm:text-xl" />
-              <span>{t("generateDownload")}</span>
-            </>
-          )}
+        <Button type="button" variant="success" onClick={onPreview} loading={loading} className="w-full sm:w-auto">
+          {!loading && <FaEye aria-hidden="true" />}
+          {t("previewPaper")}
         </Button>
       </div>
     </div>

@@ -1,121 +1,73 @@
-"use client";
-
+import { Fragment } from "react";
 import { cn } from "@/lib/cn.js";
-import { btn, focusRing } from "@/lib/ui.js";
-import { FaPlus, FaArrowLeft, FaDownload, FaFileAlt } from "react-icons/fa";
-import LoadingSpinner from "@/components/ui/LoadingSpinner.jsx";
+import { focusRing } from "@/lib/ui.js";
+import { FaPlus, FaArrowLeft, FaEye } from "react-icons/fa";
+import { Button } from "@/components/ui";
+import { UndoBar } from "./QuestionActions.jsx";
 import PaperQuestionCard from "./PaperQuestionCard.jsx";
-import usePaperQuestions from "./hooks/usePaperQuestions.js";
+import useQuestionEditor from "./hooks/useQuestionEditor.js";
 
-export default function PaperQuestionsEditor({
-  questions = [],
-  onChangeQuestions,
-  onSaveAndDownload,
-  onCancel,
-  loading = false,
-  language = "en",
-  assessmentTitle = "",
-}) {
-  const editor = usePaperQuestions({ questions, onChangeQuestions, onSaveAndDownload, language });
-  const { questionList } = editor;
+/**
+ * Edits the questions before printing. `showProblems` marks those that cannot be printed
+ * yet, and `isLocked` shows them without letting them change.
+ */
+export default function PaperQuestionsEditor({ assessmentId, questions, totalMarks, onChange, language, showProblems, isLocked, isRTL, onBack, onPreview, t }) {
+  const editor = useQuestionEditor({ questions, onChange, language, assessmentId });
+  const totals = [
+    { label: t("totalQuestions"), value: questions.length },
+    { label: t("totalMarks"), value: totalMarks },
+  ];
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Editor Header */}
-      <div className="bg-card/90 p-4 sm:p-5 rounded-2xl border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">
-              <FaFileAlt className="text-xs" /> Question Paper Editor
-            </span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Language: <strong className="text-foreground uppercase">{language}</strong>
-            </span>
-            {assessmentTitle ? (
-              <span className="text-xs font-medium text-muted-foreground truncate max-w-[220px]">
-                • {assessmentTitle}
-              </span>
-            ) : null}
+      <dl className="flex justify-end gap-6">
+        {totals.map(({ label, value }) => (
+          <div key={label} className="text-end">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-lg font-extrabold text-foreground tabular-nums">{value}</dd>
           </div>
-          <h3 className="text-xl font-bold text-foreground mt-1.5">
-            Customize & Fix Exam Questions
-          </h3>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Add, edit, or adjust questions and options before generating the physical PDF.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-          <div className="text-end">
-            <p className="text-xs text-muted-foreground">Total Questions</p>
-            <p className="text-lg font-extrabold text-foreground">{questionList.length}</p>
-          </div>
-          <div className="h-8 w-px bg-border/80" />
-          <div className="text-end">
-            <p className="text-xs text-muted-foreground">Total Marks</p>
-            <p className="text-lg font-extrabold text-teal-700 dark:text-teal-400">
-              {editor.totalMarks}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Questions List */}
-      <div className="space-y-4 max-h-[55vh] overflow-y-auto overscroll-contain pe-1">
-        {questionList.map((question, index) => (
-          <PaperQuestionCard
-            key={index}
-            question={question}
-            index={index}
-            language={language}
-            editor={editor}
-          />
         ))}
-      </div>
+      </dl>
 
-      {/* Add New Question Button */}
+      <fieldset ref={editor.listRef} disabled={isLocked} className="min-w-0 space-y-4">
+        {questions.map((question, index) => (
+          <Fragment key={question.id}>
+            {editor.isUndoAt(index) && <UndoBar editor={editor} t={t} />}
+            <PaperQuestionCard
+              question={question}
+              index={index}
+              language={language}
+              editor={editor}
+              showProblem={showProblems}
+              t={t}
+            />
+          </Fragment>
+        ))}
+        {editor.isUndoAt(questions.length) && <UndoBar editor={editor} t={t} />}
+      </fieldset>
+
       <button
         type="button"
         onClick={editor.addQuestion}
+        disabled={isLocked || !editor.canAdd}
         className={cn(
-          "w-full min-h-11 py-3 rounded-2xl border-2 border-dashed border-border hover:border-accent/60 bg-card/40 hover:bg-accent/5 flex items-center justify-center gap-2 text-sm font-bold text-secondary-foreground hover:text-foreground transition cursor-pointer active:scale-98",
+          "w-full min-h-11 py-3 rounded-2xl border-2 border-dashed border-border hover:border-accent/60 bg-card/40 hover:bg-accent/5 flex items-center justify-center gap-2 text-sm font-bold text-secondary-foreground hover:text-foreground transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
           focusRing
         )}
       >
-        <FaPlus className="w-3.5 h-3.5 text-accent" />
-        <span>Add Another Question</span>
+        <FaPlus className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+        <span>{t("addQuestion")}</span>
       </button>
 
-      {/* Action Footer */}
-      <div className="border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 pt-4">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={loading}
-          className={cn(btn.secondary, "w-full sm:w-auto")}
-        >
-          <FaArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Paper Settings</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={editor.submit}
-          disabled={loading}
-          className={cn(btn.success, "w-full sm:w-auto shadow-lg shadow-emerald-500/20")}
-        >
-          {loading ? (
-            <>
-              <LoadingSpinner size="sm" color="white" type="dots" />
-              <span>Generating Paper...</span>
-            </>
-          ) : (
-            <>
-              <FaDownload className="text-base" />
-              <span>Apply Changes & Download PDF</span>
-            </>
-          )}
-        </button>
+      <div className="border-t border-border flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-4">
+        <Button type="button" variant="secondary" onClick={onBack} className="w-full sm:w-auto">
+          <FaArrowLeft className={cn(isRTL && "rotate-180")} aria-hidden="true" />
+          {t("backToSettings")}
+        </Button>
+        <Button type="button" variant="success" onClick={onPreview} className="w-full sm:w-auto">
+          <FaEye aria-hidden="true" />
+          {t("previewPaper")}
+        </Button>
       </div>
     </div>
   );

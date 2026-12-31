@@ -1,6 +1,7 @@
 import { FaClipboardList } from "react-icons/fa";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import FormulaText from "@/components/assessments/FormulaText.jsx";
 import QuestionOptionList from "@/components/assessments/QuestionOptionList.jsx";
 import RubricBreakdown from "@/components/assessments/RubricBreakdown.jsx";
 import {
@@ -51,7 +52,7 @@ export default function StudentQuestionReview({ results = [] }) {
               className="text-secondary-foreground font-medium leading-relaxed mb-3 break-words"
               dir="auto"
             >
-              {question.questionText}
+              <FormulaText text={question.questionText} />
             </p>
 
             {question.options.length > 0 && (
@@ -71,7 +72,7 @@ export default function StudentQuestionReview({ results = [] }) {
                   className="text-sm font-semibold text-foreground break-words whitespace-pre-wrap"
                   dir="auto"
                 >
-                  {question.studentAnswer || "—"}
+                  <FormulaText text={question.studentAnswer || "—"} asTyped={question.isTypedAnswer} />
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-input p-3">
@@ -82,7 +83,7 @@ export default function StudentQuestionReview({ results = [] }) {
                   className="text-sm font-semibold text-foreground break-words whitespace-pre-wrap"
                   dir="auto"
                 >
-                  {question.correctAnswer || "—"}
+                  <FormulaText text={question.correctAnswer || "—"} />
                 </p>
               </div>
             </div>

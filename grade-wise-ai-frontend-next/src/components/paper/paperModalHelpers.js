@@ -1,136 +1,38 @@
 import { alignMatchingRows, buildMatchingAnswerMap } from "../../utils/matchingColumns.js";
 import { getQuestionType } from "../../utils/questionTypes.js";
-import { formatQuestionType } from "../../utils/questionResult.js";
-
-export const STORAGE_KEY = "gradewise_paper_settings";
 
 export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
-
-export const createDefaultOptions = () =>
-  OPTION_LETTERS.slice(0, 4).map((letter) => `Option ${letter}`);
-
-export const createBlankQuestion = (questionNumber) => ({
-  questionNumber,
-  questionText: "",
-  questionType: "multiple_choice",
-  options: createDefaultOptions(),
-  marks: 1,
-});
+export const MAX_OPTIONS = 8;
+/** As many as the server prints on one paper. */
+export const MAX_QUESTIONS = 200;
 
 export const PAPER_QUESTION_TYPES = [
-  { value: "multiple_choice", label: "Multiple Choice (MCQ)" },
-  { value: "matching", label: "Matching (1-to-1 Pairs)" },
-  { value: "short_answer", label: "Short Answer" },
-  { value: "true_false", label: "True / False" },
-  { value: "fill_in_the_blank", label: "Fill in the Blank" },
+  "multiple_choice",
+  "matching",
+  "short_answer",
+  "true_false",
+  "fill_in_the_blank",
 ];
 
-export const sanitizeTimeValue = (val) => {
-  if (!val || typeof val !== "string") return "10:00";
-  const trimmed = val.trim();
-  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(trimmed)) return trimmed;
-  if (/^[0-9]:[0-5]\d$/.test(trimmed)) return `0${trimmed}`;
-  const match12 = trimmed.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([aApP][mM])?$/);
-  if (match12) {
-    let hours = parseInt(match12[1], 10);
-    const minutes = match12[2];
-    const ampm = match12[3]?.toUpperCase();
-    if (ampm === "PM" && hours < 12) hours += 12;
-    if (ampm === "AM" && hours === 12) hours = 0;
-    return `${String(hours).padStart(2, "0")}:${minutes}`;
+/** Fields that `type` needs and a question of another type may lack. */
+export function getTypeFields(type, question = {}, language = "en") {
+  if (type === "matching") {
+    const { leftItems, rightItems } = getEditableRows(question, language);
+    return { options: undefined, leftItems, rightItems, correctAnswer: buildMatchingAnswerMap(leftItems, rightItems) };
   }
-  if (trimmed.includes("T")) {
-    const timePart = trimmed.split("T")[1]?.slice(0, 5);
-    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(timePart)) return timePart;
-  }
-  return "10:00";
-};
-
-export const INITIAL_FORM = {
-  instituteName: "",
-  teacherName: "",
-  subjectName: "",
-  paperDate: "",
-  paperTime: "10:00",
-  paperDuration: "1 Hour 30 Mins",
-  totalMarks: "",
-  notes: "",
-  pageSize: "A4",
-  headerFontSize: 18,
-  questionFontSize: 10,
-  optionFontSize: 9,
-  includeAnswerKey: true,
-  includeStudentInfo: true,
-  groupBySection: true,
-  showMarksPerQuestion: true,
-  showPageNumbers: true,
-  shuffleQuestions: false,
-  shuffleOptions: false,
-  shortAnswerLines: 2,
-};
-
-export const PERSISTED_KEYS = new Set([
-  "instituteName",
-  "teacherName",
-  "paperTime",
-  "paperDuration",
-  "pageSize",
-  "headerFontSize",
-  "questionFontSize",
-  "optionFontSize",
-  "includeAnswerKey",
-  "includeStudentInfo",
-  "groupBySection",
-  "showMarksPerQuestion",
-  "showPageNumbers",
-  "shuffleQuestions",
-  "shuffleOptions",
-  "shortAnswerLines",
-]);
-
-export const INITIAL_NOTIFY = { isOpen: false, type: "info", title: "", message: "" };
-
-export const INITIAL_ISSUE = {
-  isOpen: false,
-  title: "",
-  message: "",
-  details: "",
-};
-
-export function calculatePaperDefaults(targetAssessment) {
-  const blocks = targetAssessment?.question_blocks || [];
-
-  const derivedMarks =
-    blocks.reduce(
-      (sum, b) =>
-        sum +
-        Number(b.question_count || b.questionCount || 0) *
-          Number(b.positive_marks ?? b.positiveMarks ?? 1),
-      0
-    ) || 0;
-
-  const calculatedTotalMarks = derivedMarks > 0 ? derivedMarks : 100;
-
-  const calculatedTotalSeconds =
-    blocks.reduce(
-      (sum, b) =>
-        sum +
-        Number(b.question_count || b.questionCount || 0) *
-          Number(b.duration_per_question ?? b.durationPerQuestion ?? 60),
-      0
-    ) || 5400;
-
-  const defaultHours = Math.floor(calculatedTotalSeconds / 3600);
-  const defaultMins = Math.floor((calculatedTotalSeconds % 3600) / 60);
-  const calculatedDurationStr =
-    defaultHours > 0
-      ? defaultMins > 0
-        ? `${defaultHours} Hour${defaultHours > 1 ? "s" : ""} ${defaultMins} Mins`
-        : `${defaultHours} Hour${defaultHours > 1 ? "s" : ""}`
-      : `${defaultMins} Mins`;
-
-  return { derivedMarks, calculatedTotalMarks, calculatedDurationStr };
+  const options = {
+    multiple_choice: question.options?.length > 2 ? question.options : ["", "", "", ""],
+    true_false: ["True", "False"],
+  }[type];
+  return { options, leftItems: undefined, rightItems: undefined, correctAnswer: "" };
 }
+
+export const createBlankQuestion = (questionType = "multiple_choice", marks = 1) => ({
+  questionText: "",
+  questionType,
+  marks,
+  ...getTypeFields(questionType),
+});
 
 /**
  * A matching question's rows for editing, or three blank ones when it has none.
@@ -172,105 +74,100 @@ function getLoadedMarks(question, questionType, assessment) {
   );
 }
 
-export function normalizeLoadedQuestions(loaded, targetAssessment, selectedLanguage = "en") {
-  return loaded.map((q, i) => {
-    const questionType = getQuestionType(q) || "multiple_choice";
+function getLoadedOptions(question) {
+  let { options } = question;
+  if (typeof options === "string") {
+    try {
+      options = JSON.parse(options);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(options)) return [];
+  return options.map((option) => (typeof option === "string" ? option : String(option?.text ?? option)));
+}
+
+/** The text of the correct choice, which may be stored as its text or as its letter. */
+function getLoadedAnswer(question, options) {
+  const answer = question.correct_answer ?? question.correctAnswer;
+  if (answer === undefined || answer === null) return "";
+  const text = (typeof answer === "object" ? JSON.stringify(answer) : String(answer)).trim();
+  const sameText = options.find((option) => option.trim().toLowerCase() === text.toLowerCase());
+  if (sameText !== undefined) return sameText;
+  // Options may be translated while the answer is still "True" or "False".
+  if (getQuestionType(question) === "true_false" && /^(?:true|false)$/i.test(text)) {
+    return options[text.toLowerCase() === "true" ? 0 : 1] ?? text;
+  }
+  const letter = /^\(?([A-H])[.):]?$/i.exec(text)?.[1].toUpperCase();
+  return (letter && options[OPTION_LETTERS.indexOf(letter)]) || text;
+}
+
+/** Generated questions as the editor and the paper use them. */
+export function normalizeLoadedQuestions(loaded, assessment, language = "en") {
+  return loaded.map((question) => {
+    const questionType = getQuestionType(question) || "multiple_choice";
+    const base = {
+      questionText: String(question.question_text || question.questionText || ""),
+      questionType,
+      marks: getLoadedMarks(question, questionType, assessment),
+    };
+    // The AI wrote fewer questions than asked: this one is left for the teacher to write.
+    if (question.is_placeholder) return createBlankQuestion(questionType, base.marks);
     if (questionType === "matching") {
-      const { leftItems, rightItems } = alignMatchingRows(q, selectedLanguage);
-      if (leftItems.length > 0 && rightItems.length > 0) {
-        return {
-          questionNumber: i + 1,
-          questionText: String(q.question_text || q.questionText || `Question ${i + 1}`),
-          questionType,
-          leftItems,
-          rightItems,
-          correctAnswer: buildMatchingAnswerMap(leftItems, rightItems),
-          marks: getLoadedMarks(q, questionType, targetAssessment),
-        };
-      }
+      return { ...base, ...getTypeFields("matching", { ...question, ...alignMatchingRows(question, language) }, language) };
     }
 
-    let options = q.options;
-    if (typeof options === "string") {
-      try {
-        options = JSON.parse(options);
-      } catch {
-        options = createDefaultOptions();
-      }
-    }
-    if (Array.isArray(options)) {
-      options = options.map((o) => (typeof o === "string" ? o : o?.text || String(o)));
-    }
-    return {
-      questionNumber: i + 1,
-      questionText: String(q.question_text || q.questionText || `Question ${i + 1}`),
-      questionType,
-      options: options || createDefaultOptions(),
-      marks: getLoadedMarks(q, questionType, targetAssessment),
-    };
+    const hasOptions = questionType === "multiple_choice" || questionType === "true_false";
+    const loadedOptions = hasOptions ? getLoadedOptions(question) : [];
+    const options = loadedOptions.length > 1 ? loadedOptions : getTypeFields(questionType).options;
+    return { ...base, options, correctAnswer: getLoadedAnswer(question, options ?? []) };
   });
 }
 
-export function buildFallbackQuestions(targetAssessment) {
-  const initialList = [];
-  const blocks = targetAssessment?.question_blocks || [];
-  if (blocks.length > 0) {
-    let counter = 1;
-    blocks.forEach((b) => {
-      const count = Math.min(Number(b.question_count || b.questionCount || 1), 10);
-      for (let j = 0; j < count; j++) {
-        initialList.push({
-          questionNumber: counter++,
-          questionText: `Question ${initialList.length + 1} (${formatQuestionType(b.question_type || b.questionType)})`,
-          questionType: b.question_type || b.questionType || "multiple_choice",
-          ...((b.question_type || b.questionType) === "matching"
-            ? { leftItems: ["", "", ""], rightItems: ["", "", ""], correctAnswer: "{}" }
-            : { options: createDefaultOptions() }),
-          marks: Number(b.positive_marks || b.positiveMarks || 1),
-        });
-      }
-    });
-  }
-
-  return initialList.length > 0
-    ? initialList
-    : [createBlankQuestion(1)];
+/** Empty questions to fill in by hand, as many of each type as the assessment asks for. */
+export function buildBlankQuestions(assessment) {
+  const questions = (assessment?.question_blocks || []).flatMap((block) =>
+    Array.from({ length: Number(block.question_count || block.questionCount) || 1 }, () =>
+      createBlankQuestion(getQuestionType(block) || "multiple_choice", getLoadedMarks({}, getQuestionType(block), assessment))
+    )
+  );
+  return questions.length > 0 ? questions : [createBlankQuestion()];
 }
 
-export function sanitizeSubmittedQuestions(activeQuestions, selectedLanguage = "en") {
-  if (!Array.isArray(activeQuestions)) return [];
-  return activeQuestions
-    .map((q, i) => {
-      const text = String(q?.questionText || q?.question_text || "").trim();
-      if (!text) return null;
-      const questionType = String(q?.questionType || q?.question_type || "");
-      if (questionType === "matching") {
-        const { leftItems, rightItems } = alignMatchingRows(q, selectedLanguage);
-        if (leftItems.length > 0 && rightItems.length > 0) {
-          return {
-            questionNumber: Number(q?.questionNumber) || i + 1,
-            questionText: text,
-            questionType,
-            leftItems,
-            rightItems,
-            correctAnswer:
-              q?.correctAnswer ?? q?.correct_answer ?? buildMatchingAnswerMap(leftItems, rightItems),
-            marks: Math.max(0.5, Number(q?.marks) || 1),
-          };
-        }
-      }
-      const opts = Array.isArray(q?.options)
-        ? q.options
-            .map((o) => (typeof o === "string" ? o : o?.text || String(o)))
-            .filter((o) => o !== "")
-        : undefined;
-      return {
-        questionNumber: Number(q?.questionNumber) || i + 1,
-        questionText: text,
-        ...(questionType ? { questionType } : {}),
-        ...(opts && opts.length > 0 ? { options: opts } : {}),
-        marks: Math.max(0.5, Number(q?.marks) || 1),
-      };
-    })
-    .filter(Boolean);
+const getFilledOptions = (question) =>
+  (question.options || []).map((option) => option.trim()).filter(Boolean);
+
+/** The translation key of what a question still needs, or null when it can be printed. */
+export function getQuestionProblem(question, language) {
+  if (!question.questionText.trim()) return "needText";
+  if (question.questionType === "multiple_choice" && getFilledOptions(question).length < 2) return "needOptions";
+  if (question.questionType === "matching" && getCompleteRows(question, language).leftItems.length < 2) return "needPairs";
+  return null;
+}
+
+/** Questions as they are saved: unfinished ones too, without the ids used on screen. */
+export const toSavedQuestions = (questions) =>
+  questions.map((question) => ({ ...question, id: undefined, marks: Number(question.marks) || 1 }));
+
+/** Questions as the print endpoint takes them. */
+export function toPrintedQuestions(questions, language = "en") {
+  return questions.map((question, index) => {
+    const base = {
+      questionNumber: index + 1,
+      questionText: question.questionText.trim(),
+      questionType: question.questionType,
+      marks: Number(question.marks) || 1,
+    };
+    if (question.questionType === "matching") {
+      const rows = getCompleteRows(question, language);
+      return { ...base, ...rows, correctAnswer: buildMatchingAnswerMap(rows.leftItems, rows.rightItems) };
+    }
+    const options = getFilledOptions(question);
+    const correctAnswer = question.correctAnswer?.trim();
+    return {
+      ...base,
+      ...(options.length > 0 && { options }),
+      ...(correctAnswer && { correctAnswer }),
+    };
+  });
 }

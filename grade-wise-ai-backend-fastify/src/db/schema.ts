@@ -39,6 +39,17 @@ export const attemptStatusEnum = pgEnum("attempt_status", [
   "abandoned",
 ]);
 
+/** A question of a saved paper. It may still be unfinished. */
+export interface SavedPaperQuestion {
+  questionText: string;
+  questionType: string;
+  marks: number;
+  options?: string[];
+  leftItems?: string[];
+  rightItems?: string[];
+  correctAnswer?: string;
+}
+
 // ─── Tables ───────────────────────────────────────────────────────────────────
 
 export const users = pgTable(
@@ -258,6 +269,28 @@ export const systemConfigs = pgTable(
   (t) => [uniqueIndex("system_configs_key_idx").on(t.configKey)]
 );
 
+/** Papers made for printing. They hold the answers, so only managers of the assessment read them. */
+export const physicalPapers = pgTable(
+  "physical_papers",
+  {
+    id: serial("id").primaryKey(),
+    assessmentId: integer("assessment_id")
+      .notNull()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    language: text("language").notNull(),
+    settings: jsonb("settings").$type<Record<string, unknown>>().notNull(),
+    questions: jsonb("questions").$type<SavedPaperQuestion[]>().notNull(),
+    /** Goes up with every change, so that an older copy cannot replace a newer one. */
+    revision: integer("revision").notNull().default(1),
+    downloadedAt: timestamp("downloaded_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("physical_papers_assessment_idx").on(t.assessmentId)]
+);
+
 // ─── Relations ────────────────────────────────────────────────────────────────
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -318,4 +351,5 @@ export type NewAssessmentAttempt = typeof assessmentAttempts.$inferInsert;
 export type GeneratedQuestion = typeof generatedQuestions.$inferSelect;
 export type NewGeneratedQuestion = typeof generatedQuestions.$inferInsert;
 export type StudentAnswer = typeof studentAnswers.$inferSelect;
+export type PhysicalPaper = typeof physicalPapers.$inferSelect;
 export type SystemConfig = typeof systemConfigs.$inferSelect;

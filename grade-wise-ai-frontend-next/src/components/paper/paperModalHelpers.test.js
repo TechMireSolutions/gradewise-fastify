@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getCompleteRows, getEditableRows, normalizeLoadedQuestions } from "./paperModalHelpers.js";
+import {
+  buildBlankQuestions,
+  createBlankQuestion,
+  getCompleteRows,
+  getEditableRows,
+  getQuestionProblem,
+  normalizeLoadedQuestions,
+  toPrintedQuestions,
+} from "./paperModalHelpers.js";
 
 test("normalizeLoadedQuestions takes marks from the question, then its own block", () => {
   const assessment = {
@@ -18,6 +26,45 @@ test("normalizeLoadedQuestions takes marks from the question, then its own block
     normalizeLoadedQuestions(loaded, assessment).map((question) => question.marks),
     [2, 3, 5]
   );
+});
+
+test("the correct answer survives loading and printing", () => {
+  const loaded = [
+    { question_type: "multiple_choice", question_text: "Q", options: ["Newton", "Joule"], correct_answer: "joule" },
+    { question_type: "multiple_choice", question_text: "Q", options: ["Newton", "Joule"], correct_answer: "A" },
+    { question_type: "true_false", question_text: "Q", options: ["درست", "غلط"], correct_answer: "False" },
+    { question_type: "short_answer", question_text: "Q", correct_answer: "V = IR" },
+  ];
+  const printed = toPrintedQuestions(normalizeLoadedQuestions(loaded, null));
+  assert.deepEqual(printed.map((question) => question.correctAnswer), ["Joule", "Newton", "غلط", "V = IR"]);
+});
+
+test("only questions with choices get options", () => {
+  const loaded = ["short_answer", "fill_in_the_blank"].map((question_type) => ({ question_type, question_text: "Q" }));
+  for (const question of toPrintedQuestions(normalizeLoadedQuestions(loaded, null))) {
+    assert.equal("options" in question, false);
+  }
+});
+
+test("questions to write by hand are empty and as many as the assessment has", () => {
+  const questions = buildBlankQuestions({
+    question_blocks: [
+      { question_type: "multiple_choice", question_count: 12, positive_marks: 2 },
+      { question_type: "matching", question_count: 1 },
+    ],
+  });
+  assert.equal(questions.length, 13);
+  assert.equal(questions[0].marks, 2);
+  assert.ok(questions.every((question) => question.questionText === ""));
+  assert.equal(getQuestionProblem(questions[0]), "needText");
+});
+
+test("getQuestionProblem says what keeps a question from printing", () => {
+  const written = (type, changes) => ({ ...createBlankQuestion(type), questionText: "Q", ...changes });
+  assert.equal(getQuestionProblem(written("multiple_choice")), "needOptions");
+  assert.equal(getQuestionProblem(written("multiple_choice", { options: ["a", "b", ""] })), null);
+  assert.equal(getQuestionProblem(written("matching")), "needPairs");
+  assert.equal(getQuestionProblem(written("short_answer")), null);
 });
 
 test("getEditableRows offers three blank rows for an empty matching question", () => {
