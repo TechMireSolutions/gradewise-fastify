@@ -2,8 +2,7 @@ import { FaArrowLeft, FaArrowRight, FaSave } from "react-icons/fa";
 import { Button, LoadingSpinner } from "@/components/ui/index.js";
 import { LAST_STEP } from "../../hooks/useLlmWizard.js";
 
-const BUTTON = "w-full sm:w-auto justify-center min-h-[44px]";
-const PRIMARY = `${BUTTON} gap-2 shadow-md shadow-indigo-500/20`;
+const BUTTON = "w-full sm:w-auto";
 
 function getNextLabel({ currentStep, isKeyEmpty, hasExistingKeys }) {
   if (currentStep === 1) return "Continue to Provider";
@@ -24,7 +23,7 @@ export default function WizardFooter({ wizard, isBusy, isSaving, onClose }) {
             variant="secondary"
             onClick={() => setCurrentStep(currentStep - 1)}
             disabled={isBusy}
-            className={`${BUTTON} gap-2`}
+            className={BUTTON}
           >
             <FaArrowLeft className="w-3.5 h-3.5" />
             Back
@@ -43,7 +42,7 @@ export default function WizardFooter({ wizard, isBusy, isSaving, onClose }) {
             variant="primary"
             onClick={() => setCurrentStep(currentStep + 1)}
             disabled={isBusy || (currentStep === 3 && !hasUsableKey)}
-            className={PRIMARY}
+            className={BUTTON}
           >
             <span>{getNextLabel(wizard)}</span>
             <FaArrowRight className="w-3.5 h-3.5" />
@@ -54,7 +53,7 @@ export default function WizardFooter({ wizard, isBusy, isSaving, onClose }) {
             variant="primary"
             onClick={wizard.handleSubmit}
             disabled={isBusy || !wizard.selectedModel || !hasUsableKey}
-            className={PRIMARY}
+            className={BUTTON}
           >
             {isSaving ? (
               <>

@@ -25,6 +25,8 @@ import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 export default function useSuperAdminApiConfig() {
   const [aiState, setAiState] = useState(buildInitialState);
+  const [keysLoaded, setKeysLoaded] = useState(false);
+  const [keysError, setKeysError] = useState(null);
   const [configSubTab, setConfigSubTab] = useState("pdf");
   const [activeProvider, setActiveProvider] = useState({
     pdf: "gemini",
@@ -91,7 +93,9 @@ export default function useSuperAdminApiConfig() {
         }
       } catch (e) {
         console.error(`Failed to load ${purpose}/${provider} keys:`, e);
+        return false;
       }
+      return true;
     },
     [patchPP]
   );
@@ -99,7 +103,7 @@ export default function useSuperAdminApiConfig() {
   const refreshAllKeyLists = useCallback(async () => {
     try {
       const summary = await getAiSummary();
-      if (!summary.success) return;
+      if (!summary.success) throw new Error("The saved keys could not be loaded.");
       const promises = [];
       for (const pur of ALL_PURPOSES) {
         for (const prov of ALL_PROVIDERS) {
@@ -109,9 +113,12 @@ export default function useSuperAdminApiConfig() {
           if (s.count > 0) promises.push(refreshKeyList(pur, prov));
         }
       }
-      await Promise.all(promises);
+      const loaded = await Promise.all(promises);
+      if (loaded.includes(false)) throw new Error("Some saved keys could not be loaded.");
+      setKeysLoaded(true);
+      setKeysError(null);
     } catch (e) {
-      console.error("Failed to load AI summary:", e);
+      setKeysError(getErrorMessage(e, "The saved keys could not be loaded."));
     }
   }, [patchPP, refreshKeyList]);
 
@@ -314,9 +321,17 @@ export default function useSuperAdminApiConfig() {
   const totalGradingKeys = ALL_PROVIDERS.reduce((s, p) => s + aiState.grading[p].list.length, 0);
   const totalKeys = totalPdfKeys + totalTextKeys + totalGradingKeys;
   const configuredCount = ALL_PROVIDERS.filter((p) => aiState[purpose][p].list.length > 0).length;
+  /** Providers with a key for any purpose, or null until the keys have loaded. */
+  const providersWithKeys = keysLoaded
+    ? ALL_PROVIDERS.filter((p) => ALL_PURPOSES.some((item) => aiState[item][p].list.length > 0)).length
+    : null;
 
   return {
     aiState,
+    keysLoaded,
+    keysError,
+    refreshAllKeyLists,
+    providersWithKeys,
     configSubTab,
     setConfigSubTab,
     activeProvider,

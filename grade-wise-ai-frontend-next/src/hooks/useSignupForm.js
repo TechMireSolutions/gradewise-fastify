@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import toast from "react-hot-toast";
+import { getPostLoginRoute } from "@/utils/redirectByRole.js";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
 import useModal from "@/hooks/useModal.js";
@@ -58,9 +60,9 @@ export default function useSignupForm() {
     try {
       const captchaToken = await getCaptchaToken("signup");
       const response = await signup({ ...formData, captchaToken });
-      showModal("success", "Registration Successful!", response.message);
       resetForm();
-      setTimeout(() => router.push("/login"), 2000);
+      toast.success(response.message);
+      router.push(response.emailVerificationRequired ? "/verify-email" : getPostLoginRoute("student"));
     } catch (error) {
       showModal("error", "Registration Failed", getErrorMessage(error, "Registration failed. Please try again."));
     } finally {

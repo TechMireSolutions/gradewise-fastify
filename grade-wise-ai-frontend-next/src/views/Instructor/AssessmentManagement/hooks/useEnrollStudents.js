@@ -2,67 +2,30 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import useAssessmentStore from "@/features/assessments/store.js";
+import useUnenrollStudent from "@/hooks/useUnenrollStudent.js";
 import useModal from "@/hooks/useModal.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 export default function useEnrollStudents(assessmentId) {
-  const { getEnrolledStudents, unenrollStudent, enrolledStudents, loading } = useAssessmentStore();
+  const { getEnrolledStudents, enrolledStudents, loading } = useAssessmentStore();
   const { modal, showModal, closeModal } = useModal();
   const [searchTerm, setSearchTerm] = useState("");
-  const [isUnenrolling, setIsUnenrolling] = useState(false);
-
-  const [unenrollConfirm, setUnenrollConfirm] = useState({
-    isOpen: false,
-    studentId: null,
-    name: "",
-  });
+  const [loadError, setLoadError] = useState(null);
+  const unenroll = useUnenrollStudent({ assessmentId, showModal });
 
   const fetchStudents = useCallback(async () => {
     if (!assessmentId) return;
     try {
       await getEnrolledStudents(assessmentId);
+      setLoadError(null);
     } catch (err) {
-      showModal("error", "Error", err.message || "Failed to load enrolled students.");
+      setLoadError(getErrorMessage(err, "The list could not be loaded."));
     }
-  }, [assessmentId, getEnrolledStudents, showModal]);
+  }, [assessmentId, getEnrolledStudents]);
 
   useEffect(() => {
     fetchStudents();
   }, [fetchStudents]);
-
-  const requestUnenroll = useCallback((student) => {
-    setUnenrollConfirm({
-      isOpen: true,
-      studentId: student?.id,
-      name: student?.name || "Student",
-    });
-  }, []);
-
-  const cancelUnenroll = useCallback(() => {
-    if (!isUnenrolling) {
-      setUnenrollConfirm({ isOpen: false, studentId: null, name: "" });
-    }
-  }, [isUnenrolling]);
-
-  const handleUnenrollConfirm = useCallback(async () => {
-    if (!unenrollConfirm.studentId || !assessmentId) return;
-    try {
-      setIsUnenrolling(true);
-      await unenrollStudent(assessmentId, unenrollConfirm.studentId);
-      setUnenrollConfirm({ isOpen: false, studentId: null, name: "" });
-      showModal("success", "Success", "Student unenrolled successfully.");
-      await getEnrolledStudents(assessmentId);
-    } catch (err) {
-      showModal("error", "Error", err.message || "Failed to unenroll student.");
-    } finally {
-      setIsUnenrolling(false);
-    }
-  }, [unenrollConfirm.studentId, assessmentId, unenrollStudent, getEnrolledStudents, showModal]);
-
-  const handleStudentAdded = useCallback(() => {
-    if (assessmentId) {
-      getEnrolledStudents(assessmentId);
-    }
-  }, [assessmentId, getEnrolledStudents]);
 
   const filteredStudents = useMemo(() => {
     if (!Array.isArray(enrolledStudents)) return [];
@@ -81,12 +44,9 @@ export default function useEnrollStudents(assessmentId) {
     loading,
     searchTerm,
     setSearchTerm,
-    isUnenrolling,
-    unenrollConfirm,
-    requestUnenroll,
-    cancelUnenroll,
-    handleUnenrollConfirm,
-    handleStudentAdded,
+    unenroll,
+    loadError,
+    fetchStudents,
     modal,
     closeModal,
   };

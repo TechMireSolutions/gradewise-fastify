@@ -1,16 +1,36 @@
 import Link from "next/link";
+import { FaArrowRight, FaChartBar, FaKey, FaServer, FaUsers } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing } from "@/lib/ui.js";
-import {
-  FaUsers,
-  FaKey,
-  FaChartBar,
-  FaServer,
-  FaArrowRight,
-  FaCheckCircle,
-  FaExclamationTriangle,
-} from "react-icons/fa";
+import HealthBadge from "./HealthBadge.jsx";
 
+function HighlightCard({ href, icon: Icon, label, value, note, action }) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        card,
+        "group flex flex-col justify-between p-5 transition duration-200 hover:border-indigo-500/40 hover:bg-surface-elevated",
+        focusRing
+      )}
+    >
+      <div>
+        <div className="mb-2 flex items-center justify-between text-muted-foreground">
+          <h2 className="text-xs font-medium">{label}</h2>
+          <Icon className="w-4 h-4 text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
+        </div>
+        <div className="flex min-h-9 items-center text-3xl font-extrabold text-foreground tabular-nums">{value}</div>
+        <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+      </div>
+      <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-medium text-indigo-700 dark:text-indigo-400">
+        <span>{action}</span>
+        <FaArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
+      </div>
+    </Link>
+  );
+}
+
+/** One card per super admin page. Figures that have not loaded show as a dash, never as zero. */
 export default function SuperAdminDashboardHighlights({
   totalUsers,
   configuredKeyCount,
@@ -19,133 +39,39 @@ export default function SuperAdminDashboardHighlights({
   healthStatus,
 }) {
   return (
-    /* Executive KPI Summary Highlights (Links to Sub-pages) */
-    <div className="mb-8">
-      <div className="flex items-center justify-between gap-4 mb-3">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-          Platform Health & Metric Highlights
-        </h2>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Users */}
-        <Link
-          href="/super-admin/users"
-          className={cn(
-            card,
-            "@container p-5 hover:border-indigo-500/40 hover:bg-surface-elevated transition duration-200 group flex flex-col justify-between",
-            focusRing
-          )}
-        >
-          <div>
-            <div className="flex items-center justify-between text-muted-foreground mb-2">
-              <span className="text-xs font-medium">Total Registered Users</span>
-              <FaUsers className="w-4 h-4 text-indigo-500 group-hover:scale-110 transition-transform" />
-            </div>
-            <div className="text-3xl font-extrabold text-foreground">
-              {totalUsers}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Global accounts across all 4 roles
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-indigo-600 dark:text-indigo-400">
-            <span>Manage Users & RBAC</span>
-            <FaArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-          </div>
-        </Link>
-
-        {/* Metric 2: AI Config */}
-        <Link
-          href="/super-admin/api-config"
-          className={cn(
-            card,
-            "@container p-5 hover:border-violet-500/40 hover:bg-surface-elevated transition duration-200 group flex flex-col justify-between",
-            focusRing
-          )}
-        >
-          <div>
-            <div className="flex items-center justify-between text-muted-foreground mb-2">
-              <span className="text-xs font-medium">Configured AI Providers</span>
-              <FaKey className="w-4 h-4 text-violet-500 group-hover:scale-110 transition-transform" />
-            </div>
-            <div className="text-3xl font-extrabold text-foreground">
-              {configuredKeyCount}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Active keys for PDF, Text & Grading AI engines
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-violet-600 dark:text-violet-400">
-            <span>Open Key Vault</span>
-            <FaArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-          </div>
-        </Link>
-
-        {/* Metric 3: Assessment Analytics */}
-        <Link
-          href="/super-admin/analytics"
-          className={cn(
-            card,
-            "@container p-5 hover:border-emerald-500/40 hover:bg-surface-elevated transition duration-200 group flex flex-col justify-between",
-            focusRing
-          )}
-        >
-          <div>
-            <div className="flex items-center justify-between text-muted-foreground mb-2">
-              <span className="text-xs font-medium">Total Assessments</span>
-              <FaChartBar className="w-4 h-4 text-emerald-500 group-hover:scale-110 transition-transform" />
-            </div>
-            <div className="text-3xl font-extrabold text-foreground">
-              {assessments.total}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {attempts.total} attempts submitted ({attempts.completed} completed)
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            <span>View Full Telemetry</span>
-            <FaArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-          </div>
-        </Link>
-
-        {/* Metric 4: System Health */}
-        <Link
-          href="/super-admin/system"
-          className={cn(
-            card,
-            "@container p-5 hover:border-amber-500/40 hover:bg-surface-elevated transition duration-200 group flex flex-col justify-between",
-            focusRing
-          )}
-        >
-          <div>
-            <div className="flex items-center justify-between text-muted-foreground mb-2">
-              <span className="text-xs font-medium">Infrastructure State</span>
-              <FaServer className="w-4 h-4 text-amber-500 group-hover:scale-110 transition-transform" />
-            </div>
-            <div className="text-2xl font-extrabold text-foreground flex items-center gap-2">
-              {healthStatus === "ok" ? (
-                <>
-                  <FaCheckCircle className="w-5 h-5 text-emerald-500" />
-                  Healthy
-                </>
-              ) : (
-                <>
-                  <FaExclamationTriangle className="w-5 h-5 text-amber-500" />
-                  Degraded
-                </>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              PostgreSQL, Redis & BullMQ Workers
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-amber-700 dark:text-amber-400">
-            <span>Diagnostics & Probes</span>
-            <FaArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-          </div>
-        </Link>
-      </div>
-    </div>
+    <section aria-label="Platform summary" className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <HighlightCard
+        href="/super-admin/users"
+        icon={FaUsers}
+        label="Users"
+        value={totalUsers ?? "—"}
+        note="Accounts in all roles"
+        action="Manage users"
+      />
+      <HighlightCard
+        href="/super-admin/api-config"
+        icon={FaKey}
+        label="AI providers"
+        value={configuredKeyCount ?? "—"}
+        note="Providers with at least one saved key"
+        action="Manage AI keys"
+      />
+      <HighlightCard
+        href="/super-admin/analytics"
+        icon={FaChartBar}
+        label="Assessments"
+        value={assessments?.total ?? "—"}
+        note={attempts ? `${attempts.total} attempts, ${attempts.completed} completed` : "Attempts not loaded"}
+        action="View analytics"
+      />
+      <HighlightCard
+        href="/super-admin/system"
+        icon={FaServer}
+        label="System health"
+        value={<HealthBadge status={healthStatus} />}
+        note="Database, Redis and background jobs"
+        action="View system health"
+      />
+    </section>
   );
 }

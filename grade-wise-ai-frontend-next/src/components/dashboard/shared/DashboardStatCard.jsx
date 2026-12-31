@@ -4,30 +4,31 @@ import { statSurface } from "@/lib/ui.js";
 const toneStyles = {
   indigo: {
     surface: statSurface.indigo,
-    icon: "bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/25",
+    icon: "bg-gradient-to-br from-indigo-600 to-violet-600 shadow-indigo-500/25",
   },
   emerald: {
     surface: statSurface.emerald,
-    icon: "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25",
+    icon: "bg-gradient-to-br from-emerald-700 to-teal-700 shadow-emerald-500/25",
   },
   amber: {
     surface: statSurface.amber,
-    icon: "bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/25",
+    icon: "bg-gradient-to-br from-amber-600 to-orange-700 shadow-amber-500/25",
   },
   purple: {
     surface: "rounded-xl border border-purple-500/30 bg-gradient-to-br from-purple-500/20 to-violet-500/20 p-4 sm:p-5 backdrop-blur-sm",
-    icon: "bg-gradient-to-br from-purple-500 to-violet-600 shadow-purple-500/25",
+    icon: "bg-gradient-to-br from-purple-600 to-violet-600 shadow-purple-500/25",
   },
   rose: {
     surface: "rounded-xl border border-red-500/30 bg-gradient-to-br from-red-500/20 to-rose-500/20 p-4 sm:p-5 backdrop-blur-sm",
-    icon: "bg-gradient-to-br from-red-500 to-rose-600 shadow-rose-500/25",
+    icon: "bg-gradient-to-br from-red-700 to-rose-700 shadow-rose-500/25",
   },
   sky: {
     surface: "rounded-xl border border-sky-500/30 bg-gradient-to-br from-sky-500/20 to-blue-500/20 p-4 sm:p-5 backdrop-blur-sm",
-    icon: "bg-gradient-to-br from-sky-500 to-blue-600 shadow-sky-500/25",
+    icon: "bg-gradient-to-br from-sky-700 to-blue-700 shadow-sky-500/25",
   },
 };
 
+/** A null value shows as a dash: the figure is unknown, not zero. */
 export default function DashboardStatCard({
   label,
   value,
@@ -57,7 +58,7 @@ export default function DashboardStatCard({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-2xl @xs:text-3xl font-bold text-foreground leading-none truncate">
-            {value}
+            {value ?? "—"}
           </div>
           <div className="text-xs font-medium text-muted-foreground mt-1 text-pretty break-words">
             {label}

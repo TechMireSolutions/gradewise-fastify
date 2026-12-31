@@ -2,6 +2,8 @@
  * Gemini-only BYOK metadata and validation.
  * Keep the default model in sync with backend `src/ai/constants.ts`.
  */
+import { getExamTranslation } from "./translations.js";
+
 export const GEMINI_PROVIDER = "gemini";
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_API_KEY_URL = "https://aistudio.google.com/app/apikey";
@@ -18,19 +20,19 @@ export function isLikelyGeminiKey(apiKey) {
  * Returns a validation message when the student has started entering a Gemini
  * key, or null when BYOK is unused (blank key) or valid.
  */
-export function validateByok(value = {}) {
+export function validateByok(value = {}, language = "en") {
   const apiKey = typeof value.apiKey === "string" ? value.apiKey.trim() : "";
   if (!apiKey) return null;
 
   if (value.provider && value.provider !== GEMINI_PROVIDER) {
-    return "Only Google Gemini API keys are supported.";
+    return getExamTranslation(language, "keyNotGemini");
   }
   if (!isLikelyGeminiKey(apiKey)) {
-    return "Enter a Gemini API key from Google AI Studio (it usually starts with AIza or AQ.).";
+    return getExamTranslation(language, "keyInvalid");
   }
-  if (apiKey.length > 4096) return "The API key is too long.";
+  if (apiKey.length > 4096) return getExamTranslation(language, "keyTooLong");
   const model = typeof value.model === "string" ? value.model.trim() : "";
-  if (model.length > 200) return "The model name is too long.";
+  if (model.length > 200) return getExamTranslation(language, "modelTooLong");
   return null;
 }
 
@@ -38,12 +40,12 @@ export function validateByok(value = {}) {
  * Returns a required-field error for the current Super Admin policy, otherwise
  * the normal validation result.
  */
-export function getByokRequirementError(value = {}, mode = "optional", hasSavedKey = false) {
+export function getByokRequirementError(value = {}, mode = "optional", hasSavedKey = false, language = "en") {
   const apiKey = typeof value.apiKey === "string" ? value.apiKey.trim() : "";
   if (mode === "required" && !apiKey && !hasSavedKey) {
-    return "A Gemini API key is required by Super Admin before you can continue.";
+    return getExamTranslation(language, "keyRequiredError");
   }
-  return validateByok(value);
+  return validateByok(value, language);
 }
 
 /**

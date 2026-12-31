@@ -2,20 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import useAdminStore from "@/features/admin/store.js";
+import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 export default function useSuperAdminAnalytics() {
   const { overview, getAdminOverview } = useAdminStore();
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
 
   const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       await getAdminOverview();
-    } catch {
-      // handled in store
+    } catch (err) {
+      setError(getErrorMessage(err, "Analytics could not be loaded."));
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, [getAdminOverview]);
 
@@ -23,17 +25,9 @@ export default function useSuperAdminAnalytics() {
     loadData();
   }, [loadData]);
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    loadData();
-  };
+  if (!overview) return { overview, error, refreshing: loading, handleRefresh: loadData };
 
-  const { users, assessments, attempts } = overview || {
-    users: { total: 0, admins: 0, instructors: 0, students: 0, superAdmins: 0, verified: 0, unverified: 0 },
-    assessments: { total: 0, executed: 0 },
-    attempts: { total: 0, completed: 0, averageScore: 0 },
-  };
-
+  const { users, assessments, attempts } = overview;
   const superAdminCount = users.superAdmins ?? Math.max(0, users.total - (users.students + users.instructors + users.admins));
 
   const executionRate = assessments.total > 0
@@ -50,9 +44,9 @@ export default function useSuperAdminAnalytics() {
 
   return {
     overview,
-    loading,
-    refreshing,
-    handleRefresh,
+    error,
+    refreshing: loading,
+    handleRefresh: loadData,
     users,
     assessments,
     attempts,

@@ -102,7 +102,7 @@ function FlagAll({ className = "w-6 h-4" }) {
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-[3px] bg-gradient-to-br from-indigo-500 via-teal-500 to-sky-400 text-white shadow-sm shrink-0",
+        "flex items-center justify-center rounded-[3px] bg-gradient-to-br from-indigo-600 via-teal-700 to-sky-700 text-white shadow-sm shrink-0",
         className
       )}
       aria-label="All 4 Languages"

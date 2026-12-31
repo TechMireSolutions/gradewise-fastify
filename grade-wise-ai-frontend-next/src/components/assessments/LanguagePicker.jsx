@@ -16,7 +16,7 @@ export default function LanguagePicker({ label, value, onChange }) {
             "inline-flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer",
             focusRing,
             value === lang.value
-              ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25"
+              ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25"
               : "bg-btn-secondary border border-border text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"
           )}
         >

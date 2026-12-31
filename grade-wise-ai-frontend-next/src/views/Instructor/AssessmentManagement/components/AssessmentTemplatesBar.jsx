@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { btn, card, focusRing, iconBadge } from "@/lib/ui.js";
+import { btnSm, card, focusRing, iconBadge } from "@/lib/ui.js";
 import { StatusBadge } from "@/components/ui/index.js";
 import { FiLayout, FiRotateCcw, FiCheck } from "react-icons/fi";
 import { ASSESSMENT_PRESETS } from "../utils/assessmentBuilderUtils.js";
@@ -41,8 +41,7 @@ export default function AssessmentTemplatesBar({
               onClick={onResetForm}
               disabled={disabled}
               className={cn(
-                btn.secondary,
-                "min-h-11 px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 rounded-xl cursor-pointer",
+                btnSm.secondary,
                 focusRing
               )}
             >

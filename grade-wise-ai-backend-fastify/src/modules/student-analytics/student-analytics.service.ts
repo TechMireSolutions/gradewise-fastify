@@ -4,8 +4,10 @@ import {
   assessmentAttempts,
   enrollments,
   generatedQuestions,
+  questionBlocks,
+  studentAnswers,
 } from "../../db/schema.js";
-import { eq, and, sql, desc, gte, inArray } from "drizzle-orm";
+import { eq, and, sql, desc, gte, inArray, type SQL } from "drizzle-orm";
 import { computeAttemptPercentage, roundScore } from "../../utils/scores.js";
 import {
   completedAttemptPercentageAvgSql,
@@ -82,6 +84,16 @@ export function summarizeAssessmentAttempts(
   };
 }
 
+/** How many questions an attempt will have and how long it lasts, from the question blocks. */
+export function examLengthColumns() {
+  const sumOverBlocks = (value: SQL) =>
+    sql<number>`(select coalesce(sum(${value}), 0) from ${questionBlocks} where ${questionBlocks.assessmentId} = ${assessments.id})`;
+  return {
+    questionCount: sumOverBlocks(sql`${questionBlocks.questionCount}`),
+    durationSeconds: sumOverBlocks(sql`${questionBlocks.questionCount} * ${questionBlocks.durationPerQuestion}`),
+  };
+}
+
 export async function getStudentAssessments(studentId: number) {
   const enrolled = await db
     .select({
@@ -89,6 +101,7 @@ export async function getStudentAssessments(studentId: number) {
       title: assessments.title,
       maxAttempts: assessments.maxAttempts,
       enrolledAt: enrollments.enrolledAt,
+      ...examLengthColumns(),
     })
     .from(enrollments)
     .innerJoin(assessments, eq(enrollments.assessmentId, assessments.id))
@@ -141,6 +154,8 @@ export async function getStudentAssessments(studentId: number) {
       title: row.title,
       enrolledAt: row.enrolledAt,
       maxAttempts,
+      questionCount: Number(row.questionCount ?? 0),
+      durationSeconds: Number(row.durationSeconds ?? 0),
       ...summary,
     };
   });
@@ -208,21 +223,38 @@ export async function getStudentReport(studentId: number) {
   };
 }
 
+/** Keeps the first row of each assessment, so sort the newest attempts first. */
+export function latestPerAssessment<T extends { assessmentId: number }>(attempts: T[]): T[] {
+  const seen = new Set<number>();
+  return attempts.filter(({ assessmentId }) => !seen.has(assessmentId) && seen.add(assessmentId));
+}
+
+/**
+ * Assessments to study again: those whose latest attempt scored under 60%. Attempts
+ * still being graded are left out, because their score is not final.
+ */
 export async function getStudentRecommendations(studentId: number) {
   const attempts = await db
     .select({
       attemptId: assessmentAttempts.id,
+      assessmentId: assessmentAttempts.assessmentId,
       title: assessments.title,
       score: assessmentAttempts.score,
+      isGrading: sql<boolean>`exists (
+        select 1 from ${studentAnswers}
+        where ${studentAnswers.attemptId} = ${assessmentAttempts.id} and ${studentAnswers.isCorrect} is null
+      )`,
       totalPossibleMarks: sql<number>`coalesce(sum(cast(${generatedQuestions.positiveMarks} as float)), 0)`,
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
     .innerJoin(generatedQuestions, eq(generatedQuestions.attemptId, assessmentAttempts.id))
     .where(completedAttemptsOf(studentId))
-    .groupBy(assessmentAttempts.id, assessments.title, assessmentAttempts.score);
+    .groupBy(assessmentAttempts.id, assessments.title, assessmentAttempts.score)
+    .orderBy(desc(assessmentAttempts.completedAt), desc(assessmentAttempts.id));
 
-  const weakTopics = attempts
+  const weakTopics = latestPerAssessment(attempts)
+    .filter((t) => !t.isGrading)
     .map((t) => {
       const totalPossibleMarks = Number(t.totalPossibleMarks ?? 0);
       const numericScore = Number(t.score ?? 0);

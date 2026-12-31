@@ -31,12 +31,12 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 
 ## Reuse first
 
-- `@/components/ui`: `Button`, `SubmitButton`, `Input`, `IconField` (label, icon, input and error), `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `StatusBadge`, `Modal`, `NoticeModal` (renders `useModal`), `DialogShell`, `DialogActions`, `PageLoader`, `BusyNotice` (import from its file).
+- `@/components/ui`: `Button` (use `size`, not padding classes: `cn` does not merge them), `SubmitButton`, `Input`, `IconField` (label, icon, input and error), `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `ErrorState` (failed load, with Try again), `Pagination`, `StatusBadge`, `Modal`, `NoticeModal` (renders `useModal`), `DialogShell`, `DialogActions`, `PageLoader`, `BusyNotice` and `TabList` with `TabPanel` (import these from their files).
 - `@/components/dashboard/shared`: `DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`, skeletons.
-- `@/components/layout`: `MainLandmark`, `StatusPage`, `AuthPageLayout`, `AmbientBackground`, `WelcomeBanner`.
+- `@/components/layout`: `MainLandmark`, `PageHeader` (page title, description and buttons), `StatusPage`, `AuthPageLayout`, `AmbientBackground`, `WelcomeBanner`.
 - Auth: `GoogleAuthButton`, `useLoginForm`, `useSignupForm`, `NewPasswordField`, `ConfirmPasswordField`, `AuthCardHeader`, `BackToLoginLink`.
 - Assessments: `AssessmentActionButtons` (`mode="chips"` or `"grid"`), `AssessmentMetadataCard`, `useAssessmentDialogs` with `AssessmentDialogs`, `useCloneAssessment`. Users: `useUserManagement` with `UserManagementModals`, `UserManagementTable`.
-- Logic: `getErrorMessage(error, fallback)` for API errors, `createStoreRequest` for store loading and error state, `getQuestionType(question)` for a question's type, `getReviewQuestions(results)` for graded answers, `getAttemptSummary(details)` for an attempt's figures.
+- Logic: `getErrorMessage(error, fallback)` for API errors, `createStoreRequest` for store loading and error state, `getQuestionType(question)` for a question's type, `getReviewQuestions(results)` for graded answers, `getAttemptSummary(details)` for an attempt's figures, `useUnsavedChanges` with `UnsavedChangesModal` for edit pages, `moveFocusWithArrows` in `utils/arrowKeys.js` for arrow keys in menus and card groups.
 - `utils/studentReport.js` builds the student PDF. jsPDF's own fonts cannot print Urdu, Arabic or Persian, so it embeds `public/fonts/NotoSansArabic-Regular.ttf`. Its fixed text is in `utils/reportLabels.js`, in every exam language.
 - Import components from their file or barrel; do not add barrels for `views/`, `features/`, `hooks/`, `schemas/` or `utils/`.
 - Read a component's props from its source before using it.
@@ -57,7 +57,7 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 - Contrast at least 4.5:1 in both themes. Touch targets at least 44px (`min-h-11`). Visible `focusRing` on interactive elements. `aria-label` on icon-only buttons.
 - Every page has one `MainLandmark`.
 - Logical properties only: `text-start`/`text-end`, `ms-*`/`me-*`, `ps-*`/`pe-*`; never `text-left`/`text-right`. Set `dir` from the assessment language. Exam strings come from `utils/translations.js`.
-- Exam timers: `role="timer"`, `aria-live="polite"`, `font-mono tabular-nums`.
+- Exam timers: `role="timer"`, `aria-live="off"`, `font-mono tabular-nums`. `ExamTimerAnnouncer` tells screen readers the time only at the marks in `utils/examSession.js`.
 - Dialogs contain scrolling with `overscroll-behavior: contain`; never change `overflow` on `body`. Give each modal its own state, or use `{ type, data }`.
 - Never set `user-select: none` on readable text.
 

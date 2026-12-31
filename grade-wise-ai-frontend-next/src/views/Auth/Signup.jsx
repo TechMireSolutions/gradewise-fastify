@@ -6,6 +6,7 @@ import Link from "next/link";
 import { IconField, NoticeModal, SubmitButton } from "@/components/ui/index.js";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
 import { NewPasswordField, GoogleAuthButton, AuthDivider } from "@/components/auth/index.js";
+import LegalNotice from "@/components/auth/LegalNotice.jsx";
 import useSignupForm from "@/hooks/useSignupForm.js";
 import { FaUser, FaEnvelope, FaUserPlus, FaGraduationCap } from "react-icons/fa";
 
@@ -31,7 +32,7 @@ function Signup() {
             <FaGraduationCap className="text-white text-2xl" />
           </div>
           <h1 className="text-3xl font-bold text-foreground tracking-tight mb-1 text-balance">
-            Create Account
+            Create Student Account
           </h1>
           <p className={cn("text-muted-foreground", "text-sm", "text-pretty")}>
             Join{" "}
@@ -98,6 +99,8 @@ function Signup() {
           >
             Create Account
           </SubmitButton>
+
+          <LegalNotice action="creating an account, including with Google" />
         </form>
 
         {/* Footer */}
@@ -116,9 +119,7 @@ function Signup() {
 
           <div className="bg-input/60 rounded-xl border border-border p-4">
             <p className={cn("text-xs", "text-muted-foreground", "leading-relaxed")}>
-              <span className={cn("text-secondary-foreground", "font-medium")}>Note:</span> By creating an account, you agree to our Terms of Service and Privacy Policy.
-              All self-registered accounts are created with{" "}
-              <span className="text-indigo-600 dark:text-indigo-400 font-medium">Student role</span> by default.
+              Instructors do not sign up here. If you teach, ask your administrator to create your account.
             </p>
           </div>
         </div>

@@ -11,7 +11,7 @@ const ADMIN_ROLE_OPTIONS = [
 export default function AdminUsersSection(props) {
   return (
     <UserDirectorySection
-      eyebrow="Account Governance"
+      eyebrow="Accounts"
       title="All Users"
       roleOptions={ADMIN_ROLE_OPTIONS}
       {...props}

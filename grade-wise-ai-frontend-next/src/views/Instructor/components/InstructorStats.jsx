@@ -9,25 +9,25 @@ import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/sha
 export default function InstructorStats({ overview, loading = false }) {
   const statsData = [
     {
-      value: overview?.assessments ?? 0,
+      value: overview?.assessments ?? null,
       label: "Total Assessments",
       icon: FaClipboardList,
       tone: "indigo",
     },
     {
-      value: overview?.executedAssessments ?? 0,
-      label: "Executed Assessments",
+      value: overview?.executedAssessments ?? null,
+      label: "Assessments in Use",
       icon: FaChartBar,
       tone: "amber",
     },
     {
-      value: overview?.totalStudents ?? 0,
+      value: overview?.totalStudents ?? null,
       label: "Enrolled Students",
       icon: FaUsers,
       tone: "sky",
     },
     {
-      value: overview?.completedAttempts ?? 0,
+      value: overview?.completedAttempts ?? null,
       label: "Completed Attempts",
       icon: FaCheckCircle,
       tone: "emerald",

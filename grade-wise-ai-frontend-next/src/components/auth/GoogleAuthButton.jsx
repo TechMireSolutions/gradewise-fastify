@@ -18,7 +18,7 @@ export default function GoogleAuthButton({
       type="button"
       onClick={onClick}
       disabled={disabled || loading}
-      className={cn(btn.google, "w-full min-h-[44px] justify-center flex items-center gap-2", className)}
+      className={cn(btn.google, "w-full", className)}
     >
       {loading ? (
         <LoadingSpinner size="sm" />

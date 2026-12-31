@@ -1,5 +1,5 @@
 import { db, users, assessments, assessmentAttempts, questionBlocks } from "../../db/index.js";
-import { eq, sql, and, or, ilike, desc } from "drizzle-orm";
+import { eq, ne, sql, and, or, ilike, desc } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
 import { completedAttemptPercentageAvgSql } from "../analytics/shared.js";
@@ -8,7 +8,11 @@ import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
 import { canChangeUserRole } from "../../constants/roles.js";
 import { createManualUser, publicUserColumns, type CleanUser } from "../auth/user-accounts.js";
 
-export async function getAdminOverviewService(): Promise<AdminOverviewResponse> {
+/** Super admins are listed, and counted, only for another super admin. */
+const visibleTo = (requesterRole?: string) =>
+  requesterRole === "super_admin" ? undefined : ne(users.role, "super_admin");
+
+export async function getAdminOverviewService(requesterRole?: string): Promise<AdminOverviewResponse> {
   const [userCounts] = await db
     .select({
       total: sql<number>`count(*)`,
@@ -19,7 +23,8 @@ export async function getAdminOverviewService(): Promise<AdminOverviewResponse> 
       verified: sql<number>`count(case when ${users.verified} = true then 1 end)`,
       unverified: sql<number>`count(case when ${users.verified} = false then 1 end)`,
     })
-    .from(users);
+    .from(users)
+    .where(visibleTo(requesterRole));
 
   const [assessmentCounts] = await db
     .select({
@@ -58,13 +63,13 @@ export async function getAdminOverviewService(): Promise<AdminOverviewResponse> 
   };
 }
 
-export async function getAdminUsersService(query?: AdminUsersQuery): Promise<{
+export async function getAdminUsersService(query?: AdminUsersQuery, requesterRole?: string): Promise<{
   users: CleanUser[];
   total: number;
   page?: number;
   limit?: number;
 }> {
-  const conditions = [];
+  const conditions = [visibleTo(requesterRole)];
 
   if (query?.role) {
     conditions.push(eq(users.role, query.role));
@@ -75,7 +80,7 @@ export async function getAdminUsersService(query?: AdminUsersQuery): Promise<{
     conditions.push(or(ilike(users.name, term), ilike(users.email, term)));
   }
 
-  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  const whereClause = and(...conditions);
 
   const [countResult] = await db
     .select({ count: sql<number>`count(*)` })
@@ -88,7 +93,8 @@ export async function getAdminUsersService(query?: AdminUsersQuery): Promise<{
     .select(publicUserColumns)
     .from(users)
     .where(whereClause)
-    .orderBy(desc(users.createdAt));
+    // The id settles equal dates, so no user is repeated or skipped between pages.
+    .orderBy(desc(users.createdAt), desc(users.id));
 
   const page = query?.page ?? 1;
   const limit = query?.limit;

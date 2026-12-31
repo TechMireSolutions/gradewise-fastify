@@ -6,7 +6,7 @@ export default function StudentHeader({ userName }) {
     <WelcomeBanner
       eyebrow="Student Portal"
       title={`Welcome back, ${userName || "Student"}!`}
-      description="Your personalized learning dashboard — track progress, complete assessments, and achieve excellence."
+      description="Take your assessments and see your results."
       icon={FaGraduationCap}
     />
   );

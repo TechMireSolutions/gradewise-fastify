@@ -16,7 +16,7 @@ async function bootstrapAppData(user) {
   ];
 
   if (user.role === "student") {
-    requests.push(useStudentAnalyticsStore.getState().fetchStudentDashboardData());
+    requests.push(useStudentAnalyticsStore.getState().fetchAssessments());
   } else if (user.role === "instructor") {
     requests.push(
       useAssessmentStore.getState().getInstructorAssessments(false),

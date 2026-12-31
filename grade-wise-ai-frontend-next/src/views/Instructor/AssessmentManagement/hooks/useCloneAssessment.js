@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
 
@@ -15,8 +16,8 @@ export default function useCloneAssessment({ showModal, openClone = false }) {
       const cloned = await cloneAssessment(assessmentId);
       if (!cloned?.id) return;
       if (openClone) {
-        showModal("success", "Success", "Assessment cloned successfully. Redirecting to new draft...");
-        setTimeout(() => router.push(`/instructor/assessments/${cloned.id}/edit`), 1000);
+        toast.success("Assessment cloned. You are now editing the copy.");
+        router.push(`/instructor/assessments/${cloned.id}/edit`);
       } else {
         showModal("success", "Success", "Assessment cloned successfully!");
       }

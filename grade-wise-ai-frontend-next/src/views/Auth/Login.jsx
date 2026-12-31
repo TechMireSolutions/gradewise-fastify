@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn.js";
 import { card, focusRing } from "@/lib/ui.js";
 import { useEffect, useState } from "react";
+import LegalNotice from "@/components/auth/LegalNotice.jsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
@@ -26,7 +27,7 @@ import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 function Login() {
   const router = useRouter();
-  const { form, loading, modal, showModal, closeModal, handleLogin } = useLoginForm();
+  const { form, loading, needsVerification, modal, showModal, closeModal, handleLogin } = useLoginForm();
   const { register, formState: { errors } } = form;
   const [googleLoading, setGoogleLoading] = useState(false);
   const [rememberedAccounts, setRememberedAccounts] = useState([]);
@@ -151,6 +152,17 @@ function Login() {
           <LoginSubmitButton loading={loading} disabled={googleLoading} label="Sign In" icon={FaSignInAlt} />
         </form>
 
+        {needsVerification && (
+          <p className="mt-4 text-center text-sm">
+            <Link
+              href="/verify-email"
+              className={cn("inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-teal-700 underline dark:text-teal-400", focusRing)}
+            >
+              Send me a new verification email
+            </Link>
+          </p>
+        )}
+
         <div className="mt-6 space-y-4">
           <div className="text-center">
             <p className={cn("text-sm", "text-muted-foreground")}>
@@ -171,6 +183,7 @@ function Login() {
               Forgot your password?
             </Link>
           </div>
+          <LegalNotice action="signing in" />
         </div>
       </div>
 

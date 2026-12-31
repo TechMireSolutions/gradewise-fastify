@@ -7,13 +7,13 @@ export default function SuperAdminAnalyticsAttemptsCard({ attempts, completionRa
     <AnalyticsCard
       icon={FaAward}
       iconClassName="text-emerald-500 dark:text-emerald-400"
-      title="Exam Attempt Completion"
+      title="Exam Attempts"
       badge={<StatusBadge variant="success">{completionRate}% Completed</StatusBadge>}
-      description="Student test submissions, completion ratios, and overall scoring health across all institutional evaluations."
+      description="How many started exams were finished, and the average score."
     >
       <div className="space-y-4">
         <RatioBar
-          label="Submission Completion Ratio"
+          label="Finished"
           done={attempts.completed}
           total={attempts.total}
           rate={completionRate}
@@ -27,7 +27,7 @@ export default function SuperAdminAnalyticsAttemptsCard({ attempts, completionRa
           />
           <FigureTile
             value={`${attempts.averageScore}%`}
-            label="Mean Score"
+            label="Average Score"
             labelClassName="text-indigo-700 dark:text-indigo-400"
           />
         </div>

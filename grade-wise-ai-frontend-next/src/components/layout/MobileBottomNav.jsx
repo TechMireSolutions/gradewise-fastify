@@ -50,7 +50,7 @@ export default function MobileBottomNav() {
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-gradient-to-r from-teal-500 to-indigo-600"
+                  className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-gradient-to-r from-teal-600 to-indigo-600"
                 />
               )}
               <NavIcon

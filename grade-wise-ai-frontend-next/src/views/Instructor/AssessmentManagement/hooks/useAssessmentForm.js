@@ -38,9 +38,22 @@ function parseDraft(saved) {
   };
 }
 
+/** The cleaned-up values to validate and send. */
+function toSubmission(formState, linkEntries, questionBlocks) {
+  return {
+    title: formState.title.trim(),
+    prompt: formState.prompt.trim(),
+    language: "en",
+    maxAttempts: Number(formState.maxAttempts) || 1,
+    externalLinks: linkEntries.map((link) => link.url.trim()).filter(Boolean),
+    questionBlocks: questionBlocks.map(toBlockPayload),
+  };
+}
+
 export default function useAssessmentForm({ enableDraft = false } = {}) {
   const [formState, setFormState] = useState(EMPTY_FORM);
   const [linkEntries, setLinkEntries] = useState(() => [makeLinkEntry()]);
+  const [savedVersion, setSavedVersion] = useState(null);
   const [touched, setTouched] = useState({});
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
@@ -168,37 +181,32 @@ export default function useAssessmentForm({ enableDraft = false } = {}) {
   const hydrateFromAssessment = useCallback((assessment) => {
     if (!assessment) return;
 
-    setFormState({
+    const form = {
       title: assessment.title || "",
       prompt: assessment.prompt || "",
       maxAttempts: Number(assessment.max_attempts ?? assessment.maxAttempts) || 1,
-    });
-
+    };
     const rawLinks = assessment.external_links ?? assessment.externalLinks;
-    if (Array.isArray(rawLinks) && rawLinks.length > 0) {
-      setLinkEntries(rawLinks.map((url) => makeLinkEntry(url)));
-    } else {
-      setLinkEntries([makeLinkEntry()]);
-    }
-
+    const links =
+      Array.isArray(rawLinks) && rawLinks.length > 0 ? rawLinks.map((url) => makeLinkEntry(url)) : [makeLinkEntry()];
     const rawBlocks = assessment.question_blocks ?? assessment.questionBlocks;
-    if (Array.isArray(rawBlocks) && rawBlocks.length > 0) {
-      replaceBlocks(rawBlocks.map((b) => makeBlockEntry(b)));
-    }
+    const blocks =
+      Array.isArray(rawBlocks) && rawBlocks.length > 0
+        ? rawBlocks.map((block) => makeBlockEntry(block))
+        : [createBlockForType("multiple_choice")];
 
+    setFormState(form);
+    setLinkEntries(links);
+    replaceBlocks(blocks);
+    setSavedVersion(JSON.stringify(toSubmission(form, links, blocks)));
     setTouched({});
     setHasSubmitted(false);
   }, [replaceBlocks]);
 
-  /** The cleaned-up values to validate and send. */
-  const getSubmission = () => ({
-    title: formData.title.trim(),
-    prompt: formData.prompt.trim(),
-    language: "en",
-    maxAttempts: Number(formData.maxAttempts) || 1,
-    externalLinks: formData.externalLinks.map((link) => link.trim()).filter(Boolean),
-    questionBlocks: questionBlocks.map(toBlockPayload),
-  });
+  const getSubmission = () => toSubmission(formState, linkEntries, questionBlocks);
+
+  /** Whether a loaded assessment has edits that are not saved yet. */
+  const isDirty = savedVersion !== null && JSON.stringify(getSubmission()) !== savedVersion;
 
   const validation = validateAssessmentBuilder(formData, questionBlocks);
   const visibleErrors = {};
@@ -228,6 +236,7 @@ export default function useAssessmentForm({ enableDraft = false } = {}) {
     clearDraft,
     resetForm,
     hydrateFromAssessment,
+    isDirty,
     getSubmission,
     validateForSubmit,
     /** Everything `AssessmentFormSections` needs to draw and edit the fields. */

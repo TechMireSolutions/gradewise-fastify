@@ -1,7 +1,6 @@
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader } from "@/lib/ui.js";
-import { FaUser, FaEnvelope, FaShieldAlt, FaCheckCircle } from "react-icons/fa";
-import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { FaUser, FaEnvelope, FaShieldAlt } from "react-icons/fa";
 import SecurityActionsCard from "./SecurityActionsCard.jsx";
 
 function InfoField({ icon: Icon, label, children }) {
@@ -27,10 +26,10 @@ export default function AccountDetailsCard({
     <div className={cn(card, "shadow-2xl")}>
       {/* Card header */}
       <div className={cardHeader}>
-        <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
+        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
           <FaUser className="text-indigo-500 dark:text-indigo-400" />
           Account Information
-        </h3>
+        </h2>
       </div>
 
       <div className="p-5 sm:p-8">
@@ -55,13 +54,6 @@ export default function AccountDetailsCard({
                 <RoleIcon className="text-xs" aria-hidden="true" />
                 {theme.label}
               </span>
-            </InfoField>
-
-            <InfoField icon={FaCheckCircle} label="Account Status">
-              <StatusBadge variant="success">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse flex-shrink-0" />
-                Active
-              </StatusBadge>
             </InfoField>
           </div>
 

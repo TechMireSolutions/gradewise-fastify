@@ -15,7 +15,7 @@ export default function SuperAdminAnalyticsBreakdown({
   return (
     /* Detailed Analytics Grid */
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 sm:mt-8">
-      {/* 1. Assessment Lifecycle & Execution */}
+      {/* 1. Assessments in use */}
       <SuperAdminAnalyticsLifecycleCard
         assessments={assessments}
         executionRate={executionRate}

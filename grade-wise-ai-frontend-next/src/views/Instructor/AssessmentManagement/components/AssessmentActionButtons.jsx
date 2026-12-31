@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 import { cn } from "@/lib/cn.js";
 import { chip, chipTone, focusRing } from "@/lib/ui.js";
 import {
@@ -58,6 +59,7 @@ function MenuItem({ action, label, iconClassName, className, href, ...props }) {
   return (
     <Component
       role="menuitem"
+      tabIndex={-1}
       {...(href ? { href } : { type: "button" })}
       {...props}
       className={cn(
@@ -136,6 +138,12 @@ export default function AssessmentActionButtons({
       window.removeEventListener("resize", handleScrollOrResize);
     };
   }, [menuOpen]);
+
+  // Opening the menu moves focus into it, as screen reader and keyboard users expect.
+  const isMenuShown = menuOpen && menuPos !== null;
+  useEffect(() => {
+    if (isMenuShown) menuRef.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+  }, [isMenuShown]);
 
   if (!assessment) return null;
 
@@ -230,6 +238,10 @@ export default function AssessmentActionButtons({
           <div
             ref={menuRef}
             role="menu"
+            onKeyDown={(event) => {
+              if (event.key === "Tab") setMenuOpen(false);
+              else moveFocusWithArrows(event, "menuitem");
+            }}
             aria-label={`Actions for ${assessment.title}`}
             style={{
               position: "fixed",

@@ -45,7 +45,7 @@ export default function PaperLanguageStep({
 
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-4">
-              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-indigo-500 via-teal-500 to-sky-400 p-3 flex items-center justify-center text-white shadow-lg shadow-teal-500/25 shrink-0 group-hover:scale-105 transition-transform duration-200">
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-indigo-600 via-teal-700 to-sky-700 p-3 flex items-center justify-center text-white shadow-lg shadow-teal-500/25 shrink-0 group-hover:scale-105 transition-transform duration-200">
                 <FaGlobe className="w-7 h-7" />
               </div>
               <div>

@@ -85,7 +85,7 @@ function Navbar() {
               )}
               onClick={closeMobileMenu}
             >
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-500 to-indigo-600 flex items-center justify-center shrink-0 transform group-hover:scale-105 transition-transform duration-200 shadow-lg shadow-teal-500/25">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-600 flex items-center justify-center shrink-0 transform group-hover:scale-105 transition-transform duration-200 shadow-lg shadow-teal-500/25">
                 <FaGraduationCap className="text-white text-sm" aria-hidden="true" />
               </div>
               <span
@@ -116,7 +116,7 @@ function Navbar() {
                       "flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-[13px] xl:text-sm font-medium transition duration-200 whitespace-nowrap min-h-11",
                       focusRing,
                       isActive
-                        ? "bg-gradient-to-r from-teal-500 to-indigo-600 text-white shadow-md shadow-teal-500/20"
+                        ? "bg-gradient-to-r from-teal-600 to-indigo-600 text-white shadow-md shadow-teal-500/20"
                         : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
                     )}
                   >
@@ -158,7 +158,7 @@ function Navbar() {
                   title="Logout"
                   className={cn(
                     btn.danger,
-                    "px-3 py-2 text-sm whitespace-nowrap min-h-11 min-w-11"
+                    "whitespace-nowrap min-w-11"
                   )}
                 >
                   <FaSignOutAlt aria-hidden="true" />
@@ -226,7 +226,7 @@ function Navbar() {
                             "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition duration-200 min-h-11",
                             focusRing,
                             isActive
-                              ? "bg-gradient-to-r from-teal-500 to-indigo-600 text-white shadow-md shadow-teal-500/20"
+                              ? "bg-gradient-to-r from-teal-600 to-indigo-600 text-white shadow-md shadow-teal-500/20"
                               : "text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"
                           )}
                         >
@@ -249,7 +249,7 @@ function Navbar() {
                     <div className="border-t border-border p-4 space-y-3 safe-area-bottom">
                       <div className={cn(card, "p-3.5 shadow-none")}>
                         <div className="flex items-center gap-3">
-                          <div className="p-2.5 rounded-xl bg-gradient-to-br from-teal-500 to-indigo-600 shadow-md shadow-teal-500/20 text-white text-base shrink-0">
+                          <div className="p-2.5 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-600 shadow-md shadow-teal-500/20 text-white text-base shrink-0">
                             <UserRoleIcon aria-hidden="true" />
                           </div>
                           <div className="min-w-0">
@@ -275,7 +275,7 @@ function Navbar() {
                       <button
                         type="button"
                         onClick={handleLogout}
-                        className={cn(btn.danger, "w-full min-h-11")}
+                        className={cn(btn.danger, "w-full")}
                       >
                         <FaSignOutAlt className="w-4 h-4" aria-hidden="true" />
                         <span>Logout</span>

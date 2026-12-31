@@ -2,11 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { FastifyInstance } from "fastify";
 import type { User } from "../../db/schema.js";
 import { buildApp } from "../../app.js";
-import { signupService } from "./auth.service.js";
+import { resendVerificationService, signupService } from "./auth.service.js";
 
 vi.mock("./auth.service.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./auth.service.js")>();
-  return { ...actual, signupService: vi.fn() };
+  return { ...actual, signupService: vi.fn(), resendVerificationService: vi.fn() };
 });
 
 function makeUser(verified: boolean): User {
@@ -142,5 +142,38 @@ describe("client IP detection", () => {
     // Bypassing the proxy: the header is not trusted at all.
     expect(await ipFor("9.9.9.9", "198.51.100.4")).toBe("198.51.100.4");
     await app.close();
+  });
+});
+
+describe("POST /api/auth/resend-verification route", () => {
+  let app: FastifyInstance;
+
+  beforeAll(async () => {
+    app = buildApp();
+    await app.ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("answers the same whether the email was sent, skipped or failed", async () => {
+    const bodies: unknown[] = [];
+    for (const outcome of [
+      () => Promise.resolve({ sent: true }),
+      () => Promise.resolve({ sent: false }),
+      () => Promise.reject(new Error("mail server down")),
+    ]) {
+      vi.mocked(resendVerificationService).mockImplementationOnce(outcome);
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/resend-verification",
+        payload: { email: "test@example.com" },
+      });
+      expect(response.statusCode).toBe(200);
+      bodies.push(response.json());
+    }
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(bodies[2]).toEqual(bodies[0]);
   });
 });

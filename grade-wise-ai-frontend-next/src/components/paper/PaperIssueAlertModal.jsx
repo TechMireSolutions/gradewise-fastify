@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { btn } from "@/lib/ui.js";
+import { btnSm } from "@/lib/ui.js";
 import Modal from "@/components/ui/Modal.jsx";
 import { FaEdit, FaExclamationTriangle } from "react-icons/fa";
 
@@ -22,7 +22,7 @@ export default function PaperIssueAlertModal({
           <button
             type="button"
             onClick={onClose}
-            className={cn(btn.secondary, "w-full sm:w-auto text-xs py-2.5 px-4 font-semibold min-h-11")}
+            className={cn(btnSm.secondary, "w-full sm:w-auto")}
           >
             Cancel / Stay on Settings
           </button>
@@ -33,8 +33,8 @@ export default function PaperIssueAlertModal({
               onEnterEditMode();
             }}
             className={cn(
-              btn.primary,
-              "w-full sm:w-auto text-xs py-2.5 px-4 font-bold flex items-center justify-center gap-2 shadow-md shadow-indigo-500/20 min-h-11"
+              btnSm.primary,
+              "w-full sm:w-auto shadow-md shadow-indigo-500/20"
             )}
           >
             <FaEdit className="w-3.5 h-3.5" />

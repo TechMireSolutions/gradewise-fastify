@@ -1,25 +1,13 @@
 import { Slot } from "@radix-ui/react-slot";
-import { cva } from "class-variance-authority";
 import { cn } from "@/lib/cn.js";
-import { btn, focusRing } from "@/lib/ui.js";
+import { btn, btnLg, btnSm, focusRing } from "@/lib/ui.js";
 
-const buttonVariants = cva(focusRing, {
-  variants: {
-    variant: {
-      primary: btn.primary,
-      secondary: btn.secondary,
-      google: btn.google,
-      success: btn.success,
-      danger: btn.danger,
-    },
-  },
-  defaultVariants: {
-    variant: "primary",
-  },
-});
+const SIZES = { sm: btnSm, md: btn, lg: btnLg };
 
+/** Set `size` ("sm", "md" or "lg") instead of adding padding or text size in `className`. */
 export default function Button({
   variant = "primary",
+  size = "md",
   className = "",
   as: Component = "button",
   asChild = false,
@@ -33,7 +21,7 @@ export default function Button({
   const showSpinner = loading && !asChild;
   return (
     <Comp
-      className={cn(buttonVariants({ variant }), className)}
+      className={cn(SIZES[size][variant], focusRing, className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}

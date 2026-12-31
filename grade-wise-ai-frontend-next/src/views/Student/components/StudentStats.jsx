@@ -8,20 +8,20 @@ import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/sha
 export default function StudentStats({ stats, loading = false }) {
   const statsData = [
     {
-      value: stats?.totalAssessments ?? 0,
+      value: stats.total,
       label: "Total Assessments",
       icon: FaClipboardList,
       tone: "indigo",
     },
     {
-      value: stats?.completedAssessments ?? 0,
+      value: stats.completed,
       label: "Completed",
       icon: FaCheckCircle,
       tone: "emerald",
     },
     {
-      value: stats?.pendingAssessments ?? 0,
-      label: "Pending",
+      value: stats.pending,
+      label: "To do",
       icon: FaClock,
       tone: "amber",
     },

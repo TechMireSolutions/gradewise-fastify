@@ -4,7 +4,7 @@ import type { User } from "../../db/schema.js";
 import { hashPassword } from "../../utils/credentials.js";
 import { findUserByEmail } from "./user-accounts.js";
 import { NotFoundError, AppError } from "../../utils/errors.js";
-import { sendPasswordResetEmail } from "../../utils/email.js";
+import { sendPasswordResetEmail, sendVerificationEmail } from "../../utils/email.js";
 import { hashOneTimeToken, generateOneTimeToken } from "../../utils/crypto.js";
 
 // ─── Email verification ───────────────────────────────────────────────────────
@@ -29,6 +29,21 @@ export async function verifyEmailService(token: string): Promise<{
     .where(eq(users.id, user.id));
 
   return { status: "just_verified", user: { id: user.id, email: user.email } };
+}
+
+/** Sends a new link, which replaces the old one. Does nothing for unknown, verified or Google accounts. */
+export async function resendVerificationService(email: string): Promise<{ sent: boolean }> {
+  const user = await findUserByEmail(email);
+  if (!user || user.verified || user.provider === "google") return { sent: false };
+
+  const verificationToken = generateOneTimeToken();
+  await db
+    .update(users)
+    .set({ verificationToken: hashOneTimeToken(verificationToken), updatedAt: new Date() })
+    .where(eq(users.id, user.id));
+
+  await sendVerificationEmail(user.email, user.name, verificationToken);
+  return { sent: true };
 }
 
 // ─── Password reset ───────────────────────────────────────────────────────────

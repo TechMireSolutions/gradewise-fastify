@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FaChevronDown } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
-import { chip, examBar, focusRing, statusTone, shape } from "@/lib/ui.js";
+import { examBar, focusRing, statusTone, shape } from "@/lib/ui.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import { getExamTranslation } from "@/utils/translations.js";
 
@@ -31,6 +31,9 @@ export default function ExamHeader({
 
   const progressPct =
     totalQuestions > 0 ? Math.min(100, Math.round((answeredCount / totalQuestions) * 100)) : 0;
+
+  const examTimeTone =
+    timeRemaining <= 60 ? statusTone.danger : timeRemaining <= 300 ? statusTone.warning : statusTone.neutral;
 
   return (
     <header className={examBar}>
@@ -98,10 +101,10 @@ export default function ExamHeader({
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span
               role="timer"
-              aria-live="polite"
+              aria-live="off"
               className={cn(
                 "px-3 py-1.5 inline-flex items-center font-mono tabular-nums text-xs font-semibold",
-                questionTimeLeft <= 10 ? statusTone.danger : statusTone.warning,
+                questionTimeLeft <= 10 ? statusTone.danger : statusTone.neutral,
                 shape.pill
               )}
             >
@@ -109,8 +112,12 @@ export default function ExamHeader({
             </span>
             <span
               role="timer"
-              aria-live="polite"
-              className={cn(chip, "min-h-8 px-3 py-1.5 font-mono tabular-nums cursor-default")}
+              aria-live="off"
+              className={cn(
+                "inline-flex items-center border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums",
+                examTimeTone,
+                shape.pill
+              )}
             >
               {totalLabel}: {formatTime(timeRemaining)}
             </span>
@@ -128,7 +135,7 @@ export default function ExamHeader({
             className="h-1.5 w-full rounded-full bg-btn-secondary overflow-hidden"
           >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-teal-500 to-indigo-600 transition-all duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-teal-600 to-indigo-600 transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -161,7 +168,7 @@ export default function ExamHeader({
                     "relative shrink-0 min-h-11 min-w-11 px-2 rounded-xl border text-xs font-semibold tabular-nums transition duration-150 cursor-pointer flex items-center justify-center",
                     focusRing,
                     isCurrent
-                      ? "border-indigo-500 bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25"
+                      ? "border-indigo-500 bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25"
                       : isAnswered
                         ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25"
                         : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-indigo-500/30"

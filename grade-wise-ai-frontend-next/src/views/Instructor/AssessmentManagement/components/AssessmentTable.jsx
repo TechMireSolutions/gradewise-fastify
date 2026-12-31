@@ -55,7 +55,7 @@ export default function AssessmentTable({
                 </td>
                 <td className="px-6 py-4 text-sm whitespace-nowrap">
                   <StatusBadge variant={assessment.is_executed ? "success" : "warning"}>
-                    {assessment.is_executed ? "Executed" : "Draft"}
+                    {assessment.is_executed ? "In use" : "Draft"}
                   </StatusBadge>
                 </td>
                 <td className="px-6 py-4">

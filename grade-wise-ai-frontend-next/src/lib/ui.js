@@ -48,12 +48,12 @@ export const statusTone = {
  * Platform brand gradients.
  */
 export const gradient = {
-  brand: "bg-gradient-to-br from-indigo-500 to-violet-600",
-  primary: "bg-gradient-to-br from-indigo-500 to-violet-500",
-  teal: "bg-gradient-to-br from-teal-500 to-sky-400",
-  emerald: "bg-gradient-to-br from-emerald-500 to-teal-600",
-  amber: "bg-gradient-to-br from-amber-500 to-orange-600",
-  danger: "bg-gradient-to-br from-red-500 to-rose-600",
+  brand: "bg-gradient-to-br from-indigo-600 to-violet-600",
+  primary: "bg-gradient-to-br from-indigo-600 to-violet-600",
+  teal: "bg-gradient-to-br from-teal-700 to-sky-700",
+  emerald: "bg-gradient-to-br from-emerald-700 to-teal-700",
+  amber: "bg-gradient-to-br from-amber-600 to-orange-700",
+  danger: "bg-gradient-to-br from-red-700 to-rose-700",
   surface: "bg-gradient-to-br from-indigo-500/10 via-transparent to-violet-500/10",
 };
 
@@ -79,18 +79,34 @@ export const cardHeader =
 export const cardGlow =
   "relative overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:bg-gradient-to-br before:from-indigo-500/6 before:via-teal-500/4 before:to-transparent";
 
-export const btn = {
-  primary:
-    "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 px-5 py-3 text-sm font-semibold text-white no-underline shadow-lg shadow-indigo-500/45 transition duration-200 hover:brightness-110 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400",
-  secondary:
-    "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-btn-secondary px-5 py-3 text-sm font-medium text-secondary-foreground no-underline transition duration-200 hover:border-teal-500/30 hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400",
-  google:
-    "flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-border bg-input px-4 py-3 text-sm font-medium text-secondary-foreground transition duration-200 hover:border-teal-500/30 hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50",
+const btnBase =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl no-underline transition duration-200 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2";
+
+const btnRing = "focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400";
+
+const btnVariants = {
+  primary: `bg-gradient-to-br from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-500/45 hover:brightness-110 ${btnRing}`,
+  secondary: `border border-border bg-btn-secondary font-medium text-secondary-foreground hover:border-teal-500/30 hover:text-foreground ${btnRing}`,
+  google: `w-full border border-border bg-input font-medium text-secondary-foreground hover:border-teal-500/30 hover:text-foreground ${btnRing}`,
   success:
-    "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 transition duration-200 hover:brightness-110 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400",
+    "bg-gradient-to-r from-emerald-700 to-teal-700 font-semibold text-white shadow-lg shadow-emerald-500/30 hover:brightness-110 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400",
   danger:
-    "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-500/20 bg-red-500/15 px-5 py-3 text-sm font-semibold text-red-700 transition duration-200 hover:bg-red-500/25 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 dark:focus-visible:ring-red-400 dark:text-red-400",
+    "border border-red-500/20 bg-red-500/15 font-semibold text-red-700 hover:bg-red-500/25 focus-visible:ring-red-600 dark:text-red-400 dark:focus-visible:ring-red-400",
+  /** For the button that carries out a deletion, inside its confirmation. */
+  dangerSolid:
+    "bg-gradient-to-r from-red-700 to-rose-700 font-semibold text-white shadow-lg shadow-red-500/30 hover:brightness-110 focus-visible:ring-red-600 dark:focus-visible:ring-red-400",
 };
+
+const btnOfSize = (size) =>
+  Object.fromEntries(Object.entries(btnVariants).map(([name, look]) => [name, `${btnBase} ${size} ${look}`]));
+
+/**
+ * Buttons and links that look like buttons. Choose a size here: padding or text
+ * size added next to these classes may not apply, because `cn` only joins names.
+ */
+export const btn = btnOfSize("px-5 py-3 text-sm");
+export const btnSm = btnOfSize("px-3.5 py-2 text-xs");
+export const btnLg = btnOfSize("px-8 py-4 text-base");
 
 export const input = `${fieldBase} px-4 py-3 ps-11`;
 export const inputPlain = `${fieldBase} px-4 py-3`;
@@ -122,10 +138,10 @@ export const headingGradient =
   "inline text-indigo-700 dark:text-indigo-300 bg-gradient-to-br from-indigo-600 via-violet-600 to-teal-600 bg-clip-text [-webkit-text-fill-color:transparent] dark:from-indigo-400 dark:via-violet-400 dark:to-teal-400";
 
 export const iconBadge =
-  "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 p-2.5 text-white shadow-lg shadow-indigo-500/45";
+  "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 p-2.5 text-white shadow-lg shadow-indigo-500/45";
 
 export const iconBadgeTeal =
-  "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-sky-400 p-2.5 text-white shadow-lg shadow-teal-500/40";
+  "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-sky-700 p-2.5 text-white shadow-lg shadow-teal-500/40";
 
 export const statSurface = {
   indigo:
@@ -189,7 +205,7 @@ export const chipTone = {
 };
 
 export const fab =
-  "fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] end-4 lg:bottom-8 lg:end-8 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-2xl shadow-indigo-500/30 transition duration-300 hover:scale-110 motion-reduce:transform-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-teal-400";
+  "fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] end-4 lg:bottom-8 lg:end-8 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-2xl shadow-indigo-500/30 transition duration-300 hover:scale-110 motion-reduce:transform-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-teal-400";
 
 export const dividerLine = "border-t border-border";
 

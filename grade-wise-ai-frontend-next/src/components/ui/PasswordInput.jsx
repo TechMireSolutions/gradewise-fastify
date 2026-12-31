@@ -19,6 +19,8 @@ export default function PasswordInput({
   spellCheck = false,
   required = false,
   leftIcon: LeftIcon = FaLock,
+  showLabel = "Show password",
+  hideLabel = "Hide password",
   ...props
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -56,7 +58,7 @@ export default function PasswordInput({
         className={cn(
           "absolute end-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors duration-150 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400"
         )}
-        aria-label={showPassword ? "Hide password" : "Show password"}
+        aria-label={showPassword ? hideLabel : showLabel}
         aria-pressed={showPassword}
       >
         {showPassword ? (

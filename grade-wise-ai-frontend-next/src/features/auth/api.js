@@ -24,6 +24,9 @@ export const meApi = () =>
 export const verifyEmailApi = (token) =>
   apiClient.get(`/auth/verify/${token}`);
 
+export const resendVerificationApi = (data) =>
+  apiClient.post("/auth/resend-verification", data);
+
 export const forgotPasswordApi = (data) =>
   apiClient.post("/auth/forgot-password", data);
 

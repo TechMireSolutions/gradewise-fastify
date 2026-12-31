@@ -23,7 +23,7 @@ function SampleQuestionsTab({ questions, questionError, loading, selectedLanguag
       {questionError ? (
         <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-6 text-center shadow-2xl">
           <div className="flex justify-center mb-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 shadow-lg shadow-red-500/25">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-red-700 to-rose-700 shadow-lg shadow-red-500/25">
               <FiAlertCircle className="text-white text-lg" />
             </div>
           </div>

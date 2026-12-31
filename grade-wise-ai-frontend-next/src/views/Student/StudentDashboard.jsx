@@ -1,6 +1,7 @@
 "use client";
 
 import { page, pageInner } from "@/lib/ui.js";
+import { ErrorState } from "@/components/ui/index.js";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useStudentDashboard from "./hooks/useStudentDashboard.js";
@@ -9,7 +10,7 @@ import StudentStats from "./components/StudentStats.jsx";
 import StudentAssessmentsList from "./components/StudentAssessmentsList.jsx";
 
 function StudentDashboard() {
-  const { user, assessments, stats, loading } = useStudentDashboard();
+  const { user, assessments, stats, loading, error, retry, retrying } = useStudentDashboard();
 
   return (
     <div className={page}>
@@ -18,15 +19,14 @@ function StudentDashboard() {
       <MainLandmark className={pageInner}>
         <StudentHeader userName={user?.name} />
 
-        <StudentStats
-          stats={stats}
-          loading={loading}
-        />
-
-        <StudentAssessmentsList
-          assessments={assessments}
-          loading={loading}
-        />
+        {error ? (
+          <ErrorState title="Could not load your assessments" message={error} onRetry={retry} retrying={retrying} />
+        ) : (
+          <>
+            <StudentStats stats={stats} loading={loading} />
+            <StudentAssessmentsList assessments={assessments} loading={loading} />
+          </>
+        )}
       </MainLandmark>
     </div>
   );

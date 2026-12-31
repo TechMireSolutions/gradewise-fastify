@@ -1,17 +1,16 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useAuthStore from "@/features/auth/store.js";
 import { fetchStudentsApi } from "@/features/auth/api.js";
+import useUnenrollStudent from "@/hooks/useUnenrollStudent.js";
 import useModal from "@/hooks/useModal.js";
 import useFormFields from "@/hooks/useFormFields.js";
 import {
   registerStudentSchema,
   enrollStudentSchema,
 } from "@/schemas/studentSchemas.js";
-import { getDestinationRoute } from "@/utils/redirectByRole.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 const REGISTER_FIELD_IDS = {
@@ -23,17 +22,15 @@ const REGISTER_FIELD_IDS = {
 const ENROLL_FIELD_IDS = { email: "enroll-email" };
 
 export default function useAddStudent({ assessmentId, onStudentAdded }) {
-  const router = useRouter();
   const {
     enrollStudent,
-    unenrollStudent,
     getEnrolledStudents,
     enrolledStudents,
     assessments,
     getInstructorAssessments,
     loading: enrollLoading,
   } = useAssessmentStore();
-  const { registerStudent, user: currentUser } = useAuthStore();
+  const registerStudent = useAuthStore((state) => state.registerStudent);
 
   const [mode, setMode] = useState(assessmentId ? "enroll" : "register");
   const [selectedAssessmentId, setSelectedAssessmentId] = useState(
@@ -41,22 +38,26 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
   );
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [registeredStudents, setRegisteredStudents] = useState([]);
-  const [registeredLoading, setRegisteredLoading] = useState(false);
+  const [registeredLoading, setRegisteredLoading] = useState(true);
+  const [registeredError, setRegisteredError] = useState(null);
+  const [enrolledError, setEnrolledError] = useState(null);
+  const [assessmentsError, setAssessmentsError] = useState(null);
   const { formData, errors, handleChange, resetForm, validate } = useFormFields(
     { name: "", email: "", password: "", confirmPassword: "" },
     mode === "register" ? REGISTER_FIELD_IDS : ENROLL_FIELD_IDS
   );
   const [isLoading, setIsLoading] = useState(false);
-  const { modal, showModal: openModal, closeModal } = useModal();
+  const { modal, showModal, closeModal } = useModal();
 
   const loadRegisteredStudents = useCallback(async () => {
     setRegisteredLoading(true);
+    setRegisteredError(null);
     try {
       const res = await fetchStudentsApi();
       const list = res.data?.students;
       setRegisteredStudents(Array.isArray(list) ? list : []);
-    } catch {
-      // ignore fetch error
+    } catch (err) {
+      setRegisteredError(getErrorMessage(err, "Registered students could not be loaded."));
     } finally {
       setRegisteredLoading(false);
     }
@@ -66,11 +67,16 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     loadRegisteredStudents();
   }, [loadRegisteredStudents]);
 
+  const loadAssessments = useCallback(() => {
+    setAssessmentsError(null);
+    return getInstructorAssessments().catch((err) =>
+      setAssessmentsError(getErrorMessage(err, "Your assessments could not be loaded."))
+    );
+  }, [getInstructorAssessments]);
+
   useEffect(() => {
-    if (!assessmentId && assessments.length === 0) {
-      getInstructorAssessments().catch(() => {});
-    }
-  }, [assessmentId, assessments.length, getInstructorAssessments]);
+    if (!assessmentId && assessments.length === 0) loadAssessments();
+  }, [assessmentId, assessments.length, loadAssessments]);
 
   useEffect(() => {
     if (!assessmentId && !selectedAssessmentId && assessments.length > 0) {
@@ -80,33 +86,24 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
 
   const activeAssessmentId = assessmentId || (selectedAssessmentId ? Number(selectedAssessmentId) : null);
 
-  useEffect(() => {
+  const loadEnrolled = useCallback(async () => {
     if (!activeAssessmentId) return;
-    let cancelled = false;
     setStudentsLoading(true);
-    getEnrolledStudents(activeAssessmentId)
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setStudentsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    setEnrolledError(null);
+    try {
+      await getEnrolledStudents(activeAssessmentId);
+    } catch (err) {
+      setEnrolledError(getErrorMessage(err, "Enrolled students could not be loaded."));
+    } finally {
+      setStudentsLoading(false);
+    }
   }, [activeAssessmentId, getEnrolledStudents]);
 
-  const showModal = useCallback(
-    (type, title, message, redirect = false) => {
-      openModal(type, title, message);
+  useEffect(() => {
+    loadEnrolled();
+  }, [loadEnrolled]);
 
-      if (type === "success" && redirect) {
-        setTimeout(() => {
-          closeModal();
-          router.push(getDestinationRoute(currentUser?.role ?? "instructor"));
-        }, 1500);
-      }
-    },
-    [openModal, closeModal, currentUser, router]
-  );
+  const unenroll = useUnenrollStudent({ assessmentId: activeAssessmentId, showModal });
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -126,7 +123,7 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
         showModal("success", "Success", "Student registered and enrolled successfully!");
       } else {
         resetForm();
-        showModal("success", "Success", "Student registered successfully!", true);
+        showModal("success", "Success", "Student registered successfully!");
       }
     } catch (err) {
       showModal("error", "Registration Failed", getErrorMessage(err, "Registration failed. Please try again."));
@@ -157,16 +154,6 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     }
   };
 
-  const handleUnenroll = async (studentId) => {
-    if (!activeAssessmentId) return;
-    try {
-      await unenrollStudent(activeAssessmentId, studentId);
-      await getEnrolledStudents(activeAssessmentId).catch(() => {});
-    } catch (err) {
-      showModal("error", "Error", getErrorMessage(err, "Failed to remove student."));
-    }
-  };
-
   return {
     mode,
     setMode,
@@ -185,7 +172,13 @@ export default function useAddStudent({ assessmentId, onStudentAdded }) {
     handleChange,
     handleRegister,
     handleEnroll,
-    handleUnenroll,
+    unenroll,
+    assessmentsError,
+    retryAssessments: loadAssessments,
+    enrolledError,
+    retryEnrolled: loadEnrolled,
+    registeredError,
+    retryRegistered: loadRegisteredStudents,
     modal,
     closeModal,
   };

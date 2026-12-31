@@ -21,7 +21,7 @@ export default function PaperFormFooter({
         variant="secondary"
         onClick={onCancel}
         disabled={loading}
-        className={cn("font-bold w-full sm:w-auto min-h-[44px]", focusRing)}
+        className={cn("w-full sm:w-auto", focusRing)}
       >
         {t("cancel")}
       </Button>
@@ -33,7 +33,7 @@ export default function PaperFormFooter({
           onClick={onEditQuestions}
           disabled={loadingQuestions || loading}
           className={cn(
-            "font-bold w-full sm:w-auto text-sm min-h-[44px] flex items-center justify-center gap-2 border-indigo-500/30 text-indigo-700 dark:text-indigo-300",
+            "w-full sm:w-auto border-indigo-500/30 text-indigo-700 dark:text-indigo-300",
             focusRing
           )}
         >
@@ -55,7 +55,7 @@ export default function PaperFormFooter({
           onClick={onGenerate}
           disabled={loading}
           className={cn(
-            "font-bold w-full sm:w-auto text-sm sm:text-base min-h-[44px] shadow-lg shadow-emerald-500/20",
+            "w-full sm:w-auto shadow-lg shadow-emerald-500/20",
             focusRing
           )}
         >

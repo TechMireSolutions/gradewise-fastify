@@ -1,8 +1,9 @@
 "use client";
 
+import PageHeader from "@/components/layout/PageHeader.jsx";
 import { cn } from "@/lib/cn.js";
-import { iconBadge, page, pageInner, statSurface } from "@/lib/ui.js";
-import { Modal, Button } from "@/components/ui";
+import { page, pageInner, statSurface } from "@/lib/ui.js";
+import { ErrorState, Modal, Button } from "@/components/ui";
 import { FaKey } from "react-icons/fa";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -16,6 +17,9 @@ import ByokPolicyCard from "./components/ByokPolicyCard.jsx";
 export default function SuperAdminApiConfig() {
   const {
     aiState,
+    keysLoaded,
+    keysError,
+    refreshAllKeyLists,
     setConfigSubTab,
     setActiveProvider,
     purpose,
@@ -46,76 +50,63 @@ export default function SuperAdminApiConfig() {
       <AmbientBackground />
 
       <MainLandmark className={pageInner}>
-        {/* Page Header */}
-        <div className="mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className={cn("p-3 rounded-xl", iconBadge)}>
-                <FaKey className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">
-                  Super Admin
-                </p>
-                <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight text-balance">
-                  API Key Configuration
-                </h1>
-                <p className="text-muted-foreground text-sm mt-1 leading-relaxed text-pretty">
-                  Manage AI provider API keys and models for PDF extraction, educational text generation, and grading.
-                </p>
-              </div>
+        <PageHeader
+          eyebrow="Super Admin"
+          title="AI Keys"
+          description="Provider keys and models for reading PDFs, writing questions and grading."
+          icon={FaKey}
+        >
+          <div className="flex gap-3 flex-shrink-0">
+            <div className={cn(statSurface.indigo, "p-3 sm:p-4 text-center min-w-[80px]")}>
+              <div className="text-xl sm:text-2xl font-bold text-foreground leading-none">{keysLoaded ? totalKeys : "—"}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Total keys</div>
             </div>
-
-            {/* Quick Stats */}
-            <div className="flex gap-3 flex-shrink-0">
-              <div className={cn(statSurface.indigo, "p-3 sm:p-4 text-center min-w-[80px]")}>
-                <div className="text-xl sm:text-2xl font-bold text-foreground leading-none">{totalKeys}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">Total keys</div>
+            <div className={cn(statSurface.emerald, "p-3 sm:p-4 text-center min-w-[80px]")}>
+              <div className="text-xl sm:text-2xl font-bold text-foreground leading-none">
+                {keysLoaded ? configuredCount : "—"}
+                <span className="text-sm font-normal text-muted-foreground">/6</span>
               </div>
-              <div className={cn(statSurface.emerald, "p-3 sm:p-4 text-center min-w-[80px]")}>
-                <div className="text-xl sm:text-2xl font-bold text-foreground leading-none">
-                  {configuredCount}
-                  <span className="text-sm font-normal text-muted-foreground">/6</span>
-                </div>
-                <div className="text-xs text-muted-foreground mt-0.5">
-                  {getPurposeLabel(purpose)} providers
-                </div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                {getPurposeLabel(purpose)} providers
               </div>
             </div>
           </div>
-        </div>
+        </PageHeader>
 
         <ByokPolicyCard />
 
-        {/* Two-column Layout */}
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Sidebar (Purpose selection & quick settings trigger) */}
-          <ApiConfigSidebar
-            purpose={purpose}
-            activeProvider={provider}
-            totalPdfKeys={totalPdfKeys}
-            totalTextKeys={totalTextKeys}
-            totalGradingKeys={totalGradingKeys}
-            onSelectPurpose={setConfigSubTab}
-            onSelectProvider={(p) => setActiveProvider((prev) => ({ ...prev, [purpose]: p }))}
-            onOpenSettings={openSettingsModal}
-            aiState={aiState}
-          />
-
-          {/* Main Area: Stored Keys Table */}
-          <div className="flex-1 min-w-0">
-            <StoredKeysTable
+        {keysError && !keysLoaded ? (
+          <ErrorState title="Could not load the saved keys" message={keysError} onRetry={refreshAllKeyLists} />
+        ) : (
+          <div className="flex flex-col lg:flex-row gap-6">
+            {/* Sidebar (Purpose selection & quick settings trigger) */}
+            <ApiConfigSidebar
               purpose={purpose}
-              aiState={aiState}
               activeProvider={provider}
-              actionLoading={actionLoading}
+              totalPdfKeys={totalPdfKeys}
+              totalTextKeys={totalTextKeys}
+              totalGradingKeys={totalGradingKeys}
+              onSelectPurpose={setConfigSubTab}
               onSelectProvider={(p) => setActiveProvider((prev) => ({ ...prev, [purpose]: p }))}
               onOpenSettings={openSettingsModal}
-              onTestStoredKey={handleTestStoredKey}
-              onDeleteStoredKey={handleDeleteStoredKey}
+              aiState={aiState}
             />
+
+            {/* Main Area: Stored Keys Table */}
+            <div className="flex-1 min-w-0">
+              <StoredKeysTable
+                purpose={purpose}
+                aiState={aiState}
+                activeProvider={provider}
+                actionLoading={actionLoading}
+                onSelectProvider={(p) => setActiveProvider((prev) => ({ ...prev, [purpose]: p }))}
+                onOpenSettings={openSettingsModal}
+                onTestStoredKey={handleTestStoredKey}
+                onDeleteStoredKey={handleDeleteStoredKey}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </MainLandmark>
 
       {/* Add New LLM Modal */}

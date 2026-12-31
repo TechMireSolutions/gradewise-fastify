@@ -7,16 +7,19 @@ import {
   useGeminiKeyStatus,
 } from "@/hooks/useByokPolicy.js";
 import useStudentAssessmentStore from "@/features/student-assessment/store.js";
+import useStudentAnalyticsStore from "@/features/student-analytics/store.js";
 import toast from "react-hot-toast";
-import { autoSubmitDelayMs, canRetrySubmit } from "@/utils/examSession.js";
+import { examToast } from "@/utils/examToast.js";
+import { autoSubmitDelayMs, canRetrySubmit, formatTime } from "@/utils/examSession.js";
 import useModal from "@/hooks/useModal.js";
-import { isRTLLanguage, isQuranicLanguage } from "@/utils/translations.js";
+import { getExamTranslation, isQuranicLanguage } from "@/utils/translations.js";
 import {
   buildByokPayload,
   createDefaultByok,
   getByokRequirementError,
   validateByok,
 } from "@/utils/gradingProviders.js";
+import { getResultsPath } from "@/utils/studentAssessments.js";
 import { getQuestionType } from "@/utils/questionTypes.js";
 
 const AUTO_SUBMIT_READY = { failedTries: 0, stopped: false };
@@ -45,7 +48,6 @@ export default function useTakeAssessment() {
   const { modal, showModal, closeModal } = useModal();
   const [selectedLanguage, setSelectedLanguage] = useState("en");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRTL, setIsRTL] = useState(false);
   const [gradingByok, setGradingByokState] = useState(() => createDefaultByok());
   const [byokError, setByokError] = useState(null);
   const [autoSubmit, setAutoSubmit] = useState(AUTO_SUBMIT_READY);
@@ -68,30 +70,36 @@ export default function useTakeAssessment() {
 
   const setGradingByok = useCallback((next) => {
     setGradingByokState(next);
-    setByokError(validateByok(next));
-  }, []);
+    setByokError(validateByok(next, selectedLanguage));
+  }, [selectedLanguage]);
+
+  const assessment = useStudentAnalyticsStore((state) =>
+    state.assessments.find((item) => String(item.id) === String(assessmentId))
+  );
+  const fetchAssessments = useStudentAnalyticsStore((state) => state.fetchAssessments);
+  useEffect(() => {
+    fetchAssessments();
+  }, [fetchAssessments]);
 
   // The store outlives this page, so clear it on leaving or the next exam would
   // open on this one's questions. Unsent answers stay in the saved draft.
   useEffect(() => reset, [assessmentId, reset]);
 
   useEffect(() => {
-    if (hasStarted) {
-      setAutoSubmit(AUTO_SUBMIT_READY);
-      setIsRTL(isRTLLanguage(selectedLanguage));
-    }
-  }, [hasStarted, selectedLanguage]);
+    if (hasStarted) setAutoSubmit(AUTO_SUBMIT_READY);
+  }, [hasStarted]);
 
   const handleStart = async () => {
     if (byokPolicyLoading || !byokPolicy) {
-      toast.error("Checking Gemini API key requirements. Please try again.");
+      examToast("error", selectedLanguage, "keyChecking");
       return;
     }
     if (studentByokMode !== "disabled") {
       const requirementError = getByokRequirementError(
         gradingByok,
         studentByokMode,
-        hasSavedGeminiKey
+        hasSavedGeminiKey,
+        selectedLanguage
       );
       if (requirementError) {
         setByokError(requirementError);
@@ -103,10 +111,10 @@ export default function useTakeAssessment() {
       const started = await startAssessment(assessmentId, selectedLanguage);
       if (!started) return;
       setSelectedLanguage(useStudentAssessmentStore.getState().language);
-      toast.success("Assessment started!");
+      examToast("success", useStudentAssessmentStore.getState().language, "examStarted");
     } catch (err) {
       clearError();
-      toast.error(err.message || "Failed to start assessment");
+      toast.error(err.message || getExamTranslation(selectedLanguage, "startFailed"));
     }
   };
 
@@ -118,7 +126,7 @@ export default function useTakeAssessment() {
     const validationError =
       studentByokMode === "disabled"
         ? null
-        : getByokRequirementError(gradingByok, studentByokMode, hasSavedGeminiKey);
+        : getByokRequirementError(gradingByok, studentByokMode, hasSavedGeminiKey, selectedLanguage);
     if (validationError && !isAutoSubmit) {
       setByokError(validationError);
       toast.error(validationError);
@@ -135,7 +143,7 @@ export default function useTakeAssessment() {
     try {
       const stillOnExam = await submitAssessment(assessmentId, byok);
       if (!stillOnExam) {
-        toast.success("Your exam was submitted.");
+        examToast("success", selectedLanguage, "submitted");
         return;
       }
       toast.dismiss(AUTO_SUBMIT_TOAST.id);
@@ -143,12 +151,10 @@ export default function useTakeAssessment() {
       setByokError(null);
       const pendingCount =
         useStudentAssessmentStore.getState().submission?.pendingGradingCount ?? 0;
-      toast.success(
-        pendingCount > 0
-          ? `Submitted! ${pendingCount} written answer(s) are still being graded, so your score may change.`
-          : "Submitted successfully!"
-      );
-      router.replace("/student/dashboard");
+      examToast("success", selectedLanguage, pendingCount > 0 ? "submittedPending" : "submitted", {
+        count: pendingCount,
+      });
+      router.replace(getResultsPath(useStudentAssessmentStore.getState().attemptId));
     } catch (err) {
       const willRetry = isAutoSubmit && canRetrySubmit(err);
       if (isAutoSubmit) {
@@ -156,8 +162,8 @@ export default function useTakeAssessment() {
       }
       toast.error(
         willRetry
-          ? "Time is up, but your exam could not be sent yet. Keep this page open; we are trying again."
-          : err.message || "Submission failed",
+          ? getExamTranslation(selectedLanguage, "submitRetry")
+          : err.message || getExamTranslation(selectedLanguage, "submitFailed"),
         isAutoSubmit ? { ...AUTO_SUBMIT_TOAST, duration: willRetry ? 15_000 : undefined } : undefined
       );
     } finally {
@@ -169,6 +175,7 @@ export default function useTakeAssessment() {
     gradingByok,
     studentByokMode,
     hasSavedGeminiKey,
+    selectedLanguage,
     submitAssessment,
     assessmentId,
     router,
@@ -222,8 +229,10 @@ export default function useTakeAssessment() {
     ) {
       return;
     }
-    setCurrentQuestionIndex((i) => i + 1);
+    setCurrentQuestionIndex(currentQuestionIndex + 1);
+    examToast("notice", selectedLanguage, "questionTimeUp", { number: currentQuestionIndex + 2 });
   }, [
+    selectedLanguage,
     hasStarted,
     isSubmitted,
     questionTimeLeft,
@@ -282,16 +291,13 @@ export default function useTakeAssessment() {
 
   useEffect(() => {
     if (error) {
-      showModal("error", "Error", error);
+      showModal("error", getExamTranslation(selectedLanguage, "errorTitle"), error);
       clearError();
     }
-  }, [error, clearError, showModal]);
-
-  const formatTime = (s) =>
-    `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+  }, [error, clearError, showModal, selectedLanguage]);
 
   return {
-    assessmentId,
+    assessment,
     assessmentQuestions,
     currentQuestion,
     currentQuestionIndex,
@@ -309,7 +315,6 @@ export default function useTakeAssessment() {
     byokError,
     byokPolicy,
     byokPolicyLoading,
-    isRTL,
     isQuranic,
     formatTime,
     handleStart,

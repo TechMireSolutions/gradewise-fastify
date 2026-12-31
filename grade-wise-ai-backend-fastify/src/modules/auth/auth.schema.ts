@@ -32,6 +32,10 @@ export const ForgotPasswordSchema = z.object({
   email,
 });
 
+export const ResendVerificationSchema = z.object({
+  email,
+});
+
 export const ChangePasswordSchema = z.object({
   resetId: z.string().min(1),
   newPassword: password,

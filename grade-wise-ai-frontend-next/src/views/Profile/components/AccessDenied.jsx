@@ -9,15 +9,15 @@ export default function AccessDenied() {
       <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-red-500/20 to-rose-500/20 border border-red-500/30 flex items-center justify-center mb-6">
         <FaShieldAlt className="text-4xl text-red-500 dark:text-red-400" />
       </div>
-      <h3 className="text-2xl font-bold text-foreground mb-2 text-balance">
+      <h1 className="text-2xl font-bold text-foreground mb-2 text-balance">
         Access Denied
-      </h3>
+      </h1>
       <p className={cn("text-muted-foreground", "max-w-sm", "mb-8", "text-sm", "sm:text-base", "text-pretty")}>
         Please log in to view your profile.
       </p>
       <Link
         href="/login"
-        className={cn(btn.primary, "inline-flex items-center gap-2 px-5 py-3", "min-h-[44px]")}
+        className={btn.primary}
       >
         <FaUser />
         <span>Go to Login</span>

@@ -3,7 +3,8 @@
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { FaUsers, FaSync, FaUserPlus, FaFileCsv } from "react-icons/fa";
-import { SearchField, Button, Select } from "@/components/ui/index.js";
+import { Button, EmptyState, ErrorState, Pagination, SearchField, Select } from "@/components/ui/index.js";
+import { CardListSkeleton } from "@/components/dashboard/shared/index.js";
 import UserManagementTable from "@/components/admin/UserManagementTable.jsx";
 
 export default function UserDirectorySection({
@@ -11,6 +12,15 @@ export default function UserDirectorySection({
   title,
   roleOptions = [],
   users = [],
+  matchCount = 0,
+  currentPage = 1,
+  pageSize,
+  onPageChange,
+  loading = false,
+  hasLoaded = true,
+  loadError = null,
+  exporting = false,
+  onClearFilters,
   currentUserId,
   actionLoading,
   onRefresh,
@@ -24,6 +34,8 @@ export default function UserDirectorySection({
   roleFilter = "",
   onRoleFilterChange,
 }) {
+  const isFiltered = Boolean(searchQuery.trim() || roleFilter);
+
   return (
     <div className={cn(card, "@container shadow-2xl overflow-hidden hover:border-indigo-500/30 transition duration-200")}>
       <div className="px-6 py-4 border-b border-border bg-input">
@@ -36,7 +48,7 @@ export default function UserDirectorySection({
               <FaUsers className="text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
               {title}
               <span className="text-xs font-normal text-muted-foreground ms-1">
-                ({users.length} active account{users.length !== 1 ? "s" : ""})
+                {hasLoaded && `(${matchCount} ${matchCount === 1 ? "account" : "accounts"})`}
               </span>
             </h2>
           </div>
@@ -76,9 +88,9 @@ export default function UserDirectorySection({
               variant="secondary"
               onClick={onRefresh}
               aria-label="Refresh user list"
-              className="text-xs px-3.5 min-h-11 gap-2"
+              size="sm"
             >
-              <FaSync aria-hidden="true" className={actionLoading === "fetch" ? "animate-spin" : ""} />
+              <FaSync aria-hidden="true" className={loading ? "animate-spin" : ""} />
               Refresh
             </Button>
 
@@ -87,8 +99,9 @@ export default function UserDirectorySection({
                 type="button"
                 variant="secondary"
                 onClick={onExportCsv}
+                loading={exporting}
                 aria-label="Export users to CSV"
-                className="text-xs px-3.5 min-h-11 gap-2"
+                size="sm"
               >
                 <FaFileCsv className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                 Export
@@ -100,7 +113,8 @@ export default function UserDirectorySection({
                 type="button"
                 variant="primary"
                 onClick={onOpenCreateModal}
-                className="text-xs px-3.5 min-h-11 whitespace-nowrap gap-1.5"
+                size="sm"
+                className="whitespace-nowrap"
               >
                 <FaUserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 Add User
@@ -110,14 +124,48 @@ export default function UserDirectorySection({
         </div>
       </div>
 
-      <UserManagementTable
-        users={users}
-        currentUserId={currentUserId}
-        actionLoading={actionLoading}
-        onOpenRoleModal={onOpenRoleModal}
-        onDelete={onDelete}
-        canDelete={canDelete}
-      />
+      {loadError ? (
+        <ErrorState
+          title="Could not load users"
+          message={loadError}
+          onRetry={onRefresh}
+          retrying={loading}
+          className="border-0 shadow-none"
+        />
+      ) : !hasLoaded ? (
+        <CardListSkeleton count={5} className="p-6" />
+      ) : isFiltered && users.length === 0 ? (
+        <EmptyState
+          icon={FaUsers}
+          title="No matches"
+          description="No users match your search and role filter."
+          action={
+            <Button type="button" variant="secondary" onClick={onClearFilters}>
+              Clear filters
+            </Button>
+          }
+          className="border-0 shadow-none"
+        />
+      ) : (
+        <>
+          <UserManagementTable
+            users={users}
+            currentUserId={currentUserId}
+            actionLoading={actionLoading}
+            onOpenRoleModal={onOpenRoleModal}
+            onDelete={onDelete}
+            canDelete={canDelete}
+          />
+          <Pagination
+            label="User list pages"
+            page={currentPage}
+            pageSize={pageSize}
+            total={matchCount}
+            onPageChange={onPageChange}
+            disabled={loading}
+          />
+        </>
+      )}
     </div>
   );
 }

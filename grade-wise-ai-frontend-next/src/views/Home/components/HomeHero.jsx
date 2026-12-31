@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { btn, card, eyebrowPill, headingGradient, heroTitle, iconBadgeTeal } from "@/lib/ui.js";
+import { btn, btnLg, card, eyebrowPill, headingGradient, heroTitle, iconBadgeTeal } from "@/lib/ui.js";
 import Link from "next/link";
 import {
   FaRocket,
@@ -79,16 +79,22 @@ export default function HomeHero({ user }) {
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-6 justify-center items-stretch sm:items-center px-4 mb-10 sm:mb-12 animate-fade-in max-w-lg mx-auto sm:max-w-none">
-              <Link href="/login" className={cn(btn.primary, "px-8", "py-4", "text-base", "w-full", "sm:w-auto")}>
+              <Link href="/login" className={cn(btnLg.primary, "w-full", "sm:w-auto")}>
                 <FaRocket />
-                Get Started
+                Sign In
                 <FaArrowRight />
               </Link>
-              <Link href="/signup" className={cn(btn.secondary, "px-8", "py-4", "text-base", "w-full", "sm:w-auto")}>
+              <Link href="/signup" className={cn(btnLg.secondary, "w-full", "sm:w-auto")}>
                 <FaUsers />
-                Sign Up Free
+                Create student account
               </Link>
             </div>
+          )}
+
+          {!user && (
+            <p className="mb-10 px-4 text-sm text-muted-foreground text-pretty">
+              Are you an instructor? Your administrator creates your account.
+            </p>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto px-4">

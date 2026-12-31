@@ -19,10 +19,10 @@ export function getRoleBadgeColor(role) {
 
 export function getRoleAvatarBg(role) {
   const colors = {
-    super_admin: "from-purple-500 to-violet-600",
-    admin: "from-red-500 to-rose-600",
+    super_admin: "from-purple-600 to-violet-600",
+    admin: "from-red-700 to-rose-700",
     instructor: "from-indigo-500 to-indigo-600",
-    student: "from-emerald-500 to-teal-600",
+    student: "from-emerald-700 to-teal-700",
   };
   return colors[role] || "from-indigo-600 to-violet-700";
 }

@@ -16,6 +16,9 @@ function InstructorDashboard() {
     assessments,
     overview,
     isInitialLoading,
+    assessmentsError,
+    isRetrying,
+    loadDashboard,
     modal,
     closeModal,
     dialogs,
@@ -38,6 +41,9 @@ function InstructorDashboard() {
         <InstructorRecentAssessments
           assessments={assessments}
           loading={isInitialLoading}
+          error={assessmentsError}
+          onRetry={loadDashboard}
+          retrying={isRetrying}
           onOpenDelete={dialogs.requestDelete}
           onOpenPaper={dialogs.openPaper}
         />

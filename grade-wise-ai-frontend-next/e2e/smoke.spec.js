@@ -12,7 +12,7 @@ test("login page loads", async ({ page }) => {
 
 test("signup page loads", async ({ page }) => {
   await page.goto("/signup");
-  await expect(page.getByText(/Create Account/i).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Create Student Account/i })).toBeVisible();
   await expect(page.locator('input[id="name"]')).toBeVisible();
 });
 
@@ -22,9 +22,9 @@ test("forgot password page loads", async ({ page }) => {
   await expect(page.locator('input[type="email"]')).toBeVisible();
 });
 
-test("verify email page loads with token prompt", async ({ page }) => {
+test("verify email page offers a new link", async ({ page }) => {
   await page.goto("/verify-email");
-  await expect(page.getByText(/Invalid verification link/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Send a new link/i })).toBeVisible();
 });
 
 test("unauthenticated access to protected route redirects to login", async ({ page }) => {
@@ -136,7 +136,7 @@ test("mobile text boxes on login and signup prevent iOS zoom and meet 44px heigh
 test("home page primary CTA is above the fold on 375x667 mobile with no overflow", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/");
-  const cta = page.getByRole("link", { name: /Get Started/i });
+  const cta = page.locator("main").getByRole("link", { name: /Sign In/i });
   await expect(cta).toBeVisible();
   const box = await cta.boundingBox();
   expect(box).not.toBeNull();
@@ -149,7 +149,7 @@ test("home page primary CTA is above the fold on 375x667 mobile with no overflow
 
 test("public routes have single main landmark and no horizontal overflow at 375px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const route of ["/signup", "/forgot-password", "/verify-email", "/this-route-does-not-exist"]) {
+  for (const route of ["/terms", "/privacy", "/signup", "/forgot-password", "/verify-email", "/this-route-does-not-exist"]) {
     await page.goto(route);
     await expect(page.locator("main#main-content"), `${route} main landmark`).toHaveCount(1);
     const hasOverflow = await page.evaluate(
@@ -157,6 +157,19 @@ test("public routes have single main landmark and no horizontal overflow at 375p
     );
     expect(hasOverflow, `${route} horizontal overflow`).toBe(false);
   }
+});
+
+test("signup links to the Terms and the Privacy Policy", async ({ page }) => {
+  await page.goto("/signup");
+  const main = page.locator("main");
+  await expect(main.getByRole("link", { name: "Privacy Policy" }).first()).toHaveAttribute("href", "/privacy");
+  await main.getByRole("link", { name: "Terms of Service" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeVisible();
+  await page.locator("main").getByRole("link", { name: "Privacy Policy", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+  await expect(page).toHaveTitle("Privacy Policy | Gradewise AI");
+  await expect(page.locator("main").getByRole("link", { name: "support@gradewiseai.com" }).first())
+    .toHaveAttribute("href", "mailto:support@gradewiseai.com");
 });
 
 test("pages cannot be framed by other sites", async ({ request }) => {

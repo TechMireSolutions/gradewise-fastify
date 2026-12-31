@@ -29,7 +29,7 @@ function BlocksHeading({ className }) {
       <div className={cn("p-2.5 rounded-xl", iconBadge)}>
         <FaQuestionCircle className="text-white text-sm" aria-hidden="true" />
       </div>
-      <h3 className="text-lg font-semibold text-foreground">Question Blocks</h3>
+      <h2 className="text-lg font-semibold text-foreground">Question Blocks</h2>
     </div>
   );
 }

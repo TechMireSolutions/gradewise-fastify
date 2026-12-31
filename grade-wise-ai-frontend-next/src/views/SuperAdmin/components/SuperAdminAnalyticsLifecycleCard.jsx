@@ -7,13 +7,13 @@ export default function SuperAdminAnalyticsLifecycleCard({ assessments, executio
     <AnalyticsCard
       icon={FaClipboardList}
       iconClassName="text-indigo-500 dark:text-indigo-400"
-      title="Assessment Lifecycle"
-      badge={<StatusBadge variant="info">{executionRate}% Live</StatusBadge>}
-      description="Executed assessments have recorded student attempts; instructors can still edit or delete them, which also removes their attempts and results."
+      title="Assessments in Use"
+      badge={<StatusBadge variant="info">{executionRate}% in use</StatusBadge>}
+      description="An assessment is in use once a student starts it. Instructors can still edit or delete it, which also removes its attempts and results."
     >
       <div className="space-y-4">
         <RatioBar
-          label="Executed (Active Exam Sessions)"
+          label="Started by at least one student"
           done={assessments.executed}
           total={assessments.total}
           rate={executionRate}
@@ -22,12 +22,12 @@ export default function SuperAdminAnalyticsLifecycleCard({ assessments, executio
         <div className="grid grid-cols-2 gap-3 pt-2">
           <FigureTile
             value={assessments.executed}
-            label="Executed Live"
+            label="In use"
             labelClassName="text-emerald-700 dark:text-emerald-400"
           />
           <FigureTile
             value={Math.max(0, assessments.total - assessments.executed)}
-            label="Draft / Pending"
+            label="Draft"
             labelClassName="text-muted-foreground"
           />
         </div>

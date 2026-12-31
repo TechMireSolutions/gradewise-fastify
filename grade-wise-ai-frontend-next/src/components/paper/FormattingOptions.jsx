@@ -27,7 +27,7 @@ const FormattingOptions = ({ form, onChange, onSetField, language = "en" }) => {
     <div className="bg-card border border-border p-4 sm:p-5 rounded-2xl shadow-sm space-y-5">
       <div>
         <h3 className="text-base sm:text-lg font-bold flex items-center gap-2.5 mb-4 text-foreground">
-          <div className="bg-gradient-to-br from-indigo-500 to-violet-600 text-white p-2 rounded-xl shadow-sm">
+          <div className="bg-gradient-to-br from-indigo-600 to-violet-600 text-white p-2 rounded-xl shadow-sm">
             <FaWrench className="text-sm sm:text-base" />
           </div>
           {t("formattingTitle")}

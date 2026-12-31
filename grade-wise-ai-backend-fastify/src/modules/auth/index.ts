@@ -20,6 +20,7 @@ import {
   RememberedLoginSchema,
   RegisterStudentSchema,
   ForgotPasswordSchema,
+  ResendVerificationSchema,
   ChangePasswordSchema,
 } from "./auth.schema.js";
 import { registerGeminiKeyRoutes } from "../config/gemini-key-routes.js";
@@ -31,6 +32,7 @@ import {
   registerStudentService,
   getRegisteredStudentsService,
   verifyEmailService,
+  resendVerificationService,
   forgotPasswordService,
   changePasswordService,
 } from "./auth.service.js";
@@ -167,6 +169,20 @@ export default async function authModule(app: FastifyInstance) {
   }, async (request, reply) => {
     const result = await verifyEmailService(request.params.token);
     return reply.send({ success: true, ...result });
+  });
+
+  f.post("/resend-verification", {
+    config: { rateLimit: perIpRateLimit(5) },
+    schema: { body: ResendVerificationSchema },
+  }, async (request, reply) => {
+    // Not awaited: the time spent sending would reveal that the account exists.
+    resendVerificationService(request.body.email).catch((err: unknown) => {
+      request.log.error({ err }, "Could not resend the verification email");
+    });
+    return reply.send({
+      success: true,
+      message: "If that email is waiting to be verified, a new link was sent.",
+    });
   });
 
   f.post("/forgot-password", {

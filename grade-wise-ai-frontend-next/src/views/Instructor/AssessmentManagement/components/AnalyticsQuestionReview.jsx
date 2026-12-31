@@ -35,7 +35,7 @@ export default function AnalyticsQuestionReview({
               type="button"
               variant="secondary"
               onClick={onScrollToAssessments}
-              className="min-h-11 px-4 py-2 text-xs font-semibold"
+              size="sm"
             >
               <FaArrowUp className="w-3 h-3" aria-hidden="true" />
               <span>Back to Assessments</span>

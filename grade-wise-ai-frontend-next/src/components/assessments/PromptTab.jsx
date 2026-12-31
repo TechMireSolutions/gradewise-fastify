@@ -119,7 +119,7 @@ export default function PromptTab({
           <div className="rounded-xl border border-border overflow-hidden">
             <div className="px-3.5 py-2.5 bg-input text-xs font-semibold text-secondary-foreground flex items-center justify-between border-b border-border">
               <span>Unified Assignment Generation Prompt ({aiPrompt.languageLabel || selectedLanguage})</span>
-              <span className="text-muted-foreground font-mono text-xs">Single Pipeline Execution</span>
+              <span className="text-muted-foreground font-mono text-xs">One request for all questions</span>
             </div>
             <PromptText isRTL={isRTL} className="p-3.5 bg-muted max-h-[500px] leading-relaxed">
 {aiPrompt.unifiedPrompt}

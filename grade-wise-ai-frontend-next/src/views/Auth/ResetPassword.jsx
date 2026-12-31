@@ -3,7 +3,6 @@
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
 import { IconField, NoticeModal, SubmitButton } from "@/components/ui/index.js";
 import { BackToLoginLink } from "@/components/auth/index.js";
@@ -16,11 +15,11 @@ import useFormFields from "@/hooks/useFormFields.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 function ResetPassword() {
-  const router = useRouter();
   const forgotPassword = useAuthStore((state) => state.forgotPassword);
 
   const { formData, errors, handleChange, validate } = useFormFields({ email: "" }, { email: "forgot-email" });
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
   const { modal, showModal, closeModal } = useModal();
 
   const handleForgotSubmit = async (e) => {
@@ -31,13 +30,7 @@ function ResetPassword() {
 
     try {
       await forgotPassword({ email: formData.email });
-      showModal(
-        "success",
-        "Reset Link Sent",
-        "If an account with that email exists, a password reset link has been sent. Please check your inbox and spam/junk folder. The link will take you to a page to set a new password."
-      );
-
-      setTimeout(() => router.push("/login"), 5000);
+      setSent(true);
     } catch (error) {
       const errorMessage = getErrorMessage(error, "Failed to send reset link.");
       showModal("error", "Request Failed", errorMessage);
@@ -81,16 +74,16 @@ function ResetPassword() {
           </SubmitButton>
         </form>
 
+        {sent && (
+          <p role="status" className="mt-4 text-sm text-emerald-700 dark:text-emerald-400 text-pretty">
+            If an account with that email exists, a reset link is on its way. It works for one hour. Look in your spam folder if you do not see it.
+          </p>
+        )}
+
         {/* Footer */}
         <div className="mt-6 pt-6 border-t border-border space-y-4">
           <div className="text-center">
             <BackToLoginLink />
-          </div>
-
-          <div className="bg-input/60 rounded-xl border border-border p-4">
-            <p className={cn("text-xs", "text-muted-foreground", "leading-relaxed")}>
-              <span className={cn("text-secondary-foreground", "font-medium")}>Note:</span> The reset link will be sent to your email if an account exists. Please check your spam folder if you don&apos;t see it in your inbox.
-            </p>
           </div>
         </div>
       </div>

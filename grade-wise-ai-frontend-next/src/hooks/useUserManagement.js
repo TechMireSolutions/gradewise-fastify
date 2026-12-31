@@ -4,12 +4,11 @@ import useAdminStore from "@/features/admin/store.js";
 import useModal from "./useModal.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
-export default function useUserManagement() {
+/** `pageSize` users are loaded at a time; the backend allows up to 200. */
+export default function useUserManagement({ pageSize = 50 } = {}) {
   const { user } = useAuthStore();
   const {
     overview,
-    users: storeUsers,
-    totalUsers: storeTotalUsers,
     getAdminOverview,
     getAdminUsers,
     changeUserRole: changeRoleInStore,
@@ -19,15 +18,19 @@ export default function useUserManagement() {
 
   const { modal, showModal, closeModal } = useModal();
 
-  const [users, setUsers] = useState(() => storeUsers || []);
-  const [totalUsers, setTotalUsers] = useState(() => storeTotalUsers || 0);
+  const [users, setUsers] = useState([]);
+  /** Users matching the current search and role, on every page. */
+  const [matchCount, setMatchCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
 
-  const queryRef = useRef({ searchQuery: "", roleFilter: "" });
-  queryRef.current = { searchQuery, roleFilter };
+  const queryRef = useRef({ search: "", role: "", page: 1 });
+  const latestRequest = useRef(0);
 
   // Popup modal state
   const [activeModal, setActiveModal] = useState(null); // 'create' | 'change-role' | 'delete' | null
@@ -47,37 +50,49 @@ export default function useUserManagement() {
     setActiveModal("change-role");
   }, []);
 
-  const fetchUsers = useCallback(async (params = {}) => {
-    try {
-      setLoading(true);
-      const queryParams = {
-        search: (params.search !== undefined ? params.search : queryRef.current.searchQuery) || undefined,
-        role: (params.role !== undefined ? params.role : queryRef.current.roleFilter) || undefined,
-        limit: params.limit !== undefined ? params.limit : undefined,
-        page: params.page !== undefined ? params.page : undefined,
-      };
+  /** Loads a page of users. Anything not passed in `changes` stays as it was. */
+  const fetchUsers = useCallback(async (changes = {}) => {
+    const query = { ...queryRef.current, ...changes };
+    queryRef.current = query;
+    const requestId = ++latestRequest.current;
+    setLoading(true);
+    setLoadError(null);
 
-      const [usersRes] = await Promise.all([
-        getAdminUsers(queryParams),
+    try {
+      const [result] = await Promise.all([
+        getAdminUsers({
+          search: query.search || undefined,
+          role: query.role || undefined,
+          page: query.page,
+          limit: pageSize,
+        }),
         getAdminOverview().catch(() => null),
       ]);
+      // A newer search, filter or page has replaced this one.
+      if (requestId !== latestRequest.current) return;
 
-      const list = usersRes?.users || [];
+      const list = result?.users || [];
+      const total = result?.total ?? list.length;
+      const lastPage = Math.max(1, Math.ceil(total / pageSize));
+      // Deleting the only user on the last page leaves that page empty.
+      if (query.page > lastPage) {
+        await fetchUsers({ page: lastPage });
+        return;
+      }
       setUsers(list);
-      setTotalUsers(typeof usersRes?.total === "number" ? usersRes.total : list.length);
+      setMatchCount(total);
+      setCurrentPage(query.page);
+      setHasLoaded(true);
     } catch (error) {
+      if (requestId !== latestRequest.current) return;
       if (error?.response?.status === 403 || error?.status === 403) {
         useAuthStore.getState().fetchMe().catch(() => {});
       }
-      showModal(
-        "error",
-        "Error",
-        getErrorMessage(error, "Failed to fetch users. Please try again.")
-      );
+      setLoadError(getErrorMessage(error, "Users could not be loaded."));
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [getAdminUsers, getAdminOverview, showModal]);
+  }, [getAdminUsers, getAdminOverview, pageSize]);
 
   const handleRoleChange = async (userId, newRole, userName, userEmail) => {
     try {
@@ -141,41 +156,32 @@ export default function useUserManagement() {
     }
   };
 
-  const visibleUsers = user?.role === "super_admin"
-    ? users
-    : users.filter((u) => u.role !== "super_admin");
-
-  const superAdminCount = users.filter((u) => u.role === "super_admin").length;
-
-  // Prefer database-aggregated KPI stats from /api/admin/overview
-  const stats = overview?.users
-    ? {
-        super_admin: overview.users.superAdmins ?? superAdminCount,
-        admin: overview.users.admins || 0,
-        instructor: overview.users.instructors || 0,
-        student: overview.users.students || 0,
-        verified: overview.users.verified || 0,
-        unverified: overview.users.unverified || 0,
-      }
-    : visibleUsers.reduce(
-        (acc, u) => {
-          acc[u.role] = (acc[u.role] || 0) + 1;
-          if (u.verified) acc.verified++;
-          else acc.unverified++;
-          return acc;
-        },
-        { super_admin: 0, admin: 0, instructor: 0, student: 0, verified: 0, unverified: 0 }
-      );
+  // Counts of every user, from the database. Null until they load.
+  const counts = overview?.users;
+  const stats = {
+    super_admin: counts?.superAdmins ?? null,
+    admin: counts?.admins ?? null,
+    instructor: counts?.instructors ?? null,
+    student: counts?.students ?? null,
+    verified: counts?.verified ?? null,
+    unverified: counts?.unverified ?? null,
+  };
 
   return {
     user,
-    users: visibleUsers,
-    totalUsers: overview?.users?.total ?? totalUsers,
+    users,
+    totalUsers: counts?.total ?? null,
+    matchCount,
+    currentPage,
+    pageSize,
+    hasLoaded,
+    loadError,
     loading,
     actionLoading,
     modal,
     closeModal,
     fetchUsers,
+    showModal,
     handleRoleChange,
     handleCreateUser,
     handleDeleteUser,

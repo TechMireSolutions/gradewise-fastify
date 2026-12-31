@@ -60,7 +60,7 @@ export default function ApiConfigSidebar({
                     className={cn(
                       "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
                       isActive
-                        ? "bg-gradient-to-br from-indigo-500 to-violet-600 shadow-md shadow-indigo-500/25 text-white"
+                        ? "bg-gradient-to-br from-indigo-600 to-violet-600 shadow-md shadow-indigo-500/25 text-white"
                         : "bg-btn-secondary text-muted-foreground group-hover:text-foreground"
                     )}
                   >
@@ -187,7 +187,8 @@ export default function ApiConfigSidebar({
             type="button"
             variant="primary"
             onClick={() => onOpenSettings?.(activeProvider)}
-            className="w-full justify-center gap-2 text-xs font-semibold shadow-md shadow-indigo-500/20"
+            size="sm"
+            className="w-full shadow-md shadow-indigo-500/20"
           >
             <FaPlus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Add New LLM</span>

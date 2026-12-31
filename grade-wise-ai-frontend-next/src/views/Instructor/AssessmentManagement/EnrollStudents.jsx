@@ -1,12 +1,13 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, cardHeader, focusRing, gradient, iconBadge, page, pageInner } from "@/lib/ui.js";
+import { btn, card, cardHeader, gradient, page, pageInner } from "@/lib/ui.js";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Button, Modal } from "@/components/ui";
+import UnenrollStudentModal from "@/components/assessments/UnenrollStudentModal.jsx";
 import AddStudent from "@/views/Instructor/AddStudent.jsx";
 import { FaUserGraduate, FaUsers, FaArrowLeft } from "react-icons/fa";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useEnrollStudents from "./hooks/useEnrollStudents.js";
@@ -23,12 +24,9 @@ export default function EnrollStudents() {
     loading,
     searchTerm,
     setSearchTerm,
-    isUnenrolling,
-    unenrollConfirm,
-    requestUnenroll,
-    cancelUnenroll,
-    handleUnenrollConfirm,
-    handleStudentAdded,
+    unenroll,
+    loadError,
+    fetchStudents,
     modal,
     closeModal,
   } = useEnrollStudents(assessmentId);
@@ -38,36 +36,20 @@ export default function EnrollStudents() {
       <AmbientBackground />
 
       <MainLandmark className={pageInner}>
-        {/* Page Header */}
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-              <FaUsers className="text-white text-lg" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-0.5">
-                Assessment Management
-              </p>
-              <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight text-balance">
-                Enroll Students
-              </h1>
-              <p className="text-muted-foreground text-sm mt-1 text-pretty">
-                Register new student accounts or enroll existing students into this assessment
-              </p>
-            </div>
-          </div>
-
+        <PageHeader
+          eyebrow="Instructor Portal"
+          title="Enroll Students"
+          description="Register new students, or enroll existing ones in this assessment."
+          icon={FaUsers}
+        >
           <Link
             href="/instructor/assessments"
-            className={cn(
-              "min-h-11 inline-flex items-center gap-2 px-4 py-2 bg-btn-secondary hover:bg-surface-elevated border border-border text-secondary-foreground hover:text-foreground rounded-xl text-sm font-medium transition duration-200 active:scale-95 cursor-pointer self-start sm:self-auto",
-              focusRing
-            )}
+            className={btn.secondary}
           >
             <FaArrowLeft className="text-xs" aria-hidden="true" />
             <span>Back to Assessments</span>
           </Link>
-        </div>
+        </PageHeader>
 
         {/* 2-Column Responsive Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -82,7 +64,7 @@ export default function EnrollStudents() {
               </div>
             </div>
             <div className="p-6">
-              <AddStudent compact assessmentId={assessmentId} onStudentAdded={handleStudentAdded} />
+              <AddStudent compact assessmentId={assessmentId} onStudentAdded={fetchStudents} />
             </div>
           </div>
 
@@ -91,36 +73,16 @@ export default function EnrollStudents() {
             students={filteredStudents}
             totalCount={enrolledStudents?.length || 0}
             loading={loading}
+            error={loadError}
+            onRetry={fetchStudents}
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
-            onRequestUnenroll={requestUnenroll}
+            onRequestUnenroll={unenroll.request}
           />
         </div>
       </MainLandmark>
 
-      {/* Unenroll Confirmation Modal */}
-      <Modal
-        isOpen={unenrollConfirm.isOpen}
-        onClose={cancelUnenroll}
-        title="Unenroll Student"
-        type="warning"
-        message={`Are you sure you want to remove "${unenrollConfirm.name}" from this assessment? Their attempt history for this assessment will be unlinked.`}
-        actions={
-          <div className="flex gap-3 justify-end">
-            <Button variant="secondary" onClick={cancelUnenroll} disabled={isUnenrolling}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={handleUnenrollConfirm}
-              disabled={isUnenrolling}
-              className="bg-red-600 hover:bg-red-700 text-white"
-            >
-              {isUnenrolling ? "Removing..." : "Unenroll Student"}
-            </Button>
-          </div>
-        }
-      />
+      <UnenrollStudentModal unenroll={unenroll} />
 
       {/* General Feedback Modal */}
       <NoticeModal modal={modal} onClose={closeModal} />

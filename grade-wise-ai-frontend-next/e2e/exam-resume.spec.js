@@ -1,46 +1,15 @@
 import { test, expect } from "@playwright/test";
+import { mockApi, student } from "./mock-api.js";
 
-const student = { id: 1, name: "Student", email: "student@example.test", role: "student", verified: true };
 const question = (id, questionType, questionText) => ({
   id, questionOrder: id, questionType, questionText, options: null, durationPerQuestion: 300,
 });
-
-/**
- * Signs a student in and answers every API call with the data `respond(url,
- * request)` returns, or fails it for `{ networkError: true }` / `{ refusal: "…" }`.
- */
-async function mockStudentApi({ page, context, baseURL }, respond) {
-  await context.addCookies([{ name: "gradewise_token", value: "test", url: baseURL }]);
-  await page.addInitScript((user) => {
-    localStorage.setItem("auth-storage", JSON.stringify({ state: { user }, version: 0 }));
-  }, student);
-  await page.route(/\/api\//, async (route) => {
-    const request = route.request();
-    const url = request.url();
-    const headers = {
-      "access-control-allow-origin": baseURL,
-      "access-control-allow-credentials": "true",
-      "access-control-allow-headers": "content-type",
-      "access-control-allow-methods": "GET,POST,PUT,DELETE",
-    };
-    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
-    if (url.endsWith("/auth/me")) {
-      return route.fulfill({ status: 200, headers, json: { success: true, user: student } });
-    }
-    const data = respond(url, request) ?? {};
-    if (data.networkError) return route.abort("connectionfailed");
-    if (data.refusal) {
-      return route.fulfill({ status: 400, headers, json: { success: false, message: data.refusal } });
-    }
-    return route.fulfill({ status: 200, headers, json: { success: true, data } });
-  });
-}
 
 test("refreshing an exam keeps answers and the server's remaining time", async ({ page, context, baseURL }) => {
   let remainingSeconds = 600;
   let submitted = null;
 
-  await mockStudentApi({ page, context, baseURL }, (url, request) => {
+  await mockApi({ page, context, baseURL }, (url, request) => {
     if (url.endsWith("/start")) {
       return {
         attemptId: 77, status: "pending", language: "en", durationSeconds: 600, remainingSeconds,
@@ -81,7 +50,7 @@ test("refreshing an exam keeps answers and the server's remaining time", async (
 
 for (const leaveBy of ["submitting", "going back"]) {
   test(`a second exam starts fresh after ${leaveBy} the first`, async ({ page, context, baseURL }) => {
-    await mockStudentApi({ page, context, baseURL }, (url) => {
+    await mockApi({ page, context, baseURL }, (url) => {
       if (url.endsWith("/student-analytics/assessments")) {
         return [5, 6].map((id) => ({ id, title: `Exam ${id}`, maxAttempts: 1, attemptsUsed: 0, isLocked: false, status: null }));
       }
@@ -105,6 +74,8 @@ for (const leaveBy of ["submitting", "going back"]) {
     if (leaveBy === "submitting") {
       await page.getByRole("button", { name: /submit exam/i }).first().click();
       await page.getByRole("button", { name: /submit now/i }).click();
+      await expect(page).toHaveURL(/\/student\/analytics\?attempt=5/);
+      await page.goto("/student/dashboard");
     } else {
       await page.goBack();
     }
@@ -123,7 +94,7 @@ for (const [name, lastReply] of [
 ]) {
   test(`time running out during a network failure retries until the exam ${name}`, async ({ page, context, baseURL }) => {
     const sent = [];
-    await mockStudentApi({ page, context, baseURL }, (url, request) => {
+    await mockApi({ page, context, baseURL }, (url, request) => {
       if (url.endsWith("/start")) {
         return {
           attemptId: 77, status: "pending", language: "en", durationSeconds: 600, remainingSeconds: 3,
@@ -142,7 +113,7 @@ for (const [name, lastReply] of [
     await expect(page.getByText(/we are trying again/i)).toBeVisible();
 
     if (lastReply.refusal) await expect(page.getByText(lastReply.refusal)).toBeVisible({ timeout: 15_000 });
-    else await expect(page).toHaveURL(/\/student\/dashboard/, { timeout: 15_000 });
+    else await expect(page).toHaveURL(/\/student\/analytics\?attempt=77/, { timeout: 15_000 });
 
     await page.waitForTimeout(3_000);
     expect(sent).toEqual(Array(3).fill([{ questionId: 1, answer: "Mass attracts mass." }]));
@@ -156,7 +127,7 @@ test("signing in again returns the student to their exam", async ({ page, contex
   await page.goto("/student/assessments/5/take");
   await expect(page).toHaveURL(/\/login\?next=/);
 
-  await mockStudentApi({ page, context, baseURL }, () => ({}));
+  await mockApi({ page, context, baseURL }, () => ({}));
   await page.route(/\/auth\/remembered-login$/, (route) =>
     route.fulfill({
       status: 200,

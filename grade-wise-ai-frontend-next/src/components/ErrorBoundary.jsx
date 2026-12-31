@@ -28,7 +28,7 @@ class ErrorBoundary extends Component {
       return (
         <div className={cn(page, "flex", "items-center", "justify-center", "p-4", "min-h-dvh")}>
           <MainLandmark className={cn(card, "max-w-lg", "w-full", "p-5", "sm:p-10", "text-center", "shadow-2xl")}>
-            <div className={cn(iconBadge, "mx-auto", "mb-6", "w-16", "h-16", "bg-gradient-to-br", "from-red-500", "to-rose-600")}>
+            <div className={cn(iconBadge, "mx-auto", "mb-6", "w-16", "h-16", "bg-gradient-to-br", "from-red-700", "to-rose-700")}>
               <FaExclamationTriangle className="text-2xl" aria-hidden="true" />
             </div>
 
@@ -45,11 +45,11 @@ class ErrorBoundary extends Component {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <button type="button" onClick={this.handleRefresh} className={cn(btn.primary)}>
+              <button type="button" onClick={this.handleRefresh} className={btn.primary}>
                 <FaSync aria-hidden="true" />
                 Refresh page
               </button>
-              <Link href="/" className={cn(btn.secondary)}>
+              <Link href="/" className={btn.secondary}>
                 <FaHome aria-hidden="true" />
                 Go home
               </Link>

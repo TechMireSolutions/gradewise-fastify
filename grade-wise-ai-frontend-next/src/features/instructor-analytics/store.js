@@ -11,7 +11,9 @@ import {
 const useInstructorAnalyticsStore = create((set) => {
   const request = createStoreRequest(set);
   /** For views that read `error` from the store instead of catching it. */
-  const load = (...args) => request(...args).catch(() => {});
+  const load = (step, message, work, options) =>
+    request(message, work, { ...options, reset: { ...options.reset, failedStep: null } })
+      .catch(() => set({ failedStep: step }));
   const onError = (message) => toast.error(message);
 
   return {
@@ -25,6 +27,9 @@ const useInstructorAnalyticsStore = create((set) => {
     loading: false,
     hasLoaded: false,
     error: null,
+    /** What the last failed load was for: "assessments", "students" or "answers". */
+    failedStep: null,
+    assessmentsLoaded: false,
     assessments: [],
     students: [],
     studentQuestions: [],
@@ -48,28 +53,27 @@ const useInstructorAnalyticsStore = create((set) => {
       }, { silent, onError }),
 
     fetchAssessments: () =>
-      load("Failed to fetch assessments", async () => {
+      load("assessments", "Your assessments could not be loaded.", async () => {
         const res = await fetchInstructorAssessmentsAPI();
-        return { assessments: res.data.data || [] };
+        return { assessments: res.data.data || [], assessmentsLoaded: true };
       }, {
         reset: { students: [], studentQuestions: [], selectedAssessmentId: null, selectedStudentId: null },
-        onError,
       }),
 
     fetchAssessmentStudents: (assessmentId) =>
-      load("Failed to fetch students", async () => {
+      load("students", "Student results could not be loaded.", async () => {
         const res = await fetchAssessmentStudentsAPI(assessmentId);
         return { students: res.data.data || [], selectedAssessmentId: assessmentId };
-      }, { reset: { students: [], studentQuestions: [], selectedStudentId: null }, onError }),
+      }, { reset: { students: [], studentQuestions: [], selectedStudentId: null } }),
 
     fetchStudentQuestions: (assessmentId, studentId) =>
-      load("Failed to load answers", async () => {
+      load("answers", "The answers could not be loaded.", async () => {
         const payload = (await fetchStudentQuestionsAPI(assessmentId, studentId)).data.data;
         return {
           studentQuestions: Array.isArray(payload) ? payload : payload?.questions || [],
           selectedStudentId: studentId,
         };
-      }, { reset: { studentQuestions: [], selectedStudentId: null }, onError }),
+      }, { reset: { studentQuestions: [], selectedStudentId: null } }),
   };
 });
 

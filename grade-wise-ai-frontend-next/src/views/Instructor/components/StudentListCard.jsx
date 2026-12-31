@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader, focusRing } from "@/lib/ui.js";
-import { StatusBadge } from "@/components/ui/index.js";
+import { ErrorState, StatusBadge } from "@/components/ui/index.js";
 import { formatDate } from "@/utils/formatDate.js";
 import { FaEnvelope, FaTrash, FaUsers } from "react-icons/fa";
 
@@ -27,7 +27,7 @@ function StudentRow({ student, date, onRemove }) {
         {onRemove && (
           <button
             type="button"
-            onClick={() => onRemove(student.id)}
+            onClick={() => onRemove(student)}
             title="Remove from assessment"
             aria-label={`Remove ${name}`}
             className={cn(
@@ -46,9 +46,9 @@ function StudentRow({ student, date, onRemove }) {
 
 /**
  * Titled card listing students. `message` replaces the list while loading or when it is empty,
- * `dateKey` is the student field shown on the right, and children sit above the list.
+ * `error` replaces both with a retry, `dateKey` is the student field shown on the right, and children sit above the list.
  */
-export default function StudentListCard({ title, countLabel, students, message, dateKey, onRemove, children }) {
+export default function StudentListCard({ title, countLabel, students, message, error, onRetry, dateKey, onRemove, children }) {
   return (
     <div className={cn(card, "shadow-2xl overflow-hidden mt-6")}>
       <div className={cardHeader}>
@@ -67,7 +67,9 @@ export default function StudentListCard({ title, countLabel, students, message, 
 
       <div className="p-6 space-y-4">
         {children}
-        {message ? (
+        {error ? (
+          <ErrorState title="Could not load students" message={error} onRetry={onRetry} className="border-0 shadow-none" />
+        ) : message ? (
           <p className="text-sm text-muted-foreground text-center py-6">{message}</p>
         ) : (
           <div className="divide-y divide-border rounded-xl border border-border bg-input/50">

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { btn } from "@/lib/ui.js";
+import { btnSm } from "@/lib/ui.js";
 import { FaGraduationCap } from "react-icons/fa";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import EmptyState from "@/components/ui/EmptyState.jsx";
@@ -11,28 +11,27 @@ import {
 
 export default function StudentAnalyticsList({
   assessments = [],
-  selectedAssessment,
-  onSeeResults,
+  selectedAttemptId,
+  onSelect,
   loading = false,
 }) {
   return (
     <DashboardSectionCard
       title="Completed Assessments"
-      subtitle="Select an assessment to review your performance metrics and download results"
+      subtitle="Select an assessment to see your score and answers"
       icon={FaGraduationCap}
       className="max-w-5xl mx-auto"
     >
       {loading ? (
         <CardListSkeleton count={3} />
-      ) : Array.isArray(assessments) && assessments.length > 0 ? (
+      ) : assessments.length > 0 ? (
         <div className="space-y-4">
           {assessments.map((a) => {
-            const currentId = a.attemptId || a.id;
-            const isSelected = selectedAssessment === currentId;
+            const isSelected = selectedAttemptId === a.attemptId;
 
             return (
               <div
-                key={currentId}
+                key={a.id}
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 90px" }}
                 className={cn(
                   "bg-card/60 backdrop-blur-sm border p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition duration-200",
@@ -47,24 +46,21 @@ export default function StudentAnalyticsList({
                   </h3>
                   <div className="flex items-center gap-2 mt-1">
                     <StatusBadge variant="success">Completed</StatusBadge>
-                    {a.completedAt && (
-                      <span className="text-xs text-muted-foreground">
-                        {formatDate(a.completedAt)}
-                      </span>
-                    )}
+                    <span className="text-xs text-muted-foreground">{formatDate(a.completedAt)}</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => onSeeResults(a.attemptId, a.id)}
+                  aria-pressed={isSelected}
+                  onClick={() => onSelect(a.attemptId)}
                   className={cn(
-                    btn.primary,
-                    "px-5 py-2 min-h-11 text-xs font-semibold cursor-pointer w-full sm:w-auto"
+                    btnSm.primary,
+                    "w-full sm:w-auto"
                   )}
                   aria-label={`View results for ${a.title || "assessment"}`}
                 >
-                  {isSelected ? "Viewing Results" : "View Results"}
+                  {isSelected ? "Viewing results" : "View results"}
                 </button>
               </div>
             );
@@ -74,7 +70,7 @@ export default function StudentAnalyticsList({
         <EmptyState
           icon={FaGraduationCap}
           title="No Completed Assessments"
-          description="You have not completed any assessments yet. Visit your student dashboard to start an assigned assessment."
+          description="You have not completed any assessments yet. Start one from your dashboard."
         />
       )}
     </DashboardSectionCard>

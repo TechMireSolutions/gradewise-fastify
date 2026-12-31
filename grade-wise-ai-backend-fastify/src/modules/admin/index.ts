@@ -21,8 +21,8 @@ export default async function adminModule(app: FastifyInstance) {
   // Overview metrics for Admin Dashboard
   f.get("/overview", {
     preHandler: requireAdmin(),
-  }, async (_request, reply) => {
-    const data = await getAdminOverviewService();
+  }, async (request, reply) => {
+    const data = await getAdminOverviewService(request.user.role);
     return reply.send({ success: true, data });
   });
 
@@ -31,7 +31,7 @@ export default async function adminModule(app: FastifyInstance) {
     preHandler: requireAdmin(),
     schema: { querystring: AdminUsersQuerySchema },
   }, async (request, reply) => {
-    const result = await getAdminUsersService(request.query);
+    const result = await getAdminUsersService(request.query, request.user.role);
     return reply.send({
       success: true,
       users: result.users,

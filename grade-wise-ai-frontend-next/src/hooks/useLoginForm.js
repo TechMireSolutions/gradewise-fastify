@@ -9,15 +9,14 @@ import { getCaptchaToken } from "../config/captcha.js";
 import { loginSchema } from "../schemas/authSchemas.js";
 import { getPostLoginRoute } from "../utils/redirectByRole.js";
 import { saveRememberedAccount } from "@/features/auth/rememberedAccounts.js";
-import { getErrorMessage } from "@/utils/getErrorMessage.js";
-
-const REDIRECT_DELAY_MS = 1500;
+import { getErrorMessage, isEmailNotVerified } from "@/utils/getErrorMessage.js";
 
 export default function useLoginForm() {
   const router = useRouter();
   const { login } = useAuthStore();
   const { modal, showModal, closeModal } = useModal();
   const [loading, setLoading] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
 
   useRecaptchaInit();
 
@@ -28,16 +27,16 @@ export default function useLoginForm() {
 
   const handleLogin = form.handleSubmit(async (data) => {
     setLoading(true);
+    setNeedsVerification(false);
     try {
       const captchaToken = await getCaptchaToken("login");
       const user = await login({ ...data, captchaToken });
 
       saveRememberedAccount(user);
 
-      showModal("success", "Login Successful!", `Welcome back, ${user.name}!`);
-      const destination = getPostLoginRoute(user.role);
-      setTimeout(() => router.push(destination), REDIRECT_DELAY_MS);
+      router.push(getPostLoginRoute(user.role));
     } catch (error) {
+      setNeedsVerification(isEmailNotVerified(error));
       const errorMessage = getErrorMessage(error, "Login failed. Please try again.");
       showModal("error", "Login Failed", errorMessage);
     } finally {
@@ -45,5 +44,5 @@ export default function useLoginForm() {
     }
   });
 
-  return { form, loading, modal, showModal, closeModal, handleLogin };
+  return { form, loading, needsVerification, modal, showModal, closeModal, handleLogin };
 }

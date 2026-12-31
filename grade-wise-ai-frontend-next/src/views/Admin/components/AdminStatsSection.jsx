@@ -10,10 +10,10 @@ import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/sha
 export default function AdminStatsSection({ stats, totalUsers, loading = false }) {
   const cards = [
     { value: totalUsers, label: "Total Users", icon: FaUsers, tone: "indigo" },
-    { value: stats?.admin ?? 0, label: "Admins", icon: FaCrown, tone: "rose" },
-    { value: stats?.instructor ?? 0, label: "Instructors", icon: FaChalkboardTeacher, tone: "purple" },
-    { value: stats?.student ?? 0, label: "Students", icon: FaUserGraduate, tone: "emerald" },
-    { value: stats?.verified ?? 0, label: "Verified", icon: FaCheckCircle, tone: "sky" },
+    { value: stats.admin, label: "Admins", icon: FaCrown, tone: "rose" },
+    { value: stats.instructor, label: "Instructors", icon: FaChalkboardTeacher, tone: "purple" },
+    { value: stats.student, label: "Students", icon: FaUserGraduate, tone: "emerald" },
+    { value: stats.verified, label: "Verified", icon: FaCheckCircle, tone: "sky" },
   ];
 
   return (

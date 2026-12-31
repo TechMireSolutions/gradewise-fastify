@@ -35,18 +35,26 @@ export default function AdminDashboard() {
       <MainLandmark className={pageInner}>
         <AdminHeader
           user={user}
-          totalUsers={totalUsers}
           onOpenCreateModal={openCreateModal}
         />
 
         <AdminStatsSection
           stats={stats}
           totalUsers={totalUsers}
-          loading={loading && users.length === 0}
+          loading={loading && totalUsers === null}
         />
 
         <AdminUsersSection
           users={users}
+          matchCount={management.matchCount}
+          currentPage={management.currentPage}
+          pageSize={management.pageSize}
+          onPageChange={management.handlePageChange}
+          loading={loading}
+          hasLoaded={management.hasLoaded}
+          loadError={management.loadError}
+          exporting={management.exporting}
+          onClearFilters={management.handleClearFilters}
           currentUserId={user?.id}
           actionLoading={actionLoading}
           onRefresh={handleRefresh}

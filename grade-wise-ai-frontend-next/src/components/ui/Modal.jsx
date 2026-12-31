@@ -6,29 +6,29 @@ import { useEffect, useState, useCallback } from "react";
 import { FaCheck, FaTimes, FaExclamationTriangle, FaInfoCircle } from "react-icons/fa";
 
 const DANGER_CONFIRM =
-  "bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-400 hover:to-rose-500 shadow-lg shadow-red-500/30 hover:shadow-red-500/50 focus-visible:ring-red-400";
+  "bg-gradient-to-r from-red-700 to-rose-700 hover:brightness-110 shadow-lg shadow-red-500/30 hover:shadow-red-500/50 focus-visible:ring-red-400";
 
 const TYPE_STYLES = {
   success: {
     borderAccent: "border-s-emerald-500",
     icon: FaCheck,
-    iconBg: "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/25",
+    iconBg: "bg-gradient-to-br from-emerald-700 to-teal-700 shadow-lg shadow-emerald-500/25",
     titleText: "text-emerald-700 dark:text-emerald-300",
     progressBg: "bg-emerald-500",
     confirmBtn:
-      "bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 focus-visible:ring-emerald-400",
+      "bg-gradient-to-r from-emerald-700 to-teal-700 hover:brightness-110 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 focus-visible:ring-emerald-400",
   },
   error: {
     borderAccent: "border-s-red-500",
     icon: FaTimes,
-    iconBg: "bg-gradient-to-br from-red-500 to-rose-600 shadow-lg shadow-red-500/25",
+    iconBg: "bg-gradient-to-br from-red-700 to-rose-700 shadow-lg shadow-red-500/25",
     titleText: "text-red-700 dark:text-red-300",
     confirmBtn: DANGER_CONFIRM,
   },
   warning: {
     borderAccent: "border-s-amber-500",
     icon: FaExclamationTriangle,
-    iconBg: "bg-gradient-to-br from-amber-500 to-orange-600 shadow-lg shadow-amber-500/25",
+    iconBg: "bg-gradient-to-br from-amber-600 to-orange-700 shadow-lg shadow-amber-500/25",
     titleText: "text-amber-700 dark:text-amber-300",
     confirmBtn: DANGER_CONFIRM,
   },
@@ -37,9 +37,9 @@ const TYPE_STYLES = {
     icon: FaInfoCircle,
     iconBg: iconBadge,
     titleText: "text-indigo-700 dark:text-indigo-300",
-    progressBg: "bg-gradient-to-r from-indigo-500 to-violet-600",
+    progressBg: "bg-gradient-to-r from-indigo-600 to-violet-600",
     confirmBtn:
-      "bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 focus-visible:ring-indigo-400",
+      "bg-gradient-to-r from-indigo-600 to-violet-600 hover:brightness-110 shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 focus-visible:ring-indigo-400",
   },
 };
 
@@ -65,6 +65,7 @@ function TypeIcon({ styles }) {
 /**
  * With `onConfirm` or `actions` this is a blocking confirm dialog. Otherwise it is a corner
  * notice: success and info close by themselves, errors and warnings wait for the user.
+ * Set `lang`, `dir` and the label props when the page is not in English.
  */
 export default function Modal({
   isOpen,
@@ -77,6 +78,10 @@ export default function Modal({
   onConfirm,
   confirmText = "Confirm",
   cancelText = "Cancel",
+  closeLabel = "Close",
+  loadingText = "Please wait...",
+  lang,
+  dir,
   zIndex = "z-50",
   loading = false,
 }) {
@@ -140,6 +145,8 @@ export default function Modal({
         <Dialog.Portal>
           <Dialog.Overlay className={cn("fixed inset-0 bg-black/50 backdrop-blur-sm", zIndex)} />
           <Dialog.Content
+            lang={lang}
+            dir={dir}
             className={cn(
               "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto",
               "bg-card backdrop-blur-md border border-border border-s-4 rounded-2xl shadow-2xl p-5 sm:p-6 overscroll-contain",
@@ -153,7 +160,7 @@ export default function Modal({
                 type="button"
                 disabled={loading}
                 className={CLOSE_BUTTON}
-                aria-label="Close dialog"
+                aria-label={closeLabel}
               >
                 <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -194,7 +201,7 @@ export default function Modal({
                     {loading && (
                       <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
                     )}
-                    {loading ? "Processing..." : confirmText}
+                    {loading ? loadingText : confirmText}
                   </button>
                 </>
               )}
@@ -210,6 +217,8 @@ export default function Modal({
       <div className="fixed inset-x-4 top-4 sm:inset-x-auto sm:end-6 md:end-8 pointer-events-auto sm:w-full sm:max-w-md md:max-w-lg lg:max-w-xl overscroll-contain">
         <div
           role={isUrgent ? "alert" : "status"}
+          lang={lang}
+          dir={dir}
           aria-labelledby="modal-title"
           className={cn(
             "relative bg-card backdrop-blur-md border border-border border-s-4 rounded-2xl shadow-2xl transform transition duration-200 ease-in",
@@ -219,7 +228,7 @@ export default function Modal({
               : "translate-x-0 opacity-100 scale-100 animate-slide-in-right"
           )}
         >
-          <button type="button" onClick={handleClose} className={CLOSE_BUTTON} aria-label="Close notification">
+          <button type="button" onClick={handleClose} className={CLOSE_BUTTON} aria-label={closeLabel}>
             <FaTimes className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
 

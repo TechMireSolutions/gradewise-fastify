@@ -28,13 +28,13 @@ export default function SuperAdminAnalyticsDemographicsCard({ users, superAdminC
     <AnalyticsCard
       icon={FaUsers}
       iconClassName="text-indigo-500 dark:text-indigo-400"
-      title="Role Demographics"
+      title="Users by Role"
       badge={
         <span className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-input border border-border text-secondary-foreground whitespace-nowrap">
           {total} Total
         </span>
       }
-      description="Distribution of roles across administrators, instructors, and enrolled students."
+      description="How many accounts each role has."
     >
       <div className="space-y-3">
         <RoleShare

@@ -16,7 +16,7 @@ export default function AssessmentBasicInfo({ assessment }) {
           <div className={cn("p-2.5 rounded-xl", iconBadge)}>
             <FaInfoCircle className="text-white text-sm" />
           </div>
-          <h3 className="text-lg font-semibold text-foreground">Basic Information</h3>
+          <h2 className="text-lg font-semibold text-foreground">Basic Information</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-input rounded-xl border border-border p-4 sm:p-5">
@@ -44,10 +44,10 @@ export default function AssessmentBasicInfo({ assessment }) {
       <div className="border-t border-border" />
       <section>
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/25">
+          <div className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-700 to-teal-700 shadow-lg shadow-emerald-500/25">
             <FaCalendarAlt className="text-white text-sm" />
           </div>
-          <h3 className="text-lg font-semibold text-foreground">Timeline</h3>
+          <h2 className="text-lg font-semibold text-foreground">Timeline</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-input rounded-xl border border-border p-4">
@@ -75,10 +75,10 @@ export default function AssessmentBasicInfo({ assessment }) {
           <div className="border-t border-border" />
           <section>
             <div className="flex items-center gap-3 mb-5">
-              <div className="p-2.5 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 shadow-lg shadow-violet-500/25">
+              <div className="p-2.5 rounded-xl bg-gradient-to-br from-violet-600 to-purple-600 shadow-lg shadow-violet-500/25">
                 <FaLink className="text-white text-sm" />
               </div>
-              <h3 className="text-lg font-semibold text-foreground">Resource Links</h3>
+              <h2 className="text-lg font-semibold text-foreground">Resource Links</h2>
             </div>
             <div className="space-y-3">
               {assessment.external_links.map((link, i) => (

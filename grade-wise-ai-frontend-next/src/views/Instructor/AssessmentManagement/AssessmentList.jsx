@@ -4,15 +4,13 @@ import { cn } from "@/lib/cn.js";
 import {
   btn,
   focusRing,
-  iconBadge,
   page,
   pageInner,
-  pageTitle,
-  pageDesc,
 } from "@/lib/ui.js";
 import Link from "next/link";
-import { EmptyState, PageLoader, Button } from "@/components/ui/index.js";
+import { EmptyState, ErrorState, PageLoader, Button } from "@/components/ui/index.js";
 import { FaPlus, FaClipboardList } from "react-icons/fa";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useAssessmentList from "./hooks/useAssessmentList.js";
@@ -26,6 +24,8 @@ export default function AssessmentList() {
     assessments,
     filteredAssessments,
     loading,
+    loadError,
+    loadAssessments,
     searchTerm,
     setSearchTerm,
     viewMode,
@@ -37,7 +37,7 @@ export default function AssessmentList() {
     closeModal,
   } = useAssessmentList();
 
-  if (loading && assessments.length === 0) {
+  if (loading && !loadError && assessments.length === 0) {
     return <PageLoader message="Loading assessments..." />;
   }
 
@@ -46,19 +46,12 @@ export default function AssessmentList() {
       <AmbientBackground />
 
       <MainLandmark className={pageInner}>
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className={cn(iconBadge, "p-2")}>
-                <FaClipboardList className="w-5 h-5 text-white" aria-hidden="true" />
-              </div>
-              <h1 className={pageTitle}>Assessments</h1>
-            </div>
-            <p className={pageDesc}>
-              Manage, enroll students, and monitor your educational assessments
-            </p>
-          </div>
+        <PageHeader
+          eyebrow="Instructor Portal"
+          title="Assessments"
+          description="Create assessments, enroll students and follow their progress."
+          icon={FaClipboardList}
+        >
           <Link
             href="/instructor/assessments/create"
             className={cn(btn.primary, "shrink-0", focusRing)}
@@ -66,7 +59,7 @@ export default function AssessmentList() {
             <FaPlus aria-hidden="true" />
             <span>Create Assessment</span>
           </Link>
-        </div>
+        </PageHeader>
 
         {/* Search & View Controls */}
         <AssessmentSearchControls
@@ -77,7 +70,9 @@ export default function AssessmentList() {
         />
 
         {/* Content Listing */}
-        {filteredAssessments.length === 0 ? (
+        {loadError ? (
+          <ErrorState title="Could not load your assessments" message={loadError} onRetry={loadAssessments} retrying={loading} />
+        ) : filteredAssessments.length === 0 ? (
           <EmptyState
             title="No Assessments Found"
             description={

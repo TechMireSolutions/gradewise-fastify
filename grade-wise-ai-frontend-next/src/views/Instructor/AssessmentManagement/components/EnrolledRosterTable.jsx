@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/cn.js";
 import { accentPanel, card, cardHeader, chip, chipTone, focusRing, iconBadge, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
-import { LoadingSpinner, SearchField } from "@/components/ui";
+import { ErrorState, LoadingSpinner, SearchField } from "@/components/ui";
 import { FaUsers, FaUserGraduate, FaUserMinus } from "react-icons/fa";
 
 function UnenrollButton({ student, onClick }) {
@@ -23,6 +23,8 @@ export default function EnrolledRosterTable({
   students = [],
   totalCount = 0,
   loading = false,
+  error = null,
+  onRetry,
   searchTerm = "",
   onSearchChange,
   onRequestUnenroll,
@@ -37,11 +39,11 @@ export default function EnrolledRosterTable({
             </div>
             <div>
               <h2 className="text-xl font-bold text-foreground text-balance">Enrolled Roster</h2>
-              <p className="text-xs text-muted-foreground">{totalCount} students enrolled</p>
+              {!error && <p className="text-xs text-muted-foreground">{totalCount} students enrolled</p>}
             </div>
           </div>
 
-          {totalCount > 3 && (
+          {!error && totalCount > 3 && (
             <SearchField
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -53,7 +55,9 @@ export default function EnrolledRosterTable({
       </div>
 
       <div className="p-6">
-        {loading && students.length === 0 ? (
+        {error ? (
+          <ErrorState title="Could not load enrolled students" message={error} onRetry={onRetry} retrying={loading} />
+        ) : loading && students.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 gap-4">
             <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
               <LoadingSpinner size="lg" />
