@@ -22,3 +22,11 @@ test("a line read from the left keeps the order of its words around Arabic ones"
   assert.equal(parts.map((part) => part.text).join(""), "1. Translate سلام دنیا and solve x² = 4.");
   assert.equal(parts.filter((part) => part.isRtl).length, 1);
 });
+
+test("the full stop of a right-to-left sentence follows a formula that wrapped onto its own line", () => {
+  const texts = (...args) => getLineParts(...args).map((part) => part.text);
+  assert.deepEqual(texts("F = ma."), ["F = ma", "."]);
+  assert.deepEqual(texts("x² + y² = 2.5"), ["x² + y² = 2.5"]);
+  assert.deepEqual(texts("F = ma.", true, true), ["F = ma."], "an answer typed in English stays as typed");
+  assert.deepEqual(texts("F = ma.", false), ["F = ma."]);
+});

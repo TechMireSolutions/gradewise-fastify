@@ -134,7 +134,7 @@ export const LABELS: Record<string, LangLabels> = {
     ofLabel: "من",
   },
   fa: {
-    subject: "موضوع:",
+    subject: "درس:",
     className: "کلاس:",
     teacher: "معلم:",
     total: "مجموع نمرات:",
@@ -159,7 +159,7 @@ export const LABELS: Record<string, LangLabels> = {
     columnB: "ستون ب",
     trueFalseOptions: ["صحیح", "غلط"],
     studentName: "نام دانش‌آموز:",
-    rollNo: "شماره دانشجویی:",
+    rollNo: "شماره دانش‌آموزی:",
     answerKeyTitle: "کلید پاسخ",
     answerSheetTitle: "پاسخ‌برگ",
     answerSheetHint: "برای هر سوال فقط یک دایره را کامل پر کنید.",
