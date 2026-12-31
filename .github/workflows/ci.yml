@@ -41,10 +41,10 @@ jobs:
         working-directory: grade-wise-ai-backend-fastify
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
@@ -78,10 +78,10 @@ jobs:
       NEXT_PUBLIC_API_URL: "http://localhost:5005"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
@@ -94,7 +94,7 @@ jobs:
         run: npm run test:unit
 
       - name: Cache Next.js build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: grade-wise-ai-frontend-next/.next/cache
           key: ${{ runner.os }}-nextjs-${{ hashFiles('grade-wise-ai-frontend-next/package-lock.json') }}-${{ hashFiles('grade-wise-ai-frontend-next/src/**') }}
@@ -111,7 +111,7 @@ jobs:
         run: echo "PLAYWRIGHT_VERSION=$(node -e "console.log(require('./package-lock.json').packages['node_modules/@playwright/test'].version)")" >> $GITHUB_ENV
 
       - name: Cache Playwright browser binaries
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -129,12 +129,14 @@ jobs:
         run: npm run test:e2e
 
       - name: Upload Playwright test report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
           path: grade-wise-ai-frontend-next/playwright-report/
           retention-days: 14
+          # There is no report when an earlier step, such as the build, has failed.
+          if-no-files-found: ignore
 
       - name: Audit critical supply-chain vulnerabilities
         run: npm audit --audit-level=critical
