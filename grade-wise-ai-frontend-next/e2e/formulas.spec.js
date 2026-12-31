@@ -107,6 +107,13 @@ for (const { language, solve, fill } of [
     const review = page.getByRole("article", { name: "Question 1" });
     await expect(review.getByText(SHOWN)).toHaveCount(4);
     await expectFormula(review, SHOWN);
+    // The report needs a font with maths symbols, which the PDF's own fonts lack.
+    const [report] = await Promise.all([
+      page.waitForEvent("download"),
+      page.waitForResponse((response) => response.url().endsWith("/fonts/DejaVuSans.ttf") && response.ok()),
+      page.getByRole("button", { name: /report/i }).first().click(),
+    ]);
+    expect(report.suggestedFilename()).toMatch(/^Gradewise_Report_.*\.pdf$/);
     await expect(page.getByRole("article", { name: "Question 2" }).getByText("H₂O - θ ≤ π")).toHaveCount(2);
     await expectNoCode(page);
   });
