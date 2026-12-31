@@ -93,7 +93,7 @@ export function createPaperContext(
     // Nastaliq/Arabic fonts have curly quotes and RTL punctuation, but not
     // their straight ASCII counterparts; normalize before rendering.
     return text
-      .replace(/[“”«»]/g, (ch) => (ch === "«" ? "‹" : ch === "»" ? "›" : "”"))
+      .replace(/[“”]/g, "”")
       .replace(/[‘’]/g, "’")
       .replace(/\?/g, "؟")
       .replace(/;/g, "؛");

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
+import { examInput } from "@/lib/ui.js";
 import { FormulaRun } from "./FormulaText.jsx";
 
 /** Question text with a text box in place of each blank. `runs` comes from `splitBlankRuns`. */
@@ -29,6 +30,7 @@ export default function InlineBlanks({ runs, values, label, onChange, inputClass
             style={{ width: `${Math.max(16, Math.min(30, value.length + 4))}ch` }}
             className={cn(
               "mx-1.5 inline-block max-w-full min-h-11 border-0 border-b-2 border-primary/60 bg-transparent px-2 py-1.5 text-center font-semibold text-primary placeholder:text-muted-foreground/75  focus:border-primary focus:outline-none align-baseline transition",
+              examInput,
               inputClassName
             )}
           />

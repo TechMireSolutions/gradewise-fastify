@@ -1,5 +1,6 @@
 "use client";
 
+import { detectUrdu } from "@/utils/translations.js";
 import { iconBadge } from "@/lib/ui.js";
 import { formatDateTime } from "@/utils/formatDate.js";
 import { FaInfoCircle, FaCalendarAlt, FaLink } from "react-icons/fa";
@@ -23,7 +24,7 @@ export default function AssessmentBasicInfo({ assessment }) {
               Title
             </span>
             <p className="mt-2 font-semibold text-foreground text-base">
-              {assessment.title}
+              <bdi lang={detectUrdu(assessment.title)}>{assessment.title}</bdi>
             </p>
           </div>
           {assessment.prompt && (
@@ -31,7 +32,7 @@ export default function AssessmentBasicInfo({ assessment }) {
               <span className="text-xs font-semibold text-muted-foreground">
                 Prompt / Directives
               </span>
-              <p className="mt-2 text-secondary-foreground leading-relaxed">
+              <p dir="auto" lang={detectUrdu(assessment.prompt)} className="mt-2 text-secondary-foreground leading-relaxed">
                 {assessment.prompt}
               </p>
             </div>

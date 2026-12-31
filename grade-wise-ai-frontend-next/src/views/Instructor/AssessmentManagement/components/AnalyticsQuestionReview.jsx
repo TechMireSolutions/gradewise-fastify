@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card } from "@/lib/ui.js";
+import { card, examText } from "@/lib/ui.js";
 import { Button } from "@/components/ui";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import FormulaText from "@/components/assessments/FormulaText.jsx";
@@ -12,6 +12,7 @@ import {
   formatScore,
   getReviewQuestions,
 } from "@/utils/questionResult.js";
+import { detectUrdu } from "@/utils/translations.js";
 import { FaTable, FaArrowUp } from "react-icons/fa";
 
 export default function AnalyticsQuestionReview({
@@ -21,6 +22,7 @@ export default function AnalyticsQuestionReview({
 }) {
   const questions = getReviewQuestions(studentQuestions);
   if (questions.length === 0) return null;
+  const lang = detectUrdu(...questions.map((question) => question.questionText));
 
   return (
     <div className="animate-fade-in relative">
@@ -67,8 +69,9 @@ export default function AnalyticsQuestionReview({
 
                 <div className="bg-card border border-border rounded-lg p-4 mb-4">
                   <p
-                    className="text-secondary-foreground font-medium leading-relaxed break-words"
+                    className={cn("text-secondary-foreground font-medium leading-relaxed break-words", examText)}
                     dir="auto"
+                    lang={lang}
                   >
                     <FormulaText text={question.questionText} />
                   </p>
@@ -81,6 +84,7 @@ export default function AnalyticsQuestionReview({
                     </strong>
                     <QuestionOptionList
                       options={question.options}
+                      lang={lang}
                       bulletClassName="text-primary font-semibold"
                     />
                   </div>
@@ -92,8 +96,9 @@ export default function AnalyticsQuestionReview({
                       Correct Answer
                     </strong>
                     <p
-                      className="font-semibold text-base text-emerald-700 dark:text-emerald-400 break-words whitespace-pre-wrap"
+                      className={cn("font-semibold text-base text-emerald-700 dark:text-emerald-400 break-words whitespace-pre-wrap", examText)}
                       dir="auto"
+                      lang={lang}
                     >
                       <FormulaText text={question.correctAnswer || "—"} />
                     </p>
@@ -115,6 +120,7 @@ export default function AnalyticsQuestionReview({
                     <p
                       className={cn(
                         "font-semibold text-base break-words whitespace-pre-wrap",
+                        examText,
                         question.isPendingGrading
                           ? "text-foreground"
                           : question.isCorrect
@@ -122,6 +128,7 @@ export default function AnalyticsQuestionReview({
                           : "text-red-700 dark:text-red-400"
                       )}
                       dir="auto"
+                      lang={lang}
                     >
                       <FormulaText text={question.studentAnswer || "—"} asTyped={question.isTypedAnswer} />
                     </p>
@@ -141,6 +148,7 @@ export default function AnalyticsQuestionReview({
                   rubricPoints={question.rubricPoints}
                   rubricBreakdown={question.rubricBreakdown}
                   className="mt-4"
+                  lang={lang}
                 />
               </article>
               ))}

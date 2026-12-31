@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
+import { examText, examInputSmall, focusRing } from "@/lib/ui.js";
 import { FormFieldError } from "@/components/ui";
 import { isRTLLanguage } from "@/utils/translations.js";
 import CorrectAnswerField from "./CorrectAnswerField.jsx";
@@ -38,7 +38,7 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
               className={cn(
                 "flex-1 min-w-0 rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-primary",
                 focusRing,
-                isRtl && "font-quran"
+                examInputSmall
               )}
             />
             {options.length > 2 && (
@@ -141,7 +141,8 @@ export default function PaperQuestionCard({ question, index, language, editor, s
           className={cn(
             "w-full [field-sizing:content] min-h-[4.5rem] max-h-[16rem] resize-y rounded-lg border border-border bg-input px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition",
             focusRing,
-            isRtl && "font-quran text-lg sm:text-base"
+            isRtl && "text-lg sm:text-base",
+            examText
           )}
         />
       </div>

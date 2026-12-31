@@ -22,12 +22,34 @@ const RIGHT_TO_LEFT = {
   isSymmetricSwapping: true,
 };
 
+/** Letters that jsPDF replaces with one character: lam with alef, and the word Allah. */
+const lettersIn = (shaped, letter) => {
+  if (shaped === letter) return 1;
+  if (shaped === "\uFDF2") return 4;
+  return /[\uFEF5-\uFEFC]/.test(shaped) ? 2 : 1;
+};
+
 /**
- * Gives each letter its joined shape. jsPDF also joins a letter to the punctuation
+ * Gives each letter its joined shape. jsPDF takes vowel marks for letters, so they are set aside
+ * while shaping and then put back on their letters. It also joins a letter to the punctuation
  * after it, so a non-joiner separates the two while shaping and is then removed.
  */
-const shapeArabic = (doc, text) =>
-  doc.processArabic(text.replace(/(?=[؟،؛۔:])/g, "\u200C")).replaceAll("\u200C", "");
+export function shapeArabic(doc, text) {
+  const letters = text.replace(/(?=[؟،؛۔:])/g, "\u200C").match(/\P{Mn}\p{Mn}*|\p{Mn}+/gu) ?? [];
+  const bases = letters.map((letter) => letter.replace(/\p{Mn}+/gu, ""));
+  const marks = letters.map((letter) => letter.replace(/\P{Mn}+/gu, ""));
+  let position = 0;
+  const shaped = Array.from(doc.processArabic(bases.join("")), (character) => {
+    // Marks without a letter before them have an empty base.
+    let leading = "";
+    while (bases[position] === "") leading += marks[position++];
+    const end = position + lettersIn(character, bases[position]);
+    const own = marks.slice(position, end).join("");
+    position = end;
+    return leading + character + doc.processArabic(own);
+  });
+  return (shaped.join("") + marks.slice(position).join("")).replaceAll("\u200C", "");
+}
 
 async function embedFont(doc, name, url) {
   const response = await fetch(url);
