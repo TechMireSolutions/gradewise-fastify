@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { countAssessments, getResultsPath, getSource, hasResults, listSources } from "./studentAssessments.js";
+import { canSeeResults, countAssessments, getResultsPath, getSource, hasResults, listSources } from "./studentAssessments.js";
 
 const finished = { attemptId: 7, completedAt: "2026-01-15T10:00:00Z", status: "completed" };
 const retaking = { ...finished, status: "pending" };
@@ -29,4 +29,11 @@ test("lists each institute and private teacher once", () => {
     { key: "institute-3", label: "City School" },
   ]);
   assert.equal(getSource(fromSchool).label, "City School");
+});
+
+test("results that are not released count as completed, but cannot be opened", () => {
+  const hidden = { completedAt: "2027-01-04T10:00:00Z", attemptId: 5, isResultHidden: true };
+  assert.equal(hasResults(hidden), true);
+  assert.equal(canSeeResults(hidden), false);
+  assert.equal(canSeeResults({ ...hidden, isResultHidden: false }), true);
 });

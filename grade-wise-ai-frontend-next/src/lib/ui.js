@@ -38,7 +38,7 @@ export const statusTone = {
 
 // Inputs use 16px text on phones (prevents iOS zoom-on-focus) and 14px from `sm` up.
 const fieldBase =
-  "min-h-11 w-full rounded-lg border border-border-strong bg-input text-base text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-subtle-foreground hover:border-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 sm:text-sm";
+  "min-h-11 w-full rounded-lg border border-border-strong bg-input text-base text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-subtle-foreground hover:border-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 sm:text-sm disabled:cursor-not-allowed disabled:opacity-60";
 
 /**
  * Questions, choices and answers of an exam. Urdu ones are written in Nastaliq, which is tall and

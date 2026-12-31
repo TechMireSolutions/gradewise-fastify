@@ -6,7 +6,7 @@ vi.mock("../../db/index.js", () => ({ db: {} }));
 vi.mock("../../ai/generate.js", () => ({ generateContent: mocks.generate, mapLanguageCode: (code: string) => code }));
 vi.mock("../config/byok.service.js", () => ({ getInstructorEphemeralProvider: mocks.provider }));
 vi.mock("./assessments-common.js", () => ({
-  loadAssessmentForManagement: vi.fn(),
+  loadAssessmentForWriting: vi.fn(),
   requireQuestionBlocks: async () => [{ id: 1, questionType: "short_answer", questionCount: 1 }],
 }));
 vi.mock("./source-context.js", () => ({

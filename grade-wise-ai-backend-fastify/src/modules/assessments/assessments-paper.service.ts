@@ -10,7 +10,7 @@ import {
 import { generateAnswerKeyDocx, generatePaperDocx } from "../../utils/docx.js";
 import { decodeLogo } from "../../utils/pdf/logo.js";
 import { PassThrough } from "stream";
-import { loadAssessmentForManagement, requireQuestionBlocks } from "./assessments-common.js";
+import { loadAssessmentForWriting, requireQuestionBlocks } from "./assessments-common.js";
 import { extractMatchingFromOptions, alignMatchingColumns } from "./matching-pairs.js";
 import { rawLeftItems, rawRightItems, rawCorrectAnswer, rawQuestionText } from "./raw-question.js";
 import { generatePreviewQuestionsWithCoverage } from "./assessments-preview.service.js";
@@ -26,7 +26,7 @@ export async function generatePhysicalPaperService(
   userId?: number,
   role?: string
 ): Promise<{ file: Buffer; pageWarning?: string; unprintable: string[] }> {
-  const assessment = await loadAssessmentForManagement(assessmentId, userId ?? -1, role ?? "instructor");
+  const assessment = await loadAssessmentForWriting(assessmentId, userId ?? -1, role ?? "instructor");
 
   const blocks = await requireQuestionBlocks(assessmentId);
 

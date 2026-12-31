@@ -12,6 +12,7 @@ import useModal from "@/hooks/useModal.js";
 import useStudentAnalytics from "./hooks/useStudentAnalytics.js";
 import StudentAnalyticsList from "./components/StudentAnalyticsList.jsx";
 import StudentAnalyticsSummary from "./components/StudentAnalyticsSummary.jsx";
+import StudentExamResults from "./components/StudentExamResults.jsx";
 import StudentQuestionReview from "./components/StudentQuestionReview.jsx";
 import StudentRecommendations from "./components/StudentRecommendations.jsx";
 
@@ -45,6 +46,7 @@ export default function StudentAnalytics() {
           />
         </div>
 
+        <StudentExamResults />
         {analytics.listError ? (
           <ErrorState
             title="Could not load your assessments"

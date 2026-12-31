@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   db: {} as Record<string, unknown>,
   generate: vi.fn(),
   generateContent: vi.fn(),
+  isVisible: true,
 }));
 vi.mock("../../db/index.js", async () => ({
   ...(await import("../../db/schema.js")),
@@ -61,8 +62,9 @@ Object.assign(mocks.db, {
   }),
   update: (table: unknown) => ({
     set: (values: Row) => ({
-      where: async () => {
+      where: () => {
         updates.push({ table, values });
+        return Object.assign(Promise.resolve(), { returning: async () => [{ isVisible: mocks.isVisible }] });
       },
     }),
   }),
@@ -111,7 +113,7 @@ describe("startAssessmentService", () => {
   const setup = (extra: Array<[unknown, Row[][]]> = []) => {
     tables = new Map<unknown, Row[][]>([
       [enrollments, [[{ id: 1 }]]],
-      [assessments, [[{ id: 7, maxAttempts: 1, instructorId: 2 }]]],
+      [assessments, [[{ id: 7, isReady: true, maxAttempts: 1, instructorId: 2 }]]],
       [assessmentAttempts, [[], [{ count: 0 }]]],
       [generatedQuestions, [[], [question(1)]]],
       ...extra,
@@ -133,7 +135,7 @@ describe("startAssessmentService", () => {
   it("shares one paid generation between simultaneous starts, then allows a retry", async () => {
     tables = new Map<unknown, Row[][]>([
       [enrollments, [[{ id: 1 }]]],
-      [assessments, [[{ id: 7, maxAttempts: 1, instructorId: 2 }]]],
+      [assessments, [[{ id: 7, isReady: true, maxAttempts: 1, instructorId: 2 }]]],
       [assessmentAttempts, [[attempt()]]],
       [generatedQuestions, [[], [], [question(1)]]],
     ]);
@@ -204,7 +206,7 @@ describe("startAssessmentService", () => {
   const minutes = (count: number) => new Date(Date.now() + count * 60_000);
   const withWindow = (window: Row): [unknown, Row[][]] => [
     assessments,
-    [[{ id: 7, maxAttempts: 1, instructorId: 2, endsAtClose: true, ...window }]],
+    [[{ id: 7, isReady: true, maxAttempts: 1, instructorId: 2, endsAtClose: true, ...window }]],
   ];
 
   it("refuses to start before the opening and from the closing time on", async () => {
@@ -257,7 +259,7 @@ describe("submitAssessmentService", () => {
     tables = new Map<unknown, Row[][]>([
       [assessmentAttempts, attempts],
       [generatedQuestions, [questions]],
-      [assessments, [[{ id: 7, instructorId: 2 }]]],
+      [assessments, [[{ id: 7, isReady: true, instructorId: 2 }]]],
     ]);
   };
 
@@ -276,6 +278,15 @@ describe("submitAssessmentService", () => {
       [3, "0"],
     ]);
     expect(attemptUpdate()).toMatchObject({ status: "completed", score: "0.75" });
+  });
+
+  it("tells a student nothing about the result while the exam keeps it back", async () => {
+    mocks.isVisible = false;
+    setup([question(1)]);
+    const result = await submitAssessmentService(1, 7, 50, [{ questionId: 1, answer: "yes" }]);
+    mocks.isVisible = true;
+    expect(result).toEqual({ attemptId: 50, status: "completed", isResultHidden: true });
+    expect(attemptUpdate()).toMatchObject({ status: "completed" });
   });
 
   it("never lets the total go below zero", async () => {

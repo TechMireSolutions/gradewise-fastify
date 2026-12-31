@@ -20,7 +20,7 @@ vi.mock("../../db/index.js", () => {
   };
 });
 vi.mock("../assessments/assessments-common.js", () => ({
-  loadAssessmentForManagement: mocks.load,
+  loadAssessmentForWriting: mocks.load,
   loadAssessmentForViewing: mocks.view,
 }));
 

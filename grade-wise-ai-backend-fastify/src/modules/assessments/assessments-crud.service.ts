@@ -5,6 +5,7 @@ import {
   assessments,
   type NewAssessment,
   enrollments,
+  exams,
   assessmentAttempts,
   studentAnswers,
   generatedQuestions,
@@ -16,12 +17,15 @@ import { AppError, ConflictError, NotFoundError, ForbiddenError, ValidationError
 import type { AssessmentScopeQuery } from "../../schemas/common.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput } from "./assessments.schema.js";
 import {
-  loadAssessmentForManagement,
   loadQuestionBlocks,
   assertCanManageAssessment,
+  assertCanWriteAssessment,
+  ASSIGNED_MESSAGE,
+  loadAssessmentForWriting,
   assessmentsInScope,
   decideAssessmentAccess,
   getAssessmentAccess,
+  type AssessmentAccess,
 } from "./assessments-common.js";
 import {
   findInstituteAccess,
@@ -109,7 +113,7 @@ export async function cloneAssessmentService(
   role?: string
 ) {
   const requester = { id: userId, role: role ?? "instructor" };
-  const source = await loadAssessmentForManagement(sourceId, userId, requester.role);
+  const source = await loadAssessmentForWriting(sourceId, userId, requester.role);
   // A copy stays in the institute, so its questions do not end up in someone's private work.
   if (source.instituteId) await assertMayCreateIn(source.instituteId, requester);
 
@@ -170,30 +174,49 @@ function mapAssessment(a: Assessment) {
     created_at: a.createdAt,
     updated_at: a.updatedAt,
     revision: a.revision,
+    exam_id: a.examId,
+    pass_percent: a.passPercent,
+    is_assigned: a.isAssigned,
+    is_ready: a.isReady,
   };
+}
+
+const describeRights = (access: AssessmentAccess) => ({
+  /** The questions and papers. */
+  can_edit: access === "manage" || access === "content",
+  /** Also the name, dates, attempts and students. */
+  can_manage: access === "manage",
+});
+
+async function findExamTitle(examId: number | null): Promise<string | null> {
+  if (!examId) return null;
+  const [exam] = await db.select({ title: exams.title }).from(exams).where(eq(exams.id, examId));
+  return exam?.title ?? null;
 }
 
 // ─── Read ─────────────────────────────────────────────────────────────────────
 
 export async function getAssessmentsService(query: AssessmentScopeQuery, requester: Requester) {
   const rows = await db
-    .select({ assessment: assessments, instructorName: users.name, instituteName: institutes.name })
+    .select({ assessment: assessments, instructorName: users.name, instituteName: institutes.name, examTitle: exams.title })
     .from(assessments)
     .innerJoin(users, eq(users.id, assessments.instructorId))
     .leftJoin(institutes, eq(institutes.id, assessments.instituteId))
+    .leftJoin(exams, eq(exams.id, assessments.examId))
     .where(await assessmentsInScope(query, requester))
     .orderBy(sql`${assessments.createdAt} DESC`);
 
-  // Only an institute's list can hold assessments its reader may see but not change.
-  const access =
-    query.scope === "institute" && query.instituteId
-      ? await findInstituteAccess(query.instituteId, requester)
-      : null;
-  return rows.map(({ assessment, instructorName, instituteName }) => ({
+  // Read once for each institute, not once for each assessment.
+  const instituteIds = new Set(rows.flatMap(({ assessment }) => assessment.instituteId ?? []));
+  const accesses = new Map(
+    await Promise.all([...instituteIds].map(async (id) => [id, await findInstituteAccess(id, requester)] as const))
+  );
+  return rows.map(({ assessment, instructorName, instituteName, examTitle }) => ({
     ...mapAssessment(assessment),
+    ...describeRights(decideAssessmentAccess(assessment, requester, accesses.get(assessment.instituteId ?? 0) ?? null)),
+    exam_title: examTitle,
     instructor_name: instructorName,
     institute_name: instituteName,
-    can_edit: access === null || decideAssessmentAccess(assessment, requester, access) === "manage",
   }));
 }
 
@@ -251,12 +274,16 @@ export async function getAssessmentService(
     ends_at_close: institute?.endsAtClose ?? assessment.endsAtClose,
     question_blocks: blocks.map(isStudent ? mapBlockForStudent : mapBlock),
     enrolled_count: Number(countResult[0]?.count ?? 0),
-    can_edit: access === "manage",
+    ...describeRights(access),
+    exam_title: await findExamTitle(assessment.examId),
     prepared_count: isStudent ? null : await countPreparedExams(assessment, blocks),
   };
 }
 
 // ─── Update ───────────────────────────────────────────────────────────────────
+
+/** What the teacher of an assigned subject leaves out. */
+const MANAGED_FIELDS = ["title", "maxAttempts", "opensAt", "closesAt", "endsAtClose"] as const;
 
 export async function updateAssessmentService(
   assessmentId: number,
@@ -265,6 +292,7 @@ export async function updateAssessmentService(
   role?: string
 ): ReturnType<typeof getAssessmentService> {
   const updateData: Partial<NewAssessment> = { updatedAt: new Date() };
+  if (input.questionBlocks) updateData.isReady = true;
   if (input.title) updateData.title = input.title.trim();
   if (input.prompt !== undefined) updateData.prompt = input.prompt?.trim() ?? null;
   if (input.externalLinks !== undefined) updateData.externalLinks = input.externalLinks;
@@ -283,7 +311,8 @@ export async function updateAssessmentService(
       .for("update");
 
     if (!existing) throw new NotFoundError("Assessment");
-    await assertCanManageAssessment(existing, userId, role ?? "instructor", trx);
+    const { isManager } = await assertCanWriteAssessment(existing, { id: userId, role: role ?? "instructor" }, trx);
+    if (!isManager && MANAGED_FIELDS.some((field) => input[field] !== undefined)) throw new ForbiddenError(ASSIGNED_MESSAGE);
     if (input.revision !== undefined && input.revision !== existing.revision) {
       throw new ConflictError("This assessment was changed somewhere else since you opened it.");
     }

@@ -34,8 +34,9 @@ const as = (role: InstituteRole | null, settings: Partial<Institute> = {}, isSit
 });
 
 const TEACHER = 2;
-const ownOfInstitute = { instructorId: TEACHER, instituteId: 3 };
-const privateWork = { instructorId: TEACHER, instituteId: null };
+const ownOfInstitute = { instructorId: TEACHER, instituteId: 3, isAssigned: false };
+const assigned = { ...ownOfInstitute, isAssigned: true };
+const privateWork = { instructorId: TEACHER, instituteId: null, isAssigned: false };
 const viewOnly: Partial<Institute> = { adminAssessmentAccess: "view" };
 
 describe("who can do what with an assessment", () => {
@@ -50,6 +51,13 @@ describe("who can do what with an assessment", () => {
     ["institute: an admin", ownOfInstitute, 9, "instructor", as("admin"), "manage"],
     ["institute: an admin who may only view", ownOfInstitute, 9, "instructor", as("admin", viewOnly), "view"],
     ["institute: that admin's own work", { ...ownOfInstitute, instructorId: 9 }, 9, "instructor", as("admin", viewOnly), "manage"],
+    ["assigned: its teacher", assigned, TEACHER, "instructor", as("teacher"), "content"],
+    ["assigned: its teacher after leaving", assigned, TEACHER, "instructor", as(null), "none"],
+    ["assigned: a colleague", assigned, 9, "instructor", as("teacher"), "none"],
+    ["assigned: the owner", assigned, 9, "instructor", as("owner", viewOnly), "manage"],
+    ["assigned: an admin", assigned, 9, "instructor", as("admin"), "manage"],
+    ["assigned: an admin who may only view", assigned, 9, "instructor", as("admin", viewOnly), "view"],
+    ["assigned: such an admin as its teacher", assigned, TEACHER, "instructor", as("admin", viewOnly), "content"],
     ["institute: its student", ownOfInstitute, 9, "instructor", as("student"), "none"],
     ["institute: a site admin", ownOfInstitute, 9, "super_admin", as(null, {}, true), "manage"],
   ])("%s", (_who, assessment, id, role, access, expected) => {

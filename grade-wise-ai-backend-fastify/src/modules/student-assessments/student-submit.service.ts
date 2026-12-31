@@ -7,6 +7,7 @@ import { gradeAnswers } from "./student-evaluation.service.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import { resolveGradingKey } from "../config/assessment-ai-key.js";
 import { loadExamRules } from "../assessments/exam-window.js";
+import { hasVisibleResult } from "../analytics/shared.js";
 import { isExamExpired } from "./student-attempts.service.js";
 
 // ─── Submit Assessment ───────────────────────────────────────────────────────
@@ -123,15 +124,17 @@ export async function submitAssessmentService(
 
     const finalScore = Math.max(0, totalScore);
 
-    await trx
+    const [graded] = await trx
       .update(assessmentAttempts)
       .set({
         status: "completed",
         completedAt: new Date(),
         score: String(finalScore),
       })
-      .where(eq(assessmentAttempts.id, attemptId));
+      .where(eq(assessmentAttempts.id, attemptId))
+      .returning({ isVisible: hasVisibleResult });
 
+    if (graded?.isVisible === false) return { attemptId, status: "completed", isResultHidden: true };
     return {
       attemptId,
       score: finalScore,

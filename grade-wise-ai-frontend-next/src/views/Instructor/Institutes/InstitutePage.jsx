@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FaChalkboardTeacher, FaClipboardList, FaCog, FaUserGraduate, FaUserTie } from "react-icons/fa";
+import { FaChalkboardTeacher, FaClipboardList, FaCog, FaLayerGroup, FaUserGraduate, FaUserTie } from "react-icons/fa";
 import { useQueryClient } from "@tanstack/react-query";
 import { INSTITUTES_KEY, useInstitute } from "@/hooks/useInstitutes.js";
 import useStudentImport from "@/components/student-import/hooks/useStudentImport.js";
@@ -15,12 +15,14 @@ import { INSTITUTE_ROLE_LABELS } from "@/utils/institutes.js";
 import InstituteKeyNotice from "./components/InstituteKeyNotice.jsx";
 import AssessmentsPanel from "./components/AssessmentsPanel.jsx";
 import ClassesPanel from "./components/ClassesPanel.jsx";
+import ExamList from "../Exams/components/ExamList.jsx";
 import SettingsPanel from "./components/SettingsPanel.jsx";
 import StaffPanel from "./components/StaffPanel.jsx";
 import StudentsPanel from "./components/StudentsPanel.jsx";
 
 const TABS = [
   { value: "assessments", label: "Assessments", icon: FaClipboardList },
+  { value: "exams", label: "Exams", icon: FaLayerGroup },
   { value: "classes", label: "Classes", icon: FaChalkboardTeacher },
   { value: "students", label: "Students", icon: FaUserGraduate },
   { value: "staff", label: "Staff", icon: FaUserTie, isForManagers: true },
@@ -73,6 +75,17 @@ export default function InstitutePage() {
         <TabList id="institute" label="Parts of the institute" tabs={tabs} value={tab} onChange={open} className="mb-6" />
         <TabPanel id="institute" value={tab}>
           {tab === "assessments" && <AssessmentsPanel institute={institute} />}
+          {tab === "exams" && (
+            <ExamList
+              instituteId={institute.id}
+              canCreate={institute.canCreateAssessments}
+              emptyText={
+                institute.canManage
+                  ? "An exam holds several subjects, each written by its own teacher, and gives each student one result."
+                  : "Here you put your own assessments for this institute together. Subjects you write for the institute's exams are under Assessments."
+              }
+            />
+          )}
           {tab === "classes" && <ClassesPanel institute={institute} onOpenClass={(value) => open("students", String(value))} />}
           {tab === "students" && (
             <StudentsPanel

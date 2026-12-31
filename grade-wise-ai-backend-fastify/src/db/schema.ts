@@ -240,6 +240,30 @@ export const instituteAiKeys = pgTable("institute_ai_keys", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+/** "at_once": students see their results as they finish. "manual": when someone releases them. */
+export const EXAM_RELEASE_MODES = ["at_once", "manual"] as const;
+
+/** One exam made of several assessments, its subjects, with one result. */
+export const exams = pgTable(
+  "exams",
+  {
+    id: serial("id").primaryKey(),
+    title: text("title").notNull(),
+    /** Null for a teacher's private exam. */
+    instituteId: integer("institute_id").references(() => institutes.id, { onDelete: "cascade" }),
+    /** The teacher whose own assessments it combines. Null when the institute runs it and assigns the subjects. */
+    ownerId: integer("owner_id").references(() => users.id, { onDelete: "cascade" }),
+    releaseMode: text("release_mode", { enum: EXAM_RELEASE_MODES }).notNull().default("manual"),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("exams_institute_idx").on(t.instituteId),
+    index("exams_owner_idx").on(t.ownerId),
+    check("exams_belong_to_someone", sql`${t.instituteId} is not null or ${t.ownerId} is not null`),
+  ]
+);
+
 export const assessments = pgTable(
   "assessments",
   {
@@ -252,6 +276,15 @@ export const assessments = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** The institute it belongs to, or null for the instructor's private work. */
     instituteId: integer("institute_id").references(() => institutes.id, { onDelete: "restrict" }),
+    /** The exam it is a subject of. */
+    examId: integer("exam_id").references(() => exams.id, { onDelete: "set null" }),
+    examPosition: integer("exam_position").notNull().default(0),
+    /** The percentage a student needs in this subject. */
+    passPercent: integer("pass_percent"),
+    /** Given to its teacher by the institute: they write the questions, and managers do the rest. */
+    isAssigned: boolean("is_assigned").notNull().default(false),
+    /** False for a subject whose teacher has not saved any questions yet. Nobody can start it. */
+    isReady: boolean("is_ready").notNull().default(true),
     isExecuted: boolean("is_executed").notNull().default(false),
     language: text("language").notNull().default("en"),
     maxAttempts: integer("max_attempts").notNull().default(1),
@@ -270,6 +303,7 @@ export const assessments = pgTable(
     index("assessments_instructor_idx").on(t.instructorId),
     index("assessments_institute_idx").on(t.instituteId),
     index("assessments_opens_at_idx").on(t.opensAt),
+    index("assessments_exam_idx").on(t.examId),
     check("assessments_closes_after_opening", sql`${t.closesAt} > ${t.opensAt}`),
   ]
 );
@@ -574,6 +608,7 @@ export type NewUser = typeof users.$inferInsert;
 export type Institute = typeof institutes.$inferSelect;
 export type InstituteMember = typeof instituteMembers.$inferSelect;
 export type InstituteRole = InstituteMember["role"];
+export type Exam = typeof exams.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;
 export type NewAssessment = typeof assessments.$inferInsert;
 export type QuestionBlock = typeof questionBlocks.$inferSelect;

@@ -23,7 +23,7 @@ vi.mock("../../db/index.js", () => {
 });
 vi.mock("./assessments-common.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./assessments-common.js")>()),
-  loadAssessmentForManagement: async () => mocks.existing(),
+  loadAssessmentForWriting: async () => mocks.existing(),
   loadQuestionBlocks: async () => [],
 }));
 

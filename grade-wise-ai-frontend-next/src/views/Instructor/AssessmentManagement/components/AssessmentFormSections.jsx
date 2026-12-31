@@ -55,6 +55,8 @@ export default function AssessmentFormSections({
   topSlot,
   /** `{ name, endsAtClose }` of the institute it is for, or null when it is private. */
   institute = null,
+  /** Whether a manager decides the title, attempts and times, and this teacher only the questions. */
+  isAssigned = false,
   /** A button beside Cancel and Submit. */
   extraAction,
   titlePlaceholder,
@@ -84,6 +86,7 @@ export default function AssessmentFormSections({
         onBlur={onFieldBlur}
         onToggleDirective={onToggleDirective}
         disabled={isProcessing}
+        isAssigned={isAssigned}
         titlePlaceholder={titlePlaceholder}
       />
 
@@ -94,7 +97,7 @@ export default function AssessmentFormSections({
         errors={errors}
         onChange={onInputChange}
         onBlur={onFieldBlur}
-        disabled={isProcessing}
+        disabled={isProcessing || isAssigned}
       />
 
       <AssessmentExternalLinks

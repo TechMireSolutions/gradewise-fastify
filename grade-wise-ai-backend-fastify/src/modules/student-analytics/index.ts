@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireSignIn, requireStudent } from "../../hooks/guards.js";
 import { IdParamSchema } from "../../schemas/common.js";
+import { getStudentExams } from "../exams/exam-results.service.js";
 import { StudentPerformanceQuerySchema } from "./student-analytics.schema.js";
 import {
   getStudentOverview,
@@ -29,6 +30,10 @@ export default async function studentAnalyticsModule(app: FastifyInstance) {
     const data = await getStudentAssessments(user.id);
     return reply.send({ success: true, data });
   });
+
+  f.get("/exams", { preHandler: requireStudent() }, async ({ user }, reply) =>
+    reply.send({ success: true, data: await getStudentExams(user.id) })
+  );
 
   f.get("/performance", {
     preHandler: requireSignIn(),

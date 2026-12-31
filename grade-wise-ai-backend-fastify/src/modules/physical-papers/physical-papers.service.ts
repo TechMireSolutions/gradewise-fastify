@@ -2,7 +2,7 @@ import { and, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { physicalPapers, type PhysicalPaper } from "../../db/schema.js";
 import { AppError, ConflictError, NotFoundError } from "../../utils/errors.js";
-import { loadAssessmentForManagement, loadAssessmentForViewing } from "../assessments/assessments-common.js";
+import { loadAssessmentForWriting, loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import type { SavePaperInput, UpdatePaperInput } from "./physical-papers.schema.js";
 
 const MAX_PAPERS = 50;
@@ -52,7 +52,7 @@ export async function createPaperService(
   input: SavePaperInput,
   user: Manager
 ): Promise<PaperState> {
-  await loadAssessmentForManagement(assessmentId, user.id, user.role);
+  await loadAssessmentForWriting(assessmentId, user.id, user.role);
   const [total] = await db
     .select({ papers: count() })
     .from(physicalPapers)
@@ -77,7 +77,7 @@ export async function updatePaperService(
   { revision, ...input }: UpdatePaperInput,
   user: Manager
 ): Promise<PaperState> {
-  await loadAssessmentForManagement(assessmentId, user.id, user.role);
+  await loadAssessmentForWriting(assessmentId, user.id, user.role);
   const [updated] = await db
     .update(physicalPapers)
     .set({ ...input, revision: revision + 1, updatedAt: new Date() })
@@ -100,7 +100,7 @@ export async function markPaperDownloadedService(
   paperId: number,
   user: Manager
 ): Promise<PaperState> {
-  await loadAssessmentForManagement(assessmentId, user.id, user.role);
+  await loadAssessmentForWriting(assessmentId, user.id, user.role);
   const [updated] = await db
     .update(physicalPapers)
     .set({ downloadedAt: new Date() })
@@ -111,7 +111,7 @@ export async function markPaperDownloadedService(
 }
 
 export async function deletePaperService(assessmentId: number, paperId: number, user: Manager): Promise<void> {
-  await loadAssessmentForManagement(assessmentId, user.id, user.role);
+  await loadAssessmentForWriting(assessmentId, user.id, user.role);
   const deleted = await db
     .delete(physicalPapers)
     .where(isPaper(assessmentId, paperId))

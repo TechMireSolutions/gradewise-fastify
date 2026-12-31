@@ -76,7 +76,7 @@ const MaxAttemptsSchema = z.coerce
   .min(1, "Number of attempts must be at least 1")
   .max(20, "Number of attempts cannot exceed 20");
 
-const ExamTimeSchema = z.iso
+export const ExamTimeSchema = z.iso
   .datetime({ offset: true, message: "Send the time with its time zone" })
   .transform((text) => new Date(text))
   .nullable();

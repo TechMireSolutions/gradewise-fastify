@@ -55,6 +55,15 @@ export function toSubmission({ formState, linkEntries, questionBlocks }) {
   };
 }
 
+/** What the teacher of an assigned subject may send. A manager decides the title, attempts and times. */
+export const toAssignedSubmission = ({ prompt, language, externalLinks, questionBlocks, revision }) => ({
+  prompt,
+  language,
+  externalLinks,
+  questionBlocks,
+  ...(revision !== undefined && { revision }),
+});
+
 /** What a draft keeps: the raw fields, without the ids that only this page uses. */
 export function toDraftContent({ formState, linkEntries, questionBlocks, appliedTemplate }) {
   return {

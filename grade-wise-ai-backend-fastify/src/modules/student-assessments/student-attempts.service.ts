@@ -155,6 +155,7 @@ export async function startAssessmentService(
 
     const now = new Date();
     assertExamIsOpen(rules, now);
+    if (!rules.isReady) throw new ForbiddenError("The questions of this exam are not ready yet. Please try again later.");
     const maxAttempts = rules.maxAttempts ?? 1;
     const [usage] = await trx
       .select({ count: sql<number>`count(*)::int` })

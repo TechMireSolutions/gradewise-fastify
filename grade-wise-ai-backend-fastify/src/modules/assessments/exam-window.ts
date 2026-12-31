@@ -19,6 +19,7 @@ export async function loadExamRules(assessmentId: number, reader: Pick<typeof db
       instructorId: assessments.instructorId,
       instituteId: assessments.instituteId,
       maxAttempts: assessments.maxAttempts,
+      isReady: assessments.isReady,
       ...examWindowColumns,
     })
     .from(assessments)
