@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { PasswordSchema } from "../../schemas/common.js";
+import { normalizeSignInName } from "../../utils/credentials.js";
+import { parseSignInName } from "./sign-in-name.js";
 
 const email = z.string().email();
 const password = PasswordSchema;
@@ -13,7 +15,13 @@ export const SignupSchema = z.object({
 });
 
 export const LoginSchema = z.object({
-  email,
+  signInName: z
+    .string()
+    .max(254)
+    .transform(normalizeSignInName)
+    .refine((value) => email.safeParse(value).success || parseSignInName(value) !== null, {
+      message: "Enter your email address, or a sign-in name such as CITY-1042.",
+    }),
   password: z.string().min(1),
   captchaToken: z.string().optional(),
 });

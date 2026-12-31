@@ -37,13 +37,19 @@ describe("perAccountLimit", () => {
       config: { rateLimit: perIpRateLimit(5) },
       preHandler: perAccountLimit(app, 2),
     }, async () => ({ ok: true }));
-    const signIn = async (email: string) =>
-      (await app.inject({ method: "POST", url: "/login", payload: { email } })).statusCode;
+    const signIn = async (signInName: string) =>
+      (await app.inject({ method: "POST", url: "/login", payload: { signInName } })).statusCode;
 
     expect([await signIn("a@x.test"), await signIn("A@x.test "), await signIn("a@x.test")]).toEqual([200, 200, 429]);
     expect([await signIn("b@x.test"), await signIn("c@x.test"), await signIn("d@x.test")]).toEqual([200, 200, 429]);
     await app.close();
     vi.unstubAllEnvs();
+  });
+
+  it("counts one sign-in name together, however it is typed", async () => {
+    const { normalizeSignInName } = await import("../utils/credentials.js");
+    expect([" city-9a/7 ", "City-9A/7"].map(normalizeSignInName)).toEqual(["CITY-9A/7", "CITY-9A/7"]);
+    expect(normalizeSignInName(" Ali@X.test")).toBe("ali@x.test");
   });
 });
 

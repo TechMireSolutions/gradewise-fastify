@@ -2,7 +2,7 @@ import fp from "fastify-plugin";
 import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { getRedis } from "../lib/redis.js";
-import { normalizeEmail } from "../utils/credentials.js";
+import { normalizeSignInName } from "../utils/credentials.js";
 import { AppError } from "../utils/errors.js";
 
 const DEFAULT_WINDOW = "15 minutes";
@@ -35,8 +35,8 @@ export function perAccountLimit(app: FastifyInstance, max: number, timeWindow = 
     max,
     timeWindow,
     keyGenerator: (request) => {
-      const { email } = request.body as { email: string };
-      return `account-${request.ip}-${normalizeEmail(email)}`;
+      const { signInName } = request.body as { signInName: string };
+      return `account-${request.ip}-${normalizeSignInName(signInName)}`;
     },
   });
   return async (request: FastifyRequest) => {

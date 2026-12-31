@@ -37,6 +37,7 @@ import {
   FaBars,
   FaTimes,
 } from "react-icons/fa";
+import { getSignInName } from "@/utils/signInName.js";
 
 const NAV_ICON_MAP = {
   home: FaHome,
@@ -162,7 +163,7 @@ function Navbar() {
                     <UserSummary
                       user={user}
                       icon={UserRoleIcon}
-                      detail={user.name?.trim().toLowerCase() === roleLabel.toLowerCase() ? user.email || roleLabel : roleLabel}
+                      detail={user.name?.trim().toLowerCase() === roleLabel.toLowerCase() ? getSignInName(user) || roleLabel : roleLabel}
                     />
                   </div>
                 )}
@@ -278,7 +279,7 @@ function Navbar() {
                               {user.name}
                             </div>
                             <div className="text-xs text-muted-foreground truncate mt-0.5">
-                              {user.email}
+                              {getSignInName(user)}
                             </div>
                             <div
                               className={cn(

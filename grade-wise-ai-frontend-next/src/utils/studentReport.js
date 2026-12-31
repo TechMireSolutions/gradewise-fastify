@@ -1,3 +1,4 @@
+import { getSignInName } from "./signInName.js";
 import { formatDate } from "./formatDate.js";
 import { getAttemptSummary } from "./attemptSummary.js";
 import { getReportLabels } from "./reportLabels.js";
@@ -53,7 +54,7 @@ export async function downloadStudentReport({ user, details }) {
   writeLine(`${labels.assessment}: ${summary.title}`, 55, 16, BLACK);
   // Brackets around Latin text are misplaced in a right-to-left line.
   const name = user?.name || labels.student;
-  const email = user?.email || "";
+  const email = getSignInName(user);
   writeLine(`${labels.student}: ${isRtl ? `${name} - ${email}` : `${name} (${email})`}`, 65, 11, GRAY);
   writeLine(`${labels.date}: ${formatDate(new Date())}`, 72, 11, GRAY);
 

@@ -3,25 +3,27 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CANDIDATES_KEY } from "@/features/assessments/api.js";
-import { checkImportEmailsApi, importStudentsApi } from "@/features/students/api.js";
+import { checkImportStudentsApi, importStudentsApi } from "@/features/students/api.js";
 import useUnsavedChanges from "@/hooks/useUnsavedChanges.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import {
   checkStudents,
   countStudents,
   detectColumns,
-  getCheckableEmails,
+  getCheckableStudents,
+  getCheckKey,
   hasProblem,
   isImportable,
   MAX_IMPORT_STUDENTS,
   normalizeRows,
   readStudents,
+  toListedStudent,
 } from "@/utils/studentImport.js";
 
 const NO_LIST = { rows: [], layout: null, students: [] };
 
 /**
- * State of `StudentImport`: the list, what the server knows about its addresses, and the result.
+ * State of `StudentImport`: the list, what the server knows about its students, and the result.
  * Keep it above any tabs, so that leaving the tab loses neither the list nor the passwords.
  * With `assessmentId` the students are enrolled there. With `instituteId` they join that institute,
  * and the chosen class.
@@ -39,17 +41,18 @@ export default function useStudentImport({ assessmentId, instituteId, onImported
   const [result, setResult] = useState(null);
   const [isSaved, setIsSaved] = useState(false);
 
-  const students = useMemo(() => checkStudents(list.students, statuses), [list.students, statuses]);
+  const students = useMemo(() => checkStudents(list.students, statuses, { hasRollNumbers: Boolean(instituteId) }),
+    [list.students, statuses, instituteId]);
   const importable = students.filter(isImportable);
   const step = result ? "result" : list.layout ? "check" : "add";
   const leaving = useUnsavedChanges(Boolean(result?.credentials.length) && !isSaved);
 
-  const checkEmails = useCallback(async (emails) => {
+  const checkWithServer = useCallback(async (asked) => {
     setCheckError(null);
-    if (emails.length === 0) return;
+    if (asked.length === 0) return;
     try {
-      const { data } = await checkImportEmailsApi(emails, instituteId);
-      setStatuses((known) => new Map([...known, ...data.data.map(({ email, status }) => [email, status])]));
+      const { data } = await checkImportStudentsApi(asked.map(toListedStudent), instituteId);
+      setStatuses((known) => new Map([...known, ...asked.map((student, index) => [getCheckKey(student), data.data[index]])]));
     } catch (err) {
       setCheckError(getErrorMessage(err, "The list could not be checked."));
     }
@@ -58,7 +61,7 @@ export default function useStudentImport({ assessmentId, instituteId, onImported
   const showStudents = (rows, layout) => {
     const found = readStudents(rows, layout);
     setList({ rows, layout, students: found });
-    checkEmails(getCheckableEmails(found));
+    checkWithServer(getCheckableStudents(found));
   };
 
   /** `read` returns or resolves to the rows of a file or of pasted text. */
@@ -69,7 +72,7 @@ export default function useStudentImport({ assessmentId, instituteId, onImported
       const rows = normalizeRows(await read());
       const layout = detectColumns(rows, { hasRollNumbers: Boolean(instituteId) });
       const count = rows.length - (layout.hasHeader ? 1 : 0);
-      if (count < 1) throw new Error("No students were found. Check that the list has names and email addresses.");
+      if (count < 1) throw new Error("No students were found. Check that the list has names and, for each, something to sign in with.");
       if (count > MAX_IMPORT_STUDENTS) {
         throw new Error(`This list has ${countStudents(count)}. Split it into lists of ${MAX_IMPORT_STUDENTS} or fewer.`);
       }
@@ -85,7 +88,7 @@ export default function useStudentImport({ assessmentId, instituteId, onImported
 
   const editStudent = (key, changes) => {
     changeStudents((all) => all.map((student) => (student.key === key ? { ...student, ...changes } : student)));
-    checkEmails(getCheckableEmails([changes]).filter((email) => !statuses.has(email)));
+    checkWithServer(getCheckableStudents([changes]).filter((student) => !statuses.has(getCheckKey(student))));
   };
 
   const startOver = () => {
@@ -102,7 +105,7 @@ export default function useStudentImport({ assessmentId, instituteId, onImported
     setError(null);
     try {
       const { data } = await importStudentsApi({
-        students: importable.map(({ name, email, rollNumber }) => ({ name, email, ...(rollNumber && { rollNumber }) })),
+        students: importable.map(toListedStudent),
         signInMethod,
         ...(assessmentId && { assessmentId: Number(assessmentId) }),
         ...(instituteId && { instituteId, ...(classId && { classId: Number(classId) }) }),
@@ -113,7 +116,7 @@ export default function useStudentImport({ assessmentId, instituteId, onImported
     } catch (err) {
       setError(getErrorMessage(err, "The students could not be imported."));
       // The answer may have been lost after the accounts were made: show who exists now.
-      checkEmails(getCheckableEmails(list.students));
+      checkWithServer(getCheckableStudents(list.students));
     } finally {
       setBusy(null);
     }
@@ -132,7 +135,7 @@ export default function useStudentImport({ assessmentId, instituteId, onImported
     importable,
     isChecking: !checkError && students.some(({ status }) => status === "checking"),
     checkError,
-    retryCheck: () => checkEmails(getCheckableEmails(list.students)),
+    retryCheck: () => checkWithServer(getCheckableStudents(list.students)),
     signInMethod,
     setSignInMethod,
     addList,

@@ -1,4 +1,5 @@
 import { RoleBadge, UserAvatar, joinedDate } from "./UserCells.jsx";
+import { getSignInName } from "@/utils/signInName.js";
 
 /** A short user list for dashboards: a table, or cards on phones. */
 export default function CompactUserList({ users, renderActions }) {
@@ -31,7 +32,7 @@ export default function CompactUserList({ users, renderActions }) {
                     <UserAvatar userData={userData} className="w-8 h-8 text-xs" />
                     <div className="min-w-0">
                       <p className="font-semibold text-foreground truncate">{userData.name}</p>
-                      <p className="text-muted-foreground text-xs truncate">{userData.email}</p>
+                      <p className="text-muted-foreground text-xs truncate">{getSignInName(userData)}</p>
                     </div>
                   </div>
                 </td>
@@ -61,7 +62,7 @@ export default function CompactUserList({ users, renderActions }) {
               <UserAvatar userData={userData} className="w-10 h-10 text-sm" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-sm text-foreground truncate">{userData.name}</p>
-                <p className="text-xs text-muted-foreground truncate">{userData.email}</p>
+                <p className="text-xs text-muted-foreground truncate">{getSignInName(userData)}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-1.5">
                   <RoleBadge role={userData.role} className="px-2 py-0.5 border" />
                   <span className="text-xs text-muted-foreground">

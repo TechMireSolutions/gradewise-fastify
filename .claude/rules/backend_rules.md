@@ -37,6 +37,7 @@ trigger: glob
 - Imported students start unverified: with no password (invited by email) or with `temporaryPasswordExpires` set (password handed out). `isAwaitingFirstSignIn` in `user-accounts.ts` is the one definition. A temporary password never opens a session: `loginService` returns a one-time `resetId` for choosing a new one. Only its hash is stored; never log it.
 - `perAccountLimit()` limits sign-in tries per account beside the wider per-IP limit, because a class shares one address.
 - One-click sign-in needs the httpOnly `gradewise_remember_<userId>` cookie (`utils/remember-token.ts`). Knowing an email or id is never enough.
+- `users.email` can be null (students without email). Show people by `signInName` (`signInNameColumn` in lists, `getSignInName()` for one account), and never use an email address as the key of an account.
 - Google sign-in: the client sends `{ idToken }`; verify with `verifyGoogleIdToken()`. Needs `FIREBASE_PROJECT_ID`.
 - The first super admin is seeded from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` by `npm run db:seed`, only when none exists.
 - Passwords: `PasswordSchema` in `schemas/common.ts` (8+ characters, upper and lower case, a number, a symbol). Keep it matching the frontend `schemas/fields.js`.

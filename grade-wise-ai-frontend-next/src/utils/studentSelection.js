@@ -1,3 +1,5 @@
+import { getSignInName } from "./signInName.js";
+
 /**
  * Students ticked for enrollment, as a Map from id to student. It keeps students of other pages
  * and filters, so a change of either never loses a tick. Every function returns a new Map.
@@ -11,9 +13,10 @@ const getSelectable = (students) => students.filter((student) => !student.isEnro
 /** Adds students who are not enrolled yet, up to `MAX_SELECTED`. */
 export function addStudents(selection, students) {
   const next = new Map(selection);
-  for (const { id, name, email } of getSelectable(students)) {
+  for (const student of getSelectable(students)) {
+    const { id, name } = student;
     if (next.size >= MAX_SELECTED && !next.has(id)) break;
-    next.set(id, { id, name, email });
+    next.set(id, { id, name, signInName: getSignInName(student) });
   }
   return next;
 }

@@ -6,13 +6,13 @@ export default function SuperAdminAnalyticsVerificationCard({ users, verificatio
     <AnalyticsCard
       icon={FaCheckCircle}
       iconClassName="text-primary"
-      title="Email Verification"
+      title="Verified Accounts"
       badge={
         <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/25 whitespace-nowrap">
           {verificationRate}% Verified
         </span>
       }
-      description="Accounts that have confirmed their email address, and those that have not."
+      description="Accounts that have confirmed their email address or chosen their own password, and those that have not."
     >
       <div className="grid grid-cols-2 gap-4">
         <FigureTile

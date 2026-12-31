@@ -12,6 +12,7 @@ import {
   setRememberCookie,
 } from "../../utils/remember-token.js";
 import type { User } from "../../db/schema.js";
+import { getSignInName } from "./sign-in-name.js";
 import { findUserById } from "./user-accounts.js";
 import {
   SignupSchema,
@@ -37,14 +38,15 @@ import {
   changePasswordService,
 } from "./auth.service.js";
 
-function toUserSummary(user: Pick<User, "id" | "name" | "email" | "role">) {
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+/** `email` is null for students without one. `signInName` is what the person signs in with. */
+async function toUserSummary(user: Pick<User, "id" | "name" | "email" | "role">) {
+  return { id: user.id, name: user.name, email: user.email, signInName: await getSignInName(user), role: user.role };
 }
 
 /** `userRole` and `routeRole` repeat `role` for the web app. */
-function toSignedInUser(user: User) {
+async function toSignedInUser(user: User) {
   return {
-    ...toUserSummary(user),
+    ...(await toUserSummary(user)),
     userRole: user.role,
     routeRole: user.role,
     verified: user.verified,
@@ -74,7 +76,7 @@ export default async function authModule(app: FastifyInstance) {
           : "Account created, but the verification email could not be sent. Please contact support.",
       emailVerificationRequired: !sessionIssued,
       user: sessionIssued
-        ? { ...toUserSummary(user), verified: user.verified }
+        ? { ...(await toUserSummary(user)), verified: user.verified }
         : undefined,
     });
   });
@@ -102,7 +104,7 @@ export default async function authModule(app: FastifyInstance) {
     return reply.send({
       success: true,
       message: "Login successful",
-      user: toSignedInUser(user),
+      user: await toSignedInUser(user),
     });
   });
 
@@ -116,7 +118,7 @@ export default async function authModule(app: FastifyInstance) {
     return reply.send({
       success: true,
       message: "Google authentication successful",
-      user: { ...toUserSummary(user), verified: user.verified },
+      user: { ...(await toUserSummary(user)), verified: user.verified },
     });
   });
 
@@ -132,7 +134,7 @@ export default async function authModule(app: FastifyInstance) {
       return reply.send({
         success: true,
         message: "Remembered account sign-in successful",
-        user: toSignedInUser(user),
+        user: await toSignedInUser(user),
       });
     } catch (err) {
       clearRememberCookie(reply, userId);
@@ -171,7 +173,7 @@ export default async function authModule(app: FastifyInstance) {
     }
     return reply.send({
       success: true,
-      user: { ...toUserSummary(user), verified: user.verified, provider: user.provider },
+      user: { ...(await toUserSummary(user)), verified: user.verified, provider: user.provider },
     });
   });
 
@@ -226,7 +228,7 @@ export default async function authModule(app: FastifyInstance) {
     return reply.code(201).send({
       success: true,
       message: "Student registered successfully.",
-      user: toUserSummary(student),
+      user: await toUserSummary(student),
     });
   });
 

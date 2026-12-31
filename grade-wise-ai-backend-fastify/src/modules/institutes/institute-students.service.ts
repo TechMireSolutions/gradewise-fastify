@@ -1,12 +1,14 @@
-import { and, asc, count, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { classMembers, instituteClasses, instituteMembers, users } from "../../db/schema.js";
-import { ConflictError, NotFoundError } from "../../utils/errors.js";
+import { AppError, ConflictError, NotFoundError } from "../../utils/errors.js";
 import { containsPattern } from "../../utils/search-pattern.js";
+import { signInNameColumn } from "../auth/sign-in-name.js";
 import { isAwaitingFirstSignIn, signInStatusColumn, type Transaction } from "../auth/user-accounts.js";
 import {
   isActiveMember,
   isInClass,
+  isInstituteStudent,
   isManager,
   requireInstituteManager,
   requireInstituteStaff,
@@ -15,6 +17,17 @@ import {
 } from "./institute-access.js";
 import { endMembership, findActiveMember, lockInstitute } from "./institute-members.js";
 import type { StudentsQuery } from "./institutes.schema.js";
+
+/**
+ * Current students this institute registered whom its managers may give a new link or password:
+ * until they first sign in, and always when they have no email, because nobody else can help them.
+ */
+export const mayGetNewSignIn = (instituteId: number): SQL =>
+  and(
+    eq(users.registeredInstituteId, instituteId),
+    isInstituteStudent(instituteId),
+    or(isAwaitingFirstSignIn, isNull(users.email))
+  ) as SQL;
 
 /** Which of these accounts work in the institute, and so cannot be its students. */
 export async function findStaffAmong(
@@ -128,11 +141,11 @@ export async function listStudentsService(instituteId: number, query: StudentsQu
     visibleStudents(access, requester.id),
     query.classId ? isInClass(query.classId, instituteId) : undefined,
     search
-      ? or(ilike(users.name, search), ilike(users.email, search), ilike(instituteMembers.rollNumber, search))
+      ? or(ilike(users.name, search), ilike(signInNameColumn, search), ilike(instituteMembers.rollNumber, search))
       : undefined
   );
   const canReissue = isManager(access)
-    ? sql<boolean>`(${users.registeredInstituteId} = ${instituteId} and ${isAwaitingFirstSignIn}) is true`
+    ? sql<boolean>`(${mayGetNewSignIn(instituteId)}) is true`
     : sql<boolean>`false`;
 
   const [students, [counts]] = await Promise.all([
@@ -141,6 +154,7 @@ export async function listStudentsService(instituteId: number, query: StudentsQu
         id: users.id,
         name: users.name,
         email: users.email,
+        signInName: signInNameColumn,
         rollNumber: instituteMembers.rollNumber,
         signInStatus: signInStatusColumn,
         canReissue,
@@ -174,6 +188,11 @@ async function findStudentToChange(trx: Transaction, instituteId: number, userId
   return member;
 }
 
+async function hasNoEmail(trx: Transaction, userId: number): Promise<boolean> {
+  const [user] = await trx.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+  return user?.email === null;
+}
+
 export async function updateStudentService(
   instituteId: number,
   userId: number,
@@ -183,6 +202,9 @@ export async function updateStudentService(
   await requireInstituteManager(instituteId, requester);
   await db.transaction(async (trx) => {
     const member = await findStudentToChange(trx, instituteId, userId);
+    if (!rollNumber && (await hasNoEmail(trx, userId))) {
+      throw new AppError("ROLL_NUMBER_NEEDED", "This student has no email and signs in with the roll number. Enter another one instead.", 400);
+    }
     if (rollNumber) await claimRollNumbers(trx, instituteId, [rollNumber], [userId]);
     await trx.update(instituteMembers).set({ rollNumber }).where(eq(instituteMembers.id, member.id));
   });

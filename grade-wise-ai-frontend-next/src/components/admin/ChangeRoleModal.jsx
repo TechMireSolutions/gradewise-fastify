@@ -7,6 +7,7 @@ import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { UserAvatar } from "@/components/admin/UserCells.jsx";
 import RoleSelectorCards from "@/components/admin/RoleSelectorCards.jsx";
 import { formatRole } from "@/utils/roleDisplay.js";
+import { getSignInName } from "@/utils/signInName.js";
 
 export default function ChangeRoleModal({
   isOpen,
@@ -52,7 +53,7 @@ export default function ChangeRoleModal({
               <h3 className="font-semibold text-foreground text-base truncate">{user.name}</h3>
               <StatusBadge size="sm">Current: {formatRole(user.role)}</StatusBadge>
             </div>
-            <p className="text-xs text-muted-foreground truncate mt-0.5">{user.email}</p>
+            <p className="text-xs text-muted-foreground truncate mt-0.5">{getSignInName(user)}</p>
           </div>
         </div>
 

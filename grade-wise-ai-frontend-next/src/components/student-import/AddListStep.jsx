@@ -33,8 +33,10 @@ export default function AddListStep({ studentImport }) {
     <div className="space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-sm text-muted-foreground text-pretty">
-          Your list needs a name and an email address for each student, up to {MAX_IMPORT_STUDENTS} at a time.
-          {isForInstitute && " A roll number is optional."} Other columns are ignored.
+          Your list needs a name and {isForInstitute ? "an email address or a roll number" : "an email address"} for each
+          student, up to {MAX_IMPORT_STUDENTS} at a time.
+          {isForInstitute && " Students without email sign in with the institute's code and their roll number."} Other
+          columns are ignored.
         </p>
         <Button type="button" variant="secondary" size="sm" onClick={() => downloadCsv(buildTemplateCsv({ hasRollNumbers: isForInstitute }), "students_template.csv")}>
           <FaDownload aria-hidden="true" />

@@ -16,6 +16,7 @@ import {
   getCompletedAttempt,
   isStudentAttempt,
 } from "../analytics/shared.js";
+import { signInNameColumn } from "../auth/sign-in-name.js";
 import type { AssessmentScopeQuery } from "../../schemas/common.js";
 import { hasStudiedAt, isInstituteStudent, type Requester } from "../institutes/institute-access.js";
 
@@ -122,6 +123,7 @@ export async function getAssessmentStudents(
       studentId: users.id,
       name: users.name,
       email: users.email,
+      signInName: signInNameColumn,
       // In an institute, what someone is there counts: a teacher elsewhere may be its student.
       isStudent: instituteId
         ? sql<boolean>`${isInstituteStudent(instituteId)}`
@@ -242,6 +244,7 @@ export async function getAssessmentStudents(
       studentId: student.studentId,
       name: student.name,
       email: student.email,
+      signInName: student.signInName,
       isEnrolled: student.enrollmentId !== null,
       /** Listed, but left out of the class figures. */
       isStaff: attempt?.isStaff ?? !student.isStudent,

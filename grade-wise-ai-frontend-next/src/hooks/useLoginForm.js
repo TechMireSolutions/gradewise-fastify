@@ -23,7 +23,7 @@ export default function useLoginForm() {
 
   const form = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { signInName: "", password: "" },
   });
 
   const handleLogin = form.handleSubmit(async (data) => {

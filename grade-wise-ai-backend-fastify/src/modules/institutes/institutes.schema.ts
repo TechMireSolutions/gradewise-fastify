@@ -10,8 +10,8 @@ const PersonNameSchema = z.string().trim().min(2).max(100).transform((value) => 
 const EmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const InstituteNameSchema = z.string().trim().min(2).max(120);
 
-/** Students will sign in with this code and their roll number, so it holds no hyphen and never changes. */
-const InstituteCodeSchema = z
+/** Students without email sign in with this code and their roll number, so it holds no hyphen and never changes. */
+export const InstituteCodeSchema = z
   .string()
   .trim()
   .toUpperCase()

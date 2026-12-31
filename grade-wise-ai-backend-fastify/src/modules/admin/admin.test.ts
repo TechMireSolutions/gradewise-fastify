@@ -127,7 +127,7 @@ describe("Admin Service Logic", () => {
   });
 
   it("lets super admins promote users to super_admin", async () => {
-    const limit = vi.fn().mockResolvedValue([{ id: 7, role: "admin" }]);
+    const limit = vi.fn().mockResolvedValue([{ id: 7, role: "admin", email: "a@example.test" }]);
     vi.spyOn(db, "select").mockReturnValue({
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockReturnValue({ limit }),
@@ -141,6 +141,14 @@ describe("Admin Service Logic", () => {
 
     await expect(changeUserRoleService(7, "super_admin", 1, "super_admin")).resolves.toEqual(promoted);
     expect(set).toHaveBeenCalledWith(expect.objectContaining({ role: "super_admin" }));
+  });
+
+  it("gives no staff role to a student without email, whose institute can set their password", async () => {
+    const limit = vi.fn().mockResolvedValue([{ id: 9, role: "student", email: null }]);
+    vi.spyOn(db, "select").mockReturnValue({
+      from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit }) }),
+    } as never);
+    await expect(changeUserRoleService(9, "instructor", 1, "super_admin")).rejects.toThrow("no email address");
   });
 
   it("prevents admins from modifying an existing super_admin", async () => {

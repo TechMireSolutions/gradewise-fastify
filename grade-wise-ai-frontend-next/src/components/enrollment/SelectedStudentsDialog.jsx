@@ -2,6 +2,7 @@ import { FaTimes, FaUsers } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { Button, DialogShell } from "@/components/ui/index.js";
+import { getSignInName } from "@/utils/signInName.js";
 
 /** Everyone ticked so far, on any page, so that a wrong one can be taken out. */
 export default function SelectedStudentsDialog({ isOpen, onClose, selection, onRemove }) {
@@ -25,7 +26,7 @@ export default function SelectedStudentsDialog({ isOpen, onClose, selection, onR
                   <p className="truncate text-sm font-semibold text-foreground">
                     <bdi>{student.name}</bdi>
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">{student.email}</p>
+                  <p className="truncate text-xs text-muted-foreground">{getSignInName(student)}</p>
                 </div>
                 <button
                   type="button"

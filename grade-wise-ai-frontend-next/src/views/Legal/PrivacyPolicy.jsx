@@ -21,7 +21,7 @@ const sections = [
     title: "What we collect",
     content: (
       <ul>
-        <li><strong>Account details:</strong> your name, email address, role, whether your email is verified, and a protected (hashed) form of your password.</li>
+        <li><strong>Account details:</strong> your name, email address (if you have one), role, whether your email is verified, and a protected (hashed) form of your password.</li>
         <li><strong>Google sign-in:</strong> if you use it, your name, email address and Google account identifier. We never receive your Google password.</li>
         <li><strong>Student records:</strong> enrollments, attempts, start and finish times, questions, answers, scores and feedback.</li>
         <li><strong>Instructor content:</strong> assessment titles, instructions, settings and links to source material.</li>
@@ -37,7 +37,7 @@ const sections = [
     content: (
       <p>
         Most of it comes from you or is created as you use the service. An instructor or administrator may also give us your
-        name and email address to create your account or enroll you.
+        name and email address to create your account or enroll you. A school can also register you without an email address: you then sign in with the school&apos;s code and your roll number.
       </p>
     ),
   },
@@ -87,7 +87,7 @@ const sections = [
       <>
         <ul>
           <li><strong>Instructors and administrators</strong> see the student details and results they need for their role. An instructor finds only students they registered or already teach, and sees results only for their own assessments. Someone who already knows your email address can enroll you in their assessment.</li>
-          <li><strong>Your institutes</strong>, if a school or academy added you: its owner and admins see your name, email address, roll number, classes and your results in that institute&apos;s assessments. Its teachers see its students, or only those of their own classes. An institute can also allow its teachers to enroll its students in their private assessments. An institute never sees your private assessments or those of another institute.</li>
+          <li><strong>Your institutes</strong>, if a school or academy added you: its owner and admins see your name, email address, roll number, classes and your results in that institute&apos;s assessments. Its teachers see its students, or only those of their own classes. An institute can also allow its teachers to enroll its students in their private assessments. If you have no email address, its owner and admins can also give you a new password. An institute never sees your private assessments or those of another institute.</li>
           <li><strong>AI providers</strong> receive the content described above.</li>
           <li><strong>Google</strong> provides sign-in (Firebase), email delivery (Gmail) and protection against bots (reCAPTCHA).</li>
           <li><strong>Hosting providers</strong> store and run the service for us.</li>

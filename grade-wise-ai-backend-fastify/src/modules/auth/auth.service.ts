@@ -14,6 +14,7 @@ import {
   NO_PENDING_SIGN_IN,
   signInStatusColumn,
 } from "./user-accounts.js";
+import { findUserBySignInName, signInNameColumn } from "./sign-in-name.js";
 import { issueResetToken } from "./auth-recovery.service.js";
 import {
   ServiceUnavailableError,
@@ -42,6 +43,7 @@ export async function getRegisteredStudentsService(requesterId: number, requeste
       id: users.id,
       name: users.name,
       email: users.email,
+      signInName: signInNameColumn,
       role: users.role,
       createdAt: users.createdAt,
       signInStatus: signInStatusColumn,
@@ -174,10 +176,10 @@ async function exchangeTemporaryPassword(user: User, password: string): Promise<
 
 /** Returns the account, or a `resetId` when the student must first choose their own password. */
 export async function loginService(input: {
-  email: string;
+  signInName: string;
   password: string;
 }): Promise<{ user: User } | { resetId: string }> {
-  const user = await findUserByEmail(input.email);
+  const user = await findUserBySignInName(input.signInName);
   if (!user) throw new UnauthorizedError("INVALID_CREDENTIALS");
   if (user.provider === "google") throw new UnauthorizedError("USE_GOOGLE_SIGNIN");
   if (user.temporaryPasswordExpires) return exchangeTemporaryPassword(user, input.password);

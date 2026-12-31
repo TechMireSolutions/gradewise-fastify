@@ -37,3 +37,8 @@ export function hashTemporaryPassword(password: string): Promise<string> {
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
+
+/** The one form of what people type to sign in: an email address, or a sign-in name such as "CITY-1042". */
+export function normalizeSignInName(value: string): string {
+  return value.includes("@") ? normalizeEmail(value) : value.trim().toUpperCase();
+}

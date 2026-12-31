@@ -1,0 +1,2 @@
+ALTER TABLE "users" ALTER COLUMN "email" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_email_or_student" CHECK ("users"."email" is not null or "users"."role" = 'student');

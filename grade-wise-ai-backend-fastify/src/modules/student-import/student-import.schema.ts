@@ -7,19 +7,29 @@ export const MAX_IMPORT_STUDENTS = 500;
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const name = z.string().trim().min(2).max(100).transform((value) => value.replace(/\s+/g, " "));
 
-/** How new students get their first password. */
+/** How new students get their first password. Those without email always get a temporary one. */
 const SignInMethodSchema = z.enum(["invite", "temporary_password"]);
 export type SignInMethod = z.infer<typeof SignInMethodSchema>;
 
 const instituteId = z.number().int().positive().optional();
 
-export const CheckEmailsSchema = z.object({
-  emails: z.array(email).min(1).max(MAX_IMPORT_STUDENTS),
+const Student = z.object({ name, email: email.optional(), rollNumber: RollNumberSchema.optional() });
+export type ListedStudent = z.infer<typeof Student>;
+
+/** Without email, a student signs in with the institute's code and their roll number. */
+const canSignIn = (students: ListedStudent[], instituteId: number | undefined) =>
+  students.every((student) => student.email || (instituteId && student.rollNumber));
+const NO_SIGN_IN = {
+  message: "Each student needs an email address or, in an institute, a roll number.",
+  path: ["students"],
+};
+
+export const CheckStudentsSchema = z.object({
+  students: z.array(Student).min(1).max(MAX_IMPORT_STUDENTS),
   /** Checks them for this institute instead of for private work. */
   instituteId,
-});
-
-export type CheckEmailsInput = z.infer<typeof CheckEmailsSchema>;
+}).refine(({ students, instituteId }) => canSignIn(students, instituteId), NO_SIGN_IN);
+export type CheckStudentsInput = z.infer<typeof CheckStudentsSchema>;
 
 const hasNoRepeats = (values: (string | undefined)[]) => {
   const given = values.filter((value) => value !== undefined);
@@ -28,7 +38,7 @@ const hasNoRepeats = (values: (string | undefined)[]) => {
 
 export const ImportStudentsSchema = z.object({
   students: z
-    .array(z.object({ name, email, rollNumber: RollNumberSchema.optional() }))
+    .array(Student)
     .min(1)
     .max(MAX_IMPORT_STUDENTS)
     .refine((students) => hasNoRepeats(students.map((student) => student.email)), {
@@ -45,7 +55,7 @@ export const ImportStudentsSchema = z.object({
 }).refine(({ assessmentId, instituteId }) => !assessmentId || !instituteId, {
   message: "Add students to the institute first, then enroll them.",
   path: ["assessmentId"],
-});
+}).refine(({ students, instituteId }) => canSignIn(students, instituteId), NO_SIGN_IN);
 export type ImportStudentsInput = z.infer<typeof ImportStudentsSchema>;
 
 export const ReissueSchema = z.object({

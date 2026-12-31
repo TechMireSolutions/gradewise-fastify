@@ -9,9 +9,11 @@ import { SIGN_IN_STATUSES } from "@/utils/signInStatus.js";
 import { countStudents } from "@/utils/studentImport.js";
 import ClassSelect from "./ClassSelect.jsx";
 import PersonRow from "./PersonRow.jsx";
+import { getSignInName } from "@/utils/signInName.js";
 
 function StudentRow({ student, isTicked, onToggle, canManage, onAct }) {
   const { name, email, rollNumber, classes, canReissue } = student;
+  const reissueLabel = email ? "New link or password" : "New password";
   const status = SIGN_IN_STATUSES[student.signInStatus];
   return (
     <li>
@@ -24,7 +26,7 @@ function StudentRow({ student, isTicked, onToggle, canManage, onAct }) {
           )
         }
         name={name}
-        detail={email}
+        detail={getSignInName(student)}
         note={[rollNumber && `Roll number ${rollNumber}`, ...classes.map(getClassLabel)].filter(Boolean).join(" · ") || "No class yet"}
         badge={
           canManage &&
@@ -38,8 +40,8 @@ function StudentRow({ student, isTicked, onToggle, canManage, onAct }) {
         {canManage && (
           <>
             {canReissue && (
-              <Button type="button" size="sm" variant="secondary" onClick={() => onAct("reissue", student)} aria-label={`New link or password for ${name}`}>
-                New link or password
+              <Button type="button" size="sm" variant="secondary" onClick={() => onAct("reissue", student)} aria-label={`${reissueLabel} for ${name}`}>
+                {reissueLabel}
               </Button>
             )}
             <Button type="button" size="sm" variant="secondary" onClick={() => onAct("roll", student)} aria-label={`Roll number of ${name}`}>

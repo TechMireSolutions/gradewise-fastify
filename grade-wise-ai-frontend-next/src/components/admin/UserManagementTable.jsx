@@ -3,6 +3,7 @@ import { FaCalendarAlt, FaUsers } from "react-icons/fa";
 import EmptyState from "@/components/ui/EmptyState.jsx";
 import CompactUserList from "./CompactUserList.jsx";
 import { RoleBadge, UserActions, UserAvatar, VerifiedBadge, joinedDate } from "./UserCells.jsx";
+import { getSignInName } from "@/utils/signInName.js";
 
 export default function UserManagementTable({
   users,
@@ -61,7 +62,7 @@ export default function UserManagementTable({
                     <UserAvatar userData={userData} className="w-10 h-10" />
                     <div>
                       <div className="text-sm font-semibold text-secondary-foreground">{userData.name}</div>
-                      <div className="text-xs text-muted-foreground">{userData.email}</div>
+                      <div className="text-xs text-muted-foreground">{getSignInName(userData)}</div>
                     </div>
                   </div>
                 </td>
@@ -96,7 +97,7 @@ export default function UserManagementTable({
                   <h3 className="font-semibold text-foreground text-sm truncate">{userData.name}</h3>
                   <VerifiedBadge verified={userData.verified} size="sm" />
                 </div>
-                <p className="text-xs text-muted-foreground truncate mb-2">{userData.email}</p>
+                <p className="text-xs text-muted-foreground truncate mb-2">{getSignInName(userData)}</p>
                 <div className="flex items-center gap-2 flex-wrap">
                   <RoleBadge role={userData.role} className="px-2.5 py-0.5" />
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

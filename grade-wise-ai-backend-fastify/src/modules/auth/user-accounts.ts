@@ -100,11 +100,12 @@ export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Creates student accounts that still need a first password, and returns those
- * created. An address that someone else has just registered is left alone.
+ * created. An address that someone else has just registered is left alone. The hash tells students
+ * without an address apart: it has its own salt, so no two are equal.
  */
 export function createPendingStudents(
   trx: Transaction,
-  students: { name: string; email: string; password: string | null; temporaryPasswordExpires: Date | null }[],
+  students: { name: string; email: string | null; password: string | null; temporaryPasswordExpires: Date | null }[],
   createdBy: number,
   registeredInstituteId: number | null = null
 ) {
@@ -121,5 +122,5 @@ export function createPendingStudents(
       }))
     )
     .onConflictDoNothing({ target: users.email })
-    .returning({ id: users.id, name: users.name, email: users.email });
+    .returning({ id: users.id, email: users.email, password: users.password });
 }

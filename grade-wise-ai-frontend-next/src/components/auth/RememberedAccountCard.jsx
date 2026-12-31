@@ -36,7 +36,7 @@ export default function RememberedAccountCard({
 
   const firstName = account.name
     ? account.name.trim().split(" ")[0]
-    : account.email.split("@")[0];
+    : account.signInName.split("@")[0];
 
   return (
     <div
@@ -76,7 +76,7 @@ export default function RememberedAccountCard({
           <span className="block text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
             Sign in as {firstName}
           </span>
-          <span className="block text-xs text-muted-foreground truncate">{account.email}</span>
+          <span className="block text-xs text-muted-foreground truncate">{account.signInName}</span>
         </span>
 
         {account.provider === "google" && <GoogleColorIcon className="w-5 h-5 shrink-0" />}
@@ -85,9 +85,9 @@ export default function RememberedAccountCard({
       {onRemove && (
         <button
           type="button"
-          onClick={() => onRemove(account.email)}
+          onClick={() => onRemove(account)}
           disabled={disabled}
-          aria-label={`Remove ${account.email} from this browser`}
+          aria-label={`Remove ${account.signInName} from this browser`}
           className={cn(
             "me-1.5 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer disabled:cursor-not-allowed",
             focusRing

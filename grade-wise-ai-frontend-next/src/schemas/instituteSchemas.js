@@ -32,7 +32,18 @@ export const classSchema = z.object({
 
 export const rollNumberSchema = z.object({ rollNumber: rollNumberField });
 
-export const typedStudentSchema = z.object({ name: personName, email, rollNumber: rollNumberField });
+/** For a student without email, whose roll number is part of the sign-in name. */
+export const neededRollNumberSchema = rollNumberSchema.refine(({ rollNumber }) => rollNumber !== "", {
+  path: ["rollNumber"],
+  message: "This student has no email and signs in with the roll number",
+});
+
+export const typedStudentSchema = z
+  .object({ name: personName, email: z.union([z.string().trim().length(0), email]), rollNumber: rollNumberField })
+  .refine((student) => student.email !== "" || student.rollNumber !== "", {
+    path: ["email"],
+    message: "Enter an email address, or a roll number below",
+  });
 
 export const joinInstituteSchema = z
   .object({ password: passwordField, confirmPassword: z.string() })

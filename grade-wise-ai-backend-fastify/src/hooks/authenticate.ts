@@ -15,7 +15,7 @@ export async function authenticate(
   }
 
   const jwtUser = request.user as
-    | { id?: number; email?: string; role?: string; cv?: string }
+    | { id?: number; email?: string | null; role?: string; cv?: string }
     | undefined;
   if (!jwtUser?.id || !jwtUser?.role) {
     return reply.code(401).send({ success: false, message: "Invalid token payload" });
