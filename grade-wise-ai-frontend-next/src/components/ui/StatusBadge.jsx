@@ -3,15 +3,13 @@ import { cn } from "@/lib/cn.js";
 import { statusTone } from "@/lib/ui.js";
 
 const statusBadgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-xl border font-semibold whitespace-nowrap transition-colors duration-150",
+  "inline-flex items-center gap-1.5 rounded-md border font-medium whitespace-nowrap transition-colors duration-150",
   {
     variants: {
       variant: {
         success: statusTone.success,
         warning: statusTone.warning,
         info: statusTone.info,
-        purple: statusTone.purple,
-        sky: statusTone.sky,
         neutral: statusTone.neutral,
         danger: statusTone.danger,
       },

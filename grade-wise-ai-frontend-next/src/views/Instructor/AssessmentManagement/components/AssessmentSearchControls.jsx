@@ -13,7 +13,7 @@ export default function AssessmentSearchControls({
   placeholder = "Search assessments by title...",
 }) {
   return (
-    <div className={cn(card, "shadow-xl mb-6 p-4 sm:p-5")}>
+    <div className={cn(card, "mb-6 p-4 sm:p-5")}>
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <SearchField
           value={searchTerm}
@@ -29,9 +29,9 @@ export default function AssessmentSearchControls({
             aria-label="Table view"
             aria-pressed={viewMode === "table"}
             className={cn(
-              "min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border text-sm transition cursor-pointer",
+              "min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border text-sm transition cursor-pointer",
               viewMode === "table"
-                ? "bg-indigo-500/15 border-indigo-500 text-indigo-600 dark:text-indigo-400 font-semibold shadow-xs"
+                ? "bg-primary/10 border-primary text-primary font-semibold"
                 : "border-border text-muted-foreground hover:bg-input hover:text-foreground",
               focusRing
             )}
@@ -44,9 +44,9 @@ export default function AssessmentSearchControls({
             aria-label="Grid view"
             aria-pressed={viewMode === "grid"}
             className={cn(
-              "min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border text-sm transition cursor-pointer",
+              "min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border text-sm transition cursor-pointer",
               viewMode === "grid"
-                ? "bg-indigo-500/15 border-indigo-500 text-indigo-600 dark:text-indigo-400 font-semibold shadow-xs"
+                ? "bg-primary/10 border-primary text-primary font-semibold"
                 : "border-border text-muted-foreground hover:bg-input hover:text-foreground",
               focusRing
             )}

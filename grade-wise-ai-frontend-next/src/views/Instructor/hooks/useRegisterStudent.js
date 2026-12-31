@@ -33,7 +33,7 @@ export default function useRegisterStudent({ assessmentId, showModal, onRegister
   const enroll = async (email) => {
     try {
       await enrollStudent(assessmentId, email);
-      showModal("success", "Success", "Student registered and enrolled successfully!");
+      showModal("success", "Success", "Student registered and enrolled successfully");
     } catch (err) {
       onEnrollFailed?.(email);
       showModal(
@@ -61,7 +61,7 @@ export default function useRegisterStudent({ assessmentId, showModal, onRegister
     // The account exists from here on, whatever happens next.
     resetForm();
     if (assessmentId) await enroll(email);
-    else showModal("success", "Success", "Student registered successfully!");
+    else showModal("success", "Success", "Student registered successfully");
     queryClient.invalidateQueries({ queryKey: [CANDIDATES_KEY] });
     await onRegistered?.();
     setIsLoading(false);

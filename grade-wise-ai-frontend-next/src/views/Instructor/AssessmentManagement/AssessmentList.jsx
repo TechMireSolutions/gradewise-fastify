@@ -9,9 +9,8 @@ import {
 } from "@/lib/ui.js";
 import Link from "next/link";
 import { EmptyState, ErrorState, PageLoader, Button } from "@/components/ui/index.js";
-import { FaPlus, FaClipboardList } from "react-icons/fa";
+import { FaPlus } from "react-icons/fa";
 import PageHeader from "@/components/layout/PageHeader.jsx";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import { CardListSkeleton } from "@/components/dashboard/shared/index.js";
 import useAssessmentList from "./hooks/useAssessmentList.js";
@@ -46,14 +45,11 @@ export default function AssessmentList() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         <PageHeader
           eyebrow="Instructor Portal"
           title="Assessments"
           description="Create assessments, enroll students and follow their progress."
-          icon={FaClipboardList}
         >
           <Link
             href="/instructor/assessments/create"

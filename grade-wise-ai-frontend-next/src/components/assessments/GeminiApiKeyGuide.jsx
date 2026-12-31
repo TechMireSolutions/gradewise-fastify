@@ -6,8 +6,8 @@ import { getExamTranslation } from "@/utils/translations.js";
 
 export default function GeminiApiKeyGuide({ language = "en", className = "" }) {
   return (
-    <details className={cn("rounded-xl border border-border bg-input p-3 text-start", className)}>
-      <summary className={cn("flex min-h-11 cursor-pointer items-center rounded-lg text-xs font-semibold text-foreground", focusRing)}>
+    <details className={cn("rounded-lg border border-border bg-input p-3 text-start", className)}>
+      <summary className={cn("flex min-h-11 cursor-pointer items-center rounded-md text-xs font-semibold text-foreground", focusRing)}>
         {getExamTranslation(language, "keyGuideTitle")}
       </summary>
 
@@ -16,7 +16,7 @@ export default function GeminiApiKeyGuide({ language = "en", className = "" }) {
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg text-xs font-semibold text-indigo-700 underline underline-offset-2 dark:text-indigo-400",
+          "mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-md text-xs font-semibold text-primary underline underline-offset-2",
           focusRing
         )}
       >

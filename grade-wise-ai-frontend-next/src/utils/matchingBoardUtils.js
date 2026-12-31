@@ -1,10 +1,13 @@
+/** Line colors that stay apart from each other on a light and a dark card. */
 export const PAIR_PALETTE = [
-  "#818cf8", // indigo-400
-  "#a78bfa", // violet-400
-  "#38bdf8", // sky-400
-  "#2dd4bf", // teal-400
-  "#f472b6", // pink-400
-  "#fbbf24", // amber-400
+  "#4a7fb0",
+  "#b07d2b",
+  "#4f8a6b",
+  "#a8596b",
+  "#7a7f88",
+  "#5a9aa3",
+  "#94704f",
+  "#7d74a8",
 ];
 
 /** The color of the pair that starts at a Column A row. */

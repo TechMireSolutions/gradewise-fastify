@@ -11,7 +11,7 @@ import TemplateCard from "./TemplateCard.jsx";
 import TemplateNameDialog from "./TemplateNameDialog.jsx";
 
 const ICON_BUTTON =
-  "flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
 
 const describeTypes = (blocks) => [...new Set(blocks.map((block) => getTypeMeta(block.questionType).shortLabel))].join(", ");
 
@@ -50,7 +50,7 @@ export default function MyTemplates({ activeId, onApply, disabled }) {
 
   return (
     <section aria-labelledby="my-templates-title" className="space-y-3">
-      <h3 id="my-templates-title" className="text-sm font-bold text-foreground">
+      <h3 id="my-templates-title" className="text-sm font-semibold text-foreground">
         My templates
       </h3>
       <ul className="-m-1 grid max-h-80 grid-cols-1 gap-3 overflow-y-auto overscroll-contain p-1 @sm:grid-cols-2 @lg:grid-cols-3">

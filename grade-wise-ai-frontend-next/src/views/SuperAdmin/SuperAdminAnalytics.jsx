@@ -1,7 +1,6 @@
 "use client";
 
 import { page, pageInner } from "@/lib/ui.js";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import ErrorState from "@/components/ui/ErrorState.jsx";
 import PageLoader from "@/components/ui/PageLoader.jsx";
@@ -32,8 +31,6 @@ export default function SuperAdminAnalytics() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         <SuperAdminAnalyticsHeader
           refreshing={refreshing}

@@ -62,7 +62,7 @@ export default function SearchField({
             onClick={handleClear}
             aria-label="Clear search"
             className={cn(
-              "absolute end-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer",
+              "absolute end-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer",
               focusRing
             )}
           >

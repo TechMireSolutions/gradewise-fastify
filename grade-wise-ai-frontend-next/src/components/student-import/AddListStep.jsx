@@ -49,11 +49,11 @@ export default function AddListStep({ studentImport }) {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          "flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-          isDragging ? "border-accent bg-indigo-500/10" : "border-border bg-input/50"
+          "flex flex-col items-center gap-3 rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors",
+          isDragging ? "border-primary bg-primary/10" : "border-border bg-input/50"
         )}
       >
-        <FaFileUpload className="text-3xl text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
+        <FaFileUpload className="text-3xl text-primary" aria-hidden="true" />
         <input
           ref={inputRef}
           type="file"

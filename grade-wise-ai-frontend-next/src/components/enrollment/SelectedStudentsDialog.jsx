@@ -18,7 +18,7 @@ export default function SelectedStudentsDialog({ isOpen, onClose, selection, onR
         {students.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">No students selected.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <ul className="divide-y divide-border rounded-lg border border-border">
             {students.map((student) => (
               <li key={student.id} className="flex items-center justify-between gap-3 py-2 ps-4 pe-2 [content-visibility:auto] [contain-intrinsic-size:1px_61px]">
                 <div className="min-w-0">
@@ -32,7 +32,7 @@ export default function SelectedStudentsDialog({ isOpen, onClose, selection, onR
                   onClick={() => onRemove(student)}
                   aria-label={`Remove ${student.name} from the selection`}
                   className={cn(
-                    "flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground transition hover:bg-surface-elevated hover:text-foreground",
+                    "flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-surface-elevated hover:text-foreground",
                     focusRing
                   )}
                 >

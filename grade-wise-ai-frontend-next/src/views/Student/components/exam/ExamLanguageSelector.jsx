@@ -27,12 +27,12 @@ export default function ExamLanguageSelector({
 
   return (
     <div className="min-h-dvh flex items-center justify-center p-4" dir={isRTL ? "rtl" : "ltr"}>
-      <div className={cn("w-full max-w-2xl", card, "shadow-2xl p-6 sm:p-8 space-y-6")}>
+      <div className={cn("w-full max-w-2xl", card, "p-6 sm:p-8 space-y-6")}>
         <div className="flex items-center justify-start">
           <Link
             href="/student/dashboard"
             className={cn(
-              "inline-flex items-center gap-2 min-h-11 px-3 -ms-3 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors",
+              "inline-flex items-center gap-2 min-h-11 px-3 -ms-3 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors",
               focusRing
             )}
           >
@@ -42,7 +42,7 @@ export default function ExamLanguageSelector({
         </div>
 
         <div className="text-center">
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground text-balance">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-foreground text-balance">
             {welcomeText}
           </h1>
           {assessment?.title && (
@@ -72,7 +72,7 @@ export default function ExamLanguageSelector({
 
         {instructionsList && instructionsList.length > 0 && (
           <div className={cn(panel, "p-4 space-y-2 text-start")}>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <h2 className="text-xs font-semibold text-muted-foreground">
               {instructionsTitle}
             </h2>
             <ul className="text-sm space-y-1.5 text-secondary-foreground list-disc ps-5">
@@ -91,7 +91,7 @@ export default function ExamLanguageSelector({
           onClick={onStart}
           disabled={loading}
           size="lg"
-          className="w-full shadow-lg shadow-indigo-500/20"
+          className="w-full"
         >
           {startBtnText}
         </Button>

@@ -35,7 +35,7 @@ export default function InstructorRecentAssessments({
         <Link
           href="/instructor/assessments"
           className={cn(
-            "min-h-11 py-2 px-1 rounded-lg inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors",
+            "min-h-11 py-2 px-1 rounded-md inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover transition-colors",
             focusRing
           )}
         >
@@ -68,7 +68,7 @@ export default function InstructorRecentAssessments({
               onOpenPaper={onOpenPaper}
               onRequestDelete={onOpenDelete}
               label="Recent assessments table"
-              className="overflow-hidden rounded-xl border border-border"
+              className="overflow-hidden rounded-lg border border-border"
             />
           </div>
           <div className="lg:hidden">

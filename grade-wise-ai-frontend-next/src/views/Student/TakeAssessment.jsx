@@ -61,11 +61,11 @@ export default function TakeAssessment() {
     return (
       <MainLandmark {...textDirection} className="flex min-h-dvh items-center justify-center p-4">
         <div className="flex flex-col items-center justify-center gap-4 py-32">
-          <div className="rounded-full border border-indigo-500/20 bg-indigo-500/10 p-4">
+          <div className="rounded-full border border-primary/25 bg-primary/10 p-4">
             <LoadingSpinner size="lg" />
           </div>
           <div role="status" className="text-center">
-            <p className="text-xl font-bold text-foreground">{t("loading")}</p>
+            <p className="text-xl font-semibold text-foreground">{t("loading")}</p>
             <p className="mt-1 text-sm text-muted-foreground">{t("prepare")}</p>
           </div>
         </div>
@@ -139,8 +139,8 @@ export default function TakeAssessment() {
       {/* Submitted Screen */}
       {isSubmitted && (
         <div className="min-h-dvh flex items-center justify-center p-4">
-          <div className={cn(card, "p-5 sm:p-8 text-center max-w-xl w-full space-y-4 shadow-2xl")}>
-            <h1 className="text-2xl font-bold text-foreground text-balance">
+          <div className={cn(card, "p-5 sm:p-8 text-center max-w-xl w-full space-y-4")}>
+            <h1 className="text-2xl font-semibold text-foreground text-balance">
               {t("submittedTitle")}
             </h1>
             <p className="text-muted-foreground text-pretty">

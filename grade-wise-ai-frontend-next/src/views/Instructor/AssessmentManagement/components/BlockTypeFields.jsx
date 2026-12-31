@@ -77,7 +77,7 @@ export default function BlockTypeFields({
 
   if (questionType === "short_answer") {
     return (
-      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs text-emerald-700 dark:text-emerald-300 text-pretty">
+      <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs text-emerald-700 dark:text-emerald-300 text-pretty">
         AI will generate conceptual short-answer questions and evaluate key semantic phrases upon submission.
       </div>
     );
@@ -85,7 +85,7 @@ export default function BlockTypeFields({
 
   if (questionType === "true_false") {
     return (
-      <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3.5 text-xs text-amber-700 dark:text-amber-300 text-pretty">
+      <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 p-3.5 text-xs text-amber-700 dark:text-amber-300 text-pretty">
         AI will generate factual statements requiring True or False evaluation.
       </div>
     );
@@ -93,7 +93,7 @@ export default function BlockTypeFields({
 
   if (questionType === "fill_in_the_blank") {
     return (
-      <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3.5 text-xs text-violet-700 dark:text-violet-300 text-pretty">
+      <div className="rounded-lg border border-primary/25 bg-primary/5 p-3.5 text-xs text-primary text-pretty">
         AI will generate single-blank statements requiring exact or close terminology matches.
       </div>
     );

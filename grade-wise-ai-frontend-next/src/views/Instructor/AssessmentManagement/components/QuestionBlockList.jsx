@@ -26,14 +26,14 @@ export default function QuestionBlockList({
   const canAddMore = questionBlocks.length < ASSESSMENT_LIMITS.MAX_BLOCKS;
 
   return (
-    <div id="questionBlocks" tabIndex={-1} className={cn(card, "@container", "shadow-2xl overflow-hidden")}>
+    <div id="questionBlocks" tabIndex={-1} className={cn(card, "@container", "overflow-hidden")}>
       <div className="px-6 py-4 border-b border-border bg-input flex flex-col @lg:flex-row @lg:items-center @lg:justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-            <FiList className="text-white text-base" aria-hidden="true" />
+          <div className={iconBadge}>
+            <FiList className="text-base" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-foreground text-balance">Question Blocks</h2>
+            <h2 className="text-xl font-semibold text-foreground text-balance">Question Blocks</h2>
             <p className="text-xs text-muted-foreground text-pretty">
               Mix, reorder, duplicate, and customize question types for AI generation
             </p>
@@ -58,7 +58,7 @@ export default function QuestionBlockList({
         {errors.questionBlocks && (
           <p
             role="alert"
-            className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs font-semibold text-red-700 dark:text-red-400"
+            className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs font-semibold text-red-700 dark:text-red-400"
           >
             <FiAlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errors.questionBlocks}</span>
@@ -87,9 +87,9 @@ export default function QuestionBlockList({
         </div>
 
         {/* Dynamic Quick-Add Block Bar */}
-        <div className="rounded-xl border border-dashed border-border bg-input/60 p-4 space-y-3">
+        <div className="rounded-lg border border-dashed border-border bg-input/60 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs font-semibold text-muted-foreground">
               Add a Question Block
             </span>
             {!canAddMore && (

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, statSurface } from "@/lib/ui.js";
+import { card } from "@/lib/ui.js";
 import {
   FiCheckCircle,
   FiCircle,
@@ -13,6 +13,8 @@ import {
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { computeAssessmentSummary } from "../utils/assessmentSummary.js";
 import FormErrorSummary from "./FormErrorSummary.jsx";
+
+const TILE = "rounded-lg border border-border bg-btn-secondary p-4";
 
 export default function AssessmentBlueprintSummary({
   formData,
@@ -32,13 +34,13 @@ export default function AssessmentBlueprintSummary({
   return (
     <section
       aria-label="Live assessment blueprint summary"
-      className={cn(card, "@container", "shadow-xl p-5 sm:p-6 space-y-5")}
+      className={cn(card, "@container", "p-5 sm:p-6 space-y-5")}
     >
       {/* Header + Readiness pills */}
       <div className="flex flex-col @lg:flex-row @lg:items-center @lg:justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-foreground text-balance">
-            Live Assessment Blueprint
+          <h2 className="text-base font-semibold text-foreground text-balance">
+            Assessment summary
           </h2>
           <p className="text-xs text-muted-foreground text-pretty">
             Updates automatically as you adjust attempts, sources, and question blocks
@@ -50,7 +52,7 @@ export default function AssessmentBlueprintSummary({
             <span
               key={item.key}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold",
+                "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium",
                 item.done
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                   : "border-border bg-input text-muted-foreground"
@@ -69,12 +71,12 @@ export default function AssessmentBlueprintSummary({
 
       {/* Stat Tiles */}
       <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
-        <div className={cn(statSurface.indigo, "p-3.5 rounded-xl")}>
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-1">
+        <div className={TILE}>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
             <FiLayers className="h-3.5 w-3.5" aria-hidden="true" />
             Questions
           </div>
-          <p className="text-2xl font-bold text-foreground tabular-nums">
+          <p className="text-2xl font-medium text-foreground tabular-nums">
             {summary.totalQuestions}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -82,12 +84,12 @@ export default function AssessmentBlueprintSummary({
           </p>
         </div>
 
-        <div className={cn(statSurface.emerald, "p-3.5 rounded-xl")}>
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
+        <div className={TILE}>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
             <FiAward className="h-3.5 w-3.5" aria-hidden="true" />
             Total Marks
           </div>
-          <p className="text-2xl font-bold text-foreground tabular-nums">
+          <p className="text-2xl font-medium text-foreground tabular-nums">
             {summary.totalMarks}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -95,12 +97,12 @@ export default function AssessmentBlueprintSummary({
           </p>
         </div>
 
-        <div className={cn(statSurface.amber, "p-3.5 rounded-xl")}>
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1">
+        <div className={TILE}>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
             <FiClock className="h-3.5 w-3.5" aria-hidden="true" />
             Est. Duration
           </div>
-          <p className="text-2xl font-bold text-foreground tabular-nums">
+          <p className="text-2xl font-medium text-foreground tabular-nums">
             {summary.formattedDuration}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -108,12 +110,12 @@ export default function AssessmentBlueprintSummary({
           </p>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-input">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-secondary-foreground mb-1">
+        <div className={TILE}>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
             <FiRepeat className="h-3.5 w-3.5" aria-hidden="true" />
             Attempts
           </div>
-          <p className="text-2xl font-bold text-foreground tabular-nums">{attempts}</p>
+          <p className="text-2xl font-medium text-foreground tabular-nums">{attempts}</p>
           <p className="text-xs text-muted-foreground">
             Allowed per student
           </p>
@@ -138,7 +140,7 @@ export default function AssessmentBlueprintSummary({
               <div
                 key={entry.type}
                 style={{ width: `${Math.max(entry.percent, 4)}%` }}
-                className={cn("h-full transition-all duration-300", entry.barClass)}
+                className={cn("h-full border-e border-card last:border-e-0", entry.barClass)}
                 title={`${entry.label}: ${entry.questions} Qs (${entry.marks} marks)`}
               />
             ))}
@@ -147,7 +149,7 @@ export default function AssessmentBlueprintSummary({
             {summary.typeBreakdown.map((entry) => (
               <span
                 key={entry.type}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-input px-2.5 py-1 text-xs font-medium text-secondary-foreground"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-input px-2.5 py-1 text-xs font-medium text-secondary-foreground"
               >
                 <span className={cn("h-2 w-2 rounded-full", entry.barClass)} aria-hidden="true" />
                 {entry.shortLabel}: {entry.questions} ({entry.percent}%)

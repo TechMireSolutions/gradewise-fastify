@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn.js";
 import { btn, focusRing } from "@/lib/ui.js";
 import Link from "next/link";
-import { FaEye, FaEdit, FaChartBar, FaCopy } from "react-icons/fa";
+import { FaEdit, FaChartBar, FaCopy } from "react-icons/fa";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 
@@ -11,7 +11,6 @@ function AssessmentHeader({ assessmentId, isExecuted = false, onClone, isCloning
       eyebrow="Instructor Portal"
       title="Assessment Preview"
       description="See what the AI is asked for, and a sample of what students get."
-      icon={FaEye}
       badge={<StatusBadge variant={isExecuted ? "success" : "warning"} label={isExecuted ? "In use" : "Draft"} />}
     >
       {onClone && (

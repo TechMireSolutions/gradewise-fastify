@@ -11,11 +11,11 @@ export default function MultipleChoiceRenderer({ question, onAnswer }) {
   });
 
   const optionBase =
-    "min-h-11 rounded-xl border p-4 text-start text-sm font-medium transition duration-200 active:scale-[0.98] motion-reduce:active:scale-100 w-full cursor-pointer";
+    "min-h-11 rounded-lg border p-4 text-start text-sm font-medium transition duration-200 active:scale-[0.98] motion-reduce:active:scale-100 w-full cursor-pointer";
   const optionIdle =
-    "border-border bg-input text-secondary-foreground hover:border-accent/40 hover:bg-surface-elevated";
+    "border-border bg-input text-secondary-foreground hover:border-primary/40 hover:bg-surface-elevated";
   const optionSelected =
-    "border-indigo-500/50 bg-indigo-500/15 text-indigo-800 shadow-lg shadow-indigo-500/10 dark:text-indigo-300 font-bold";
+    "border-primary/50 bg-primary/10 text-primary font-semibold";
 
   return (
     <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4">
@@ -29,7 +29,7 @@ export default function MultipleChoiceRenderer({ question, onAnswer }) {
             className={cn(optionBase, isSelected ? optionSelected : optionIdle, focusRing)}
             aria-pressed={isSelected}
           >
-            <span className="font-bold inline-block me-2 text-indigo-700 dark:text-indigo-400">
+            <span className="font-semibold inline-block me-2 text-primary">
               {key}.
             </span>
             <span><FormulaText text={opt} /></span>

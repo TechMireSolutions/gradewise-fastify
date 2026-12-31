@@ -27,10 +27,10 @@ export default function SuperAdminAnalyticsDemographicsCard({ users, superAdminC
   return (
     <AnalyticsCard
       icon={FaUsers}
-      iconClassName="text-indigo-500 dark:text-indigo-400"
+      iconClassName="text-primary"
       title="Users by Role"
       badge={
-        <span className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-input border border-border text-secondary-foreground whitespace-nowrap">
+        <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-input border border-border text-secondary-foreground whitespace-nowrap">
           {total} Total
         </span>
       }
@@ -39,24 +39,24 @@ export default function SuperAdminAnalyticsDemographicsCard({ users, superAdminC
       <div className="space-y-3">
         <RoleShare
           icon={FaGraduationCap}
-          iconClassName="text-emerald-600 dark:text-emerald-400"
-          barClassName="bg-emerald-500"
+          iconClassName="text-muted-foreground"
+          barClassName="bg-series-5"
           label="Students"
           count={users.students}
           total={total}
         />
         <RoleShare
           icon={FaChalkboardTeacher}
-          iconClassName="text-indigo-600 dark:text-indigo-400"
-          barClassName="bg-indigo-500"
+          iconClassName="text-muted-foreground"
+          barClassName="bg-primary"
           label="Instructors"
           count={users.instructors}
           total={total}
         />
         <RoleShare
           icon={FaCrown}
-          iconClassName="text-rose-600 dark:text-rose-400"
-          barClassName="bg-rose-500"
+          iconClassName="text-muted-foreground"
+          barClassName="bg-series-5"
           label="Administrators"
           count={users.admins}
           total={total}
@@ -64,8 +64,8 @@ export default function SuperAdminAnalyticsDemographicsCard({ users, superAdminC
         {superAdminCount > 0 && (
           <RoleShare
             icon={FaCrown}
-            iconClassName="text-purple-600 dark:text-purple-400"
-            barClassName="bg-purple-500"
+            iconClassName="text-primary"
+            barClassName="bg-primary"
             label="Super Administrators"
             count={superAdminCount}
             total={total}

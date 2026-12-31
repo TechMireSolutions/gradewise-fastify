@@ -5,10 +5,10 @@ export default function SuperAdminAnalyticsVerificationCard({ users, verificatio
   return (
     <AnalyticsCard
       icon={FaCheckCircle}
-      iconClassName="text-sky-500 dark:text-sky-400"
+      iconClassName="text-primary"
       title="Email Verification"
       badge={
-        <span className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/20 whitespace-nowrap">
+        <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/25 whitespace-nowrap">
           {verificationRate}% Verified
         </span>
       }

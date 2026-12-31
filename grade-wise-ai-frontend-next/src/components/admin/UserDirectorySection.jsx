@@ -37,15 +37,15 @@ export default function UserDirectorySection({
   const isFiltered = Boolean(searchQuery.trim() || roleFilter);
 
   return (
-    <div className={cn(card, "@container shadow-2xl overflow-hidden hover:border-indigo-500/30 transition duration-200")}>
+    <div className={cn(card, "@container overflow-hidden hover:border-primary/30 transition duration-200")}>
       <div className="px-6 py-4 border-b border-border bg-input">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">
+            <p className="text-xs font-semibold text-muted-foreground mb-1">
               {eyebrow}
             </p>
-            <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-              <FaUsers className="text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
+            <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+              <FaUsers className="text-primary" aria-hidden="true" />
               {title}
               <span className="text-xs font-normal text-muted-foreground ms-1">
                 {hasLoaded && `(${matchCount} ${matchCount === 1 ? "account" : "accounts"})`}

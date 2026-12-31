@@ -37,7 +37,7 @@ export default function SystemDiagnosticsModal({
       {/* Content */}
       <div className="p-6 sm:p-8 space-y-4">
         <div className="relative">
-          <pre className="p-4 rounded-xl bg-input border border-border text-xs font-mono text-secondary-foreground overflow-x-auto max-h-[50vh] overscroll-contain leading-relaxed select-text">
+          <pre className="p-4 rounded-lg bg-input border border-border text-xs font-mono text-secondary-foreground overflow-x-auto max-h-[50vh] overscroll-contain leading-relaxed select-text">
             {jsonString}
           </pre>
         </div>

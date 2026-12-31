@@ -15,13 +15,13 @@ export default function StudentPicker({ picker }) {
   const { total, isLoading, error } = picker;
 
   return (
-    <section aria-labelledby="student-picker-title" className={cn(card, "@container shadow-xl")}>
+    <section aria-labelledby="student-picker-title" className={cn(card, "@container")}>
       <div className={cn(cardHeader, "flex items-center gap-3")}>
-        <div className={cn("p-2", iconBadge)}>
-          <FaUserGraduate className="text-sm text-white" aria-hidden="true" />
+        <div className={iconBadge}>
+          <FaUserGraduate className="text-sm" aria-hidden="true" />
         </div>
         <div>
-          <h2 id="student-picker-title" className="text-xl font-bold text-foreground text-balance">
+          <h2 id="student-picker-title" className="text-xl font-semibold text-foreground text-balance">
             Choose Students
           </h2>
           <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">

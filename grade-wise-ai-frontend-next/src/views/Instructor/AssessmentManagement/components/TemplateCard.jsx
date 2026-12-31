@@ -9,10 +9,10 @@ export default function TemplateCard({ label, description, blocks, isActive, onA
   return (
     <div
       className={cn(
-        "flex items-start rounded-xl border transition duration-150",
+        "flex items-start rounded-lg border transition duration-150",
         isActive
-          ? "border-indigo-500 bg-indigo-500/10 shadow-sm"
-          : "border-border bg-input hover:border-indigo-500/40 hover:bg-indigo-500/5"
+          ? "border-primary bg-primary/10"
+          : "border-border bg-input hover:border-primary/40 hover:bg-primary/5"
       )}
     >
       <button
@@ -21,16 +21,16 @@ export default function TemplateCard({ label, description, blocks, isActive, onA
         onClick={onApply}
         disabled={disabled}
         className={cn(
-          "min-h-11 min-w-0 flex-1 cursor-pointer self-stretch rounded-xl p-4 text-start text-foreground disabled:cursor-not-allowed disabled:opacity-50",
+          "min-h-11 min-w-0 flex-1 cursor-pointer self-stretch rounded-lg p-4 text-start text-foreground disabled:cursor-not-allowed disabled:opacity-50",
           focusRing
         )}
       >
         <span className="mb-1 flex items-start justify-between gap-2">
-          <span dir="auto" className="min-w-0 break-words text-sm font-bold text-balance">
+          <span dir="auto" className="min-w-0 break-words text-sm font-semibold text-balance">
             {label}
           </span>
           {isActive && (
-            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
               <FiCheck className="h-3 w-3" aria-hidden="true" />
             </span>
           )}

@@ -1,7 +1,6 @@
 "use client";
 
 import { page, pageInner } from "@/lib/ui.js";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useUserDirectory from "@/hooks/useUserDirectory.js";
 import AdminHeader from "./components/AdminHeader.jsx";
@@ -30,8 +29,6 @@ export default function AdminDashboard() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         <AdminHeader
           user={user}

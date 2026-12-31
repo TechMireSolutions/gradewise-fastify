@@ -29,7 +29,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-nav/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom,0px)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-nav/95 pb-[env(safe-area-inset-bottom,0px)]"
     >
       <div className={cn("grid h-16 px-1", gridCols)}>
         {items.map((item) => {
@@ -40,24 +40,24 @@ export default function MobileBottomNav() {
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "relative flex flex-col items-center justify-center gap-1 rounded-xl min-h-14 px-1 text-[11px] font-medium transition-colors duration-150",
+                "relative flex flex-col items-center justify-center gap-1 rounded-lg min-h-14 px-1 text-[11px] font-medium transition-colors duration-150",
                 focusRing,
                 isActive
-                  ? "text-indigo-700 dark:text-indigo-300 font-semibold"
+                  ? "text-primary font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-gradient-to-r from-teal-600 to-indigo-600"
+                  className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-primary"
                 />
               )}
               <NavIcon
                 iconKey={item.iconKey}
                 className={cn(
                   "w-4 h-4 shrink-0 transition-transform duration-150",
-                  isActive && "scale-110"
+                  isActive && ""
                 )}
               />
               <span className="max-w-full truncate leading-tight">

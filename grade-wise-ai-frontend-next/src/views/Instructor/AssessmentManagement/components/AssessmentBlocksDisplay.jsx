@@ -33,8 +33,8 @@ const hasAiNotes = ({ focus, instructions }) => focus.length > 0 || Boolean(inst
 function BlocksHeading({ className }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-        <FaQuestionCircle className="text-white text-sm" aria-hidden="true" />
+      <div className={iconBadge}>
+        <FaQuestionCircle className="text-sm" aria-hidden="true" />
       </div>
       <h2 className="text-lg font-semibold text-foreground">Question Blocks</h2>
     </div>
@@ -122,8 +122,8 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-16 text-center px-4">
-            <div className={cn(accentPanel, "w-16 h-16 rounded-xl flex items-center justify-center mb-4")}>
-              <FaQuestionCircle className="text-indigo-500 dark:text-indigo-400 text-2xl" />
+            <div className={cn(accentPanel, "w-16 h-16 rounded-lg flex items-center justify-center mb-4")}>
+              <FaQuestionCircle className="text-primary text-2xl" />
             </div>
             <p className="text-muted-foreground text-sm italic">No question blocks configured</p>
           </div>
@@ -139,7 +139,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
             <div
               key={i}
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 140px" }}
-              className="bg-input rounded-xl border border-border p-4 sm:p-5 hover:border-indigo-500/30 transition duration-200"
+              className="bg-input rounded-lg border border-border p-4 sm:p-5 hover:border-primary/30 transition duration-200"
             >
               <div className="flex items-center justify-between mb-4">
                 <StatusBadge variant="info">

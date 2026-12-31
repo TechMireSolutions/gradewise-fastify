@@ -53,12 +53,12 @@ export default function UserManagementTable({
             {users.map((userData) => (
               <tr
                 key={userData.id}
-                className="hover:bg-indigo-500/5 transition-colors duration-150"
+                className="hover:bg-primary/5 transition-colors duration-150"
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 64px" }}
               >
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3">
-                    <UserAvatar userData={userData} className="w-10 h-10 shadow-lg" />
+                    <UserAvatar userData={userData} className="w-10 h-10" />
                     <div>
                       <div className="text-sm font-semibold text-secondary-foreground">{userData.name}</div>
                       <div className="text-xs text-muted-foreground">{userData.email}</div>
@@ -90,7 +90,7 @@ export default function UserManagementTable({
         {users.map((userData) => (
           <div key={userData.id} className="p-4 sm:p-5 hover:bg-surface-elevated/40 transition-colors duration-150">
             <div className="flex items-start gap-3 mb-4">
-              <UserAvatar userData={userData} className="w-12 h-12 shadow-lg" />
+              <UserAvatar userData={userData} className="w-12 h-12" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
                   <h3 className="font-semibold text-foreground text-sm truncate">{userData.name}</h3>

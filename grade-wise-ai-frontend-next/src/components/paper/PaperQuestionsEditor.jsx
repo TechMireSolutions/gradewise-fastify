@@ -24,7 +24,7 @@ export default function PaperQuestionsEditor({ assessmentId, questions, totalMar
         {totals.map(({ label, value }) => (
           <div key={label} className="text-end">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-lg font-extrabold text-foreground tabular-nums">{value}</dd>
+            <dd className="text-lg font-semibold text-foreground tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
@@ -51,11 +51,11 @@ export default function PaperQuestionsEditor({ assessmentId, questions, totalMar
         onClick={editor.addQuestion}
         disabled={isLocked || !editor.canAdd}
         className={cn(
-          "w-full min-h-11 py-3 rounded-2xl border-2 border-dashed border-border hover:border-accent/60 bg-card/40 hover:bg-accent/5 flex items-center justify-center gap-2 text-sm font-bold text-secondary-foreground hover:text-foreground transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+          "w-full min-h-11 py-3 rounded-xl border-2 border-dashed border-border hover:border-primary/60 bg-card/40 hover:bg-primary/5 flex items-center justify-center gap-2 text-sm font-semibold text-secondary-foreground hover:text-foreground transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
           focusRing
         )}
       >
-        <FaPlus className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+        <FaPlus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
         <span>{t("addQuestion")}</span>
       </button>
 

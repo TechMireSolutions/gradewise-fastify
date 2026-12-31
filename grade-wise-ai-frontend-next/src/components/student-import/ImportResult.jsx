@@ -24,7 +24,7 @@ export default function ImportResult({ studentImport }) {
       <div className="flex items-start gap-3">
         <FaCheckCircle className="mt-1 shrink-0 text-xl text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
         <div>
-          <h3 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-foreground outline-none">
+          <h3 ref={headingRef} tabIndex={-1} className="text-lg font-semibold text-foreground outline-none">
             {countStudents(result.created)} registered
           </h3>
           <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
@@ -41,7 +41,7 @@ export default function ImportResult({ studentImport }) {
       {result.signInMethod === "invite" && <InvitationsNote count={result.created} later={result.invitationsLater} />}
 
       {result.skipped.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-input/50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-input/50 p-4">
           <p className="text-sm text-foreground">{countStudents(result.skipped.length)} with a problem left out.</p>
           <Button type="button" variant="secondary" size="sm" onClick={() => downloadCsv(buildSkippedCsv(result.skipped), "students_left_out.csv")}>
             <FaDownload aria-hidden="true" />

@@ -311,7 +311,7 @@ test("registering on the Students page does not enroll", async ({ page, context,
   await page.locator("#student-confirmPassword").fill("Str0ng!Passw0rd");
   await page.getByRole("button", { name: "Register Student" }).click();
 
-  await expect(page.getByText("Student registered successfully!")).toBeVisible();
+  await expect(page.getByText("Student registered successfully")).toBeVisible();
   expect(posts.filter((path) => path.endsWith("/register-student"))).toHaveLength(1);
   expect(posts.filter((path) => path.endsWith("/enroll"))).toHaveLength(0);
 });

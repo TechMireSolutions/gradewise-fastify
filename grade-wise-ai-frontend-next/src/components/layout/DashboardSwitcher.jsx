@@ -32,7 +32,7 @@ export function DashboardLinks({ role, activeRole, onNavigate, itemRole }) {
             : "text-secondary-foreground hover:bg-surface-elevated hover:text-foreground"
         )}
       >
-        <Icon className="h-4 w-4 shrink-0 text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
+        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="flex-1">{ROLE_LABELS[dashboard]}</span>
         {isActive && <FaCheck className="h-3 w-3 shrink-0" aria-hidden="true" />}
       </Link>
@@ -86,7 +86,7 @@ export default function DashboardSwitcher({ role, activeRole, className, childre
           role="menu"
           aria-label="Dashboards"
           onKeyDown={handleKeyDown}
-          className="absolute end-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-background p-1.5 shadow-2xl"
+          className="absolute end-0 top-full z-50 mt-2 w-52 rounded-lg border border-border bg-card p-1.5 shadow-lg"
         >
           <DashboardLinks role={role} activeRole={activeRole} itemRole="menuitem" onNavigate={() => setIsOpen(false)} />
         </div>

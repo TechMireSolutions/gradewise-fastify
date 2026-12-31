@@ -37,8 +37,8 @@ export default function FormErrorSummary({ errors }) {
   const entries = Object.entries(errors);
   if (entries.length === 0) return null;
   return (
-    <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 space-y-2">
-      <div className="flex items-center gap-2 text-sm font-bold text-red-700 dark:text-red-400">
+    <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 space-y-2">
+      <div className="flex items-center gap-2 text-sm font-semibold text-red-700 dark:text-red-400">
         <FiAlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           Please fix {entries.length} {entries.length === 1 ? "issue" : "issues"} before continuing

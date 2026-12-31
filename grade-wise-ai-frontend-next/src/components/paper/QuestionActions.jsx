@@ -1,4 +1,4 @@
-import { FaArrowDown, FaArrowUp, FaCopy, FaMagic, FaTrash, FaUndo } from "react-icons/fa";
+import { FaArrowDown, FaArrowUp, FaCopy, FaSyncAlt, FaTrash, FaUndo } from "react-icons/fa";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
@@ -12,7 +12,7 @@ function ActionButton({ icon: Icon, action, label, name = label, className, ...p
       aria-label={name}
       title={label}
       className={cn(
-        "min-h-11 min-w-11 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40",
+        "min-h-11 min-w-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40",
         focusRing,
         className
       )}
@@ -33,7 +33,7 @@ export function QuestionActions({ index, editor, t }) {
       <ActionButton icon={FaArrowUp} action="up" {...labels("moveUp")} disabled={findNeighbour(questions, index, -1) < 0} onClick={() => editor.moveQuestion(index, -1)} />
       <ActionButton icon={FaArrowDown} action="down" {...labels("moveDown")} disabled={findNeighbour(questions, index, 1) < 0} onClick={() => editor.moveQuestion(index, 1)} />
       <ActionButton icon={FaCopy} action="duplicate" {...labels("duplicateQuestion")} disabled={!editor.canAdd} onClick={() => editor.duplicateQuestion(index)} />
-      <ActionButton icon={FaMagic} action="replace" {...labels("replaceQuestion")} disabled={Boolean(editor.replacingId)} onClick={() => editor.replaceQuestion(index)} />
+      <ActionButton icon={FaSyncAlt} action="replace" {...labels("replaceQuestion")} disabled={Boolean(editor.replacingId)} onClick={() => editor.replaceQuestion(index)} />
       {questions.length > 1 && (
         <ActionButton icon={FaTrash} action="delete" label={t("deleteQuestion")} name={`${t("deleteQuestion")} ${number}`} onClick={() => editor.removeQuestion(index)} className="text-red-700 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:text-red-400" />
       )}
@@ -45,7 +45,7 @@ export function QuestionActions({ index, editor, t }) {
 export function UndoBar({ editor, t }) {
   const { kind, question } = editor.undoable;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-3 ps-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/10 p-3 ps-4">
       <p role="status" className="min-w-0 flex-1 text-sm text-foreground">
         <span className="font-semibold">{t(kind === "deleted" ? "questionDeleted" : "questionReplaced")}</span>{" "}
         <span className="line-clamp-1 text-muted-foreground">{question.questionText}</span>

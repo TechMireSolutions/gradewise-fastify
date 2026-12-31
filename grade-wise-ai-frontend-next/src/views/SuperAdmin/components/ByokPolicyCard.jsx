@@ -52,10 +52,10 @@ export default function ByokPolicyCard() {
   };
 
   return (
-    <div className={cn(card, "shadow-2xl mb-6 sm:mb-8")}>
+    <div className={cn(card, "mb-6 sm:mb-8")}>
       <div className={cardHeader}>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <FaUserShield className="text-indigo-500 dark:text-indigo-400" />
+        <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+          <FaUserShield className="text-primary" />
           Gemini BYOK policy
         </h2>
         <p className="text-xs text-muted-foreground mt-1 text-pretty">

@@ -3,9 +3,9 @@ import { card } from "@/lib/ui.js";
 
 export function AnalyticsCard({ icon: Icon, iconClassName, title, badge, description, children }) {
   return (
-    <div className={cn(card, "@container shadow-2xl p-5 sm:p-8")}>
+    <div className={cn(card, "@container p-5 sm:p-8")}>
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-4">
-        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+        <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
           <Icon className={iconClassName} aria-hidden="true" />
           {title}
         </h2>
@@ -24,7 +24,7 @@ export function RatioBar({ label, done, total, rate, barClassName }) {
     <div>
       <div className="flex justify-between text-xs font-medium text-secondary-foreground mb-1.5">
         <span>{label}</span>
-        <span className="font-bold text-foreground">
+        <span className="font-semibold text-foreground">
           {done} / {total}
         </span>
       </div>
@@ -40,9 +40,9 @@ export function RatioBar({ label, done, total, rate, barClassName }) {
 
 export function FigureTile({ icon: Icon, iconClassName, value, label, labelClassName }) {
   return (
-    <div className={cn("bg-input rounded-xl border border-border text-center", Icon ? "p-4" : "p-3.5")}>
+    <div className={cn("bg-input rounded-lg border border-border text-center", Icon ? "p-4" : "p-3.5")}>
       {Icon && <Icon className={cn("w-6 h-6 mx-auto mb-2", iconClassName)} aria-hidden="true" />}
-      <span className={cn("font-bold text-foreground block", Icon ? "text-2xl" : "text-xl")}>{value}</span>
+      <span className={cn("font-semibold text-foreground block", Icon ? "text-2xl" : "text-xl")}>{value}</span>
       <span className={cn("text-xs font-medium", labelClassName)}>{label}</span>
     </div>
   );

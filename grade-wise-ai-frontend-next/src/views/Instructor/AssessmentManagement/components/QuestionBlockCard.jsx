@@ -55,7 +55,7 @@ export default function QuestionBlockCard({
       className={cn(
         card,
         "@container",
-        "p-5 sm:p-6 shadow-md transition duration-200",
+        "p-5 sm:p-6 transition duration-200",
         focusRing,
         hasBlockError ? "border-red-500/50" : "border-border/80"
       )}

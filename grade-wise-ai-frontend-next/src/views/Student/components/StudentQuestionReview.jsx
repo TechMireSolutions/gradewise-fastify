@@ -26,7 +26,7 @@ export default function StudentQuestionReview({ results = [] }) {
           <article
             key={question.key}
             style={{ contentVisibility: "auto", containIntrinsicSize: "auto 180px" }}
-            className="@container rounded-2xl border border-border bg-card p-4 sm:p-5"
+            className="@container rounded-xl border border-border bg-card p-4 sm:p-5"
             aria-label={`Question ${question.number}`}
           >
             <header className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -58,14 +58,14 @@ export default function StudentQuestionReview({ results = [] }) {
             {question.options.length > 0 && (
               <QuestionOptionList
                 options={question.options}
-                className="mb-3 rounded-xl border border-border bg-input p-3"
+                className="mb-3 rounded-lg border border-border bg-input p-3"
                 bulletClassName="text-muted-foreground"
               />
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-              <div className="rounded-xl border border-border bg-input p-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+              <div className="rounded-lg border border-border bg-input p-3">
+                <p className="text-xs font-semibold text-muted-foreground mb-1">
                   Your answer
                 </p>
                 <p
@@ -75,8 +75,8 @@ export default function StudentQuestionReview({ results = [] }) {
                   <FormulaText text={question.studentAnswer || "—"} asTyped={question.isTypedAnswer} />
                 </p>
               </div>
-              <div className="rounded-xl border border-border bg-input p-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+              <div className="rounded-lg border border-border bg-input p-3">
+                <p className="text-xs font-semibold text-muted-foreground mb-1">
                   Reference answer
                 </p>
                 <p

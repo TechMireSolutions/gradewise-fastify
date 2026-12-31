@@ -41,7 +41,7 @@ export default function ExamHeader({
         {/* Top Row: session + progress + timers */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="hidden sm:inline font-semibold text-xs text-foreground uppercase tracking-wider">
+            <span className="hidden sm:inline font-semibold text-xs text-foreground">
               {sessionLabel}
             </span>
             {totalQuestions > 0 &&
@@ -54,7 +54,7 @@ export default function ExamHeader({
                     aria-controls="exam-question-jump-nav"
                     className={cn(
                       "sm:hidden min-h-11 px-3 inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums cursor-pointer",
-                      statusTone.info,
+                      "border", statusTone.info,
                       shape.pill,
                       focusRing
                     )}
@@ -73,7 +73,7 @@ export default function ExamHeader({
                   <span
                     className={cn(
                       "hidden sm:inline-flex px-2.5 py-1 items-center text-xs font-semibold tabular-nums",
-                      statusTone.info,
+                      "border", statusTone.info,
                       shape.pill
                     )}
                   >
@@ -84,7 +84,7 @@ export default function ExamHeader({
                 <span
                   className={cn(
                     "px-2.5 py-1 inline-flex items-center text-xs font-semibold tabular-nums",
-                    statusTone.info,
+                    "border", statusTone.info,
                     shape.pill
                   )}
                 >
@@ -92,7 +92,7 @@ export default function ExamHeader({
                 </span>
               ))}
             {totalQuestions > 0 && (
-              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-xl border border-border bg-input text-xs font-medium text-muted-foreground tabular-nums">
+              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg border border-border bg-input text-xs font-medium text-muted-foreground tabular-nums">
                 {answeredLabel}: {answeredCount}/{totalQuestions}
               </span>
             )}
@@ -103,7 +103,8 @@ export default function ExamHeader({
               role="timer"
               aria-live="off"
               className={cn(
-                "px-3 py-1.5 inline-flex items-center font-mono tabular-nums text-xs font-semibold",
+                "px-3 py-1.5 inline-flex items-center tabular-nums text-xs font-semibold",
+                "border",
                 questionTimeLeft <= 10 ? statusTone.danger : statusTone.neutral,
                 shape.pill
               )}
@@ -114,7 +115,7 @@ export default function ExamHeader({
               role="timer"
               aria-live="off"
               className={cn(
-                "inline-flex items-center border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums",
+                "inline-flex items-center border px-3 py-1.5 text-xs font-semibold tabular-nums",
                 examTimeTone,
                 shape.pill
               )}
@@ -135,7 +136,7 @@ export default function ExamHeader({
             className="h-1.5 w-full rounded-full bg-btn-secondary overflow-hidden"
           >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-teal-600 to-indigo-600 transition-all duration-300"
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -165,13 +166,13 @@ export default function ExamHeader({
                   aria-current={isCurrent ? "step" : undefined}
                   aria-label={`${questionLabel} ${idx + 1} (${isAnswered ? answeredLabel : unansweredLabel})`}
                   className={cn(
-                    "relative shrink-0 min-h-11 min-w-11 px-2 rounded-xl border text-xs font-semibold tabular-nums transition duration-150 cursor-pointer flex items-center justify-center",
+                    "relative shrink-0 min-h-11 min-w-11 px-2 rounded-lg border text-xs font-semibold tabular-nums transition duration-150 cursor-pointer flex items-center justify-center",
                     focusRing,
                     isCurrent
-                      ? "border-indigo-500 bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25"
+                      ? "border-primary bg-primary text-primary-foreground"
                       : isAnswered
                         ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25"
-                        : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-indigo-500/30"
+                        : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-primary/30"
                   )}
                 >
                   <span>{idx + 1}</span>

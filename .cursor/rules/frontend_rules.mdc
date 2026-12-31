@@ -34,7 +34,7 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 - `@/components/ui`: `Button` (use `size`, not padding classes: `cn` does not merge them), `SubmitButton`, `Input`, `IconField` (label, icon, input and error), `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `ErrorState` (failed load, with Try again), `Pagination`, `StatusBadge`, `Modal`, `NoticeModal` (renders `useModal`), `DialogShell`, `DialogActions`, `PageLoader`, `BusyNotice` and `TabList` with `TabPanel` (import these from their files).
 - `@/components/dashboard/shared`: `DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`, skeletons.
 - Roles: `ProtectedRoute requiredRole="instructor"` and `hasRole(role, minimum)` also accept higher roles. `DashboardSwitcher` moves between dashboards; `getActiveDashboardRole` tells which one is open, and the menu follows it. `useAssessmentScope` with `AssessmentScopeSwitch` holds "My exams / All instructors".
-- `@/components/layout`: `MainLandmark`, `PageHeader` (page title, description and buttons), `StatusPage`, `AuthPageLayout`, `AmbientBackground`, `WelcomeBanner`.
+- `@/components/layout`: `MainLandmark`, `PageHeader` (page title, description and buttons), `StatusPage`, `AuthPageLayout`, `BrandMark` (the logo).
 - `@/components/enrollment`: `StudentPicker` with `useStudentPicker` to find, tick and enroll students. Invalidate `CANDIDATES_KEY` when enrollments change elsewhere.
 - `@/components/student-import`: `StudentImport` with `useStudentImport` (keep the hook above any tabs), `ReissueDialog`, `TemporaryPasswords`. Files are read in the browser by `utils/readStudentList.js` and never uploaded.
 - `toCsv` and `downloadCsv` in `utils/exportCsv.js` for every CSV: they guard against formulas and keep Urdu readable in Excel.
@@ -50,9 +50,16 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 
 ## Styling
 
+The look is an exam paper: plain paper surfaces, fountain-pen ink (`primary`) for actions and selection, and the red margin line (`marginLine`) beside page titles. To review or redesign a screen, use the `unslop` skill.
+
+- No gradients, glows, blurred backgrounds, colored shadows, uppercase tracked labels, greeting titles ("Welcome back"), exclamation marks or icons in colored tiles. Shadows only on things that float: menus and dialogs.
+- `primary` is the only accent. Green, amber and red mean a result, a warning or a problem, never decoration. Roles and AI providers get neutral badges. Question types use `series-1` to `series-5`.
+- `font-display` (Newsreader) is for page titles and the home page only. Everything else is IBM Plex Sans, weights 400 to 600.
+- Radius: cards and dialogs `rounded-xl`, controls and panels `rounded-lg`, badges `rounded-md`.
+- Figures in `DashboardStatCard` are a label and a number, with no icon or color.
 - Order of preference: UI primitive, then a token from `lib/ui.js`, then Tailwind utilities. Repeated patterns become a new `ui.js` export, never a CSS class. `globals.css` holds tokens and animations only.
 - Import `cn` from `lib/cn.js`.
-- Semantic colors only (`bg-background`, `bg-card`, `bg-input`, `text-foreground`, `text-muted-foreground`, `border-border`). Never `slate-*`, `gray-*`, `zinc-*`, `neutral-*` or `stone-*`.
+- Semantic colors only (`bg-primary`, `bg-background`, `bg-card`, `bg-input`, `text-foreground`, `text-muted-foreground`, `border-border`). Never `indigo-*`, `violet-*`, `purple-*`, `teal-*`, `sky-*`, `slate-*`, `gray-*`, `zinc-*`, `neutral-*` or `stone-*`.
 - Status text needs both themes: `text-emerald-700 dark:text-emerald-400`, never a bare `*-400`. Use `StatusBadge` or `statusTone`.
 - Page width: `pageInner` for dashboards, `pageInnerNarrow` for forms.
 - `text-balance` on headings, `text-pretty` on paragraphs. Use `@container` queries inside reusable cards.

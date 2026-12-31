@@ -7,11 +7,11 @@ import { formatDateTime } from "@/utils/formatDate.js";
 
 function SavedPaper({ paper, isBusy, disabled, onOpen, onCopy, onDelete, t }) {
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-border bg-card/70 p-4 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 rounded-xl border border-border bg-card/70 p-4 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <LanguageFlag language={paper.language} size="md" />
         <div className="min-w-0 space-y-1">
-          <h3 className="break-words font-bold text-foreground">{paper.title}</h3>
+          <h3 className="break-words font-semibold text-foreground">{paper.title}</h3>
           <p className="text-xs text-muted-foreground">
             {t("questionCount").replace("{count}", paper.questionCount)} · {formatDateTime(paper.updatedAt)}
           </p>

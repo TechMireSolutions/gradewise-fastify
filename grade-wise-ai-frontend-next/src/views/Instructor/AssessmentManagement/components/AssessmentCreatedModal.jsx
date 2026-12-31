@@ -23,7 +23,7 @@ export default function AssessmentCreatedModal({ assessment, onCreateAnother }) 
       isOpen={Boolean(assessment)}
       onClose={goTo()}
       type="success"
-      title="Assessment Created!"
+      title="Assessment Created"
       message={`“${assessment?.title}” is saved and ready. Choose what you would like to do next.`}
       actions={
         <div className="flex flex-wrap items-center justify-end gap-2 w-full">

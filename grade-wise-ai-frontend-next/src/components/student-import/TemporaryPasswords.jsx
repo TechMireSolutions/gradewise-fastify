@@ -28,7 +28,7 @@ export default function TemporaryPasswords({ credentials, isSaved, onSaved }) {
   };
 
   return (
-    <div className={cn("space-y-4 rounded-xl border p-4", statusTone[isSaved ? "success" : "warning"])}>
+    <div className={cn("space-y-4 rounded-lg border p-4", statusTone[isSaved ? "success" : "warning"])}>
       <div className="flex items-start gap-3">
         <FaKey className="mt-1 shrink-0" aria-hidden="true" />
         <div className="text-pretty" role="status">

@@ -17,13 +17,13 @@ const STEPS = { add: "Step 1 of 3: add the list", check: "Step 2 of 3: check the
 export default function StudentImport({ studentImport, children }) {
   const { step } = studentImport;
   return (
-    <section aria-labelledby="student-import-title" className={cn(card, "@container shadow-xl")}>
+    <section aria-labelledby="student-import-title" className={cn(card, "@container")}>
       <div className={cn(cardHeader, "flex items-center gap-3")}>
-        <div className={cn("p-2", iconBadge)}>
-          <FaFileImport className="text-sm text-white" aria-hidden="true" />
+        <div className={iconBadge}>
+          <FaFileImport className="text-sm" aria-hidden="true" />
         </div>
         <div>
-          <h2 id="student-import-title" className="text-xl font-bold text-foreground text-balance">
+          <h2 id="student-import-title" className="text-xl font-semibold text-foreground text-balance">
             Import a List of Students
           </h2>
           <p className="text-xs text-muted-foreground" aria-live="polite">

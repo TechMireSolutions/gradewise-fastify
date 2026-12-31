@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { FaArrowRight, FaCheckCircle, FaEnvelope, FaExclamationCircle } from "react-icons/fa";
+import { FaArrowRight, FaEnvelope } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { btn, card } from "@/lib/ui.js";
 import { AuthCardHeader } from "@/components/auth/LoginFormFields.jsx";
@@ -22,14 +22,13 @@ const RESULTS = {
     title: "Check your email",
     text: "Open the link we sent you to finish creating your account. If it is not in your inbox, look in your spam folder or ask for a new link.",
   },
-  just_verified: { icon: FaCheckCircle, title: "Email verified", text: "Your account is ready. You can sign in now." },
-  already_verified: { icon: FaCheckCircle, title: "Already verified", text: "This email was verified before. You can sign in." },
+  just_verified: { title: "Email verified", text: "Your account is ready. You can sign in now." },
+  already_verified: { title: "Already verified", text: "This email was verified before. You can sign in." },
   invalid_token: {
-    icon: FaExclamationCircle,
     title: "This link does not work",
     text: "It may have been used already or replaced by a newer email. Try signing in, or ask for a new link.",
   },
-  failed: { icon: FaExclamationCircle, title: "Could not verify your email" },
+  failed: { title: "Could not verify your email" },
 };
 
 export default function VerifyEmail() {
@@ -48,13 +47,13 @@ export default function VerifyEmail() {
       });
   }, [token, verifyEmail]);
 
-  const { icon, title, text } = RESULTS[status];
+  const { title, text } = RESULTS[status];
   const isVerified = status === "just_verified" || status === "already_verified";
 
   return (
     <AuthPageLayout backLabel="Back to Login" backTo="/login">
-      <div className={cn(card, "p-5 sm:p-8 shadow-2xl text-center")}>
-        <AuthCardHeader compact icon={icon} title={title} subtitle={text ?? failure} />
+      <div className={cn(card, "p-5 sm:p-8 text-center")}>
+        <AuthCardHeader title={title} subtitle={text ?? failure} />
 
         {status === "checking" ? (
           <BusyNotice className="py-6">

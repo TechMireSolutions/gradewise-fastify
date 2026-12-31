@@ -22,10 +22,10 @@ export default function AssessmentScopeSwitch({ className }) {
           aria-pressed={scope === value}
           onClick={() => setScope(value)}
           className={cn(
-            "min-h-11 cursor-pointer rounded-xl border px-4 text-sm font-semibold transition",
+            "min-h-11 cursor-pointer rounded-lg border px-4 text-sm font-medium transition",
             focusRing,
             scope === value
-              ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
+              ? "border-primary bg-primary/10 text-primary"
               : "border-border text-muted-foreground hover:bg-input hover:text-foreground"
           )}
         >
