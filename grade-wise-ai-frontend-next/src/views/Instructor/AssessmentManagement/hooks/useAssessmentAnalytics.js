@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import useAssessmentScope from "@/features/assessments/scopeStore.js";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
@@ -25,12 +25,13 @@ export default function useAssessmentAnalytics() {
     fetchAssessmentStudents,
     fetchStudentQuestions,
   } = useInstructorAnalyticsStore();
-  const { scope } = useAssessmentScope();
+  const { scope, params: scopeParams } = useAssessmentScope();
+  const loadAssessments = useCallback(() => fetchAssessments({ scope, params: scopeParams }), [scope, scopeParams, fetchAssessments]);
   const questionsRef = useRef(null);
 
   useEffect(() => {
-    fetchAssessments(scope);
-  }, [assessmentId, scope, fetchAssessments]);
+    loadAssessments();
+  }, [assessmentId, loadAssessments]);
 
   useEffect(() => {
     if (assessmentId) fetchAssessmentStudents(assessmentId);
@@ -49,8 +50,8 @@ export default function useAssessmentAnalytics() {
     assessments,
     assessmentsLoaded,
     assessmentsStatus: sections.assessments,
-    retryAssessments: () => fetchAssessments(scope),
-    showsAll: scope === "all",
+    retryAssessments: loadAssessments,
+    showsOthers: scope !== "mine",
     selectedAssessment: assessments.find((item) => item.id === assessmentId) ?? null,
     students: hasOwnResults ? students : [],
     studentsStatus: hasOwnResults ? sections.students : { loading: true, error: null },

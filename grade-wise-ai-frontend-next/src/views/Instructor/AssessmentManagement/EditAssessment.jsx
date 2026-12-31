@@ -115,7 +115,8 @@ export default function EditAssessment() {
     return <PageLoader message="Loading assessment details..." />;
   }
 
-  if (error || !isLoaded) {
+  const isReadOnly = isLoaded && currentAssessment.can_edit === false;
+  if (error || !isLoaded || isReadOnly) {
     return (
       <div className={page}>
         <MainLandmark className={pageInnerNarrow}>
@@ -125,7 +126,14 @@ export default function EditAssessment() {
               Back to Assessments
             </Button>
           </PageHeader>
-          <ErrorState title="Could not load this assessment" message={error ?? undefined} onRetry={loadAssessment} />
+          {isReadOnly ? (
+            <ErrorState
+              title="You cannot change this assessment"
+              message="The institute's owner lets admins see teachers' assessments, but not change them."
+            />
+          ) : (
+            <ErrorState title="Could not load this assessment" message={error ?? undefined} onRetry={loadAssessment} />
+          )}
         </MainLandmark>
       </div>
     );
@@ -158,6 +166,12 @@ export default function EditAssessment() {
           </Button>
         </PageHeader>
 
+        {currentAssessment.institute_name && (
+          <p className="mb-6 text-sm text-muted-foreground">
+            For <bdi className="font-medium text-foreground">{currentAssessment.institute_name}</bdi>. An assessment stays where it
+            was created.
+          </p>
+        )}
         {currentAssessment.is_executed && (
           <p className={cn("mb-6 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm text-pretty", statusTone.info)}>
             <FaInfoCircle className="mt-0.5 shrink-0" aria-hidden="true" />

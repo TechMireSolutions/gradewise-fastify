@@ -7,7 +7,7 @@ const PAGE_SIZE = 25;
 
 /** The rows of the list with their status, a page at a time. */
 export default function ImportList({ studentImport }) {
-  const { students, busy, editStudent, removeStudent } = studentImport;
+  const { students, busy, isForInstitute, editStudent, removeStudent } = studentImport;
   const [isFiltered, setIsFiltered] = useState(false);
   const [page, setPage] = useState(1);
   /** The row being corrected stays in view even when it no longer has a problem. */
@@ -40,6 +40,7 @@ export default function ImportList({ studentImport }) {
           <ImportRow
             key={student.key}
             student={student}
+            hasRollNumber={isForInstitute}
             disabled={busy !== null}
             isEditing={editingKey === student.key}
             onEdit={() => setEditingKey(student.key)}

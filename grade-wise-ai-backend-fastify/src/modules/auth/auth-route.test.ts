@@ -25,6 +25,7 @@ function makeUser(verified: boolean): User {
     temporaryPasswordExpires: null,
     inviteSentAt: null,
     createdBy: null,
+    registeredInstituteId: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };

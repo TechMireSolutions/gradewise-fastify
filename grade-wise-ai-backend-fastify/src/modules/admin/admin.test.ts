@@ -167,7 +167,7 @@ describe("Admin Service Logic", () => {
         const chain: Record<string, unknown> = {
           then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
         };
-        for (const method of ["from", "where", "limit", "for", "set"]) chain[method] = () => chain;
+        for (const method of ["from", "innerJoin", "where", "limit", "for", "set"]) chain[method] = () => chain;
         return chain;
       };
       const trx = {
@@ -192,6 +192,15 @@ describe("Admin Service Logic", () => {
       const trx = mockTransaction([[{ id: 7 }], [{ count: "0" }]]);
       await removeUserService(7, 1);
       expect(trx.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the only owner of an institute", async () => {
+      const trx = mockTransaction([[{ id: 7 }], [{ count: "0" }], [{ name: "City School" }]]);
+      await expect(removeUserService(7, 1)).rejects.toMatchObject({
+        statusCode: 409,
+        message: expect.stringContaining("only owner of City School"),
+      });
+      expect(trx.delete).not.toHaveBeenCalled();
     });
 
     it("reports an unknown user", async () => {

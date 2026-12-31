@@ -17,8 +17,8 @@ interface ByokPolicy {
   student: ByokMode;
 }
 
-const GEMINI_PROVIDER = "gemini";
-const GEMINI_MODEL = AI_DEFAULT_MODELS.gemini;
+export const GEMINI_PROVIDER = "gemini";
+export const GEMINI_MODEL = AI_DEFAULT_MODELS.gemini;
 
 const POLICY_KEYS: Record<keyof ByokPolicy, string> = {
   instructor: "BYOK_INSTRUCTOR_MODE",
@@ -85,6 +85,14 @@ function geminiKeyProblem(apiKey: string): string | null {
   return null;
 }
 
+/** Checks a typed key and returns it as it is stored. */
+export function encryptGeminiKey(apiKey: string): string {
+  const trimmed = apiKey.trim();
+  const problem = geminiKeyProblem(trimmed);
+  if (problem) throw new AppError("INVALID_GEMINI_KEY", problem, 400);
+  return encryptSecret(trimmed);
+}
+
 export async function getUserGeminiKeyStatus(
   userId: number
 ): Promise<{ hasGeminiApiKey: boolean }> {
@@ -99,11 +107,7 @@ export async function saveUserGeminiKey(
   userId: number,
   apiKey: string
 ): Promise<{ hasGeminiApiKey: boolean }> {
-  const trimmed = apiKey.trim();
-  const problem = geminiKeyProblem(trimmed);
-  if (problem) throw new AppError("INVALID_GEMINI_KEY", problem, 400);
-
-  const encryptedApiKey = encryptSecret(trimmed);
+  const encryptedApiKey = encryptGeminiKey(apiKey);
   const existing = await findSavedGeminiKey(userId);
 
   if (existing) {
@@ -131,7 +135,7 @@ export async function removeUserGeminiKey(
   return { hasGeminiApiKey: false };
 }
 
-interface GeminiKeyTestResult {
+export interface GeminiKeyTestResult {
   success: boolean;
   latencyMs: number;
   error?: string;
@@ -142,7 +146,8 @@ interface GeminiKeyTestResult {
  */
 export async function testGeminiApiKey(
   apiKey: string,
-  model = GEMINI_MODEL
+  model = GEMINI_MODEL,
+  onResult?: EphemeralProviderConfig["onResult"]
 ): Promise<GeminiKeyTestResult> {
   const trimmed = apiKey.trim();
   const problem = geminiKeyProblem(trimmed);
@@ -157,6 +162,7 @@ export async function testGeminiApiKey(
         provider: GEMINI_PROVIDER,
         apiKey: trimmed,
         model: model || GEMINI_MODEL,
+        onResult,
       },
     });
     return { success: true, latencyMs: Date.now() - start };

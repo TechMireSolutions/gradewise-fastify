@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchAssessmentById } from "@/features/assessments/api.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useUnenrollStudent from "@/hooks/useUnenrollStudent.js";
 import useModal from "@/hooks/useModal.js";
@@ -18,6 +20,12 @@ export default function useEnrollStudents(assessmentId) {
   const [loadError, setLoadError] = useState(null);
   const [loadedId, setLoadedId] = useState(null);
   const unenroll = useUnenrollStudent({ assessmentId, showModal });
+  // Not from the store, whose loading state belongs to the enrolled students here.
+  const { data: assessment } = useQuery({
+    queryKey: ["assessment", String(assessmentId)],
+    queryFn: async () => (await fetchAssessmentById(assessmentId)).data.data,
+    enabled: Boolean(assessmentId),
+  });
 
   const fetchStudents = useCallback(async () => {
     if (!assessmentId) return;
@@ -56,6 +64,8 @@ export default function useEnrollStudents(assessmentId) {
     unenroll,
     loadError,
     fetchStudents,
+    /** The assessment itself, once loaded. */
+    assessment,
     modal,
     showModal,
     closeModal,

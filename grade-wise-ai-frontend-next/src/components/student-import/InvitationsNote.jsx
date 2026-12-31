@@ -12,7 +12,7 @@ export default function InvitationsNote({ count, later }) {
       <p className="text-pretty">
         Emails to {countStudents(count)} are being sent, about one a second.
         {later > 0 && ` Today's sending limit is reached, so ${countStudents(later)} will get theirs on a later day.`} The
-        Registered Students list on the Students page shows who has been invited.
+        list of students shows who has been invited.
       </p>
     </div>
   );

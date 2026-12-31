@@ -36,8 +36,7 @@ export default function TakeAssessment() {
     setGradingByok,
     hasSavedGeminiKey,
     byokError,
-    byokPolicy,
-    byokPolicyLoading,
+    studentByokMode,
     isQuranic,
     formatTime,
     handleStart,
@@ -84,15 +83,17 @@ export default function TakeAssessment() {
           onStart={handleStart}
           loading={loading}
         >
-          <ByokGradingSettings
-            value={gradingByok}
-            onChange={setGradingByok}
-            error={byokError}
-            mode={byokPolicyLoading ? null : byokPolicy?.student ?? "optional"}
-            hasSavedKey={hasSavedGeminiKey}
-            language={selectedLanguage}
-            onSavedKeyCleared={() => setGradingByok(createDefaultByok())}
-          />
+          {!assessment?.instituteId && (
+            <ByokGradingSettings
+              value={gradingByok}
+              onChange={setGradingByok}
+              error={byokError}
+              mode={studentByokMode}
+              hasSavedKey={hasSavedGeminiKey}
+              language={selectedLanguage}
+              onSavedKeyCleared={() => setGradingByok(createDefaultByok())}
+            />
+          )}
         </ExamLanguageSelector>
       )}
 

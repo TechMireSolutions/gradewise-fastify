@@ -27,7 +27,7 @@ const useInstructorAnalyticsStore = create((set, get) => {
     /** Loading and error of each part of the analytics page. */
     sections: idleSections(["assessments", "students", "answers"]),
     assessmentsLoaded: false,
-    /** Whose assessments the list holds: "mine" or "all". */
+    /** Whose assessments the list holds, as in `useAssessmentScope`. */
     assessmentsScope: "mine",
     assessments: [],
     students: [],
@@ -51,9 +51,9 @@ const useInstructorAnalyticsStore = create((set, get) => {
         };
       }, { silent, onError }),
 
-    fetchAssessments: (scope = "mine") =>
+    fetchAssessments: ({ scope, params }) =>
       load("assessments", "The assessments could not be loaded.", async () => {
-        const res = await fetchInstructorAssessmentsAPI(scope);
+        const res = await fetchInstructorAssessmentsAPI(params);
         return { assessments: res.data.data || [], assessmentsLoaded: true };
       }, get().assessmentsScope === scope ? {} : { assessmentsScope: scope, assessments: [], assessmentsLoaded: false }),
 

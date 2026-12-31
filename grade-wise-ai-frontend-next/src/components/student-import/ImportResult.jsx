@@ -8,15 +8,17 @@ import TemporaryPasswords from "./TemporaryPasswords.jsx";
 
 /** What the import did, and the passwords when there are any. */
 export default function ImportResult({ studentImport }) {
-  const { result, isSaved, markSaved, startOver } = studentImport;
+  const { result, isSaved, markSaved, startOver, isForInstitute } = studentImport;
   const headingRef = useRef(null);
   useEffect(() => headingRef.current.focus(), []);
 
   const lines = [
     result.isEnrolling && `${countStudents(result.enrolled)} enrolled in the assessment.`,
     result.alreadyEnrolled > 0 && `${countStudents(result.alreadyEnrolled)} already enrolled.`,
-    result.existing.length > 0 && `${countStudents(result.existing.length)} already registered. Their accounts were not changed.`,
-    result.unavailable.length > 0 && `${countStudents(result.unavailable.length)} left out: the address belongs to an account that is not a student's.`,
+    result.existing.length > 0 &&
+      `${countStudents(result.existing.length)} already registered${isForInstitute ? " and now in the institute" : ""}. Their accounts were not changed.`,
+    result.unavailable.length > 0 &&
+      `${countStudents(result.unavailable.length)} left out: the address belongs to an account that cannot be a student here.`,
   ].filter(Boolean);
 
   return (

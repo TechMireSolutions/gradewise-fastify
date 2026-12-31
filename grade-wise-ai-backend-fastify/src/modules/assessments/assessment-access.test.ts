@@ -5,11 +5,18 @@ import type { SQL } from "drizzle-orm";
 const mocks = vi.hoisted(() => ({ select: vi.fn(), insertValues: vi.fn() }));
 vi.mock("../../db/index.js", async () => ({
   ...(await import("../../db/schema.js")),
-  db: { select: mocks.select, insert: () => ({ values: mocks.insertValues }) },
+  db: {
+    select: mocks.select,
+    transaction: (work: (trx: unknown) => unknown) =>
+      work({
+        select: () => ({ from: () => ({ where: () => ({ for: async () => [{ id: 5 }] }) }) }),
+        insert: () => ({ values: mocks.insertValues }),
+      }),
+  },
 }));
 vi.mock("./assessments-common.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./assessments-common.js")>()),
-  loadAssessmentForManagement: vi.fn(),
+  loadAssessmentForManagement: async () => ({ id: 7, instituteId: null }),
 }));
 
 import { assessmentsInScope } from "./assessments-common.js";
@@ -37,6 +44,7 @@ const assessment = {
   prompt: "Ask about mitosis",
   externalLinks: ["https://example.com/source"],
   instructorId: 2,
+  instituteId: null,
 };
 
 describe("getAssessmentService", () => {
@@ -109,30 +117,36 @@ describe("getAssessmentService for higher roles", () => {
 describe("assessmentsInScope", () => {
   const mine = { sql: '"assessments"."instructor_id" = $1', params: [3] };
 
-  it("limits every role to its own unless an admin asks for all", () => {
+  it("limits every role to its own unless an admin asks for all", async () => {
     for (const role of ["instructor", "admin", "super_admin"]) {
-      const { sql, params } = new PgDialect().sqlToQuery(assessmentsInScope("mine", { id: 3, role })!);
+      const condition = await assessmentsInScope({ scope: "mine" }, { id: 3, role });
+      const { sql, params } = new PgDialect().sqlToQuery(condition!);
       expect({ sql, params }).toEqual(mine);
     }
-    expect(assessmentsInScope("all", { id: 3, role: "admin" })).toBeUndefined();
-    expect(assessmentsInScope("all", { id: 3, role: "super_admin" })).toBeUndefined();
+    expect(await assessmentsInScope({ scope: "all" }, { id: 3, role: "admin" })).toBeUndefined();
+    expect(await assessmentsInScope({ scope: "all" }, { id: 3, role: "super_admin" })).toBeUndefined();
   });
 
-  it("refuses everyone's assessments to instructors and students", () => {
+  it("refuses everyone's assessments to instructors and students", async () => {
     for (const role of ["instructor", "student"]) {
-      expect(() => assessmentsInScope("all", { id: 3, role })).toThrow(/Only admins/);
+      await expect(assessmentsInScope({ scope: "all" }, { id: 3, role })).rejects.toThrow(/Only admins/);
     }
+  });
+
+  it("needs to know which institute", async () => {
+    await expect(assessmentsInScope({ scope: "institute" }, { id: 3, role: "admin" })).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 
 describe("enrollStudentService", () => {
   it("finds the student whatever capitals the instructor typed", async () => {
     let condition: SQL | undefined;
-    mocks.select
-      .mockReturnValueOnce(rows([{ id: 5, role: "student", createdBy: null }], (c) => (condition = c)))
-      .mockReturnValueOnce(rows([]));
+    mocks.select.mockReturnValueOnce(rows([{ id: 5 }], (c) => (condition = c)));
+    mocks.insertValues.mockReturnValue({
+      onConflictDoNothing: () => ({ returning: async () => [{ studentId: 5 }] }),
+    });
     await enrollStudentService(7, " Ayesha@Example.COM ", 2, "instructor");
-    expect(new PgDialect().sqlToQuery(condition!).params).toEqual(["ayesha@example.com"]);
-    expect(mocks.insertValues).toHaveBeenCalledWith({ assessmentId: 7, studentId: 5 });
+    expect(new PgDialect().sqlToQuery(condition!).params).toEqual(["ayesha@example.com", "student"]);
+    expect(mocks.insertValues).toHaveBeenCalledWith([{ assessmentId: 7, studentId: 5 }]);
   });
 });

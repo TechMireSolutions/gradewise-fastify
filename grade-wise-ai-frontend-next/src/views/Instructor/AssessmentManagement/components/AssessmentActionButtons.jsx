@@ -148,6 +148,17 @@ export default function AssessmentActionButtons({
   if (!assessment) return null;
 
   const isGrid = mode === "grid";
+  // An institute may let its admins only look at what teachers made.
+  if (assessment.can_edit === false) {
+    return (
+      <div className={cn("flex gap-2", isGrid && "border-t border-border/60 pt-2", className)}>
+        {["view", assessment.is_executed && "analytics"].filter(Boolean).map((action) => (
+          <ActionChip key={action} action={action} assessment={assessment} className={cn(isGrid && "flex-1")} />
+        ))}
+      </div>
+    );
+  }
+
   const canDelete = Boolean(onRequestDelete);
   const canPaper = Boolean(onOpenPaper);
   const canClone = Boolean(onClone);

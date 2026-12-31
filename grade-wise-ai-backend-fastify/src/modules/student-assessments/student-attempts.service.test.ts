@@ -148,6 +148,8 @@ describe("startAssessmentService", () => {
     tables.set(generatedQuestions, [[]]);
     mocks.generate.mockRejectedValueOnce(new Error("AI down"));
     await expect(startAssessmentService(1, 7)).rejects.toThrow("AI down");
+    // Closed without questions, it neither uses up a try nor shows as an exam in progress.
+    expect(attemptUpdate()).toMatchObject({ status: "abandoned" });
     tables.set(generatedQuestions, [[], [question(1)]]);
     await startAssessmentService(1, 7);
     expect(mocks.generate).toHaveBeenCalledTimes(3);

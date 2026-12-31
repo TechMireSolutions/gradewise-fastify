@@ -1,4 +1,5 @@
 import { requiredEmailField } from "../schemas/fields.js";
+import { isRollNumber } from "../schemas/instituteSchemas.js";
 import { toCsv } from "./exportCsv.js";
 
 /** The most students the backend takes in one request. */
@@ -12,6 +13,7 @@ const HEADINGS = {
   name: ["name", "fullname", "studentname", "student", "studentfullname", "نام", "مکملنام", "الاسم", "اسم", "الاسمالكامل", "نامونامخانوادگی"],
   firstName: ["firstname", "forename", "givenname", "پہلانام", "الاسمالأول", "الاسمالاول"],
   lastName: ["lastname", "surname", "familyname", "آخرینام", "اسمالعائلة", "نامخانوادگی"],
+  rollNumber: ["rollnumber", "rollno", "roll", "studentid", "admissionno", "admissionnumber", "registrationno", "رولنمبر", "رقمالطالب", "شمارهدانشجویی"],
 };
 
 const toHeading = (cell) => cell.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -29,8 +31,9 @@ export function normalizeRows(rows) {
 /**
  * Finds the columns by their headings or, without headings, by which one holds addresses.
  * `name` may be a first name when `lastName` is set. A column that was not found is null.
+ * `hasRollNumbers` looks for roll numbers too, which only an institute keeps.
  */
-export function detectColumns(rows) {
+export function detectColumns(rows, { hasRollNumbers = false } = {}) {
   const [first = []] = rows;
   const headings = first.map(toHeading);
   const find = (key) => {
@@ -39,7 +42,8 @@ export function detectColumns(rows) {
   };
   const fullName = find("name");
   const found = { email: find("email"), name: fullName ?? find("firstName"), lastName: fullName === null ? find("lastName") : null };
-  if (Object.values(found).some((index) => index !== null)) return { hasHeader: true, columns: found };
+  const rollNumber = hasRollNumbers ? find("rollNumber") : null;
+  if (Object.values(found).some((index) => index !== null)) return { hasHeader: true, columns: { ...found, rollNumber } };
 
   const addresses = first.map((_, column) => rows.filter((row) => row[column].includes("@")).length);
   const most = Math.max(0, ...addresses);
@@ -47,7 +51,7 @@ export function detectColumns(rows) {
   const name = first.findIndex((cell, column) => column !== email && /\p{L}/u.test(cell));
   // A first row without an address, above rows with one, is a heading in words we do not know.
   const hasHeader = email !== null && rows.length > 1 && !first[email].includes("@");
-  return { hasHeader, columns: { email, name: name === -1 ? null : name, lastName: null } };
+  return { hasHeader, columns: { email, name: name === -1 ? null : name, lastName: null, rollNumber } };
 }
 
 /** The students in `rows`, each with a `key` that stays the same while it is edited. */
@@ -59,6 +63,7 @@ export function readStudents(rows, { hasHeader, columns }) {
       key: index,
       name: [row[columns.name], columns.lastName === null ? "" : row[columns.lastName]].filter(Boolean).join(" "),
       email: row[columns.email].toLowerCase(),
+      rollNumber: columns.rollNumber === null ? "" : row[columns.rollNumber].toUpperCase(),
     }))
     .filter(({ name, email }) => name || email);
 }
@@ -66,13 +71,14 @@ export function readStudents(rows, { hasHeader, columns }) {
 /** Characters that a spreadsheet lost while saving: "????" in place of an Urdu or Arabic name. */
 const LOST_CHARACTERS = /\uFFFD|\?{2,}/;
 
-function findProblem({ name, email }) {
+function findProblem({ name, email, rollNumber }) {
   if (!name) return "The name is missing.";
   if (LOST_CHARACTERS.test(name)) return "The name lost its letters when the file was saved. Upload the Excel file instead.";
   if (name.length < 2) return "The name is too short.";
   if (name.length > MAX_NAME_LENGTH) return `The name is longer than ${MAX_NAME_LENGTH} characters.`;
   if (!email) return "The email address is missing.";
   if (email.length > MAX_EMAIL_LENGTH || !requiredEmailField.safeParse(email).success) return "The email address is not valid.";
+  if (rollNumber && !isRollNumber(rollNumber)) return "The roll number may have up to 20 letters, digits, hyphens and slashes.";
   return null;
 }
 
@@ -87,16 +93,21 @@ export const getCheckableEmails = (students) => [
  */
 export function checkStudents(students, knownStatuses) {
   const seen = new Set();
+  const seenRollNumbers = new Set();
   return students.map((student) => {
     const problem = findProblem(student);
     if (problem) return { ...student, status: "invalid", problem };
     if (seen.has(student.email)) {
       return { ...student, status: "invalid", problem: "This email address is already on the list above." };
     }
+    if (student.rollNumber && seenRollNumbers.has(student.rollNumber)) {
+      return { ...student, status: "invalid", problem: "This roll number is already on the list above." };
+    }
     seen.add(student.email);
+    if (student.rollNumber) seenRollNumbers.add(student.rollNumber);
     const status = knownStatuses.get(student.email) ?? "checking";
     return status === "unavailable"
-      ? { ...student, status, problem: "This address belongs to an account that is not a student's." }
+      ? { ...student, status, problem: "This address belongs to an account that cannot be a student here." }
       : { ...student, status };
   });
 }
@@ -104,7 +115,8 @@ export function checkStudents(students, knownStatuses) {
 export const isImportable = ({ status }) => status === "new" || status === "existing";
 export const hasProblem = ({ status }) => status === "invalid" || status === "unavailable";
 
-export const buildTemplateCsv = () => toCsv([["Name", "Email"]]);
+export const buildTemplateCsv = ({ hasRollNumbers = false } = {}) =>
+  toCsv([["Name", "Email", ...(hasRollNumbers ? ["Roll number"] : [])]]);
 
 export const buildSkippedCsv = (students) =>
   toCsv([["Name", "Email", "Reason"], ...students.map(({ name, email, problem }) => [name, email, problem])]);

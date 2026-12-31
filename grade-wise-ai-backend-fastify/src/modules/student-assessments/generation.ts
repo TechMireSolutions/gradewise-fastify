@@ -4,6 +4,7 @@ import {
   assessmentAttempts,
   generatedQuestions,
   questionBlocks,
+  type Assessment,
   type GeneratedQuestion,
 } from "../../db/schema.js";
 import { and, eq } from "drizzle-orm";
@@ -20,7 +21,9 @@ import {
 } from "../assessments/matching-pairs.js";
 import { loadQuestionBlocks } from "../assessments/assessments-common.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
-import { getInstructorEphemeralProvider } from "../config/byok.service.js";
+import type { EphemeralProviderConfig } from "../../ai/generate.js";
+import { isInstituteKeyProblem, resolveAssessmentAiKey } from "../config/assessment-ai-key.js";
+import { INSTITUTE_KEY_PROBLEM } from "../institutes/institute-ai-key.service.js";
 import { toQuestionContent } from "./question-content.js";
 
 /**
@@ -64,6 +67,22 @@ const TRY_AGAIN_MESSAGE =
 export const NOT_READY_MESSAGE =
   "This exam is not ready yet. Please tell your instructor. This does not use up an attempt.";
 
+/** Failures that only the instructor or the institute can fix, so that trying again cannot help. */
+export const isNotReadyCode = (code: string | null | undefined): boolean =>
+  code === NOTHING_TO_WRITE_FROM || code === INSTITUTE_KEY_PROBLEM;
+
+/** The key for writing a student's exam. The student is not told what is wrong with it. */
+export async function resolveExamKey(
+  assessment: Pick<Assessment, "instructorId" | "instituteId">
+): Promise<EphemeralProviderConfig | undefined> {
+  try {
+    return await resolveAssessmentAiKey(assessment);
+  } catch (err) {
+    if (isInstituteKeyProblem(err)) throw new AppError(INSTITUTE_KEY_PROBLEM, NOT_READY_MESSAGE, 422);
+    throw err;
+  }
+}
+
 export async function generateQuestionsForAttempt(input: {
   attemptId: number;
   assessmentId: number;
@@ -96,14 +115,8 @@ export async function generateQuestionsForAttempt(input: {
     .limit(1);
   if (!assessment[0]) throw new NotFoundError("Assessment");
 
-  const ephemeralProvider = await getInstructorEphemeralProvider(
-    assessment[0].instructorId
-  );
-  const context = await gatherAssessmentContext(
-    assessmentId,
-    blocks,
-    ephemeralProvider ?? undefined
-  );
+  const ephemeralProvider = await resolveExamKey(assessment[0]);
+  const context = await gatherAssessmentContext(assessmentId, blocks, ephemeralProvider);
   if (!hasSomethingToWriteFrom(assessment[0], blocks, context)) {
     // The reasons are in the log and in the instructor's preview, never here.
     if (context.failedLinks.some((link) => link.isTemporary)) {
@@ -117,7 +130,7 @@ export async function generateQuestionsForAttempt(input: {
     blocks,
     context,
     language,
-    ephemeralProvider: ephemeralProvider ?? undefined,
+    ephemeralProvider,
   });
   if (error) console.warn("[AssignmentGeneration] Some AI calls failed:", errorMessage(error));
 

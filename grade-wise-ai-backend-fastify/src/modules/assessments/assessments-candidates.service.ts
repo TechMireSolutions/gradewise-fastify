@@ -3,17 +3,14 @@ import { db } from "../../db/index.js";
 import { enrollments, users } from "../../db/schema.js";
 import { AppError } from "../../utils/errors.js";
 import { containsPattern } from "../../utils/search-pattern.js";
+import { isInClass, type Requester } from "../institutes/institute-access.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
+import { enrollableStudents } from "./enrollable-students.js";
 import {
   MAX_BULK_ENROLLMENTS,
   type CandidateFilters,
   type CandidatesQuery,
 } from "./assessments.schema.js";
-
-interface Requester {
-  id: number;
-  role: string;
-}
 
 const enrolledIn = (assessmentId: number): SQL =>
   exists(
@@ -40,7 +37,7 @@ const ORDER: Record<CandidatesQuery["sort"], SQL[]> = {
 
 /** Checks access to both assessments, then builds the conditions of the filters. */
 async function matchingStudents(assessmentId: number, filters: CandidateFilters, requester: Requester) {
-  await loadAssessmentForManagement(assessmentId, requester.id, requester.role);
+  const assessment = await loadAssessmentForManagement(assessmentId, requester.id, requester.role);
   // Filtering by an assessment shows who is in it, so it must be the requester's too.
   if (filters.fromAssessmentId) {
     await loadAssessmentForManagement(filters.fromAssessmentId, requester.id, requester.role);
@@ -48,16 +45,17 @@ async function matchingStudents(assessmentId: number, filters: CandidateFilters,
 
   const search = filters.search ? containsPattern(filters.search) : undefined;
   return and(
-    eq(users.role, "student"),
+    await enrollableStudents(assessment, requester),
     search ? or(ilike(users.name, search), ilike(users.email, search)) : undefined,
     filters.source ? joinedBy(filters.source, requester.id) : undefined,
     filters.registeredFrom ? gte(users.createdAt, filters.registeredFrom) : undefined,
     filters.registeredBefore ? lt(users.createdAt, filters.registeredBefore) : undefined,
-    filters.fromAssessmentId ? enrolledIn(filters.fromAssessmentId) : undefined
+    filters.fromAssessmentId ? enrolledIn(filters.fromAssessmentId) : undefined,
+    filters.classId && assessment.instituteId ? isInClass(filters.classId, assessment.instituteId) : undefined
   );
 }
 
-/** One page of the students an instructor can enroll. Never says who registered a student. */
+/** One page of the students this person may enroll. Never says who registered a student. */
 export async function getCandidatesService(assessmentId: number, query: CandidatesQuery, requester: Requester) {
   const matching = await matchingStudents(assessmentId, query, requester);
   const isEnrolled = enrolledIn(assessmentId);

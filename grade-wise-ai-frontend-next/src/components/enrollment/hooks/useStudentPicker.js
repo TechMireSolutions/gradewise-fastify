@@ -11,6 +11,7 @@ import {
 } from "@/features/assessments/api.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useDebouncedCallback from "@/hooks/useDebouncedCallback.js";
+import { useInstituteClasses } from "@/hooks/useInstitutes.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import { DEFAULT_FILTERS, getActiveFilters, toCandidateParams } from "@/utils/studentFilters.js";
 import { addStudents, getPageState, removeStudents, toggleStudent } from "@/utils/studentSelection.js";
@@ -20,9 +21,10 @@ const NO_STUDENTS = [];
 
 /**
  * Finding, ticking and enrolling students for one assessment. Give the result to `StudentPicker`.
- * Keep it above any tabs, so the ticks survive a look at another one.
+ * Keep it above any tabs, so the ticks survive a look at another one. `instituteId` is set for an
+ * institute's assessment, whose students can be found by class.
  */
-export default function useStudentPicker({ assessmentId, onEnrollmentChange }) {
+export default function useStudentPicker({ assessmentId, instituteId, onEnrollmentChange }) {
   const queryClient = useQueryClient();
   const { assessments, hasLoaded: hasAssessments, getInstructorAssessments } = useAssessmentStore();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -38,6 +40,8 @@ export default function useStudentPicker({ assessmentId, onEnrollmentChange }) {
     // Without them only the "Past assessment" filter is missing.
     if (!hasAssessments) getInstructorAssessments().catch(() => {});
   }, [hasAssessments, getInstructorAssessments]);
+
+  const { classes } = useInstituteClasses(instituteId);
 
   const params = useMemo(() => toCandidateParams(filters), [filters]);
   const query = useQuery({
@@ -79,6 +83,12 @@ export default function useStudentPicker({ assessmentId, onEnrollmentChange }) {
     onEnrollmentChange?.();
     return queryClient.invalidateQueries({ queryKey: [CANDIDATES_KEY] });
   };
+  /** The chosen class is kept with the enrollment, so that results by class stay right later. */
+  const enrollAll = async (studentIds) => {
+    const { data } = (await enrollStudentsApi(assessmentId, studentIds, filters.classId)).data;
+    setNotice(describeEnrollment(data));
+    await refresh();
+  };
 
   return {
     filters,
@@ -89,8 +99,24 @@ export default function useStudentPicker({ assessmentId, onEnrollmentChange }) {
     },
     changeFilters,
     clearFilters: () => changeFilters(DEFAULT_FILTERS),
-    activeFilters: getActiveFilters(filters, assessments),
+    activeFilters: getActiveFilters(filters, assessments, classes),
+    isForInstitute: Boolean(instituteId),
+    classes,
     otherAssessments: assessments.filter(({ id }) => String(id) !== String(assessmentId)),
+    /** Every student of the chosen class who is not enrolled yet, whatever is ticked. */
+    enrollClass: () =>
+      run(
+        "enrollClass",
+        async () => {
+          const all = (await fetchAllCandidatesApi(assessmentId, { classId: filters.classId })).data.data;
+          if (all.length === 0) {
+            setNotice({ tone: "info", message: "Everyone in this class is enrolled already." });
+            return;
+          }
+          await enrollAll(all.map(({ id }) => id));
+        },
+        "The class could not be enrolled. Please try again."
+      ),
     sort,
     changeSort: (value) => {
       setSort(value);
@@ -127,10 +153,8 @@ export default function useStudentPicker({ assessmentId, onEnrollmentChange }) {
       run(
         "enroll",
         async () => {
-          const { data } = (await enrollStudentsApi(assessmentId, [...selection.keys()])).data;
+          await enrollAll([...selection.keys()]);
           setSelection(new Map());
-          setNotice(describeEnrollment(data));
-          await refresh();
         },
         "The students could not be enrolled. Your selection is kept, so you can try again."
       ),
@@ -153,7 +177,7 @@ function describeEnrollment({ enrolledIds, alreadyEnrolled, unavailable }) {
   const parts = [
     `${countStudents(enrolledIds.length)} enrolled.`,
     alreadyEnrolled > 0 && `${countStudents(alreadyEnrolled)} skipped: already enrolled.`,
-    unavailable > 0 && `${countStudents(unavailable)} skipped: the account no longer exists or is not a student's.`,
+    unavailable > 0 && `${countStudents(unavailable)} skipped: you cannot enroll them here.`,
   ];
   return {
     tone: enrolledIds.length > 0 ? "success" : "warning",

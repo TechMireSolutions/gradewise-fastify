@@ -1,0 +1,33 @@
+import { cn } from "@/lib/cn.js";
+import { card } from "@/lib/ui.js";
+import { Label, Select } from "@/components/ui/index.js";
+import InstituteKeyNotice from "../../Institutes/components/InstituteKeyNotice.jsx";
+
+/** Asks people who work in an institute whether a new assessment is private or for the institute. */
+export default function AssessmentAudienceCard({ audience, onChange, disabled }) {
+  const { options, institute, value, isSettled, isLoading } = audience;
+  if (options.length === 0 && isSettled) return null;
+  return (
+    <div className={cn(card, "space-y-4 p-4 sm:p-6")}>
+      <div className="max-w-xl">
+        <Label htmlFor="audience">Who is this assessment for?</Label>
+        <Select id="audience" name="audience" value={value} onChange={onChange} disabled={disabled || isLoading} aria-describedby="audience-hint">
+          {!isSettled && <option value="">{isLoading ? "Loading institutes..." : "Choose"}</option>}
+          <option value="private">Private: my own students</option>
+          {options.map(({ id, name }) => (
+            <option key={id} value={String(id)}>
+              {name}
+            </option>
+          ))}
+        </Select>
+        <p id="audience-hint" className="mt-1.5 text-xs text-muted-foreground text-pretty">
+          {institute
+            ? "Only students of this institute can take it, its owner sees it and its results, and its own AI key is used."
+            : "Only you and the site admins see it. No institute does."}{" "}
+          This cannot be changed later.
+        </p>
+      </div>
+      {institute && <InstituteKeyNotice institute={institute} />}
+    </div>
+  );
+}

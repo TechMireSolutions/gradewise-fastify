@@ -24,6 +24,7 @@ import instructorAnalyticsModule from "./modules/instructor-analytics/index.js";
 import studentAnalyticsModule from "./modules/student-analytics/index.js";
 import adminModule from "./modules/admin/index.js";
 import studentImportModule from "./modules/student-import/index.js";
+import institutesModule from "./modules/institutes/index.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -83,6 +84,7 @@ export function buildApp() {
   app.register(studentAnalyticsModule, { prefix: "/api/student-analytics" });
   app.register(adminModule, { prefix: "/api/admin" });
   app.register(studentImportModule, { prefix: "/api/students" });
+  app.register(institutesModule, { prefix: "/api/institutes" });
 
   return app;
 }

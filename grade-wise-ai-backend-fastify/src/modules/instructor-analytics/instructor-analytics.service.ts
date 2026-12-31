@@ -8,7 +8,7 @@ import {
   enrollments,
 } from "../../db/schema.js";
 import { eq, and, sql, desc, inArray, isNotNull, ne, or } from "drizzle-orm";
-import { assessmentsInScope, loadAssessmentForManagement } from "../assessments/assessments-common.js";
+import { assessmentsInScope, loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import { roundScore } from "../../utils/scores.js";
 import {
   completedAttemptPercentageAvgSql,
@@ -16,7 +16,8 @@ import {
   getCompletedAttempt,
   isStudentAttempt,
 } from "../analytics/shared.js";
-import type { AssessmentScope } from "../../schemas/common.js";
+import type { AssessmentScopeQuery } from "../../schemas/common.js";
+import { isInstituteStudent, type Requester } from "../institutes/institute-access.js";
 
 export async function getInstructorOverview(instructorId: number) {
   const [assessmentCounts] = await db
@@ -58,7 +59,7 @@ export async function getInstructorOverview(instructorId: number) {
   };
 }
 
-export async function getExecutedAssessments(scope: AssessmentScope, requester: { id: number; role: string }) {
+export async function getExecutedAssessments(query: AssessmentScopeQuery, requester: Requester) {
   const rows = await db
     .select({
       id: assessments.id,
@@ -73,7 +74,7 @@ export async function getExecutedAssessments(scope: AssessmentScope, requester: 
     .from(assessments)
     .innerJoin(users, eq(users.id, assessments.instructorId))
     .leftJoin(assessmentAttempts, and(eq(assessmentAttempts.assessmentId, assessments.id), isStudentAttempt))
-    .where(and(assessmentsInScope(scope, requester), eq(assessments.isExecuted, true)))
+    .where(and(await assessmentsInScope(query, requester), eq(assessments.isExecuted, true)))
     .groupBy(assessments.id, users.name)
     .orderBy(sql`${assessments.createdAt} DESC`);
 
@@ -108,14 +109,17 @@ export async function getAssessmentStudents(
   userId: number,
   role: string
 ) {
-  const { instructorId } = await loadAssessmentForManagement(assessmentId, userId, role);
+  const { instructorId, instituteId } = await loadAssessmentForViewing(assessmentId, userId, role);
 
   const students = await db
     .select({
       studentId: users.id,
       name: users.name,
       email: users.email,
-      role: users.role,
+      // In an institute, what someone is there counts: a teacher elsewhere may be its student.
+      isStudent: instituteId
+        ? sql<boolean>`${isInstituteStudent(instituteId)}`
+        : sql<boolean>`${users.role} = 'student'`,
       enrollmentId: enrollments.id,
     })
     .from(users)
@@ -234,7 +238,7 @@ export async function getAssessmentStudents(
       email: student.email,
       isEnrolled: student.enrollmentId !== null,
       /** Listed, but left out of the class figures. */
-      isStaff: attempt?.isStaff ?? student.role !== "student",
+      isStaff: attempt?.isStaff ?? !student.isStudent,
       status: attempt?.status ?? null,
       score: attempt?.score ?? null,
       startedAt: attempt?.startedAt ?? null,
@@ -259,7 +263,7 @@ export async function getStudentAttemptQuestions(
   userId: number,
   role: string
 ) {
-  await loadAssessmentForManagement(assessmentId, userId, role);
+  await loadAssessmentForViewing(assessmentId, userId, role);
   const attempt = await getCompletedAttempt(assessmentId, studentId);
   const questions = await getAttemptQuestionsWithAnswers(attempt.id);
 

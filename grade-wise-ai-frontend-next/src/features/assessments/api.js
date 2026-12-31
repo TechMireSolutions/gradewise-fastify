@@ -7,10 +7,11 @@ import apiClient from "@/lib/apiClient.js";
 export const fetchInstructorAssessments = () =>
   apiClient.get("/assessments");
 
-/** First part of the query key of the list with every instructor's assessments (admins only). */
-export const ALL_ASSESSMENTS_KEY = "all-assessments";
+/** First part of the query key of lists that may hold other people's assessments. */
+export const SCOPED_ASSESSMENTS_KEY = "scoped-assessments";
 
-export const fetchAllAssessmentsApi = () => apiClient.get("/assessments", { params: { scope: "all" } });
+/** `params`: `{ scope: "all" }` for site admins, or `{ scope: "institute", instituteId }`. */
+export const fetchScopedAssessmentsApi = (params) => apiClient.get("/assessments", { params });
 
 export const fetchAssessmentById = (assessmentId) =>
   apiClient.get(`/assessments/${assessmentId}`);
@@ -77,8 +78,9 @@ export const fetchCandidatesApi = (assessmentId, params) =>
 export const fetchAllCandidatesApi = (assessmentId, params) =>
   apiClient.get(`/assessments/${assessmentId}/candidates/ids`, { params });
 
-export const enrollStudentsApi = (assessmentId, studentIds) =>
-  apiClient.post(`/assessments/${assessmentId}/enrollments`, { studentIds });
+/** `classId` notes the class they take the exam with, in an institute. */
+export const enrollStudentsApi = (assessmentId, studentIds, classId) =>
+  apiClient.post(`/assessments/${assessmentId}/enrollments`, { studentIds, ...(classId && { classId: Number(classId) }) });
 
 /** Lets the signed-in instructor or admin take an exam they manage. */
 export const enrollMyselfApi = (assessmentId) => apiClient.post(`/assessments/${assessmentId}/enrollments/me`);

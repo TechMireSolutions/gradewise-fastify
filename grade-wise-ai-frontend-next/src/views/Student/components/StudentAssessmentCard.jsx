@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { btnSm } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
-import { getResultsPath, hasResults } from "@/utils/studentAssessments.js";
+import { getResultsPath, getSource, hasResults } from "@/utils/studentAssessments.js";
 
 function getBadge({ hasPending, isDone, isLocked }) {
   if (hasPending) return { variant: "warning", label: "In progress" };
@@ -13,6 +13,7 @@ function getBadge({ hasPending, isDone, isLocked }) {
 
 export default function StudentAssessmentCard({ assessment }) {
   const title = assessment.title || "Untitled Assessment";
+  const { label: source } = getSource(assessment);
   const isDone = hasResults(assessment);
   const maxAttempts = assessment.maxAttempts ?? 1;
   const attemptsUsed = assessment.attemptsUsed ?? (isDone ? 1 : 0);
@@ -31,7 +32,10 @@ export default function StudentAssessmentCard({ assessment }) {
       className="@container bg-input rounded-lg border border-border p-4 sm:p-5 hover:border-primary/30 transition duration-200"
     >
       <div className="flex items-start justify-between gap-3 mb-3">
-        <h3 className="flex-1 min-w-0 font-semibold text-base text-secondary-foreground break-words">{title}</h3>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold text-base text-secondary-foreground break-words">{title}</h3>
+          {source && <bdi className="mt-0.5 block truncate text-sm text-muted-foreground">{source}</bdi>}
+        </div>
         <span className="shrink-0 rounded-md border border-border bg-background/60 px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
           Attempts: {attemptsUsed}/{maxAttempts}
         </span>

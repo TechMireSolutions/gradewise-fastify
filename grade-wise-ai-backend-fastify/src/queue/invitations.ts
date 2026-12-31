@@ -1,6 +1,7 @@
 import { DelayedError, Queue, Worker } from "bullmq";
 import { inviteDailyLimit, isAsyncJobsRequested } from "../config/env.js";
 import { getRedis, isRedisEnabled, pingRedis } from "../lib/redis.js";
+import { sendStaffInvitation } from "../modules/institutes/staff-invitation-email.service.js";
 import { sendInvitation } from "../modules/student-import/invitations.service.js";
 import { errorMessage } from "../utils/errors.js";
 import { getQueueConnection, wasAdded } from "./shared.js";
@@ -9,7 +10,13 @@ const INVITATION_QUEUE = "student-invitations";
 const COUNTER_TTL_SECONDS = 2 * 24 * 60 * 60;
 
 /** Only the id is queued. The link is made when the email is sent, so it is never stored in Redis. */
-type InvitationJob = { studentId: number };
+type InvitationJob = { studentId: number } | { staffInvitationId: number };
+
+const deliver = (job: InvitationJob): Promise<void> =>
+  "studentId" in job ? sendInvitation(job.studentId) : sendStaffInvitation(job.staffInvitationId);
+
+const jobIdOf = (job: InvitationJob): string =>
+  "studentId" in job ? `invite-${job.studentId}` : `invite-staff-${job.staffInvitationId}`;
 
 let queue: Queue<InvitationJob> | null = null;
 
@@ -67,30 +74,37 @@ async function countInvitationsForLater(invitations: Queue<InvitationJob>): Prom
 
 // ─── Sending ──────────────────────────────────────────────────────────────────
 
-async function sendWithoutQueue(studentIds: number[]): Promise<void> {
-  for (const studentId of studentIds) {
+async function sendWithoutQueue(jobs: InvitationJob[]): Promise<void> {
+  for (const job of jobs) {
     try {
-      // Those left over keep showing "waiting", so the instructor can send them again.
+      // Those left over keep showing "waiting", so they can be sent again.
       if (!(await reserveInvitation())) return;
-      await sendInvitation(studentId);
+      await deliver(job);
     } catch (err) {
-      console.error(`[Invitations] Could not email student ${studentId}:`, errorMessage(err));
+      console.error(`[Invitations] Could not send ${jobIdOf(job)}:`, errorMessage(err));
     }
   }
 }
 
 /** Starts sending in the background. Returns how many will have to wait for another day. */
-export async function queueInvitations(studentIds: number[]): Promise<{ later: number }> {
-  if (studentIds.length === 0) return { later: 0 };
+export const queueInvitations = (studentIds: number[]): Promise<{ later: number }> =>
+  queueAll(studentIds.map((studentId) => ({ studentId })));
+
+/** The same for one member of staff. It counts for the same daily limit. */
+export const queueStaffInvitation = (staffInvitationId: number): Promise<{ later: number }> =>
+  queueAll([{ staffInvitationId }]);
+
+async function queueAll(recipients: InvitationJob[]): Promise<{ later: number }> {
+  if (recipients.length === 0) return { later: 0 };
 
   const invitations = isAsyncJobsRequested() ? getInvitationQueue() : null;
   if (invitations && (await pingRedis())) {
-    const jobs = studentIds.map((studentId) => ({
+    const jobs = recipients.map((data) => ({
       name: "invite",
-      data: { studentId },
+      data,
       opts: {
         // A second request while the first is waiting must not send two emails.
-        jobId: `invite-${studentId}`,
+        jobId: jobIdOf(data),
         attempts: 5,
         backoff: { type: "exponential", delay: 30_000 },
         removeOnComplete: true,
@@ -98,12 +112,12 @@ export async function queueInvitations(studentIds: number[]): Promise<{ later: n
       },
     }));
     if (await wasAdded(invitations.addBulk(jobs), "invitations")) {
-      return { later: Math.min(studentIds.length, await countInvitationsForLater(invitations)) };
+      return { later: Math.min(recipients.length, await countInvitationsForLater(invitations)) };
     }
   }
 
-  const later = Math.max(0, studentIds.length - inviteDailyLimit());
-  void sendWithoutQueue(studentIds);
+  const later = Math.max(0, recipients.length - inviteDailyLimit());
+  void sendWithoutQueue(recipients);
   return { later };
 }
 
@@ -118,7 +132,7 @@ export function startInvitationWorker(): Worker<InvitationJob> | null {
         await job.moveToDelayed(startOfTomorrow(), token);
         throw new DelayedError();
       }
-      await sendInvitation(job.data.studentId);
+      await deliver(job.data);
     },
     // One a second at most: mail services refuse sudden bursts.
     { connection, concurrency: 1, limiter: { max: 1, duration: 1_000 } }

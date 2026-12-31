@@ -1,13 +1,13 @@
 import { db } from "../../db/index.js";
 import {
-  assessments,
   assessmentAttempts,
   studentAnswers,
 } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import { NotFoundError, ForbiddenError } from "../../utils/errors.js";
-import { hasRole, isAdminRole } from "../../constants/roles.js";
+import { hasRole } from "../../constants/roles.js";
 import { computeAttemptPercentage } from "../../utils/scores.js";
+import { loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import { loadAttemptQuestions, studentSafeOptions } from "./generation.js";
 
 // ─── Get Submission Details ──────────────────────────────────────────────────
@@ -31,16 +31,7 @@ export async function getSubmissionDetailsService(
   if (!isOwnAttempt && !hasRole(role, "instructor")) {
     throw new ForbiddenError("Access denied to this submission");
   }
-  if (!isOwnAttempt && !isAdminRole(role)) {
-    const [assessment] = await db
-      .select({ instructorId: assessments.instructorId })
-      .from(assessments)
-      .where(eq(assessments.id, attempt[0].assessmentId))
-      .limit(1);
-    if (!assessment || assessment.instructorId !== userId) {
-      throw new ForbiddenError("Access denied to this submission");
-    }
-  }
+  if (!isOwnAttempt) await loadAssessmentForViewing(attempt[0].assessmentId, userId, role);
 
   const questions = await loadAttemptQuestions(submissionId);
 

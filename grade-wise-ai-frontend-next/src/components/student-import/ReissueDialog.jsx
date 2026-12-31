@@ -12,8 +12,11 @@ import SignInMethodField from "./SignInMethodField.jsx";
 import TemporaryPasswords from "./TemporaryPasswords.jsx";
 import UnsavedPasswordsModal from "./UnsavedPasswordsModal.jsx";
 
-/** Gives `students` who never signed in a new link or temporary password. Show it only while it is open. */
-export default function ReissueDialog({ students, onClose, onReissued }) {
+/**
+ * Gives `students` who never signed in a new link or temporary password. `instituteId` is for those
+ * an institute registered. Show it only while it is open.
+ */
+export default function ReissueDialog({ students, instituteId, onClose, onReissued }) {
   const [signInMethod, setSignInMethod] = useState(
     students[0].signInStatus === "temporary_password" ? "temporary_password" : "invite"
   );
@@ -30,7 +33,7 @@ export default function ReissueDialog({ students, onClose, onReissued }) {
     setIsLoading(true);
     setError(null);
     try {
-      const { data } = await reissueSignInApi(batch.map(({ id }) => id), signInMethod);
+      const { data } = await reissueSignInApi(batch.map(({ id }) => id), signInMethod, instituteId);
       setResult(data.data);
       onReissued();
     } catch (err) {

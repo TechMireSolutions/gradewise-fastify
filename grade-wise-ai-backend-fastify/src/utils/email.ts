@@ -88,6 +88,27 @@ export function sendInvitationEmail(email: string, name: string, resetId: string
   });
 }
 
+const STAFF_ROLE_TEXT: Record<string, string> = {
+  owner: "its owner",
+  admin: "an administrator",
+  teacher: "a teacher",
+};
+
+export function sendStaffInvitationEmail(
+  { email, name, role, instituteName }: { email: string; name: string; role: string; instituteName: string },
+  token: string
+): Promise<void> {
+  const institute = safeEmailName(instituteName);
+  return sendLinkEmail(email, {
+    subject: "You are invited to join an institute on GradeWise AI",
+    heading: `Join ${institute} on GradeWise AI`,
+    intro: `Hi ${safeEmailName(name)}, ${institute} invites you to join as ${STAFF_ROLE_TEXT[role] ?? "a member of staff"}.`,
+    path: `/institute-invitation/${token}`,
+    button: "Join",
+    note: "This link can be used once and expires in 7 days. Do not forward it. If you don't know this institute, ignore this email.",
+  });
+}
+
 export function sendPasswordResetEmail(email: string, name: string, resetId: string): Promise<void> {
   return sendLinkEmail(email, {
     subject: "Reset your GradeWise AI password",

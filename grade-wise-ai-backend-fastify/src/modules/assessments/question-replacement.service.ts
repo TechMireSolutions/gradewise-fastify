@@ -1,6 +1,6 @@
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 import { AppError } from "../../utils/errors.js";
-import { getInstructorEphemeralProvider } from "../config/byok.service.js";
+import { resolveAssessmentAiKey } from "../config/assessment-ai-key.js";
 import { loadAssessmentForManagement, loadQuestionBlocks } from "./assessments-common.js";
 import type { ReplaceQuestionInput } from "./assessments.schema.js";
 import { explainNothingToWriteFrom, hasSomethingToWriteFrom, writeQuestions } from "./question-writer.js";
@@ -15,7 +15,7 @@ export async function replaceQuestionService(
   user: { id: number; role: string }
 ): Promise<object> {
   const assessment = await loadAssessmentForManagement(assessmentId, user.id, user.role);
-  const provider = (await getInstructorEphemeralProvider(assessment.instructorId)) ?? undefined;
+  const provider = await resolveAssessmentAiKey(assessment);
   const blocks = await loadQuestionBlocks(assessmentId);
   const block: QuestionBlockLike = {
     ...(blocks.find((candidate) => candidate.id === blockId && candidate.questionType === questionType) ??

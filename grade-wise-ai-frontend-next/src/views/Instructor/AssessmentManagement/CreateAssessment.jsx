@@ -10,9 +10,11 @@ import { FiArrowLeft, FiZap } from "react-icons/fi";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
+import useAssessmentAudience from "./hooks/useAssessmentAudience.js";
 import useAssessmentDraft from "./hooks/useAssessmentDraft.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import { createEmptyValues, isWorthKeeping } from "./utils/assessmentFormData.js";
+import AssessmentAudienceCard from "./components/AssessmentAudienceCard.jsx";
 import AssessmentCreatedModal from "./components/AssessmentCreatedModal.jsx";
 import SaveTemplateButton from "./components/SaveTemplateButton.jsx";
 import AssessmentTemplatesBar from "./components/AssessmentTemplatesBar.jsx";
@@ -28,6 +30,7 @@ export default function CreateAssessment() {
   const [createdAssessment, setCreatedAssessment] = useState(null);
 
   const form = useAssessmentForm();
+  const audience = useAssessmentAudience(form.values.formState.audience);
   const draft = useAssessmentDraft({ values: form.values, onRestore: form.loadValues });
 
   const handleSubmit = async (e) => {
@@ -41,9 +44,14 @@ export default function CreateAssessment() {
       return;
     }
 
+    if (!audience.isSettled) {
+      showModal("error", "Choose who it is for", "Choose “Private” or one of your institutes at the top of the form.");
+      return;
+    }
+
     setIsProcessing(true);
     try {
-      const created = await createAssessment(submission);
+      const created = await createAssessment({ ...submission, ...(audience.institute && { instituteId: audience.institute.id }) });
       form.undo.dismiss();
       await draft.finish();
       setCreatedAssessment({ title: submission.title, ...created });
@@ -85,14 +93,17 @@ export default function CreateAssessment() {
           onSubmit={handleSubmit}
           extraAction={<SaveTemplateButton form={form} disabled={isProcessing} />}
           topSlot={
-            <AssessmentTemplatesBar
-              activeId={form.values.appliedTemplate?.id}
-              draft={draft}
-              canReset={isWorthKeeping(form.values)}
-              onApply={form.applyTemplate}
-              onReset={form.resetForm}
-              disabled={isProcessing}
-            />
+            <>
+              <AssessmentTemplatesBar
+                activeId={form.values.appliedTemplate?.id}
+                draft={draft}
+                canReset={isWorthKeeping(form.values)}
+                onApply={form.applyTemplate}
+                onReset={form.resetForm}
+                disabled={isProcessing}
+              />
+              <AssessmentAudienceCard audience={audience} onChange={form.sectionProps.onInputChange} disabled={isProcessing} />
+            </>
           }
           titlePlaceholder="e.g., Data Structures Midterm Examination"
           submitIcon={<FiZap className="text-lg" aria-hidden="true" />}

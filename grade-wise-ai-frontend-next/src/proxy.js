@@ -6,6 +6,7 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  "/institute-invitation",
   "/terms",
   "/privacy",
   "/auth/callback",

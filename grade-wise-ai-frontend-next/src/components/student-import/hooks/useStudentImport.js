@@ -23,13 +23,15 @@ const NO_LIST = { rows: [], layout: null, students: [] };
 /**
  * State of `StudentImport`: the list, what the server knows about its addresses, and the result.
  * Keep it above any tabs, so that leaving the tab loses neither the list nor the passwords.
- * With `assessmentId` the students are enrolled there.
+ * With `assessmentId` the students are enrolled there. With `instituteId` they join that institute,
+ * and the chosen class.
  */
-export default function useStudentImport({ assessmentId, onImported } = {}) {
+export default function useStudentImport({ assessmentId, instituteId, onImported } = {}) {
   const queryClient = useQueryClient();
   const [list, setList] = useState(NO_LIST);
   const [statuses, setStatuses] = useState(() => new Map());
   const [signInMethod, setSignInMethod] = useState("invite");
+  const [classId, setClassId] = useState("");
   /** "read" or "import" while that is going on, else null. */
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
@@ -46,12 +48,12 @@ export default function useStudentImport({ assessmentId, onImported } = {}) {
     setCheckError(null);
     if (emails.length === 0) return;
     try {
-      const { data } = await checkImportEmailsApi(emails);
+      const { data } = await checkImportEmailsApi(emails, instituteId);
       setStatuses((known) => new Map([...known, ...data.data.map(({ email, status }) => [email, status])]));
     } catch (err) {
       setCheckError(getErrorMessage(err, "The list could not be checked."));
     }
-  }, []);
+  }, [instituteId]);
 
   const showStudents = (rows, layout) => {
     const found = readStudents(rows, layout);
@@ -65,7 +67,7 @@ export default function useStudentImport({ assessmentId, onImported } = {}) {
     setError(null);
     try {
       const rows = normalizeRows(await read());
-      const layout = detectColumns(rows);
+      const layout = detectColumns(rows, { hasRollNumbers: Boolean(instituteId) });
       const count = rows.length - (layout.hasHeader ? 1 : 0);
       if (count < 1) throw new Error("No students were found. Check that the list has names and email addresses.");
       if (count > MAX_IMPORT_STUDENTS) {
@@ -100,9 +102,10 @@ export default function useStudentImport({ assessmentId, onImported } = {}) {
     setError(null);
     try {
       const { data } = await importStudentsApi({
-        students: importable.map(({ name, email }) => ({ name, email })),
+        students: importable.map(({ name, email, rollNumber }) => ({ name, email, ...(rollNumber && { rollNumber }) })),
         signInMethod,
         ...(assessmentId && { assessmentId: Number(assessmentId) }),
+        ...(instituteId && { instituteId, ...(classId && { classId: Number(classId) }) }),
       });
       setResult({ ...data.data, isEnrolling: Boolean(assessmentId), signInMethod, skipped: students.filter(hasProblem) });
       queryClient.invalidateQueries({ queryKey: [CANDIDATES_KEY] });
@@ -118,6 +121,9 @@ export default function useStudentImport({ assessmentId, onImported } = {}) {
 
   return {
     step,
+    isForInstitute: Boolean(instituteId),
+    classId,
+    setClassId,
     busy,
     error,
     rows: list.rows,

@@ -44,13 +44,13 @@ export default function AssessmentAnalytics() {
             <AnalyticsAssessmentPicker
               assessments={analytics.assessments}
               selectedAssessmentId={assessmentId}
-              showOwner={analytics.showsAll}
+              showOwner={analytics.showsOthers}
               onSelectAssessment={analytics.selectAssessment}
             />
           )}
           {assessmentsStatus.error ? (
             <ErrorState
-              title={analytics.showsAll ? "Could not load the assessments" : "Could not load your assessments"}
+              title={analytics.showsOthers ? "Could not load the assessments" : "Could not load your assessments"}
               message={assessmentsStatus.error}
               onRetry={analytics.retryAssessments}
               className={cn(assessmentsLoaded && "mt-6")}

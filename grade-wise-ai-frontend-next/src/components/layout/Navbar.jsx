@@ -12,6 +12,7 @@ import { getDashboardRoles } from "@/config/roles.js";
 import { getActiveDashboardRole } from "@/utils/redirectByRole.js";
 import DashboardSwitcher, { DashboardLinks } from "./DashboardSwitcher.jsx";
 import useAuthStore from "@/features/auth/store.js";
+import { useMyInstitutes } from "@/hooks/useInstitutes.js";
 import BrandMark from "./BrandMark.jsx";
 import { ThemeToggle } from "@/components/theme";
 import {
@@ -30,6 +31,7 @@ import {
   FaTachometerAlt,
   FaSignOutAlt,
   FaUsers,
+  FaUniversity,
   FaKey,
   FaHeartbeat,
   FaBars,
@@ -48,6 +50,7 @@ const NAV_ICON_MAP = {
   assessments: FaClipboardList,
   plus: FaPlus,
   students: FaUserGraduate,
+  institutes: FaUniversity,
 };
 
 export function NavIcon({ iconKey, className = "w-4 h-4 shrink-0" }) {
@@ -79,7 +82,8 @@ function Navbar() {
 
   const UserRoleIcon = ROLE_ICON_MAP[user?.role] ?? FaUser;
   const brandHref = getBrandHref(user);
-  const navLinks = getNavItems(user, pathname);
+  const { institutes } = useMyInstitutes();
+  const navLinks = getNavItems(user, pathname, institutes);
   const activeRole = user && getActiveDashboardRole(user.role, pathname);
   const canSwitch = getDashboardRoles(user?.role).length > 1;
   const roleLabel = user ? (ROLE_LABELS[user.role] ?? user.role) : "";

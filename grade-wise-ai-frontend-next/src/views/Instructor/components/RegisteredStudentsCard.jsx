@@ -2,24 +2,19 @@ import { useState } from "react";
 import { FaKey, FaSyncAlt } from "react-icons/fa";
 import { Button, StatusBadge } from "@/components/ui/index.js";
 import ReissueDialog from "@/components/student-import/ReissueDialog.jsx";
+import { SIGN_IN_STATUSES } from "@/utils/signInStatus.js";
 import StudentListCard from "./StudentListCard.jsx";
-
-const STATUSES = {
-  invite_waiting: { label: "Email waiting to be sent", variant: "warning" },
-  invited: { label: "Invited", variant: "info" },
-  temporary_password: { label: "Temporary password", variant: "info" },
-};
 
 /** Registered students, with who has not signed in yet and a way to give them a new link or password. */
 export default function RegisteredStudentsCard({ students, isLoading, error, onReload }) {
   const [isFiltered, setIsFiltered] = useState(false);
   const [reissuing, setReissuing] = useState(null);
-  const waiting = students.filter((student) => STATUSES[student.signInStatus]);
+  const waiting = students.filter((student) => SIGN_IN_STATUSES[student.signInStatus]);
   const renewable = waiting.filter((student) => student.canReissue);
   const isShowingWaiting = isFiltered && waiting.length > 0;
 
   const renderExtra = (student) => {
-    const status = STATUSES[student.signInStatus];
+    const status = SIGN_IN_STATUSES[student.signInStatus];
     if (!status) return null;
     return (
       <>

@@ -52,8 +52,7 @@ export default async function assessmentsModule(app: FastifyInstance) {
     preHandler: requireInstructor(),
     schema: { body: CreateAssessmentSchema },
   }, async (request, reply) => {
-    const user = request.user;
-    const assessment = await createAssessmentService(request.body, user.id);
+    const assessment = await createAssessmentService(request.body, request.user);
     return reply.code(201).send({ success: true, message: "Assessment created.", data: assessment });
   });
 
@@ -68,12 +67,12 @@ export default async function assessmentsModule(app: FastifyInstance) {
     return reply.send({ success: true, data });
   });
 
-  // GET /api/assessments: the user's own, or with `scope=all` everyone's (admins only)
+  // GET /api/assessments: the user's own, an institute's, or with `scope=all` everyone's (admins only)
   f.get("/", {
     preHandler: requireInstructor(),
     schema: { querystring: AssessmentScopeQuerySchema },
   }, async (request, reply) => {
-    const data = await getAssessmentsService(request.query.scope, request.user);
+    const data = await getAssessmentsService(request.query, request.user);
     return reply.send({ success: true, data });
   });
 
@@ -133,7 +132,7 @@ export default async function assessmentsModule(app: FastifyInstance) {
     return reply.send({ success: true, message: "Student enrolled." });
   });
 
-  // GET /api/assessments/:id/candidates: every student, filtered and in pages
+  // GET /api/assessments/:id/candidates: the students this user may enroll, filtered and in pages
   f.get("/:id/candidates", {
     // Generous for searching, but slows down copying the whole student list.
     config: { rateLimit: perUserRateLimit(300) },
@@ -159,8 +158,7 @@ export default async function assessmentsModule(app: FastifyInstance) {
     preHandler: requireInstructor(),
     schema: { params: IdParamSchema, body: StudentIdsSchema },
   }, async (request, reply) => {
-    const { id, role } = request.user;
-    const data = await enrollStudentsService(request.params.id, request.body.studentIds, id, role);
+    const data = await enrollStudentsService(request.params.id, request.body, request.user);
     return reply.send({ success: true, message: `${data.enrolledIds.length} students enrolled.`, data });
   });
 
