@@ -118,7 +118,6 @@ export async function generateQuestionsForAttempt(input: {
     context,
     language,
     ephemeralProvider: ephemeralProvider ?? undefined,
-    isUsable: (question, questionType) => toQuestionContent(question, questionType) !== null,
   });
   if (error) console.warn("[AssignmentGeneration] Some AI calls failed:", errorMessage(error));
 

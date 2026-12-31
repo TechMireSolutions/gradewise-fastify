@@ -7,10 +7,9 @@ import {
   rawLeftItems,
   rawRightItems,
   rawReferenceAnswer,
-  rawChunkId,
   rawQuestionText,
 } from "./raw-question.js";
-import type { QuestionBlockLike } from "./question-prompts.js";
+import type { QuestionBlockLike } from "./prompts/question-types.js";
 
 const MAX_RUBRIC_POINTS = 10;
 
@@ -89,8 +88,6 @@ export function normalizeQuestionsForBlocks(
       const reference = rawReferenceAnswer(q);
       const referenceAnswer = typeof reference === "string" ? reference : undefined;
       const rubricPoints = normalizeRubricPoints(rawRubricPoints(q));
-      const chunkIdRaw = rawChunkId(q);
-      const chunkId = typeof chunkIdRaw === "string" ? chunkIdRaw : undefined;
       const questionText = String(rawQuestionText(q) ?? `Question ${finalQuestions.length + 1}`);
 
       const isPlaceholder =
@@ -142,7 +139,6 @@ export function normalizeQuestionsForBlocks(
         correct_answer: String(correctAnswerValue ?? referenceAnswer ?? ""),
         ...(referenceAnswer !== undefined ? { referenceAnswer } : {}),
         ...(rubricPoints ? { rubricPoints } : {}),
-        ...(chunkId ? { chunkId } : {}),
         translations,
         positive_marks: block.positiveMarks ?? QUESTION_BLOCK_DEFAULTS.positiveMarks,
         negative_marks: block.negativeMarks ?? QUESTION_BLOCK_DEFAULTS.negativeMarks,

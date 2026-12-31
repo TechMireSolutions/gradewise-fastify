@@ -8,37 +8,30 @@ vi.mock("../../ai/generate.js", async (importOriginal) => ({
   generateContent: mocks.generate,
 }));
 
-import { toQuestionContent } from "../student-assessments/question-content.js";
-import { buildUnifiedAssignmentPrompt } from "./question-prompts.js";
 import {
-  buildExamParts,
+  describeExamCalls,
   explainNothingToWriteFrom,
   hasSomethingToWriteFrom,
-  matchByType,
-  splitBlocks,
+  planExamCalls,
   writeQuestions,
 } from "./question-writer.js";
 
 const block = (questionType: string, questionCount: number, extra = {}) =>
   ({ id: 1, questionType, questionCount, durationPerQuestion: 60, positiveMarks: "1", negativeMarks: "0", ...extra }) as QuestionBlock;
 const context = {
-  text: "",
   extraText: "",
   assignments: [],
   failedLinks: [],
-  coverage: { pagesAvailable: 0, pagesUsed: 0, questionsRequested: 0, onePagePerQuestion: false },
-  forQuestions: () => "",
 };
 const assessment = { title: "Cells", prompt: "Biology" };
 let written = 0;
 const reply = (count: number, question_type = "short_answer") =>
   Array.from({ length: count }, () => ({ question_text: `Question number ${++written}?`, question_type, correct_answer: "A" }));
 /** How many questions a prompt asks for. */
-const asked = (prompt: string) =>
-  Number(prompt.match(/Generate exactly (\d+)/)?.[1] ?? [...prompt.matchAll(/section \d+: (\d+)/gi)].reduce((sum, m) => sum + Number(m[1]), 0));
+const asked = (prompt: string) => Number(prompt.match(/write exactly (\d+)/)?.[1]);
 
 const write = (blocks: QuestionBlock[], language = "en") =>
-  writeQuestions({ assessment, blocks, context, language, isUsable: (q, type) => toQuestionContent(q, type) !== null });
+  writeQuestions({ assessment, blocks, context, language });
 const promptOf = (call: number) => String(mocks.generate.mock.calls[call]?.[0]);
 
 beforeEach(() => {
@@ -47,45 +40,9 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
-describe("exam parts", () => {
-  const blocks = [block("multiple_choice", 30), block("short_answer", 30)];
-
-  it("keeps a short exam in one prompt, with the wording it always had", () => {
-    const short = [block("short_answer", 5)];
-    const parts = buildExamParts(assessment, short, { text: "Text" }, "en");
-    expect(parts.map((part) => part.prompt)).toEqual([
-      buildUnifiedAssignmentPrompt(short, "Biology", "Text", "en", "English", "Cells"),
-    ]);
-  });
-
-  it.each([["en", 24], ["ur", 10], ["all", 5]])("splits a long exam in %s", (language, size) => {
-    const parts = buildExamParts(assessment, blocks, { text: "" }, language);
-    expect(parts.reduce((sum, part) => sum + part.count, 0)).toBe(60);
-    expect(Math.max(...parts.map((part) => part.count))).toBe(size);
-    expect(parts.map((part) => part.start)).toEqual(parts.map((_, i) => i * size));
-  });
-
-  it("splits inside a block and keeps the block's settings", () => {
-    const split = splitBlocks([block("multiple_choice", 3, { instructions: "x" }), block("matching", 4)], 5);
-    expect(split.map((part) => part.map((b) => [b.questionType, b.questionCount]))).toEqual([
-      [["multiple_choice", 3], ["matching", 2]],
-      [["matching", 2]],
-    ]);
-    expect(split[0]?.[0]?.instructions).toBe("x");
-  });
-});
-
-describe("matchByType", () => {
-  it("does not let one skipped question shift the rest", () => {
-    const a = { question_type: "multiple_choice" };
-    const b = { question_type: "Short Answer" };
-    expect(matchByType([a, b], ["multiple_choice", "multiple_choice", "short_answer"])).toEqual([a, null, b]);
-  });
-});
-
 describe("writeQuestions", () => {
   it("writes 100 questions in several calls", async () => {
-    mocks.generate.mockImplementation(async () => JSON.stringify({ questions: reply(24) }));
+    mocks.generate.mockImplementation(async () => JSON.stringify({ questions: reply(20) }));
     const { questions } = await write([block("short_answer", 50), block("short_answer", 50)]);
     expect(questions.filter(Boolean)).toHaveLength(100);
     expect(mocks.generate).toHaveBeenCalledTimes(5);
@@ -121,19 +78,68 @@ describe("writeQuestions", () => {
     expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
 
+  it("asks once more for a question that is not as asked, then uses it after all", async () => {
+    const short = { id: "Q1", question_text: "Which?", options: ["a", "b"], correct_answer: "a" };
+    mocks.generate.mockResolvedValue(JSON.stringify([short]));
+    const { questions } = await write([block("multiple_choice", 1, { numOptions: 4 })]);
+    expect(questions[0]).toMatchObject({ question_text: "Which?", correct_answer: "a" });
+    expect(mocks.generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again for an English question in an Urdu exam", async () => {
+    const urdu = { id: "Q1", question_text: "خلیہ کیا ہے؟", correct_answer: "زندگی کی اکائی" };
+    mocks.generate
+      .mockResolvedValueOnce(JSON.stringify([{ ...urdu, question_text: "What is a cell?" }]))
+      .mockResolvedValueOnce(JSON.stringify([urdu]));
+    expect((await write([block("short_answer", 1)], "ur")).questions[0]).toEqual(urdu);
+  });
+
+  it("never returns a question the paper has already", async () => {
+    mocks.generate.mockResolvedValue(JSON.stringify([{ id: "Q1", question_text: "What is a cell?", correct_answer: "A" }]));
+    const { questions } = await writeQuestions({
+      assessment, blocks: [block("short_answer", 1)], context, language: "en", existing: ["What is a cell"],
+    });
+    expect(questions).toEqual([null]);
+  });
+
+  it("asks again with the page and number the question had", async () => {
+    const pages = [1, 2, 3].map((pageNumber) => ({ pageNumber, text: `Text of page ${pageNumber}` }));
+    const answer = (n: number) => ({ id: `Q${n}`, question_text: `About ${n}?`, correct_answer: "A" });
+    mocks.generate
+      .mockResolvedValueOnce(JSON.stringify([answer(3), answer(1)]))
+      .mockResolvedValueOnce(JSON.stringify([answer(2)]));
+    const { questions } = await writeQuestions({
+      assessment, blocks: [block("short_answer", 3)], context: { ...context, assignments: pages }, language: "en",
+    });
+    expect(questions.map((question) => question?.["question_text"])).toEqual(["About 1?", "About 2?", "About 3?"]);
+    expect(promptOf(1)).toContain("Text of page 2");
+    expect(promptOf(1)).not.toContain("Text of page 1");
+    expect(promptOf(1)).toContain("(Q2)");
+  });
+
   it("gives web page text to a PDF exam as well", async () => {
     mocks.generate.mockResolvedValue(
-      JSON.stringify({ questions: [{ chunkId: "C1", question: "Q?", referenceAnswer: "A" }] })
+      JSON.stringify({ questions: [{ id: "Q1", question: "Q?", referenceAnswer: "A" }] })
     );
     await writeQuestions({
       assessment,
       blocks: [block("short_answer", 1)],
       context: { ...context, assignments: [{ pageNumber: 1, text: "Page text" }], extraText: "From the website" },
       language: "en",
-      isUsable: () => true,
     });
     expect(promptOf(0)).toContain("Page text");
     expect(promptOf(0)).toContain("From the website");
+  });
+});
+
+describe("describeExamCalls", () => {
+  it("shows the rules once, and each call with its questions and pages", () => {
+    const assignments = Array.from({ length: 12 }, (_, i) => ({ pageNumber: i + 1, text: "Text" }));
+    const calls = planExamCalls({ assessment, blocks: [block("short_answer", 12)], context: { ...context, assignments }, language: "en" });
+    const text = describeExamCalls(calls);
+    expect(text.match(/WHICH RULE WINS/g)).toHaveLength(1);
+    expect(text).toContain("AI call 1 of 2: Q1–Q10 from Page 1, Page 2");
+    expect(text).toContain("AI call 2 of 2: Q11–Q12 from Page 11, Page 12");
   });
 });
 

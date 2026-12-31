@@ -1,54 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { buildBlockPrompt, buildUnifiedAssignmentPrompt } from "./question-prompts.js";
 import {
   normalizeQuestionsForBlocks,
   normalizeRubricPoints,
 } from "./question-parsing.js";
 
-/** The example JSON shown to the model, which is what it copies. */
-function blockSchema(prompt: string): unknown {
-  const match = prompt.match(/\[\s*\{[\s\S]*?\}\s*\]/);
-  if (!match) throw new Error("no schema in prompt");
-  return JSON.parse(match[0]);
-}
-
-function unifiedSchema(prompt: string): unknown {
-  const start = prompt.indexOf('{\n  "questions"');
-  const end = prompt.lastIndexOf("}") + 1;
-  return JSON.parse(prompt.slice(start, end));
-}
-
-describe("frozen rubric generation", () => {
-  it.each(["short_answer", "fill_in_the_blank"])(
-    "block prompt for %s asks for referenceAnswer and rubricPoints",
-    (questionType) => {
-      const prompt = buildBlockPrompt({ questionType, questionCount: 1 }, "", "Page text", "en");
-      const [question] = blockSchema(prompt) as Array<Record<string, unknown>>;
-      expect(question).toHaveProperty("referenceAnswer");
-      expect(question).toHaveProperty("rubricPoints");
-      expect(Array.isArray(question?.["rubricPoints"])).toBe(true);
-    }
-  );
-
-  it("does not add rubric fields to multiple-choice block prompts", () => {
-    const prompt = buildBlockPrompt({ questionType: "multiple_choice", questionCount: 1 }, "", "Page text", "en");
-    const [question] = blockSchema(prompt) as Array<Record<string, unknown>>;
-    expect(question).not.toHaveProperty("rubricPoints");
-  });
-
-  it("includes referenceAnswer and rubricPoints in the unified prompt schema", () => {
-    const prompt = buildUnifiedAssignmentPrompt(
-      [{ questionType: "short_answer", questionCount: 2 }],
-      "",
-      "Reference text",
-      "en",
-      "English"
-    );
-    const schema = unifiedSchema(prompt) as { questions: Array<Record<string, unknown>> };
-    expect(schema.questions[0]).toHaveProperty("referenceAnswer");
-    expect(schema.questions[0]).toHaveProperty("rubricPoints");
-  });
-
+describe("rubric points of AI questions", () => {
   it("normalizes rubricPoints from AI output", () => {
     const parsed = normalizeQuestionsForBlocks(
       [
@@ -75,7 +31,6 @@ describe("frozen rubric generation", () => {
     const normalized = normalizeQuestionsForBlocks(
       [
         {
-          chunkId: "C1",
           question: "Explain X.",
           questionType: "short_answer",
           referenceAnswer: "Because Y.",
@@ -92,7 +47,6 @@ describe("frozen rubric generation", () => {
       "Mentions Y (1 pt)",
       "Explains Z (2 pts)",
     ]);
-    expect(normalized[0]?.["chunkId"]).toBe("C1");
   });
 
   it("deduplicates and caps rubric points", () => {

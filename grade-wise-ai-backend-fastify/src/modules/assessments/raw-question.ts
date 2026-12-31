@@ -24,5 +24,5 @@ export const rawLeftItems = (q: RawQuestion): unknown =>
 export const rawRightItems = (q: RawQuestion): unknown =>
   q["right_items"] ?? q["rightItems"] ?? q["columnB"] ?? q["right"];
 
-export const rawChunkId = (q: RawQuestion): unknown =>
-  q["chunkId"] ?? q["chunk_id"] ?? q["chunkID"];
+/** The number the question was asked for with, such as "Q3". */
+export const rawQuestionId = (q: RawQuestion): unknown => q["id"] ?? q["question_id"] ?? q["questionId"];

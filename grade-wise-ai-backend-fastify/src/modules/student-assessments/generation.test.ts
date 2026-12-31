@@ -17,11 +17,9 @@ vi.mock("../config/byok.service.js", () => ({ getInstructorEphemeralProvider: as
 vi.mock("../assessments/source-context.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../assessments/source-context.js")>()),
   gatherAssessmentContext: async () => ({
-    text: "",
     extraText: "",
     assignments: [],
     failedLinks: mocks.failedLinks,
-    forQuestions: () => "",
   }),
 }));
 

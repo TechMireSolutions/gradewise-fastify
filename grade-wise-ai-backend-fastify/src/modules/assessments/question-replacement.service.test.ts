@@ -10,7 +10,7 @@ vi.mock("./assessments-common.js", () => ({
   ],
 }));
 vi.mock("./source-context.js", () => ({
-  gatherAssessmentContext: async () => ({ assignments: [], extraText: "", failedLinks: [], forQuestions: () => "Cells are small." }),
+  gatherAssessmentContext: async () => ({ assignments: [], extraText: "Cells are small.", failedLinks: [] }),
 }));
 vi.mock("../config/byok.service.js", () => ({ getInstructorEphemeralProvider: mocks.provider }));
 vi.mock("../../ai/generate.js", async (importOriginal) => ({
@@ -23,7 +23,7 @@ import { replaceQuestionService } from "./question-replacement.service.js";
 const user = { id: 2, role: "instructor" };
 const input = { questionType: "multiple_choice", language: "en", existing: ["What is a cell?"] } as const;
 const answer = (...texts: string[]) =>
-  JSON.stringify(texts.map((question_text) => ({ question_text, options: ["A", "B", "C"], correct_answer: "A" })));
+  JSON.stringify(texts.map((question_text) => ({ question_text, options: ["one", "two", "three"], correct_answer: "one" })));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -37,7 +37,7 @@ describe("replaceQuestionService", () => {
     const question = await replaceQuestionService(1, { ...input, existing: [...input.existing] }, user);
     expect(question).toMatchObject({ question_text: "What is a nucleus?", question_type: "multiple_choice" });
     const prompt = String(mocks.generate.mock.calls[0]?.[0]);
-    expect(prompt).toContain("Generate exactly 1 ");
+    expect(prompt).toContain("write exactly 1 question ");
     expect(prompt).toContain("- What is a cell?");
     expect(prompt).toContain("Cells are small.");
   });

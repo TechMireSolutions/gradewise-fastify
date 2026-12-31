@@ -253,19 +253,3 @@ export function formatBookIdentityCard(card: BookIdentityCard): string {
   lines.push("[/BOOK CARD]");
   return lines.join("\n");
 }
-
-export function toCardList(
-  input: BookIdentityCard | BookIdentityCard[] | null | undefined
-): BookIdentityCard[] {
-  const raw = Array.isArray(input) ? input : input ? [input] : [];
-  const seen = new Set<string>();
-  const cards: BookIdentityCard[] = [];
-  for (const card of raw) {
-    if (!card || typeof card !== "object") continue;
-    const key = `${card.title}\u0000${card.coreThesis}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    cards.push(card);
-  }
-  return cards;
-}

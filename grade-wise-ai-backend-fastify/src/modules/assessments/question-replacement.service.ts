@@ -1,20 +1,12 @@
-import { generateContent, mapLanguageCode } from "../../ai/generate.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 import { AppError } from "../../utils/errors.js";
 import { getInstructorEphemeralProvider } from "../config/byok.service.js";
 import { loadAssessmentForManagement, loadQuestionBlocks } from "./assessments-common.js";
 import type { ReplaceQuestionInput } from "./assessments.schema.js";
-import { rawQuestionText } from "./raw-question.js";
-import { readAiQuestions } from "./ai-questions.js";
-import { explainNothingToWriteFrom, hasSomethingToWriteFrom } from "./question-writer.js";
+import { explainNothingToWriteFrom, hasSomethingToWriteFrom, writeQuestions } from "./question-writer.js";
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
-import { buildBlockPrompt, type QuestionBlockLike } from "./question-prompts.js";
+import type { QuestionBlockLike } from "./prompts/question-types.js";
 import { gatherAssessmentContext } from "./source-context.js";
-
-/** Enough of a question for the AI to see what it is about. */
-const MAX_AVOIDED_LENGTH = 300;
-
-const toComparable = (text: unknown) => String(text ?? "").toLowerCase().replace(/[\s\p{P}]+/gu, " ").trim();
 
 /** Writes one new question of the asked type that is not among `existing`. */
 export async function replaceQuestionService(
@@ -39,32 +31,19 @@ export async function replaceQuestionService(
   const shares = Math.max(1, existing.length);
   const context = await gatherAssessmentContext(assessmentId, [{ ...block, questionCount: shares }], provider);
   if (!hasSomethingToWriteFrom(assessment, blocks, context)) throw explainNothingToWriteFrom(context);
-  const share = Math.floor(Math.random() * Math.max(1, context.assignments.length));
+  const page = context.assignments[Math.floor(Math.random() * context.assignments.length)];
 
-  const avoided = existing.map((text) => text.trim().slice(0, MAX_AVOIDED_LENGTH)).filter(Boolean);
-  const instructions = [
-    assessment.prompt,
-    avoided.length > 0 &&
-      `The paper already has these questions. Ask about something else, and do not repeat or reword any of them:\n${avoided
-        .map((text) => `- ${text}`)
-        .join("\n")}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-
-  const raw = await generateContent(
-    buildBlockPrompt(block, instructions, context.forQuestions([share]), language, mapLanguageCode(language)),
-    { maxOutputTokens: 4096, temperature: 0.9, ephemeralProvider: provider }
-  );
-
-  const known = new Set(existing.map(toComparable));
-  const fresh = readAiQuestions(raw).find((question) => {
-    const text = toComparable(rawQuestionText(question));
-    return text && !known.has(text);
+  const { questions, error } = await writeQuestions({
+    assessment,
+    blocks: [block],
+    context: { extraText: context.extraText, assignments: page ? [page] : [] },
+    language,
+    ephemeralProvider: provider,
+    existing: existing.filter((text) => text.trim()),
   });
-  const [question] = fresh ? normalizeQuestionsForBlocks([fresh], [block]) : [];
-  if (!question) {
+  if (!questions[0]) {
+    if (error) throw error;
     throw new AppError("NO_NEW_QUESTION", "The AI did not write a new question. Please try again.", 502);
   }
-  return question;
+  return normalizeQuestionsForBlocks(questions, [block])[0] as object;
 }

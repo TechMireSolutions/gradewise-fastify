@@ -1,11 +1,10 @@
 /** Reads the questions in an AI reply, including one that was cut off in the middle. */
 import { isRecord, parseAiJson, stripCodeFences } from "../../ai/parse-json.js";
-import { rawChunkId, rawQuestionText, type RawQuestion } from "./raw-question.js";
+import { rawQuestionText, type RawQuestion } from "./raw-question.js";
 
 const LIST_KEYS = ["questions", "items", "results"] as const;
 
-const isQuestion = (value: unknown): value is RawQuestion =>
-  isRecord(value) && (rawQuestionText(value) !== undefined || rawChunkId(value) !== undefined);
+const isQuestion = (value: unknown): value is RawQuestion => isRecord(value) && rawQuestionText(value) !== undefined;
 
 function readParsed(parsed: unknown): RawQuestion[] {
   if (Array.isArray(parsed)) return parsed.filter(isRecord);

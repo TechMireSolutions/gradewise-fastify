@@ -139,6 +139,7 @@ interface AlignedMatchingColumns {
  * Aligns left/right arrays 1-to-1. Excess items on either side are dropped so
  * there are never blank rows; when `correct_answer` supplies the true mapping,
  * right items are placed on the same row as their matching left item.
+ * Without one, the columns are already aligned and the key is made from them.
  */
 export function alignMatchingColumns(
   left: unknown,
@@ -186,7 +187,8 @@ export function alignMatchingColumns(
   return {
     leftItems: alignedLeft,
     rightItems: alignedRight,
-    ...(answerMap ? { correctAnswer: JSON.stringify(pairs) } : {}),
+    // Without a key of their own, the rows are the pairs.
+    ...(answerMap || correctAnswer == null ? { correctAnswer: JSON.stringify(pairs) } : {}),
   };
 }
 

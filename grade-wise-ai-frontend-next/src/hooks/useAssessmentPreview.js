@@ -12,7 +12,8 @@ function useAssessmentPreview(assessmentId) {
   const [error, setError] = useState(null);
   const [questionError, setQuestionError] = useState(null);
   const [questionsLoading, setQuestionsLoading] = useState(false);
-  const [aiPromptLoading, setAiPromptLoading] = useState(false);
+  const [aiPromptLoading, setAiPromptLoading] = useState(true);
+  const [aiPromptError, setAiPromptError] = useState(null);
   const [selectedLanguage, setSelectedLanguage] = useState(null);
   const [promptLanguage, setPromptLanguage] = useState(null);
   const [aiPromptsByLang, setAiPromptsByLang] = useState({});
@@ -28,7 +29,7 @@ function useAssessmentPreview(assessmentId) {
       setAssessment(data);
       const defaultLang = data?.language || "all";
       setSelectedLanguage((prev) => prev || defaultLang);
-      setPromptLanguage((prev) => prev || "all");
+      setPromptLanguage((prev) => prev || defaultLang);
       setError(null);
     } catch (err) {
       setError(getErrorMessage(err, "The assessment could not be loaded."));
@@ -41,7 +42,6 @@ function useAssessmentPreview(assessmentId) {
     loadAssessment();
   }, [loadAssessment]);
 
-  // The exact prompt sent to the AI. Without one, the page shows its own approximation.
   const loadAIPrompt = useCallback(async (language) => {
     const run = ++latestPrompt.current;
     if (aiPromptsByLang[language]) {
@@ -50,11 +50,12 @@ function useAssessmentPreview(assessmentId) {
     }
 
     setAiPromptLoading(true);
+    setAiPromptError(null);
     try {
       const data = await getAIPrompt(assessmentId, language);
       if (data) setAiPromptsByLang((prev) => ({ ...prev, [language]: data }));
     } catch (err) {
-      console.warn("The AI prompt could not be loaded:", err);
+      if (latestPrompt.current === run) setAiPromptError(getErrorMessage(err, "The AI prompt could not be loaded."));
     } finally {
       if (latestPrompt.current === run) setAiPromptLoading(false);
     }
@@ -100,6 +101,7 @@ function useAssessmentPreview(assessmentId) {
     questionsLoading,
     aiPrompt: aiPromptsByLang[promptLanguage] ?? null,
     aiPromptLoading,
+    aiPromptError,
     selectedLanguage,
     selectLanguage,
     promptLanguage,

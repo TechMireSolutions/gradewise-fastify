@@ -18,10 +18,10 @@
  *   Layer 3 — the cleaned page/chunk body text.
  *
  * Prompts include the book card once at the top; each page adds only its
- * lightweight `[SECTION]` breadcrumb and body text, so the whole book is never
+ * lightweight section breadcrumb and body text, so the whole book is never
  * re-sent on every LLM call.
  */
-import { type BookIdentityCard, toCardList, formatBookIdentityCard } from "./book-identity-card.js";
+import type { BookIdentityCard } from "./book-identity-card.js";
 
 /** One readable page of a source PDF. */
 export interface SourcePage {
@@ -248,71 +248,4 @@ export function formatPageLabel(page: SourcePage, showSource: boolean): string {
   return showSource && page.sourceName
     ? `Page ${page.pageNumber} of "${page.sourceName}"`
     : `Page ${page.pageNumber}`;
-}
-
-/**
- * Renders one page as `=== Page N ===` + optional `[SECTION]` breadcrumb +
- * cleaned body text. Only the lightweight breadcrumb and body are sent; the
- * whole book identity lives in the card once at the top of the prompt.
- */
-function renderPageBlock(
-  page: SourcePage,
-  showSource: boolean,
-  maxChars: number
-): string {
-  const text = page.text.trim();
-  const body = text.length > maxChars ? text.slice(0, maxChars) : text;
-  const lines = [`=== ${formatPageLabel(page, showSource)} ===`];
-  const breadcrumb = page.sectionBreadcrumb?.trim();
-  if (breadcrumb) lines.push(`[SECTION] ${breadcrumb}`);
-  lines.push(body);
-  return lines.join("\n");
-}
-
-function distinctPages(pages: SourcePage[]): SourcePage[] {
-  const distinct: SourcePage[] = [];
-  for (const page of pages) {
-    if (!distinct.includes(page)) distinct.push(page);
-  }
-  return distinct;
-}
-
-/**
- * Batched reference material for several pages in one prompt: the Book
- * Identity Card(s) once at the top, then each distinct page with only its
- * `[SECTION]` breadcrumb and body text.
- *
- * @param bookIdentity card(s) to include once. When omitted, the cards attached
- *        to the pages are used; pass null to omit the card entirely.
- */
-export function buildBatchedPagesContext(
-  bookIdentity: BookIdentityCard | BookIdentityCard[] | null | undefined,
-  pages: SourcePage[]
-): string {
-  if (pages.length === 0) return "";
-
-  const cards =
-    bookIdentity === undefined
-      ? toCardList(
-          pages
-            .map((page) => page.bookIdentity)
-            .filter((card): card is BookIdentityCard => Boolean(card))
-        )
-      : toCardList(bookIdentity);
-
-  const distinct = distinctPages(pages);
-  const sources = new Set(distinct.map((p) => p.sourceName ?? ""));
-  const showSource = sources.size > 1;
-  const perPageChars = charsPerPage(distinct.length);
-
-  const parts: string[] = [];
-  if (cards.length > 0) {
-    parts.push(cards.map(formatBookIdentityCard).join("\n\n"));
-  }
-  parts.push(
-    distinct
-      .map((page) => renderPageBlock(page, showSource, perPageChars))
-      .join("\n\n")
-  );
-  return parts.join("\n\n");
 }
