@@ -10,7 +10,7 @@ import {
   generatedQuestions,
   users,
 } from "../../db/schema.js";
-import { eq, sql, and, inArray } from "drizzle-orm";
+import { eq, sql, and, inArray, ne } from "drizzle-orm";
 import { AppError, ConflictError, NotFoundError, ForbiddenError, ValidationError } from "../../utils/errors.js";
 import type { AssessmentScope } from "../../schemas/common.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput } from "./assessments.schema.js";
@@ -21,6 +21,7 @@ import {
   assessmentsInScope,
   canManageAssessment,
 } from "./assessments-common.js";
+import { enrollOwner } from "./assessments-enrollment.service.js";
 import { mapBlock, mapBlockForStudent, saveBlocks, toBlockRows } from "./question-blocks.service.js";
 
 /** An assessment needs something to write every question from. */
@@ -71,6 +72,7 @@ export async function createAssessmentService(
       await trx.insert(questionBlocks).values(toBlockRows(blocks, assessment.id, instructorId));
     }
 
+    await enrollOwner(trx, assessment.id, instructorId);
     return mapAssessment(assessment);
   });
 }
@@ -106,6 +108,7 @@ export async function cloneAssessmentService(
       await trx.insert(questionBlocks).values(toBlockRows(blocks, cloned.id, userId));
     }
 
+    await enrollOwner(trx, cloned.id, userId);
     return mapAssessment(cloned);
   });
 }
@@ -174,7 +177,10 @@ export async function getAssessmentService(
 
   const [blocks, countResult] = await Promise.all([
     loadQuestionBlocks(assessmentId),
-    db.select({ count: sql<number>`count(*)` }).from(enrollments).where(eq(enrollments.assessmentId, assessmentId)),
+    db
+      .select({ count: sql<number>`count(*)` })
+      .from(enrollments)
+      .where(and(eq(enrollments.assessmentId, assessmentId), ne(enrollments.studentId, assessment.instructorId))),
   ]);
 
   return {

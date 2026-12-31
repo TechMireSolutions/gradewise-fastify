@@ -4,7 +4,7 @@ const select = vi.hoisted(() => vi.fn());
 vi.mock("../../db/index.js", () => ({ db: { select } }));
 vi.mock("../assessments/assessments-common.js", () => ({
   assessmentsInScope: vi.fn(),
-  loadAssessmentForManagement: vi.fn(),
+  loadAssessmentForManagement: async () => ({ instructorId: 7 }),
 }));
 
 import { getAssessmentStudents } from "./instructor-analytics.service.js";

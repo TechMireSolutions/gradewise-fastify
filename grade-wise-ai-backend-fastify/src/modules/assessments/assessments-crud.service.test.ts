@@ -27,7 +27,7 @@ vi.mock("./assessments-common.js", async (importOriginal) => ({
   loadQuestionBlocks: async () => [],
 }));
 
-import { cloneAssessmentService, updateAssessmentService } from "./assessments-crud.service.js";
+import { cloneAssessmentService, createAssessmentService, updateAssessmentService } from "./assessments-crud.service.js";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -68,6 +68,22 @@ describe("editing an assessment that changed meanwhile", () => {
     } else {
       expect(mocks.set).toHaveBeenCalledWith(expect.objectContaining({ title: "New", revision: 5 }));
     }
+  });
+});
+
+describe("the owner of a new assessment", () => {
+  const enrolled = { assessmentId: 2, studentId: 9 };
+
+  it("is enrolled when it is created", async () => {
+    await createAssessmentService({ title: "Cells", prompt: "Cells", questionBlocks: [] } as unknown as Parameters<typeof createAssessmentService>[0], 9);
+    expect(mocks.values).toHaveBeenCalledWith(enrolled);
+  });
+
+  it("is whoever made the copy, not the owner of the original", async () => {
+    mocks.existing.mockReturnValue({ id: 1, instructorId: 3, title: "Cells" });
+    await cloneAssessmentService(1, 9, "admin");
+    expect(mocks.values).toHaveBeenCalledWith(enrolled);
+    expect(mocks.values).not.toHaveBeenCalledWith(expect.objectContaining({ studentId: 3 }));
   });
 });
 
