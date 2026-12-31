@@ -14,8 +14,9 @@ export default function AssessmentTable({
   onClone,
   onOpenPaper,
   onRequestDelete,
+  showOwner = false,
   label = "Assessments table",
-  className = cn(card, "overflow-hidden shadow-xl"),
+  className = cn(card, "overflow-hidden"),
 }) {
   return (
     <div className={className}>
@@ -26,6 +27,7 @@ export default function AssessmentTable({
               <th className={tableHeadCell}>
                 Assessment Title
               </th>
+              {showOwner && <th className={tableHeadCell}>Instructor</th>}
               <th className={tableHeadCell}>
                 Created On
               </th>
@@ -42,13 +44,13 @@ export default function AssessmentTable({
               <tr key={assessment.id} className={tableRowHover}>
                 <td className="px-6 py-4 text-sm font-semibold text-foreground">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20 shrink-0">
-                      <FaClipboardList className="w-4 h-4 text-indigo-500 dark:text-indigo-400" aria-hidden="true" />
+                    <div className="p-2 rounded-lg bg-primary/10 border border-primary/25 shrink-0">
+                      <FaClipboardList className="w-4 h-4 text-primary" aria-hidden="true" />
                     </div>
                     <Link
                       href={`/instructor/assessments/${assessment.id}`}
                       className={cn(
-                        "inline-flex min-h-11 min-w-0 items-center rounded-lg hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline underline-offset-2",
+                        "inline-flex min-h-11 min-w-0 items-center rounded-md hover:text-primary hover:underline underline-offset-2",
                         focusRing
                       )}
                     >
@@ -56,6 +58,9 @@ export default function AssessmentTable({
                     </Link>
                   </div>
                 </td>
+                {showOwner && (
+                  <td className="px-6 py-4 text-sm text-secondary-foreground">{assessment.instructor_name}</td>
+                )}
                 <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">
                   <div className="flex items-center gap-2">
                     <FaCalendarAlt className="w-3.5 h-3.5 shrink-0 opacity-70" aria-hidden="true" />

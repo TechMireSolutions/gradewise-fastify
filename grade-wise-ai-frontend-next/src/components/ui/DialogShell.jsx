@@ -34,7 +34,7 @@ export default function DialogShell({
     >
       <Dialog.Portal>
         <Dialog.Overlay
-          className={cn("fixed inset-0 bg-black/80 backdrop-blur-sm", zIndex)}
+          className={cn("fixed inset-0 bg-black/80", zIndex)}
         />
         <Dialog.Content
           onInteractOutside={(e) => {
@@ -47,19 +47,19 @@ export default function DialogShell({
           className={cn(
             "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2",
             "w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-h-[92dvh] overflow-y-auto overscroll-contain",
-            "rounded-2xl border bg-card shadow-2xl flex flex-col focus-visible:outline-none",
+            "rounded-xl border bg-card flex flex-col focus-visible:outline-none",
             maxWidth,
             borderClassName,
             zIndex
           )}
         >
           {/* Sticky Header */}
-          <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-border bg-input/95 px-4 py-4 sm:px-6 sm:py-5 backdrop-blur-md">
+          <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-border bg-input/95 px-4 py-4 sm:px-6 sm:py-5">
             <div className="flex items-center gap-3 min-w-0">
               {icon && (
                 <span
                   className={cn(
-                    "flex shrink-0 items-center justify-center rounded-xl p-2.5 text-white shadow-md",
+                    "flex shrink-0 items-center justify-center rounded-lg",
                     iconClassName
                   )}
                 >
@@ -70,7 +70,7 @@ export default function DialogShell({
                 <div className="flex flex-wrap items-center gap-2">
                   <Dialog.Title
                     className={cn(
-                      "text-xl font-bold truncate text-balance",
+                      "text-xl font-semibold truncate text-balance",
                       titleClassName
                     )}
                   >
@@ -92,7 +92,7 @@ export default function DialogShell({
                 disabled={preventClose}
                 aria-label="Close dialog"
                 className={cn(
-                  "min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-btn-secondary transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
+                  "min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-btn-secondary transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
                   focusRing
                 )}
               >

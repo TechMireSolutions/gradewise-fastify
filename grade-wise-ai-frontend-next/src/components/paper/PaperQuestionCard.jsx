@@ -25,7 +25,7 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {options.map((opt, optIdx) => (
           <div key={optIdx} className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-surface-elevated border border-border flex items-center justify-center text-xs font-bold text-muted-foreground shrink-0">
+            <span className="w-7 h-7 rounded-md bg-surface-elevated border border-border flex items-center justify-center text-xs font-semibold text-muted-foreground shrink-0">
               {getOptionLetter(optIdx)}
             </span>
             <input
@@ -36,7 +36,7 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
               placeholder={`${t("option")} ${getOptionLetter(optIdx)}`}
               dir={isRtl ? "rtl" : "ltr"}
               className={cn(
-                "flex-1 min-w-0 rounded-xl border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-accent",
+                "flex-1 min-w-0 rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-primary",
                 focusRing,
                 isRtl && "font-quran"
               )}
@@ -74,14 +74,14 @@ export default function PaperQuestionCard({ question, index, language, editor, s
       disabled={isReplacing}
       aria-busy={isReplacing || undefined}
       className={cn(
-        "min-w-0 p-4 sm:p-5 rounded-2xl border border-border bg-card/60 hover:bg-card/90 transition duration-200 space-y-3.5 shadow-xs",
+        "min-w-0 p-4 sm:p-5 rounded-xl border border-border bg-card/60 hover:bg-card/90 transition duration-200 space-y-3.5",
         isReplacing && "opacity-70"
       )}
     >
       {/* Question Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="w-8 h-8 rounded-xl bg-surface-elevated border border-border flex items-center justify-center text-sm font-bold text-foreground shadow-xs">
+          <span className="w-8 h-8 rounded-lg bg-surface-elevated border border-border flex items-center justify-center text-sm font-semibold text-foreground">
             {number}
           </span>
 
@@ -90,7 +90,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
             aria-label={`${t("questionType")} ${number}`}
             onChange={(e) => editor.changeType(index, e.target.value)}
             className={cn(
-              "rounded-xl border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-xs font-semibold text-foreground focus:outline-none focus:border-accent",
+              "rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-xs font-semibold text-foreground focus:outline-none focus:border-primary",
               focusRing
             )}
           >
@@ -117,7 +117,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
               value={question.marks}
               onChange={(e) => editor.update(index, { marks: e.target.value })}
               className={cn(
-                "w-20 rounded-xl border border-border bg-input px-2.5 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-center font-bold text-foreground focus:outline-none focus:border-accent",
+                "w-20 rounded-lg border border-border bg-input px-2.5 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-center font-semibold text-foreground focus:outline-none focus:border-primary",
                 focusRing
               )}
             />
@@ -139,7 +139,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
           placeholder={t("questionText")}
           dir={isRtl ? "rtl" : "ltr"}
           className={cn(
-            "w-full [field-sizing:content] min-h-[4.5rem] max-h-[16rem] resize-y rounded-xl border border-border bg-input px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition",
+            "w-full [field-sizing:content] min-h-[4.5rem] max-h-[16rem] resize-y rounded-lg border border-border bg-input px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition",
             focusRing,
             isRtl && "font-quran text-lg sm:text-base"
           )}

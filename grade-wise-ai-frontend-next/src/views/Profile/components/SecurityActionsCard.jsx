@@ -6,8 +6,8 @@ import { FaTachometerAlt, FaKey } from "react-icons/fa";
 export default function SecurityActionsCard({ dashboardLink, onChangePassword }) {
   return (
     <div className="pt-6 border-t border-border">
-      <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-        <FaTachometerAlt className="text-indigo-500 dark:text-indigo-400" />
+      <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+        <FaTachometerAlt className="text-primary" />
         Quick Actions
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">

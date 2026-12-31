@@ -13,7 +13,7 @@ export default function UndoNotice({ undo }) {
           {...pause}
           onFocus={() => undo.setIsPaused(true)}
           onBlur={() => undo.setIsPaused(false)}
-          className="pointer-events-auto flex max-w-xl items-center gap-3 rounded-xl border border-toast-border bg-toast py-2 ps-4 pe-2 text-sm font-medium text-foreground shadow-2xl"
+          className="pointer-events-auto flex max-w-xl items-center gap-3 rounded-lg border border-toast-border bg-toast py-2 ps-4 pe-2 text-sm font-medium text-foreground"
         >
           <p className="min-w-0 text-pretty">{undo.message}</p>
           <Button type="button" size="sm" variant="secondary" onClick={undo.undo} aria-keyshortcuts="Control+Z Meta+Z" className="shrink-0">
@@ -24,7 +24,7 @@ export default function UndoNotice({ undo }) {
             type="button"
             onClick={undo.dismiss}
             aria-label="Dismiss message"
-            className={cn("flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground hover:text-foreground", focusRing)}
+            className={cn("flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground", focusRing)}
           >
             <FiX aria-hidden="true" />
           </button>

@@ -42,7 +42,7 @@ export default function PaperSaveBar({ saving, onLoadLatest, t }) {
     return (
       <div
         className={cn(
-          "flex flex-wrap items-center gap-3 rounded-xl border p-3",
+          "flex flex-wrap items-center gap-3 rounded-lg border p-3",
           isLocked ? "border-border bg-surface-elevated" : "border-amber-500/25 bg-amber-500/10"
         )}
       >

@@ -1,10 +1,11 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { accentPanel, card, statSurface, tableHead, tableHeadCell, tableRowHover } from "@/lib/ui.js";
+import { accentPanel, card, tableHead, tableHeadCell, tableRowHover } from "@/lib/ui.js";
 import Button from "@/components/ui/Button.jsx";
 import EmptyState from "@/components/ui/EmptyState";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import StaffBadge from "@/components/ui/StaffBadge.jsx";
 import { FaUsers, FaEye } from "react-icons/fa";
 
 function PendingGradingNote({ count }) {
@@ -40,6 +41,7 @@ function toRow(student, index) {
     pendingGrading: student.pendingGrading,
     isCompleted,
     isEnrolled: student.isEnrolled !== false,
+    isStaff: Boolean(student.isStaff),
     canView: Boolean(id) && isCompleted,
   };
 }
@@ -48,6 +50,8 @@ function ViewAnswersButton({ row, label, onView, loading, className }) {
   return (
     <Button
       type="button"
+      variant="secondary"
+      size="sm"
       disabled={!row.canView}
       loading={loading}
       onClick={() => onView(row.id)}
@@ -59,13 +63,13 @@ function ViewAnswersButton({ row, label, onView, loading, className }) {
   );
 }
 
-function StatTile({ label, value, surfaceClassName, valueClassName = "text-foreground", children }) {
+function StatTile({ label, value, valueClassName = "text-foreground", children }) {
   return (
-    <div className={cn(surfaceClassName ?? "bg-input rounded-xl border border-border", "p-3")}>
-      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-1">
+    <div className={cn("rounded-lg border border-border bg-btn-secondary p-3")}>
+      <span className="text-xs font-semibold text-muted-foreground block mb-1">
         {label}
       </span>
-      <span className={cn("text-xl font-bold", valueClassName)}>{value}</span>
+      <span className={cn("text-xl font-semibold", valueClassName)}>{value}</span>
       {children}
     </div>
   );
@@ -83,12 +87,12 @@ export default function AnalyticsStudentTable({
     <div>
       {/* Desktop Table */}
       <div className="hidden lg:block mb-10">
-        <div className={cn(card, "shadow-2xl overflow-hidden")}>
+        <div className={cn(card, "overflow-hidden")}>
           <div className="px-6 py-4 border-b border-border bg-input flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20">
-              <FaUsers className="text-violet-500 dark:text-violet-400 text-sm" />
+            <div className="p-2 rounded-lg bg-primary/10 border border-primary/25">
+              <FaUsers className="text-primary text-sm" />
             </div>
-            <h2 className="text-xl font-bold text-foreground">
+            <h2 className="text-xl font-semibold text-foreground">
               {assessmentTitle || "Enrolled Students Results"}
             </h2>
           </div>
@@ -123,6 +127,7 @@ export default function AnalyticsStudentTable({
                       <td className="px-6 py-4 font-semibold text-foreground text-sm">
                         <div className="flex flex-wrap items-center gap-2">
                           {row.name}
+                          {row.isStaff && <StaffBadge />}
                           {!row.isEnrolled && <NotEnrolledBadge />}
                         </div>
                       </td>
@@ -130,10 +135,10 @@ export default function AnalyticsStudentTable({
                         {row.questionCount}
                       </td>
                       <td className="px-6 py-4">
-                        <StatusBadge variant="success">{row.correctCount}</StatusBadge>
+                        <span className="text-sm tabular-nums text-secondary-foreground">{row.correctCount}</span>
                       </td>
                       <td className="px-6 py-4">
-                        <StatusBadge variant="info">{row.score}</StatusBadge>
+                        <span className="text-sm font-semibold tabular-nums text-foreground">{row.score}</span>
                         <PendingGradingNote count={row.pendingGrading} />
                       </td>
                       <td className="px-6 py-4 text-secondary-foreground text-sm">{row.timeUsed}</td>
@@ -142,8 +147,7 @@ export default function AnalyticsStudentTable({
                           row={row}
                           label="View Answers"
                           onView={onViewStudentAnswers}
-                loading={row.id === loadingStudentId}
-                          className="inline-flex py-2.5"
+                          loading={row.id === loadingStudentId}
                         />
                       </td>
                     </tr>
@@ -168,10 +172,11 @@ export default function AnalyticsStudentTable({
             <div
               key={row.key}
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 240px" }}
-              className={cn(card, "shadow-2xl p-5")}
+              className={cn(card, "p-5")}
             >
-              <div className={cn(accentPanel, "rounded-xl p-4 mb-4")}>
-                <h3 className="font-bold text-lg text-foreground">{row.name}</h3>
+              <div className={cn(accentPanel, "rounded-lg p-4 mb-4")}>
+                <h3 className="font-semibold text-lg text-foreground">{row.name}</h3>
+                {row.isStaff && <StaffBadge />}
                 {!row.isEnrolled && <NotEnrolledBadge />}
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm mb-4">
@@ -179,14 +184,12 @@ export default function AnalyticsStudentTable({
                 <StatTile
                   label="Correct"
                   value={row.correctCount}
-                  surfaceClassName={statSurface.emerald}
                   valueClassName="text-emerald-700 dark:text-emerald-400"
                 />
                 <StatTile
                   label="Score"
                   value={row.score}
-                  surfaceClassName={statSurface.indigo}
-                  valueClassName="text-indigo-700 dark:text-indigo-400"
+                  valueClassName="text-primary"
                 >
                   <PendingGradingNote count={row.pendingGrading} />
                 </StatTile>
@@ -197,7 +200,7 @@ export default function AnalyticsStudentTable({
                 label="View Detailed Answers"
                 onView={onViewStudentAnswers}
                 loading={row.id === loadingStudentId}
-                className="flex w-full justify-center py-3"
+                className="w-full"
               />
             </div>
           ))

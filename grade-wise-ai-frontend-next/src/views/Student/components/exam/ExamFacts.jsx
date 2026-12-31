@@ -18,7 +18,7 @@ export default function ExamFacts({ assessment, language }) {
         {facts.map(([key, value]) => (
           <div key={key} className={cn(panel, "text-center")}>
             <dt className="text-xs font-semibold text-muted-foreground">{getExamTranslation(language, key)}</dt>
-            <dd className="mt-1 text-xl font-bold text-foreground tabular-nums" dir="ltr">{value}</dd>
+            <dd className="mt-1 text-xl font-semibold text-foreground tabular-nums" dir="ltr">{value}</dd>
           </div>
         ))}
       </dl>

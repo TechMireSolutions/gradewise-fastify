@@ -27,11 +27,14 @@ trigger: glob
 
 ## Roles
 
+- Each role can do everything the roles below it can, on the server and in every lower dashboard. Lower roles never gain anything from this. The order is defined once per app: `hasRole` in backend `constants/roles.ts` and frontend `config/roles.js`. Use it for access instead of comparing roles.
 - `super_admin`: everything, including admins and AI provider keys. Only super admins may grant or change the super admin role (`canChangeUserRole`).
-- `admin`: manages admins, instructors and students, plus everything instructors can do.
+- `admin`: manages admins, instructors and students, and may manage every instructor's assessments. Lists show their own first; `scope=all` (admins only) shows everyone's with the owner's name.
 - `instructor`: own assessments, enrollment and analytics; registers students. May find and enroll any student (`assessments-candidates.service.ts`), seeing only name, email, registration date and whether the student joined by themselves, through this instructor or through someone else. Never who that someone is, and never other instructors' assessments or results.
 - `student`: enrolled assessments and own results only.
 - Nobody changes their own role.
+- Whoever takes an exam is its student, whatever their role: check whether it is their own attempt before checking the role, or an admin sees the answers of an exam they are still taking.
+- Staff take an exam they manage through `POST /api/assessments/:id/enrollments/me`, with the usual timer, attempt limit and grading. `assessment_attempts.is_staff`, set at the start, keeps those attempts out of every class figure (`isStudentAttempt`), even if the person's role changes later. Lists for finding or importing students show only the role `student`.
 
 ## Assessments
 

@@ -10,7 +10,6 @@ import { StoredKeysCards, StoredKeysDesktopTable } from "./StoredKeysRows.jsx";
 import {
   ALL_PROVIDERS,
   providerLabels,
-  providerTheme,
   defaultModelMap,
   getPurposeLabel,
 } from "../constants/superAdminConstants.js";
@@ -21,7 +20,7 @@ function AddLlmButton({ className, onClick }) {
       type="button"
       variant="primary"
       onClick={onClick}
-      className={cn("shadow-md shadow-indigo-500/20", className)}
+      className={cn(" ", className)}
     >
       <FaPlus className="w-3.5 h-3.5" />
       <span>Add New LLM</span>
@@ -50,7 +49,6 @@ export default function StoredKeysTable({
       provider: prov,
       providerLabel: providerLabels[prov],
       model: aiState?.[purpose]?.[prov]?.model || defaultModelMap[prov],
-      theme: providerTheme[prov],
       testStatus: aiState?.[purpose]?.[prov]?.testStatus?.[k.index],
     }))
   );
@@ -105,19 +103,19 @@ export default function StoredKeysTable({
   };
 
   return (
-    <div className={cn(uiCard, "shadow-2xl overflow-hidden hover:border-indigo-500/30 transition duration-200")}>
+    <div className={cn(uiCard, "overflow-hidden hover:border-primary/30 transition duration-200")}>
       {/* Card Header */}
       <div className="px-6 py-5 border-b border-border bg-input flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="p-2.5 rounded-xl bg-btn-secondary text-foreground">
+          <span className="p-2.5 rounded-lg bg-btn-secondary text-foreground">
             <FaKey className="w-4 h-4 text-muted-foreground" />
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-foreground">
+              <h2 className="text-lg font-semibold text-foreground">
                 Stored Keys
               </h2>
-              <span className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-btn-secondary text-muted-foreground border border-border">
+              <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-btn-secondary text-muted-foreground border border-border">
                 {allPurposeKeys.length} key{allPurposeKeys.length !== 1 ? "s" : ""}
               </span>
             </div>
@@ -137,7 +135,7 @@ export default function StoredKeysTable({
               disabled={isTestingAll}
               size="sm"
             >
-              <FaFlask className="w-3.5 h-3.5 text-indigo-500" />
+              <FaFlask className="w-3.5 h-3.5 text-primary" />
               <span>{isTestingAll ? "Testing All…" : `Test All (${displayedKeys.length})`}</span>
             </Button>
           )}

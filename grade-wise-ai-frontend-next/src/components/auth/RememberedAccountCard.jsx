@@ -41,8 +41,8 @@ export default function RememberedAccountCard({
   return (
     <div
       className={cn(
-        "group flex w-full items-center rounded-xl border border-border bg-card/90 shadow-md backdrop-blur-sm transition duration-200",
-        "hover:border-indigo-500/50 hover:bg-card hover:shadow-lg hover:shadow-indigo-500/10",
+        "group flex w-full items-center rounded-lg border border-border bg-card/90 transition duration-200",
+        "hover:border-primary/50 hover:bg-card",
         disabled && "opacity-60"
       )}
     >
@@ -51,7 +51,7 @@ export default function RememberedAccountCard({
         onClick={() => onSelect(account)}
         disabled={disabled}
         className={cn(
-          "flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl py-3 ps-3.5 pe-2 text-start cursor-pointer disabled:cursor-not-allowed",
+          "flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-3 ps-3.5 pe-2 text-start cursor-pointer disabled:cursor-not-allowed",
           focusRing
         )}
       >
@@ -61,11 +61,11 @@ export default function RememberedAccountCard({
             src={account.avatar}
             alt=""
             onError={() => setImgError(true)}
-            className="w-10 h-10 rounded-full object-cover border border-border/80 shrink-0 shadow-sm"
+            className="w-10 h-10 rounded-full object-cover border border-border/80 shrink-0"
           />
         ) : (
           <span
-            className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-bold flex items-center justify-center shrink-0 text-sm shadow-md"
+            className="w-10 h-10 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center shrink-0 text-sm"
             aria-hidden="true"
           >
             {account.name ? account.name.charAt(0).toUpperCase() : <FaUserCircle className="w-6 h-6" />}
@@ -73,7 +73,7 @@ export default function RememberedAccountCard({
         )}
 
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-foreground group-hover:text-indigo-700 dark:group-hover:text-indigo-400 transition-colors truncate">
+          <span className="block text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
             Sign in as {firstName}
           </span>
           <span className="block text-xs text-muted-foreground truncate">{account.email}</span>
@@ -89,7 +89,7 @@ export default function RememberedAccountCard({
           disabled={disabled}
           aria-label={`Remove ${account.email} from this browser`}
           className={cn(
-            "me-1.5 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer disabled:cursor-not-allowed",
+            "me-1.5 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer disabled:cursor-not-allowed",
             focusRing
           )}
         >

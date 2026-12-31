@@ -18,7 +18,6 @@ import ProviderStepBadges from "./ProviderStepBadges.jsx";
 export default function StepApiKey({
   selectedProvider,
   currentProviderMeta,
-  currentProviderTheme,
   currentProviderKeys,
   hasExistingKeys,
   purposeLabel,
@@ -41,10 +40,9 @@ export default function StepApiKey({
         <ProviderStepBadges
           step={3}
           provider={currentProviderMeta}
-          theme={currentProviderTheme}
           purposeLabel={purposeLabel}
         />
-        <h3 className="text-xl font-bold text-foreground text-balance">
+        <h3 className="text-xl font-semibold text-foreground text-balance">
           Enter {currentProviderMeta.name} API Key
         </h3>
         <p className="text-sm text-muted-foreground mt-1 text-pretty">
@@ -54,7 +52,7 @@ export default function StepApiKey({
 
       {/* Status if provider already has keys */}
       {hasExistingKeys && (
-        <div className="p-3.5 rounded-xl bg-surface-elevated border border-border flex items-center justify-between gap-3 text-xs">
+        <div className="p-3.5 rounded-lg bg-surface-elevated border border-border flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-foreground font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
             <span>
@@ -70,7 +68,7 @@ export default function StepApiKey({
       {/* Key Input & Security Toggle */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="add-llm-api-key" className="font-semibold text-xs uppercase tracking-wider text-muted-foreground">
+          <Label htmlFor="add-llm-api-key" className="font-semibold text-xs text-muted-foreground">
             API Key Secret
           </Label>
           <div className="flex items-center gap-3">
@@ -79,7 +77,7 @@ export default function StepApiKey({
               onClick={onToggleShowKeySecret}
               aria-pressed={showKeySecret}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 px-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer",
+                "inline-flex min-h-11 items-center gap-1.5 px-2 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer",
                 focusRing
               )}
               aria-label={showKeySecret ? "Hide API key" : "Show API key"}
@@ -92,7 +90,7 @@ export default function StepApiKey({
               target="_blank"
               rel="noopener noreferrer"
               className={cn(
-                "inline-flex min-h-11 px-2 rounded-xl items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer",
+                "inline-flex min-h-11 px-2 rounded-lg items-center gap-1 text-xs text-primary hover:underline cursor-pointer",
                 focusRing
               )}
             >
@@ -114,7 +112,7 @@ export default function StepApiKey({
           className={cn(
             "font-mono leading-relaxed transition",
             !showKeySecret && "[-webkit-text-security:disc]",
-            apiKey && "border-indigo-500 ring-2 ring-indigo-500/20"
+            apiKey && "border-primary ring-2 ring-primary/25"
           )}
           autoFocus
         />
@@ -135,14 +133,14 @@ export default function StepApiKey({
       {detectedKeyProvider && (
         <div className="animate-fade-in">
           {detectedKeyProvider === selectedProvider ? (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-xs text-emerald-700 dark:text-emerald-400">
+            <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-xs text-emerald-700 dark:text-emerald-400">
               <FaCheck className="w-3.5 h-3.5 flex-shrink-0" />
               <span>
                 Recognized valid <strong className="text-foreground">{currentProviderMeta.name}</strong> key format.
               </span>
             </div>
           ) : (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-700 dark:text-amber-400">
+            <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-700 dark:text-amber-400">
               <div className="flex items-center gap-2">
                 <FaExclamationTriangle className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>
@@ -164,10 +162,10 @@ export default function StepApiKey({
       )}
 
       {/* Inline Test Action & Status */}
-      <div className="p-4 rounded-xl bg-surface-elevated/50 border border-border space-y-3">
+      <div className="p-4 rounded-lg bg-surface-elevated/50 border border-border space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h4 className="text-xs font-semibold text-muted-foreground">
               Pre-Save Connection Test
             </h4>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -189,7 +187,7 @@ export default function StepApiKey({
               </>
             ) : (
               <>
-                <FaFlask className="w-3.5 h-3.5 text-indigo-500" /> Test Connection
+                <FaFlask className="w-3.5 h-3.5 text-primary" /> Test Connection
               </>
             )}
           </Button>

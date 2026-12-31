@@ -6,17 +6,13 @@ import { useRouter } from "next/navigation";
 import StatusPage from "@/components/layout/StatusPage.jsx";
 import Button from "@/components/ui/Button.jsx";
 import PageLoader from "@/components/ui/PageLoader.jsx";
+import { hasRole } from "@/config/roles.js";
 import useAuthStore from "@/features/auth/store.js";
 import useHydrated from "@/hooks/useHydrated.js";
 import { btn, pageTitle } from "@/lib/ui.js";
 import { getDestinationRoute, getLoginPath } from "@/utils/redirectByRole.js";
 
-function isRoleAuthorized(role, requiredRole) {
-  if (!requiredRole || role === "super_admin") return true;
-  return [requiredRole].flat().includes(role);
-}
-
-/** Shows its children to signed-in users with the required role. The server still checks every request. */
+/** Shows its children to signed-in users with the required role or a higher one. The server still checks every request. */
 export default function ProtectedRoute({ requiredRole, children }) {
   const { user, fetchMe } = useAuthStore();
   const router = useRouter();
@@ -51,7 +47,7 @@ export default function ProtectedRoute({ requiredRole, children }) {
   }, [hydrated, router, fetchMe, attempt]);
 
   const role = hydrated ? user?.role : null;
-  if (role && isRoleAuthorized(role, requiredRole)) return children;
+  if (role && (!requiredRole || hasRole(role, requiredRole))) return children;
   if (check === "failed") {
     const retry = () => {
       setCheck("pending");

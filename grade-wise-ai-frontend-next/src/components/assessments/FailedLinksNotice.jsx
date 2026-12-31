@@ -6,7 +6,7 @@ import { statusTone } from "@/lib/ui.js";
 export default function FailedLinksNotice({ links = [], className }) {
   if (links.length === 0) return null;
   return (
-    <div role="status" className={cn("flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs", statusTone.warning, className)}>
+    <div role="status" className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs", statusTone.warning, className)}>
       <FaExclamationTriangle className="mt-0.5 shrink-0" aria-hidden="true" />
       <div className="min-w-0 space-y-1.5">
         <p className="font-semibold">

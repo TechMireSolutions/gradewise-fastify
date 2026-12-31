@@ -1,6 +1,6 @@
 import { btnSm } from "@/lib/ui.js";
 import { getAttemptSummary } from "@/utils/attemptSummary.js";
-import { FaChartBar, FaClock, FaCheckCircle, FaFilePdf } from "react-icons/fa";
+import { FaChartBar, FaFilePdf } from "react-icons/fa";
 import {
   DashboardSectionCard,
   DashboardStatCard,
@@ -36,20 +36,14 @@ export default function StudentAnalyticsSummary({
           <DashboardStatCard
             label="Score"
             value={`${scorePercentage}%`}
-            icon={FaChartBar}
-            tone="emerald"
           />
           <DashboardStatCard
             label="Time Taken"
             value={timeTaken}
-            icon={FaClock}
-            tone="indigo"
           />
           <DashboardStatCard
             label="Correct Answers"
             value={questionCount > 0 ? `${correctCount} / ${questionCount}` : "—"}
-            icon={FaCheckCircle}
-            tone="amber"
           />
         </DashboardStatGrid>
         {pendingCount > 0 && (

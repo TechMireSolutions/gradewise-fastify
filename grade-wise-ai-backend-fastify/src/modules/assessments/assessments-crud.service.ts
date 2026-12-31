@@ -8,14 +8,18 @@ import {
   assessmentAttempts,
   studentAnswers,
   generatedQuestions,
+  users,
 } from "../../db/schema.js";
 import { eq, sql, and, inArray } from "drizzle-orm";
 import { AppError, ConflictError, NotFoundError, ForbiddenError, ValidationError } from "../../utils/errors.js";
+import type { AssessmentScope } from "../../schemas/common.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput } from "./assessments.schema.js";
 import {
   loadAssessmentForManagement,
   loadQuestionBlocks,
   assertCanManageAssessment,
+  assessmentsInScope,
+  canManageAssessment,
 } from "./assessments-common.js";
 import { mapBlock, mapBlockForStudent, saveBlocks, toBlockRows } from "./question-blocks.service.js";
 
@@ -126,14 +130,18 @@ function mapAssessment(a: Assessment) {
 
 // ─── Read ─────────────────────────────────────────────────────────────────────
 
-export async function getInstructorAssessmentsService(instructorId: number) {
+export async function getAssessmentsService(scope: AssessmentScope, requester: { id: number; role: string }) {
   const rows = await db
-    .select()
+    .select({ assessment: assessments, instructorName: users.name })
     .from(assessments)
-    .where(eq(assessments.instructorId, instructorId))
+    .innerJoin(users, eq(users.id, assessments.instructorId))
+    .where(assessmentsInScope(scope, requester))
     .orderBy(sql`${assessments.createdAt} DESC`);
 
-  return rows.map(mapAssessment);
+  return rows.map(({ assessment, instructorName }) => ({
+    ...mapAssessment(assessment),
+    instructor_name: instructorName,
+  }));
 }
 
 export async function getAssessmentService(
@@ -150,12 +158,8 @@ export async function getAssessmentService(
   const assessment = result[0];
   if (!assessment) throw new NotFoundError("Assessment");
 
-  const isInstructor = role === "instructor";
-  const isStudent = role === "student";
-
-  if (isInstructor && assessment.instructorId !== userId) {
-    throw new ForbiddenError("Access denied to this assessment");
-  }
+  // Anyone who does not manage the assessment sees it as its students do.
+  const isStudent = !canManageAssessment(assessment, userId, role);
 
   if (isStudent) {
     const enrollment = await db

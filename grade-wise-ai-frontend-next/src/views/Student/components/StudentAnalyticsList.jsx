@@ -34,14 +34,14 @@ export default function StudentAnalyticsList({
                 key={a.id}
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 90px" }}
                 className={cn(
-                  "bg-card/60 backdrop-blur-sm border p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition duration-200",
+                  "bg-card/60 border p-4 sm:p-5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition duration-200",
                   isSelected
-                    ? "border-indigo-500 shadow-md shadow-indigo-500/10 ring-1 ring-indigo-500/30"
-                    : "border-border hover:border-indigo-500/30"
+                    ? "border-primary ring-1 ring-primary/30"
+                    : "border-border hover:border-primary/30"
                 )}
               >
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-base sm:text-lg font-bold text-foreground break-words">
+                  <h3 className="text-base sm:text-lg font-semibold text-foreground break-words">
                     {a.title || "Assessment"}
                   </h3>
                   <div className="flex items-center gap-2 mt-1">

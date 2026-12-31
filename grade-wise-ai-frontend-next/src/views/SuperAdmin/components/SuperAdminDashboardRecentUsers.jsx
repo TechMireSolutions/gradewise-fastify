@@ -21,8 +21,8 @@ export default function SuperAdminDashboardRecentUsers({
     <div className="mb-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <FaUsers className="w-4 h-4 text-indigo-500" />
+          <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+            <FaUsers className="w-4 h-4 text-primary" />
             Newest Users
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -33,7 +33,7 @@ export default function SuperAdminDashboardRecentUsers({
         <Link
           href="/super-admin/users"
           className={cn(
-            "min-h-11 py-2 px-1 rounded-lg inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline self-start sm:self-auto",
+            "min-h-11 py-2 px-1 rounded-md inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline self-start sm:self-auto",
             focusRing
           )}
         >

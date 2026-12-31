@@ -101,10 +101,10 @@ export default function GeminiApiKeyCard({ owner }) {
   };
 
   return (
-    <div className={cn(card, "shadow-2xl")}>
+    <div className={cn(card)}>
       <div className={cardHeader}>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <FaKey className="text-indigo-500 dark:text-indigo-400" />
+        <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+          <FaKey className="text-primary" />
           Gemini API key
         </h2>
       </div>

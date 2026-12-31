@@ -25,7 +25,7 @@ trigger: glob
 
 ## Routes
 
-- Protect with a guard from `hooks/guards.ts` (`preHandler: requireInstructor()`) and validate with a Zod `schema`. `src/route-access.test.ts` lists every public and student route; update it deliberately when adding one.
+- Protect with a guard from `hooks/guards.ts` (`preHandler: requireInstructor()`), which also lets in every higher role, and validate with a Zod `schema`. `src/route-access.test.ts` lists every public and student route; update it deliberately when adding one.
 - Reply `{ success, message?, data? }`. Services throw `AppError` subclasses; `hooks/error-handler.ts` turns every error into the response, so routes need no `try/catch`.
 - Check ownership as well as role: `assessments-common.ts` for assessments, and filter instructor analytics by `instructorId`.
 - Paths are kebab-case plural nouns.

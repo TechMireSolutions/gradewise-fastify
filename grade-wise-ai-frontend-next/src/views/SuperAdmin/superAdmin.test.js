@@ -6,11 +6,10 @@ import {
   providerLabels,
   PROVIDER_META,
   detectProvider,
-  providerTheme,
   buildInitialState,
   getPurposeLabel,
 } from "./constants/superAdminConstants.js";
-import { formatRole, getRoleBadgeColor, getRoleAvatarBg } from "../../utils/roleDisplay.js";
+import { formatRole } from "../../utils/roleDisplay.js";
 
 describe("Super Admin AI Configuration Provider Metadata", () => {
   it("defines all 6 supported AI providers", () => {
@@ -104,16 +103,6 @@ describe("Super Admin RBAC & Role Formatting", () => {
   it("formats super_admin role cleanly", () => {
     assert.equal(formatRole("super_admin"), "Super Admin");
   });
-
-  it("provides distinct purple badge styling for super_admin", () => {
-    const badge = getRoleBadgeColor("super_admin");
-    assert.ok(badge.includes("purple"));
-  });
-
-  it("provides distinct avatar gradient for super_admin", () => {
-    const avatar = getRoleAvatarBg("super_admin");
-    assert.ok(avatar.includes("purple") || avatar.includes("violet"));
-  });
 });
 
 describe("Super Admin Analytics Calculation Edge Cases", () => {
@@ -130,27 +119,5 @@ describe("Super Admin Analytics Calculation Edge Cases", () => {
     assert.equal(calcCompletion(0, 0), 0);
     assert.equal(calcCompletion(3, 4), 75);
     assert.equal(calcCompletion(12, 12), 100);
-  });
-});
-
-describe("Super Admin Provider Theme Integration", () => {
-  it("defines providerTheme for all 6 providers", () => {
-    for (const provider of ALL_PROVIDERS) {
-      assert.ok(providerTheme[provider], `Missing providerTheme for ${provider}`);
-      assert.ok(providerTheme[provider].dot);
-      assert.ok(providerTheme[provider].badge);
-      assert.ok(providerTheme[provider].activeSidebar);
-      assert.ok(providerTheme[provider].panelGradient);
-      assert.ok(providerTheme[provider].accentBg);
-    }
-  });
-
-  it("binds provider badges to centralized statusTone palette", () => {
-    assert.match(providerTheme.gemini.badge, /indigo/);
-    assert.match(providerTheme.groq.badge, /amber/);
-    assert.match(providerTheme.openai.badge, /emerald/);
-    assert.match(providerTheme.claude.badge, /purple/);
-    assert.match(providerTheme.mistral.badge, /red/);
-    assert.match(providerTheme.deepseek.badge, /sky/);
   });
 });

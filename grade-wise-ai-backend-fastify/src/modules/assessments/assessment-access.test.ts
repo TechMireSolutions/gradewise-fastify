@@ -12,6 +12,7 @@ vi.mock("./assessments-common.js", async (importOriginal) => ({
   loadAssessmentForManagement: vi.fn(),
 }));
 
+import { assessmentsInScope } from "./assessments-common.js";
 import { enrollStudentService } from "./assessments-enrollment.service.js";
 import { getAssessmentService } from "./assessments.service.js";
 
@@ -76,6 +77,51 @@ describe("getAssessmentService", () => {
       prompt: "Ask about mitosis",
       external_links: ["https://example.com/source"],
     });
+  });
+});
+
+describe("getAssessmentService for higher roles", () => {
+  beforeEach(() => mocks.select.mockReset());
+
+  it("refuses another instructor who is not enrolled", async () => {
+    mocks.select.mockReturnValueOnce(rows([assessment])).mockReturnValueOnce(rows([]));
+    await expect(getAssessmentService(7, 3, "instructor")).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  it("shows another instructor who is enrolled only what students see", async () => {
+    mocks.select
+      .mockReturnValueOnce(rows([assessment]))
+      .mockReturnValueOnce(rows([{ id: 1 }]))
+      .mockReturnValueOnce(rows([]))
+      .mockReturnValueOnce(rows([{ count: 1 }]));
+    expect(await getAssessmentService(7, 3, "instructor")).toMatchObject({ prompt: null, external_links: [] });
+  });
+
+  it.each(["admin", "super_admin"])("shows everything to: %s", async (role) => {
+    mocks.select
+      .mockReturnValueOnce(rows([assessment]))
+      .mockReturnValueOnce(rows([]))
+      .mockReturnValueOnce(rows([{ count: 0 }]));
+    expect(await getAssessmentService(7, 3, role)).toMatchObject({ prompt: "Ask about mitosis" });
+  });
+});
+
+describe("assessmentsInScope", () => {
+  const mine = { sql: '"assessments"."instructor_id" = $1', params: [3] };
+
+  it("limits every role to its own unless an admin asks for all", () => {
+    for (const role of ["instructor", "admin", "super_admin"]) {
+      const { sql, params } = new PgDialect().sqlToQuery(assessmentsInScope("mine", { id: 3, role })!);
+      expect({ sql, params }).toEqual(mine);
+    }
+    expect(assessmentsInScope("all", { id: 3, role: "admin" })).toBeUndefined();
+    expect(assessmentsInScope("all", { id: 3, role: "super_admin" })).toBeUndefined();
+  });
+
+  it("refuses everyone's assessments to instructors and students", () => {
+    for (const role of ["instructor", "student"]) {
+      expect(() => assessmentsInScope("all", { id: 3, role })).toThrow(/Only admins/);
+    }
   });
 });
 

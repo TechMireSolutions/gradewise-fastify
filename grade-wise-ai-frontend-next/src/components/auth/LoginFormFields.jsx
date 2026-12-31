@@ -1,7 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/cn.js";
-import { headingGradient, iconBadge, iconBadgeTeal } from "@/lib/ui.js";
+import { pageTitle } from "@/lib/ui.js";
 import { Button, FormFieldError, IconField, Label, PasswordInput } from "@/components/ui";
 import { FaEnvelope } from "react-icons/fa";
 
@@ -48,16 +47,11 @@ export function LoginSubmitButton({ loading, label = "Sign In", icon: Icon, disa
   );
 }
 
-/** Icon, title and subtitle at the top of an auth card. `compact` is for the password pages. */
-export function AuthCardHeader({ icon: Icon, title, subtitle, compact = false }) {
+/** Title and subtitle at the top of an auth card. */
+export function AuthCardHeader({ title, subtitle }) {
   return (
-    <div className="mb-8 text-center">
-      <div className={cn(compact ? cn(iconBadge, "p-3.5 w-fit") : cn(iconBadgeTeal, "w-16 h-16"), "mx-auto mb-5")}>
-        <Icon className="text-white text-2xl" aria-hidden="true" />
-      </div>
-      <h1 className={cn("font-bold tracking-tight", compact ? "text-2xl text-foreground" : "text-3xl mb-1")}>
-        {compact ? title : <span className={headingGradient}>{title}</span>}
-      </h1>
+    <div className="mb-8">
+      <h1 className={pageTitle}>{title}</h1>
       {subtitle && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{subtitle}</p>}
     </div>
   );

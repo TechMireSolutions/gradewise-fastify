@@ -38,7 +38,8 @@ export default async function studentAssessmentsModule(app: FastifyInstance) {
     const data = await startAssessmentService(
       user.id,
       request.params.assessmentId,
-      request.body.language
+      request.body.language,
+      user.role
     );
     return reply.send({ success: true, data });
   });

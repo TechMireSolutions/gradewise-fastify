@@ -1,0 +1,1 @@
+ALTER TABLE "assessment_attempts" ADD COLUMN "is_staff" boolean DEFAULT false NOT NULL;

@@ -330,7 +330,7 @@ test("a draft that could not be saved is tried again, and is deleted once the as
   await expect(page.getByText("Draft saved")).toBeVisible();
 
   await page.getByRole("button", { name: "Create Assessment" }).click();
-  await expect(page.getByText("Assessment Created!")).toBeVisible();
+  await expect(page.getByText("Assessment Created")).toBeVisible();
   expect(server.state.draft).toBeNull();
   await page.getByRole("button", { name: "Create Another" }).click();
   await expect(page.locator("#title")).toHaveValue("");

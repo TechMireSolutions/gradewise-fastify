@@ -5,19 +5,20 @@ import useAuthStore from "./store.js";
 import useStudentAnalyticsStore from "@/features/student-analytics/store.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
-import { getPostLoginRoute } from "@/utils/redirectByRole.js";
+import { getActiveDashboardRole, getPostLoginRoute } from "@/utils/redirectByRole.js";
 import { saveRememberedAccount } from "./rememberedAccounts.js";
 
-/** Refreshes the signed-in user and pre-fetches the data their dashboard needs. */
-async function bootstrapAppData(user) {
+/** Refreshes the signed-in user and pre-fetches the data of the dashboard they are opening. */
+async function bootstrapAppData(user, destination) {
+  const dashboard = getActiveDashboardRole(user.role, destination);
   const requests = [
     // Verifies the session cookie. The user from sign-in stands if this fails.
     useAuthStore.getState().fetchMe().catch(() => {}),
   ];
 
-  if (user.role === "student") {
+  if (dashboard === "student") {
     requests.push(useStudentAnalyticsStore.getState().fetchAssessments());
-  } else if (user.role === "instructor") {
+  } else if (dashboard === "instructor") {
     requests.push(
       useAssessmentStore.getState().getInstructorAssessments(false),
       useInstructorAnalyticsStore.getState().getInstructorOverview(false)
@@ -35,7 +36,7 @@ function enterApp(user, router, shouldNavigate) {
   router.prefetch(destination);
   if (shouldNavigate()) router.replace(destination);
 
-  bootstrapAppData(user).catch((err) => {
+  bootstrapAppData(user, destination).catch((err) => {
     console.warn("Background data prefetch warning:", err);
   });
 }

@@ -18,7 +18,7 @@ export default function MatchingToolbar({
       </p>
       <div className="flex items-center gap-2">
         {(!isPreview || matchedCount > 0) && (
-          <span className="rounded-lg border border-border bg-input px-2.5 py-1 text-xs font-medium text-secondary-foreground tabular-nums">
+          <span className="rounded-md border border-border bg-input px-2.5 py-1 text-xs font-medium text-secondary-foreground tabular-nums">
             {isPreview ? `${correctCount}/${total} correct` : `${matchedCount}/${total}`}
           </span>
         )}
@@ -27,7 +27,7 @@ export default function MatchingToolbar({
             type="button"
             onClick={onShowAnswers}
             className={cn(
-              "rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 min-h-11 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 transition cursor-pointer",
+              "rounded-lg border border-primary/30 bg-primary/10 px-3 min-h-11 text-xs font-medium text-primary hover:bg-primary/15 transition cursor-pointer",
               focusRing
             )}
           >
@@ -39,7 +39,7 @@ export default function MatchingToolbar({
             type="button"
             onClick={onReset}
             className={cn(
-              "rounded-xl border border-border bg-input px-3 min-h-11 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition cursor-pointer",
+              "rounded-lg border border-border bg-input px-3 min-h-11 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition cursor-pointer",
               focusRing
             )}
           >

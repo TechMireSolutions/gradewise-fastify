@@ -9,7 +9,7 @@ export default function EnrollmentNotice({ picker }) {
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cn("flex flex-wrap items-center justify-between gap-3 rounded-xl border py-2 ps-4 pe-2 text-sm font-medium", statusTone[tone])}
+      className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border py-2 ps-4 pe-2 text-sm font-medium", statusTone[tone])}
     >
       <p className="min-w-0 flex-1">{message}</p>
       <div className="flex items-center gap-2">
@@ -22,7 +22,7 @@ export default function EnrollmentNotice({ picker }) {
           type="button"
           onClick={picker.dismissNotice}
           aria-label="Dismiss message"
-          className={cn("flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl hover:bg-surface-elevated", focusRing)}
+          className={cn("flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-surface-elevated", focusRing)}
         >
           <FaTimes aria-hidden="true" />
         </button>

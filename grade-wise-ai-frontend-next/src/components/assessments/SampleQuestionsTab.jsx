@@ -17,7 +17,7 @@ function SampleQuestionsTab({ preview, questionError, loading, selectedLanguage,
       <div className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-semibold text-foreground">
               Sample Questions
             </h2>
             <p className={cn("text-muted-foreground", "text-sm", "mt-1")}>What students will see during the assessment</p>
@@ -37,7 +37,7 @@ function SampleQuestionsTab({ preview, questionError, loading, selectedLanguage,
           <FailedLinksNotice links={failedLinks} />
           <PageCoverageNotice coverage={pageCoverage} />
           {unwrittenCount > 0 && (
-            <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm", statusTone.warning)}>
+            <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-sm", statusTone.warning)}>
               <p className="min-w-0 flex-1 text-pretty">
                 The AI could not write {unwrittenCount} of {questions.length} questions. This can be a temporary problem.
               </p>

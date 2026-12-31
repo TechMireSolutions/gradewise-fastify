@@ -4,7 +4,7 @@ const RING_SIZE = {
   lg: "w-12 h-12 border-4",
 };
 const DOT_SIZE = { sm: "w-2 h-2", lg: "w-4 h-4" };
-const DOT_COLOR = { blue: "bg-indigo-500", white: "bg-white" };
+const DOT_COLOR = { blue: "bg-primary", white: "bg-white" };
 
 /** `type="dots"` bounces three dots; the default is a spinning ring. */
 export default function LoadingSpinner({ size = "lg", color = "blue", type = "spinner" }) {
@@ -14,7 +14,7 @@ export default function LoadingSpinner({ size = "lg", color = "blue", type = "sp
         {[0, 150, 300].map((delay) => (
           <div
             key={delay}
-            className={`${DOT_SIZE[size]} ${DOT_COLOR[color]} rounded-full animate-bounce`}
+            className={`${DOT_SIZE[size]} ${DOT_COLOR[color]} rounded-full animate-pulse`}
             style={{ animationDelay: `${delay}ms` }}
           />
         ))}
@@ -27,7 +27,7 @@ export default function LoadingSpinner({ size = "lg", color = "blue", type = "sp
       <div className="relative">
         <div className={`${RING_SIZE[size]} rounded-full border-border`} />
         <div
-          className={`absolute top-0 start-0 ${RING_SIZE[size]} rounded-full border-indigo-500 border-t-transparent animate-spin`}
+          className={`absolute top-0 start-0 ${RING_SIZE[size]} rounded-full border-primary border-t-transparent animate-spin`}
         />
       </div>
     </div>

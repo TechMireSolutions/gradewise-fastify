@@ -5,7 +5,6 @@ import { btn, card, page, pageInner } from "@/lib/ui.js";
 import Link from "next/link";
 import { PageLoader } from "@/components/ui/index.js";
 import { FaArrowLeft } from "react-icons/fa";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import ErrorState from "@/components/ui/ErrorState.jsx";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -23,6 +22,7 @@ export default function AssessmentDetail() {
     loadAssessment,
     isCloning,
     handleClone,
+    takeMyself,
     dialogs,
     modal,
     closeModal,
@@ -35,7 +35,6 @@ export default function AssessmentDetail() {
   if (error || !currentAssessment) {
     return (
       <div className={page}>
-        <AmbientBackground />
         <MainLandmark className={pageInner}>
           <PageHeader eyebrow="Instructor Portal" title="Assessment Details">
             <Link href="/instructor/assessments" className={btn.secondary}>
@@ -50,15 +49,14 @@ export default function AssessmentDetail() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         {/* Header Section */}
-        <div className={cn(card, "shadow-xl overflow-hidden mb-8")}>
+        <div className={cn(card, "overflow-hidden mb-8")}>
           <AssessmentDetailHeader
             assessment={currentAssessment}
             isCloning={isCloning}
             onClone={handleClone}
+            takeMyself={takeMyself}
             onOpenPaper={dialogs.openPaper}
             onDelete={dialogs.requestDelete}
           />

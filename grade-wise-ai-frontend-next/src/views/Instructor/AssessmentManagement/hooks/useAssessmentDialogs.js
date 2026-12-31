@@ -9,7 +9,7 @@ import { getErrorMessage } from "@/utils/getErrorMessage.js";
 export default function useAssessmentDialogs({
   showModal,
   onDeleted,
-  announceDeleted = () => showModal("success", "Deleted!", "Assessment removed successfully"),
+  announceDeleted = () => showModal("success", "Deleted", "Assessment removed successfully"),
 }) {
   const deleteAssessment = useAssessmentStore((s) => s.deleteAssessment);
   const [paperTarget, setPaperTarget] = useState(null);

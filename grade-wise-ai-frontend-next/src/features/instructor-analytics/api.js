@@ -1,7 +1,8 @@
 import apiClient from "@/lib/apiClient.js";
 
-export const fetchInstructorAssessmentsAPI = () =>
-  apiClient.get("/instructor-analytics/assessments");
+/** `scope` is "mine", or "all" for admins. */
+export const fetchInstructorAssessmentsAPI = (scope) =>
+  apiClient.get("/instructor-analytics/assessments", { params: scope === "all" ? { scope } : undefined });
 
 export const fetchAssessmentStudentsAPI = (assessmentId) =>
   apiClient.get(`/instructor-analytics/assessment/${assessmentId}/students`);

@@ -1,5 +1,3 @@
-import { statusTone, gradient } from "../../../lib/ui.js";
-
 export const ALL_PROVIDERS = ["gemini", "groq", "openai", "claude", "mistral", "deepseek"];
 
 /** What a configured key is used for. */
@@ -15,9 +13,9 @@ export const PROVIDER_META = {
   gemini: {
     id: "gemini",
     name: "Google Gemini",
-    badge: "Multimodal & Fast",
-    tagline: "Ultra-fast inference with native document OCR & huge context",
-    description: "Google's flagship multimodal models. Excels at extracting syllabi, diagrams, and complex lecture notes from PDFs.",
+    badge: "Reads PDFs",
+    tagline: "Reads scanned PDFs and long documents",
+    description: "Google models that read text and images. A good fit for syllabi, diagrams and lecture notes in PDF.",
     defaultModel: "gemini-3.5-flash-lite",
     keyPrefix: "AIza... or AQ....",
     keyPlaceholder: "AIzaSy...",
@@ -26,9 +24,9 @@ export const PROVIDER_META = {
   groq: {
     id: "groq",
     name: "Groq AI",
-    badge: "Instant LPU",
-    tagline: "Ultra-low latency inference on specialized LPU hardware",
-    description: "Open-weight powerhouse running GPT-OSS 120B, Llama 4, and Qwen 3.6 with near-instantaneous token generation.",
+    badge: "Fast",
+    tagline: "Short response times",
+    description: "Runs open-weight models such as GPT-OSS 120B, Llama 4 and Qwen 3.6.",
     defaultModel: "openai/gpt-oss-120b",
     keyPrefix: "gsk_...",
     keyPlaceholder: "gsk_...",
@@ -37,9 +35,9 @@ export const PROVIDER_META = {
   openai: {
     id: "openai",
     name: "OpenAI",
-    badge: "Frontier Reasoning",
-    tagline: "Industry standard GPT-4o, GPT-5 series, and o3 reasoning",
-    description: "Highly capable STEM reasoning, multilingual exam question synthesis, and detailed rubric compliance.",
+    badge: "General use",
+    tagline: "GPT-4o, GPT-5 series and o3 models",
+    description: "Suits science and maths questions, several languages and marking against a rubric.",
     defaultModel: "gpt-4o-mini",
     keyPrefix: "sk-proj-... or sk-...",
     keyPlaceholder: "sk-proj-...",
@@ -48,9 +46,9 @@ export const PROVIDER_META = {
   claude: {
     id: "claude",
     name: "Anthropic Claude",
-    badge: "Pedagogical Depth",
-    tagline: "Nuanced rubric scoring & long-form educational analysis",
-    description: "Claude 3.7 / 3.5 Sonnet & Haiku models with industry-leading understanding of nuanced educational directives.",
+    badge: "Written answers",
+    tagline: "Suits marking long written answers",
+    description: "Claude Sonnet and Haiku models. A good fit for detailed rubrics and longer feedback.",
     defaultModel: "claude-sonnet-4-6",
     keyPrefix: "sk-ant-...",
     keyPlaceholder: "sk-ant-api03-...",
@@ -59,9 +57,9 @@ export const PROVIDER_META = {
   mistral: {
     id: "mistral",
     name: "Mistral AI",
-    badge: "European Frontier",
-    tagline: "High-efficiency multilingual open and commercial models",
-    description: "Mistral Large and Nemo offer balanced multilingual processing across English, Urdu, Arabic, and French.",
+    badge: "Multilingual",
+    tagline: "Open and commercial models",
+    description: "Mistral Large and Nemo work in English, Urdu, Arabic and French.",
     defaultModel: "mistral-large-latest",
     keyPrefix: "32 hex characters",
     keyPlaceholder: "a1b2c3d4e5f6...",
@@ -70,9 +68,9 @@ export const PROVIDER_META = {
   deepseek: {
     id: "deepseek",
     name: "DeepSeek",
-    badge: "Cost-Effective Reasoning",
-    tagline: "DeepSeek V3 Chat and R1 Reasoner with stellar economics",
-    description: "High-reasoning performance and code analysis at unprecedented cost efficiency for large-scale assessment evaluation.",
+    badge: "Low cost",
+    tagline: "DeepSeek Chat and Reasoner models",
+    description: "Lower cost per question, for marking large numbers of answers.",
     defaultModel: "deepseek-chat",
     keyPrefix: "sk-...",
     keyPlaceholder: "sk-...",
@@ -85,69 +83,6 @@ const mapProviders = (field) =>
 
 export const defaultModelMap = mapProviders("defaultModel");
 export const providerLabels = mapProviders("name");
-
-export const providerTheme = {
-  gemini: {
-    dot: "bg-indigo-500",
-    badge: statusTone.info,
-    activeSidebar: "bg-indigo-500/15 border-indigo-500/30 text-indigo-700 dark:text-indigo-300",
-    activeText: "text-indigo-700 dark:text-indigo-300",
-    panelGradient: "from-indigo-600 to-violet-600",
-    saveGradient: "from-indigo-600 to-violet-600",
-    focusBorder: "focus:border-indigo-500",
-    accentBg: gradient.brand,
-  },
-  groq: {
-    dot: "bg-amber-500",
-    badge: statusTone.warning,
-    activeSidebar: "bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300",
-    activeText: "text-amber-700 dark:text-amber-300",
-    panelGradient: "from-amber-600 to-orange-700",
-    saveGradient: "from-amber-600 to-orange-700",
-    focusBorder: "focus:border-amber-500",
-    accentBg: gradient.amber,
-  },
-  openai: {
-    dot: "bg-emerald-500",
-    badge: statusTone.success,
-    activeSidebar: "bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300",
-    activeText: "text-emerald-700 dark:text-emerald-300",
-    panelGradient: "from-emerald-600 to-teal-600",
-    saveGradient: "from-emerald-700 to-teal-700",
-    focusBorder: "focus:border-emerald-500",
-    accentBg: gradient.emerald,
-  },
-  claude: {
-    dot: "bg-violet-500",
-    badge: statusTone.purple,
-    activeSidebar: "bg-violet-500/15 border-violet-500/30 text-violet-700 dark:text-violet-300",
-    activeText: "text-violet-700 dark:text-violet-300",
-    panelGradient: "from-violet-600 to-purple-700",
-    saveGradient: "from-violet-500 to-purple-700",
-    focusBorder: "focus:border-violet-500",
-    accentBg: "bg-gradient-to-br from-violet-500 to-purple-700",
-  },
-  mistral: {
-    dot: "bg-rose-500",
-    badge: statusTone.danger,
-    activeSidebar: "bg-rose-500/15 border-rose-500/30 text-rose-700 dark:text-rose-300",
-    activeText: "text-rose-700 dark:text-rose-300",
-    panelGradient: "from-rose-600 to-pink-700",
-    saveGradient: "from-rose-500 to-pink-700",
-    focusBorder: "focus:border-rose-500",
-    accentBg: gradient.danger,
-  },
-  deepseek: {
-    dot: "bg-sky-500",
-    badge: statusTone.sky,
-    activeSidebar: "bg-sky-500/15 border-sky-500/30 text-sky-700 dark:text-sky-300",
-    activeText: "text-sky-700 dark:text-sky-300",
-    panelGradient: "from-sky-600 to-blue-700",
-    saveGradient: "from-sky-500 to-blue-700",
-    focusBorder: "focus:border-sky-500",
-    accentBg: "bg-gradient-to-br from-sky-500 to-blue-700",
-  },
-};
 
 export function buildInitialState() {
   const perProvider = () =>

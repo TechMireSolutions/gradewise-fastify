@@ -164,6 +164,20 @@ describe("startAssessmentService", () => {
     expect(sent).not.toMatch(/rubric/i);
   });
 
+  it("marks an attempt by staff, so that it stays out of class figures", async () => {
+    for (const [role, isStaff] of [["student", false], ["instructor", true], ["admin", true], ["super_admin", true]] as const) {
+      inserts = [];
+      setup();
+      await startAssessmentService(1, 7, "en", role);
+      expect(inserts.find((i) => i.table === assessmentAttempts)?.values).toMatchObject({ isStaff });
+    }
+  });
+
+  it("requires enrollment whatever the role", async () => {
+    setup([[enrollments, [[]]]]);
+    await expect(startAssessmentService(1, 7, "en", "super_admin")).rejects.toThrow(/not enrolled/);
+  });
+
   it("resumes an open attempt instead of creating another", async () => {
     setup([
       [assessmentAttempts, [[attempt()]]],

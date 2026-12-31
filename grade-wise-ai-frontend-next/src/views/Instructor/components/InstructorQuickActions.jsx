@@ -12,31 +12,27 @@ import {
 const quickActionsData = [
   {
     title: "Create Assessment",
-    description: "Build questions with AI generation rules",
+    description: "Choose the question types and topics",
     icon: FaPen,
     link: "/instructor/assessments/create",
-    gradient: "from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500",
   },
   {
     title: "My Assessments",
-    description: "View, edit, enroll & export papers",
+    description: "Edit, enroll students and print papers",
     icon: FaSchool,
     link: "/instructor/assessments",
-    gradient: "from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500",
   },
   {
     title: "Add New Student",
-    description: "Register students and manage cohorts",
+    description: "Register one student or a whole list",
     icon: FaUserGraduate,
     link: "/instructor/students",
-    gradient: "from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500",
   },
   {
     title: "View Analytics",
-    description: "Track student performance & scores",
+    description: "See scores by student and by question",
     icon: FaChartLine,
     link: "/instructor/assessments/analytics",
-    gradient: "from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500",
   },
 ];
 
@@ -44,7 +40,6 @@ export default function InstructorQuickActions() {
   return (
     <DashboardSectionCard
       title="Quick Actions"
-      icon={FaSchool}
     >
       <DashboardQuickActions actions={quickActionsData} columns={4} />
     </DashboardSectionCard>

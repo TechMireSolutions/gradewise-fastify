@@ -18,7 +18,7 @@ export default function SelectionBar({ picker, onReview }) {
       </p>
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-30 mx-3 space-y-2 pb-3 sm:mx-4 lg:bottom-2">
         {picker.notice && (
-          <div className="rounded-xl bg-background shadow-2xl">
+          <div className="rounded-lg bg-background">
             <EnrollmentNotice picker={picker} />
           </div>
         )}
@@ -26,7 +26,7 @@ export default function SelectionBar({ picker, onReview }) {
           <div
             role="group"
             aria-label="Selected students"
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-500/40 bg-background p-3 shadow-2xl"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-background p-3"
           >
             <p className="me-auto text-sm font-semibold tabular-nums text-foreground">{count.toLocaleString("en-US")} selected</p>
             <Button type="button" size="sm" variant="secondary" onClick={onReview} disabled={isBusy}>

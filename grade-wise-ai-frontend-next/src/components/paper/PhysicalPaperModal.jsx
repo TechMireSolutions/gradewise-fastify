@@ -142,7 +142,7 @@ export default function PhysicalPaperModal({ onClose, assessmentId, assessmentTi
         }}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm" />
+          <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/80" />
           <Dialog.Content
             ref={contentRef}
             dir={isRTL ? "rtl" : "ltr"}
@@ -150,7 +150,7 @@ export default function PhysicalPaperModal({ onClose, assessmentId, assessmentTi
             onEscapeKeyDown={keepOpenBehindIssue}
             className={cn(
               "fixed left-1/2 top-1/2 z-[100] -translate-x-1/2 -translate-y-1/2",
-              "bg-background border border-border rounded-2xl sm:rounded-3xl shadow-2xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain transition duration-300 text-start focus-visible:outline-none",
+              "bg-background border border-border rounded-xl sm:rounded-xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain transition duration-300 text-start focus-visible:outline-none",
               isQuranicLanguage(language) && "font-quran"
             )}
           >

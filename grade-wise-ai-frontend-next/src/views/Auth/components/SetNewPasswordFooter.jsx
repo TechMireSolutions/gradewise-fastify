@@ -10,7 +10,7 @@ export default function SetNewPasswordFooter() {
       <Link
         href="/forgot-password"
         className={cn(
-          "inline-flex min-h-11 px-3 rounded-lg items-center text-muted-foreground hover:text-foreground text-xs font-medium transition-colors duration-150 cursor-pointer",
+          "inline-flex min-h-11 px-3 rounded-md items-center text-muted-foreground hover:text-foreground text-xs font-medium transition-colors duration-150 cursor-pointer",
           focusRing
         )}
       >

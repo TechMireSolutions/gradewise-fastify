@@ -10,6 +10,7 @@ import {
   changeUserRoleService,
   removeUserService,
 } from "./admin.service.js";
+import { isStudentAttempt } from "../analytics/shared.js";
 import { db } from "../../db/index.js";
 import { AppError, NotFoundError } from "../../utils/errors.js";
 
@@ -205,6 +206,7 @@ describe("Admin Service Logic", () => {
     const mockAttemptCounts = { total: 20, completed: 18, avgScore: "78.4" };
 
     const where = vi.fn().mockReturnValue([mockUserCounts]);
+    const attemptsWhere = vi.fn().mockReturnValue([mockAttemptCounts]);
     let callCount = 0;
     vi.spyOn(db, "select").mockImplementation(() => {
       callCount = (callCount % 3) + 1;
@@ -214,7 +216,7 @@ describe("Admin Service Logic", () => {
             ? { where }
             : callCount === 2
             ? [mockAssessmentCounts]
-            : [mockAttemptCounts]
+            : { where: attemptsWhere }
         ),
       } as never;
     });
@@ -225,6 +227,7 @@ describe("Admin Service Logic", () => {
     expect(overview.users.admins).toBe(2);
     expect(overview.assessments.total).toBe(4);
     expect(overview.attempts.averageScore).toBe(78.4);
+    expect(attemptsWhere).toHaveBeenCalledWith(isStudentAttempt);
 
     // An admin's user list leaves super admins out, so the totals must too.
     await getAdminOverviewService("admin");

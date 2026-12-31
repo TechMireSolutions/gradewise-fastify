@@ -48,7 +48,7 @@ function EditForm({ student, onSave, onClose }) {
 }
 
 const iconButton =
-  "flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground transition hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
 
 /** One student of the list: what will happen, with buttons to correct or remove the row. */
 export default function ImportRow({ student, disabled, isEditing, onEdit, onClose, onSave, onRemove }) {

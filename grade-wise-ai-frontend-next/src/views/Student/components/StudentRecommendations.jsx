@@ -17,7 +17,7 @@ export default function StudentRecommendations({ items = [] }) {
         {items.map((item) => (
           <li
             key={item.assessmentTitle}
-            className="flex items-center justify-between gap-3 rounded-xl border border-border bg-input p-4"
+            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-input p-4"
           >
             <span className="min-w-0 break-words text-sm font-medium text-foreground" dir="auto">
               {item.assessmentTitle}

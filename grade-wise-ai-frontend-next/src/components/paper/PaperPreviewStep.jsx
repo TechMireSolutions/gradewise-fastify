@@ -35,7 +35,7 @@ export default function PaperPreviewStep({ assessmentId, request, warnings, isRT
         <p
           key={warning}
           role="status"
-          className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-foreground"
+          className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-foreground"
         >
           {warning}
         </p>
@@ -51,15 +51,15 @@ export default function PaperPreviewStep({ assessmentId, request, warnings, isRT
             <p role="status">{t("preparingPdf")}</p>
           </BusyNotice>
         ) : isInline ? (
-          <iframe src={url} title={tabLabel} className="h-[60dvh] w-full rounded-xl border border-border bg-white" />
+          <iframe src={url} title={tabLabel} className="h-[60dvh] w-full rounded-lg border border-border bg-white" />
         ) : (
-          <p className="rounded-xl border border-border bg-input p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-lg border border-border bg-input p-6 text-center text-sm text-muted-foreground">
             {t("noInlinePdf")}
           </p>
         )}
       </TabPanel>
 
-      <div className="space-y-2 rounded-2xl border border-border bg-surface-elevated p-3">
+      <div className="space-y-2 rounded-xl border border-border bg-surface-elevated p-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button type="button" variant="success" onClick={preview.download} disabled={!url}>
             <FaDownload aria-hidden="true" />

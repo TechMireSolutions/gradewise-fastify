@@ -17,18 +17,18 @@ export default function PaperSummaryCard({
   const language = LANGUAGE_OPTIONS.find((option) => option.value === selectedLanguage);
 
   return (
-    <div className="bg-card/80 p-4 rounded-2xl border border-border space-y-3 shadow-sm">
+    <div className="bg-card/80 p-4 rounded-xl border border-border space-y-3">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shadow-xs shrink-0">
+          <div className="w-11 h-11 rounded-lg bg-surface-elevated border border-border flex items-center justify-center shrink-0">
             <LanguageFlag language={selectedLanguage} size="md" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               {t("selectLanguage")}
             </p>
             <div className="flex items-center gap-2">
-              <p className="text-base sm:text-lg font-bold text-foreground">
+              <p className="text-base sm:text-lg font-semibold text-foreground">
                 {language?.name || selectedLanguage}
               </p>
               {selectedLanguage !== "all" && (
@@ -45,7 +45,7 @@ export default function PaperSummaryCard({
             type="button"
             onClick={onChangeLanguage}
             className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-btn-secondary hover:bg-surface-elevated hover:border-accent/40 text-secondary-foreground hover:text-foreground transition cursor-pointer shadow-xs active:scale-95",
+              "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-border bg-btn-secondary hover:bg-surface-elevated hover:border-primary/40 text-secondary-foreground hover:text-foreground transition cursor-pointer active:scale-95",
               focusRing
             )}
           >
@@ -58,7 +58,7 @@ export default function PaperSummaryCard({
       {blocks?.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border/60">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-            <FaListUl className="text-indigo-600 dark:text-indigo-400" />
+            <FaListUl className="text-primary" />
             {t("paperStructure")}:
           </span>
           {blocks.map((block, idx) => {

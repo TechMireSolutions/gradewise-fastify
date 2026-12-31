@@ -64,20 +64,20 @@ export default function PasswordRequirements({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-input/50 p-3.5 transition-colors duration-200",
+        "rounded-lg border border-border bg-input/50 p-3.5 transition-colors duration-200",
         className
       )}
       aria-live="polite"
     >
       <div className="flex items-center justify-between mb-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          <FaShieldAlt className="text-indigo-600 dark:text-indigo-400 text-xs shrink-0" />
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          <FaShieldAlt className="text-primary text-xs shrink-0" />
           <span>Password Requirements</span>
         </div>
         {password.length > 0 && showStrengthBar && (
           <span
             className={cn(
-              "text-xs font-medium px-2 py-0.5 rounded-xl whitespace-nowrap border",
+              "text-xs font-medium px-2 py-0.5 rounded-lg whitespace-nowrap border",
               metCount <= 2
                 ? statusTone.danger
                 : metCount < requirements.length
