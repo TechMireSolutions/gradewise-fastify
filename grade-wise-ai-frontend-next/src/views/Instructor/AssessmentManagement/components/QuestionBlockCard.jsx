@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn.js";
-import { card, focusRing } from "@/lib/ui.js";
+import { card } from "@/lib/ui.js";
 import { Label, Select } from "@/components/ui/index.js";
 import BlockTypeFields from "./BlockTypeFields.jsx";
+import BlockAiOptions from "./BlockAiOptions.jsx";
 import BlockInputField from "./BlockInputField.jsx";
+import DurationPresets from "./DurationPresets.jsx";
 import QuestionBlockHeader from "./QuestionBlockHeader.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import {
-  DURATION_PRESETS,
   QUESTION_TYPE_LIST,
   QUESTION_TYPE_META,
+  describeBlockFocus,
   formatDuration,
 } from "../utils/assessmentBuilderUtils.js";
 
@@ -20,6 +22,7 @@ export default function QuestionBlockCard({
   index,
   totalBlocks,
   canDuplicate = true,
+  hasPdfLink = false,
   errors = {},
   onChange,
   onBlur,
@@ -49,7 +52,10 @@ export default function QuestionBlockCard({
       errors[posId] ||
       errors[negId] ||
       errors[`options-${index}`] ||
-      errors[`left-count-${index}`]
+      errors[`left-count-${index}`] ||
+      errors[`pageFrom-${index}`] ||
+      errors[`pageTo-${index}`] ||
+      errors[`instructions-${index}`]
   );
 
   // A block with an error stays open, so links to the field have somewhere to go.
@@ -60,6 +66,8 @@ export default function QuestionBlockCard({
     blockDurationLabel,
     `+${blockTotalMarks} marks`,
     ...(negMarks > 0 ? [`-${negMarks}/wrong`] : []),
+    ...describeBlockFocus(block),
+    ...(block.instructions?.trim() ? ["AI instructions"] : []),
   ].join(" · ");
   const inputProps = { index, onChange, onBlur, disabled };
 
@@ -140,29 +148,11 @@ export default function QuestionBlockCard({
               step="5"
               required
             >
-              <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Duration presets">
-                {DURATION_PRESETS.map((preset) => {
-                  const isActive = Number(block.durationPerQuestion) === preset.seconds;
-                  return (
-                    <button
-                      key={preset.seconds}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => onChange(index, "durationPerQuestion", String(preset.seconds))}
-                      disabled={disabled}
-                      className={cn(
-                        "min-h-11 sm:min-h-7 rounded-md border px-2 text-xs font-medium transition cursor-pointer disabled:opacity-50",
-                        isActive
-                          ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
-                          : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-indigo-500/40",
-                        focusRing
-                      )}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <DurationPresets
+                value={block.durationPerQuestion}
+                onChange={(seconds) => onChange(index, "durationPerQuestion", String(seconds))}
+                disabled={disabled}
+              />
               <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                 {formatDuration(duration)} per question · {blockDurationLabel} for this block
               </p>
@@ -211,6 +201,16 @@ export default function QuestionBlockCard({
               </p>
             </BlockInputField>
           </div>
+
+          <BlockAiOptions
+            block={block}
+            index={index}
+            errors={errors}
+            hasPdfLink={hasPdfLink}
+            onChange={onChange}
+            onBlur={onBlur}
+            disabled={disabled}
+          />
         </div>
       )}
     </div>

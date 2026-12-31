@@ -4,7 +4,10 @@ import { ForbiddenError } from "../../utils/errors.js";
 const mocks = vi.hoisted(() => ({ load: vi.fn(), generate: vi.fn(), provider: vi.fn() }));
 vi.mock("./assessments-common.js", () => ({
   loadAssessmentForManagement: mocks.load,
-  loadQuestionBlocks: async () => [{ id: 1, questionType: "multiple_choice", questionCount: 5, numOptions: 3 }],
+  loadQuestionBlocks: async () => [
+    { id: 1, questionType: "multiple_choice", questionCount: 5, numOptions: 3 },
+    { id: 2, questionType: "multiple_choice", questionCount: 5, numOptions: 5, instructions: "Use case studies" },
+  ],
 }));
 vi.mock("./source-context.js", () => ({
   gatherAssessmentContext: async () => ({ assignments: [], forQuestions: () => "Cells are small." }),
@@ -37,6 +40,12 @@ describe("replaceQuestionService", () => {
     expect(prompt).toContain("Generate exactly 1 ");
     expect(prompt).toContain("- What is a cell?");
     expect(prompt).toContain("Cells are small.");
+  });
+
+  it.each([[2, true], [1, false], [99, false], [undefined, false]])("follows the block it came from (%s)", async (blockId, isGuided) => {
+    mocks.generate.mockResolvedValue(answer("New?"));
+    await replaceQuestionService(1, { ...input, blockId, existing: [] }, user);
+    expect(String(mocks.generate.mock.calls[0]?.[0]).includes("Use case studies")).toBe(isGuided);
   });
 
   it("uses the key of the assessment's own instructor", async () => {

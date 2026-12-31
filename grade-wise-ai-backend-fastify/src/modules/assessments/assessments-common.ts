@@ -31,8 +31,11 @@ export async function loadAssessmentForManagement(
 }
 
 /** Blocks in the order the instructor arranged them: they are always inserted in that order. */
-export function loadQuestionBlocks(assessmentId: number): Promise<QuestionBlock[]> {
-  return db
+export function loadQuestionBlocks(
+  assessmentId: number,
+  executor: Pick<typeof db, "select"> = db
+): Promise<QuestionBlock[]> {
+  return executor
     .select()
     .from(questionBlocks)
     .where(eq(questionBlocks.assessmentId, assessmentId))

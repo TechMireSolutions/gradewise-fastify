@@ -11,6 +11,8 @@ const SavedQuestionSchema = z.object({
   questionText: z.string().max(10_000),
   questionType: z.enum(questionTypeEnum.enumValues),
   marks: z.coerce.number().min(0).max(1000),
+  /** The question block it was written for: "Replace with AI" follows that block. */
+  blockId: z.number().int().positive().optional(),
   options: Items,
   leftItems: Items,
   rightItems: Items,

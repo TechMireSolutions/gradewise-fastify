@@ -351,7 +351,12 @@ export const generateAIPrompt = (assessment, targetLang) => {
       b.num_second_side
     );
 
-    return langPack.sectionLine(idx + 1, qCount, typeName, detail, pMarks, nMarks, dur);
+    const line = langPack.sectionLine(idx + 1, qCount, typeName, detail, pMarks, nMarks, dur);
+    const guidance = [
+      b.difficulty && `Difficulty: ${b.difficulty}.`,
+      b.instructions && `Instructions: "${b.instructions}"`,
+    ].filter(Boolean);
+    return guidance.length > 0 ? `${line}\n  Guidance for section ${idx + 1} only: ${guidance.join(" ")}` : line;
   }).join("\n");
 
   const presentTypes = new Set(blocks.map((b) => b.question_type));

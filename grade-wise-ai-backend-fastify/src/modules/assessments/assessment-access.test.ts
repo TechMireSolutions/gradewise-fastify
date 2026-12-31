@@ -51,6 +51,21 @@ describe("getAssessmentService", () => {
     expect(result).toMatchObject({ title: "Biology", prompt: null, external_links: [] });
   });
 
+  it("shows what a block tells the AI to the instructor only", async () => {
+    const secret = { instructions: "Ask about enzymes", difficulty: "hard", pageFrom: 3, pageTo: 9 };
+    const block = { id: 1, questionType: "short_answer", questionCount: 2, ...secret };
+    const load = async (userId: number, role: string) => {
+      mocks.select.mockReturnValueOnce(rows([assessment]));
+      if (role === "student") mocks.select.mockReturnValueOnce(rows([{ id: 1 }]));
+      mocks.select.mockReturnValueOnce(rows([block])).mockReturnValueOnce(rows([{ count: 1 }]));
+      return (await getAssessmentService(7, userId, role)).question_blocks[0];
+    };
+    expect(await load(2, "instructor")).toMatchObject({ instructions: "Ask about enzymes", difficulty: "hard", page_from: 3, page_to: 9 });
+    const seen = await load(1, "student");
+    expect(seen).toMatchObject({ question_count: 2 });
+    for (const field of ["instructions", "difficulty", "page_from", "page_to"]) expect(seen).not.toHaveProperty(field);
+  });
+
   it("still shows them to the instructor who owns the assessment", async () => {
     mocks.select
       .mockReturnValueOnce(rows([assessment]))

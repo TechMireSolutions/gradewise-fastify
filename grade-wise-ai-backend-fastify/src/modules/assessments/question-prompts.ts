@@ -13,7 +13,36 @@ export interface QuestionBlockLike {
   rightCount?: number | null;
   positiveMarks?: string | number | null;
   negativeMarks?: string | number | null;
+  instructions?: string | null;
+  difficulty?: string | null;
+  pageFrom?: number | null;
+  pageTo?: number | null;
 }
+
+const DIFFICULTY_GUIDANCE: Record<string, string> = {
+  easy: "easy: recall and basic understanding.",
+  medium: "medium: understanding and direct application.",
+  hard: "hard: analysis, multi-step reasoning and less obvious applications.",
+  mixed: "mixed: spread evenly from easy at the first of these questions to hard at the last.",
+};
+
+/** Follows any block guidance once per prompt, so that the reply can still be read. */
+export const BLOCK_GUIDANCE_RULE =
+  "This guidance adds to the general instructor instructions and wins where they disagree, but only for the questions it names. It never changes the question type, the number of questions, the language or the JSON format.";
+
+/** What the instructor asks of this block alone, or "" when there is nothing. */
+export function describeBlockGuidance(block: QuestionBlockLike): string {
+  const difficulty = DIFFICULTY_GUIDANCE[block.difficulty ?? ""];
+  const instructions = block.instructions?.trim();
+  return [
+    // One question cannot be a mix.
+    difficulty && !(block.difficulty === "mixed" && block.questionCount === 1) && `Difficulty ${difficulty}`,
+    instructions && `Instructions: "${instructions}"`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /**
  * Context is already budgeted by gatherAssessmentContext (page text + extra
  * sources + page plan), so prompts must not cut it further: truncating would
@@ -97,9 +126,11 @@ export function buildBlockPrompt(
     "right_items": ["Definition of Term 1", "Definition of Term 2", "Definition of Term 3", "Definition of Term 4"],
     "correct_answer": "{\\"Term 1\\": \\"Definition of Term 1\\", ...}",`;
 
+  const guidance = describeBlockGuidance(block);
+
   return `${localizedInstruction}
 
-${instructorPrompt ? `${langPack.metadataLabels.instructions} "${instructorPrompt}"\n` : ""}${context ? `${langPack.metadataLabels.context}\n${context.substring(0, maxContextChars)}\n` : ""}
+${instructorPrompt ? `${langPack.metadataLabels.instructions} "${instructorPrompt}"\n` : ""}${guidance ? `Guidance for these questions: ${guidance}\n${BLOCK_GUIDANCE_RULE}\n` : ""}${context ? `${langPack.metadataLabels.context}\n${context.substring(0, maxContextChars)}\n` : ""}
 ${langPack.schemaHeader}
 [
   {
@@ -141,8 +172,11 @@ export function buildUnifiedAssignmentPrompt(
       b.rightCount
     );
 
-    return langPack.sectionLine(idx + 1, b.questionCount, typeName, detail, pMarks, nMarks, dur);
+    const line = langPack.sectionLine(idx + 1, b.questionCount, typeName, detail, pMarks, nMarks, dur);
+    const guidance = describeBlockGuidance(b);
+    return guidance ? `${line}\n  Guidance for section ${idx + 1} only: ${guidance}` : line;
   }).join("\n");
+  const guidanceRule = blocks.some(describeBlockGuidance) ? `\n${BLOCK_GUIDANCE_RULE}` : "";
 
   const totalQuestions = blocks.reduce((sum, b) => sum + (b.questionCount || 0), 0);
 
@@ -177,7 +211,7 @@ ${langPack.metadataLabels.title} "${title}"
 ${instructorPrompt ? `${langPack.metadataLabels.instructions} "${instructorPrompt}"\n` : ""}${context ? `${langPack.metadataLabels.context}\n${context.substring(0, maxContextChars)}\n` : ""}
 ${langPack.reqHeader}
 ${langPack.totalQ(totalQuestions)}
-${blockDescriptions}
+${blockDescriptions}${guidanceRule}
 
 ${langPack.schemaHeader}
 {

@@ -38,6 +38,7 @@ trigger: glob
 - An assessment has a title, AI directives, language, `maxAttempts` (default 1), optional public source links and one or more question blocks. There are no file uploads: links are "Anyone with the link" Google Drive PDFs or public web pages.
 - Block defaults: 5 questions, 60 seconds each, +1 mark, -0.25 for a wrong answer.
 - Types: `multiple_choice` (4 options), `short_answer`, `fill_in_the_blank`, `true_false`, `matching` (3 left, 4 right).
+- A block may have its own AI `instructions`, `difficulty` and PDF page range (`page_from`, `page_to`). `describeBlockGuidance` writes them into every prompt; they add to the whole-exam prompt and win over it, for that block only. The whole-exam prompt is optional with a link or when every block has instructions. A page range without readable pages falls back to the whole PDF with a warning: it must never stop an exam.
 - Assessments can be edited and deleted even after students have taken them. Deleting also removes enrollments, attempts, questions and answers in one transaction, and the UI must warn first (`AssessmentDeleteModal`).
 - Students are enrolled in bulk through `POST /api/assessments/:id/enrollments`, which skips those already enrolled. Its undo never removes a student who has started the exam.
 - Many students are registered at once through `POST /api/students/import` (500 per request, 1,000 new accounts per instructor per day). Accounts and enrollments are saved together, and existing accounts are never changed. `POST /api/students/reissue` works only for students this instructor registered who have never signed in: anything wider would let an instructor take over an account.
@@ -47,7 +48,7 @@ trigger: glob
 
 - Each attempt gets its own generated questions. Students must be enrolled and within `maxAttempts`. Reopening resumes the open attempt.
 - The server owns the clock (`attempt-timing.ts`). Late submissions are rejected and the attempt is closed.
-- Never send correct answers, rubrics, the AI prompt or source links to a student before submission.
+- Never send correct answers, rubrics, the AI prompt, block AI settings or source links to a student before submission.
 
 ## Grading
 
@@ -64,7 +65,7 @@ trigger: glob
 
 Students see their score, each question with their answer, the correct answer and any grading feedback, plus rule-based (not AI) study recommendations.
 
-Not built, so do not assume them: on-demand AI explanations, source passages in feedback, bulk user registration.
+Not built, so do not assume them: on-demand AI explanations, source passages in feedback.
 
 ## Physical papers
 

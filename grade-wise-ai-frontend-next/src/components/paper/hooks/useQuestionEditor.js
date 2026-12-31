@@ -59,6 +59,7 @@ export default function useQuestionEditor({ questions, onChange, language, asses
     try {
       const { data } = await replaceQuestionApi(assessmentId, {
         questionType: old.questionType,
+        blockId: old.blockId,
         language,
         existing: questions.map((question) => question.questionText).filter((text) => text.trim()),
       });

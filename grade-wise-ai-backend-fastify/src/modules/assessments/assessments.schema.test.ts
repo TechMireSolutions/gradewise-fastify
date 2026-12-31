@@ -7,6 +7,16 @@ import {
 
 describe("Assessments Module Schemas", () => {
   describe("QuestionBlockSchema", () => {
+    it("checks a block's own AI settings", () => {
+      const parse = (extra: object) => QuestionBlockSchema.safeParse({ questionType: "short_answer", ...extra });
+      expect(parse({ instructions: "  Cases  ", difficulty: "hard", pageFrom: 3, pageTo: 3 }).data).toMatchObject({ instructions: "Cases", pageTo: 3 });
+      expect(parse({ instructions: "   " }).data?.instructions).toBeNull();
+      expect(parse({ pageFrom: null, pageTo: 9, difficulty: null }).success).toBe(true);
+      for (const wrong of [{ instructions: "x".repeat(1001) }, { difficulty: "brutal" }, { pageFrom: 9, pageTo: 3 }, { pageFrom: 0 }, { pageTo: 1.5 }]) {
+        expect(parse(wrong).success).toBe(false);
+      }
+    });
+
     it("applies sane defaults for questionCount and durationPerQuestion", () => {
       const result = QuestionBlockSchema.safeParse({
         questionType: "multiple_choice",

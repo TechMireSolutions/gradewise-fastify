@@ -23,6 +23,7 @@ import {
 type BlockValues = Pick<
   NewQuestionBlock,
   "questionType" | "questionCount" | "durationPerQuestion" | "numOptions" | "leftCount" | "rightCount"
+  | "instructions" | "difficulty" | "pageFrom" | "pageTo"
 > & { positiveMarks: number | string; negativeMarks: number | string };
 
 /** Copies only the block's own settings, so cloning never carries over ids or dates. */
@@ -41,14 +42,25 @@ function toBlockRows(
     rightCount: b.rightCount,
     positiveMarks: String(b.positiveMarks),
     negativeMarks: String(b.negativeMarks),
+    instructions: b.instructions,
+    difficulty: b.difficulty,
+    pageFrom: b.pageFrom,
+    pageTo: b.pageTo,
     createdBy,
   }));
 }
 
-/** An assessment needs something to write questions from. */
-function assertHasSource(prompt?: string | null, externalLinks?: string[] | null): void {
+/** An assessment needs something to write every question from. */
+function assertHasSource(
+  prompt: string | null | undefined,
+  externalLinks: string[] | null | undefined,
+  blocks: ReadonlyArray<{ instructions?: string | null }>
+): void {
   if (prompt?.trim() || externalLinks?.length) return;
-  throw new ValidationError("Provide at least one source: prompt or external links.");
+  if (blocks.length > 0 && blocks.every((block) => block.instructions?.trim())) return;
+  throw new ValidationError(
+    "Provide AI instructions for the whole exam or for every question block, or add a link."
+  );
 }
 
 /** The longest title the assessment form accepts. */
@@ -63,7 +75,7 @@ export async function createAssessmentService(
   const { title, prompt, externalLinks, questionBlocks: blocks, language, maxAttempts } = input;
 
   const hasLinks = externalLinks && externalLinks.length > 0;
-  assertHasSource(prompt, externalLinks);
+  assertHasSource(prompt, externalLinks, blocks);
 
   return db.transaction(async (trx) => {
     const [assessment] = await trx
@@ -131,6 +143,17 @@ export async function cloneAssessmentService(
 // ─── Mappers ──────────────────────────────────────────────────────────────────
 
 function mapBlock(b: QuestionBlock) {
+  return {
+    ...mapBlockForStudent(b),
+    instructions: b.instructions,
+    difficulty: b.difficulty,
+    page_from: b.pageFrom,
+    page_to: b.pageTo,
+  };
+}
+
+/** Leaves out what tells the AI which questions to write: it reveals what the exam will ask. */
+function mapBlockForStudent(b: QuestionBlock) {
   return {
     id: b.id,
     assessment_id: b.assessmentId,
@@ -215,7 +238,7 @@ export async function getAssessmentService(
     ...mapAssessment(assessment),
     // The prompt and sources reveal what the exam will ask.
     ...(isStudent ? { prompt: null, external_links: [] } : {}),
-    question_blocks: blocks.map(mapBlock),
+    question_blocks: blocks.map(isStudent ? mapBlockForStudent : mapBlock),
     enrolled_count: Number(countResult[0]?.count ?? 0),
   };
 }
@@ -245,10 +268,11 @@ export async function updateAssessmentService(
 
     if (!existing) throw new NotFoundError("Assessment");
     assertCanManageAssessment(existing, userId, role ?? "instructor");
-    if (input.prompt !== undefined || input.externalLinks !== undefined) {
+    if (input.prompt !== undefined || input.externalLinks !== undefined || input.questionBlocks) {
       assertHasSource(
         input.prompt !== undefined ? input.prompt : existing.prompt,
-        input.externalLinks ?? existing.externalLinks
+        input.externalLinks ?? existing.externalLinks,
+        input.questionBlocks ?? (await loadQuestionBlocks(assessmentId, trx))
       );
     }
 

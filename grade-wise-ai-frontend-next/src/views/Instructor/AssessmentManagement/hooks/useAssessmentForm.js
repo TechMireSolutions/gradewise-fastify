@@ -3,6 +3,7 @@ import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import {
   ASSESSMENT_PRESETS,
   createBlockForType,
+  toggleSuggestion,
   validateAssessmentBuilder,
 } from "../utils/assessmentBuilderUtils.js";
 import {
@@ -119,21 +120,7 @@ export default function useAssessmentForm({ enableDraft = false } = {}) {
 
   const togglePromptDirective = useCallback(
     (phrase) => {
-      const target = String(phrase || "").trim();
-      if (!target) return;
-      setFormState((prev) => {
-        const current = String(prev.prompt || "");
-        if (current.includes(target)) {
-          const updated = current
-            .replace(target, "")
-            .replace(/\n{3,}/g, "\n\n")
-            .replace(/[ \t]{2,}/g, " ")
-            .trim();
-          return { ...prev, prompt: updated };
-        }
-        const trimmed = current.trim();
-        return { ...prev, prompt: trimmed ? `${trimmed}\n${target}` : target };
-      });
+      setFormState((prev) => ({ ...prev, prompt: toggleSuggestion(prev.prompt, phrase) }));
       markTouched("prompt");
     },
     [markTouched]

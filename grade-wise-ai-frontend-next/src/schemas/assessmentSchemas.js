@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { ASSESSMENT_LIMITS as LIMITS, QUESTION_TYPES } from "../config/assessmentRules.js";
+import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, QUESTION_TYPES } from "../config/assessmentRules.js";
 import { EXAM_LANGUAGES } from "../utils/translations.js";
+
+const pageNumber = z.number().int("Page numbers must be whole numbers").min(1).max(LIMITS.MAX_PAGE).nullish();
 
 /** Checks what the create and edit forms submit. */
 export const assessmentSchema = z
@@ -47,6 +49,17 @@ export const assessmentSchema = z
               .number()
               .refine((v) => Math.abs(v) <= LIMITS.MAX_MARKS, `Negative marks deduction cannot exceed ${LIMITS.MAX_MARKS}`)
               .default(0.25),
+            instructions: z
+              .string()
+              .max(LIMITS.MAX_BLOCK_INSTRUCTIONS, `A block's instructions cannot exceed ${LIMITS.MAX_BLOCK_INSTRUCTIONS} characters`)
+              .nullish(),
+            difficulty: z.enum(BLOCK_DIFFICULTIES.map(({ value }) => value)).nullish(),
+            pageFrom: pageNumber,
+            pageTo: pageNumber,
+          })
+          .refine((b) => !b.pageFrom || !b.pageTo || b.pageFrom <= b.pageTo, {
+            message: "The last page cannot come before the first page",
+            path: ["pageTo"],
           })
           .refine(
             (b) => Math.abs(Number(b.negativeMarks ?? 0)) <= Number(b.positiveMarks ?? 1),
@@ -66,11 +79,12 @@ export const assessmentSchema = z
   .superRefine((data, ctx) => {
     const hasPrompt = data.prompt?.trim();
     const hasLinks = data.externalLinks?.some((l) => l.trim());
+    const isEveryBlockGuided = data.questionBlocks.every((block) => block.instructions?.trim());
 
-    if (!hasPrompt && !hasLinks) {
+    if (!hasPrompt && !hasLinks && !isEveryBlockGuided) {
       ctx.addIssue({
         path: ["prompt"],
-        message: "Provide a Prompt or Resource Links",
+        message: "Provide AI instructions for the exam or for every question block, or add a link",
       });
     }
   });

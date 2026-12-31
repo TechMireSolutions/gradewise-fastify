@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { LANGUAGE_CODES } from "../../constants/languages.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
-import { questionTypeEnum } from "../../db/schema.js";
+import { BLOCK_DIFFICULTIES, questionTypeEnum } from "../../db/schema.js";
+
+const MAX_BLOCK_INSTRUCTIONS = 1000;
+const PageNumberSchema = z.number().int().min(1).max(10_000).nullish();
 
 export const QuestionBlockSchema = z
   .object({
@@ -21,6 +24,15 @@ export const QuestionBlockSchema = z
       .number()
       .refine((val) => Math.abs(val) <= 100, "Negative marks deduction cannot exceed 100")
       .default(QUESTION_BLOCK_DEFAULTS.negativeMarks),
+    instructions: z
+      .string()
+      .trim()
+      .max(MAX_BLOCK_INSTRUCTIONS, `A block's instructions cannot exceed ${MAX_BLOCK_INSTRUCTIONS} characters`)
+      .nullish()
+      .transform((text) => text || null),
+    difficulty: z.enum(BLOCK_DIFFICULTIES).nullish(),
+    pageFrom: PageNumberSchema,
+    pageTo: PageNumberSchema,
   })
   .refine(
     (data) => Math.abs(Number(data.negativeMarks ?? 0)) <= Number(data.positiveMarks ?? 1),
@@ -28,7 +40,11 @@ export const QuestionBlockSchema = z
       message: "Negative marks deduction cannot exceed positive marks per question (total number)",
       path: ["negativeMarks"],
     }
-  );
+  )
+  .refine(({ pageFrom, pageTo }) => !pageFrom || !pageTo || pageFrom <= pageTo, {
+    message: "The first page cannot come after the last page",
+    path: ["pageTo"],
+  });
 
 const TitleSchema = z.string().trim().min(1).max(255);
 
@@ -97,6 +113,8 @@ export const MAX_PAPER_QUESTIONS = 200;
 
 export const ReplaceQuestionSchema = z.object({
   questionType: z.enum(questionTypeEnum.enumValues),
+  /** The block the replaced question came from, if it is known and still exists. */
+  blockId: z.number().int().positive().optional(),
   language: z.enum(["en", "ur", "ar", "fa", "all"]),
   /** The text of every question on the paper, the replaced one included. */
   existing: z.array(z.string().max(10_000)).max(MAX_PAPER_QUESTIONS).default([]),

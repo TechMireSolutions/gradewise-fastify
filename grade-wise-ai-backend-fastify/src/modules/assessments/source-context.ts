@@ -7,7 +7,7 @@ import { annotateSourcePages } from "./page-headings.js";
 import {
   type PageCoverage,
   type SourcePage,
-  assignPagesToQuestions,
+  assignPagesToBlocks,
   buildBatchedPagesContext,
 } from "./source-pages.js";
 import { type BookIdentityCard, uniqueBookIdentities } from "./book-identity-card.js";
@@ -77,12 +77,12 @@ interface AssessmentContext {
 /**
  * Collects reference material for an assessment. Every PDF page (uploaded via
  * Google Drive PDF links or another external link) joins one page
- * pool, and `totalQuestions` distinct pages are drawn from it at random so that
- * each question is written from its own page.
+ * pool, and distinct pages are drawn from it at random, within each block's page
+ * range, so that each question is written from its own page.
  */
 export async function gatherAssessmentContext(
   assessmentId: number,
-  totalQuestions = 10,
+  blocks: Array<{ questionCount: number; pageFrom?: number | null; pageTo?: number | null }>,
   ephemeralProvider?: EphemeralProviderConfig
 ): Promise<AssessmentContext> {
   const pagePool: SourcePage[] = [];
@@ -134,9 +134,9 @@ export async function gatherAssessmentContext(
   // Layer 2: deterministic section breadcrumbs + chapter index for every page.
   const annotatedPages = annotateSourcePages(pagePool);
 
-  const { assignments, coverage } = assignPagesToQuestions(
+  const { assignments, coverage } = assignPagesToBlocks(
     annotatedPages,
-    totalQuestions
+    blocks
   );
   if (coverage.warning) {
     console.warn(`[PageSelection] Assessment ${assessmentId}: ${coverage.warning}`);

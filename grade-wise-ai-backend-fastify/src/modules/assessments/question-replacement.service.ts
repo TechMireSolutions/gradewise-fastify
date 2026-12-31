@@ -17,14 +17,15 @@ const toComparable = (text: unknown) => String(text ?? "").toLowerCase().replace
 /** Writes one new question of the asked type that is not among `existing`. */
 export async function replaceQuestionService(
   assessmentId: number,
-  { questionType, language, existing }: ReplaceQuestionInput,
+  { questionType, blockId, language, existing }: ReplaceQuestionInput,
   user: { id: number; role: string }
 ): Promise<object> {
   const assessment = await loadAssessmentForManagement(assessmentId, user.id, user.role);
   const provider = (await getInstructorEphemeralProvider(assessment.instructorId)) ?? undefined;
   const blocks = await loadQuestionBlocks(assessmentId);
   const block: QuestionBlockLike = {
-    ...(blocks.find((candidate) => candidate.questionType === questionType) ?? {
+    ...(blocks.find((candidate) => candidate.id === blockId && candidate.questionType === questionType) ??
+      blocks.find((candidate) => candidate.questionType === questionType) ?? {
       ...QUESTION_BLOCK_DEFAULTS,
       questionType,
     }),
@@ -34,7 +35,7 @@ export async function replaceQuestionService(
   // The sources are spread over as many questions as the paper has, and a random
   // share of them is used, so that asking twice does not ask about the same page.
   const shares = Math.max(1, existing.length);
-  const context = await gatherAssessmentContext(assessmentId, shares, provider);
+  const context = await gatherAssessmentContext(assessmentId, [{ ...block, questionCount: shares }], provider);
   const share = Math.floor(Math.random() * Math.max(1, context.assignments.length));
 
   const avoided = existing.map((text) => text.trim().slice(0, MAX_AVOIDED_LENGTH)).filter(Boolean);

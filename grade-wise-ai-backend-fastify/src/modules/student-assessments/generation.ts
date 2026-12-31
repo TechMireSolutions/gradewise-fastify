@@ -15,7 +15,6 @@ import {
   parseQuestionsFromAI,
   parseUnifiedAssignmentQuestionsFromAI,
 } from "../assessments/question-parsing.js";
-import { countTotalQuestions } from "../assessments/source-pages.js";
 import {
   extractMatchingFromCorrectAnswer,
   extractMatchingFromOptions,
@@ -103,7 +102,7 @@ export async function generateQuestionsForAttempt(input: {
   );
   const context = await gatherAssessmentContext(
     assessmentId,
-    countTotalQuestions(blocks),
+    blocks,
     ephemeralProvider ?? undefined
   );
   const langLabel = mapLanguageCode(language);
@@ -177,6 +176,7 @@ export async function generateQuestionsForAttempt(input: {
         { ...block, questionCount: missing.length },
         blockInstructions,
         context.forQuestions(slots.indexOf(firstMissing), missing.length),
+        language,
         langLabel
       );
       const raw = await generateContent(prompt, {

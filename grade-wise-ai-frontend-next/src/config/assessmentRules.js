@@ -7,6 +7,14 @@ export const QUESTION_TYPES = [
   "fill_in_the_blank",
 ];
 
+/** How hard a block's questions should be. The values match the backend's `BLOCK_DIFFICULTIES`. */
+export const BLOCK_DIFFICULTIES = [
+  { value: "easy", label: "Easy" },
+  { value: "medium", label: "Medium" },
+  { value: "hard", label: "Hard" },
+  { value: "mixed", label: "Mixed (easy to hard)" },
+];
+
 /**
  * Limits for building an assessment, used by the form controls and both schemas.
  * They mirror the backend `src/modules/assessments/assessments.schema.ts`.
@@ -15,6 +23,8 @@ export const ASSESSMENT_LIMITS = {
   MIN_TITLE: 3,
   MAX_TITLE: 200,
   MAX_PROMPT: 5000,
+  MAX_BLOCK_INSTRUCTIONS: 1000,
+  MAX_PAGE: 10_000,
   MIN_BLOCKS: 1,
   MAX_BLOCKS: 10,
   MIN_QUESTIONS: 1,
