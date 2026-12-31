@@ -5,7 +5,7 @@ const assessment = {
   id: 5, title: "Biology midterm", prompt: "Cover cells.", language: "ur", max_attempts: 1, external_links: [],
   question_blocks: [{ id: 1, question_type: "multiple_choice", question_count: 2, num_options: 4 }],
 };
-const pageCoverage = { pagesAvailable: 20, pagesUsed: 2, questionsRequested: 2, onePagePerQuestion: true };
+const pageCoverage = { unit: "pages", available: 20, used: 2, questionsRequested: 2 };
 
 test("the AI Prompt tab starts in the exam's language and recovers from an error", async ({ page, context, baseURL }) => {
   let isDown = true;
@@ -28,6 +28,6 @@ test("the AI Prompt tab starts in the exam's language and recovers from an error
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByLabel("AI prompt", { exact: true })).toHaveText("RULES FOR ur");
   await expect(page.getByText("About 5,200 tokens in 2 AI calls for each exam")).toBeVisible();
-  await expect(page.getByText("Pages are picked at random")).toBeVisible();
+  await expect(page.getByText("The text is picked at random")).toBeVisible();
   expect(new Set(languages)).toEqual(new Set(["ur"]));
 });

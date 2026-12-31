@@ -100,6 +100,72 @@ test("a link is checked on leaving it, and one that cannot be read says why", as
   expect(server.state.created).toHaveLength(0);
 });
 
+const analysis = { parts: 49, words: 7_800, terms: 17, facts: 42, reasons: 28 };
+const suggestion = (page) => page.getByRole("region", { name: "Suggested Questions" });
+
+test("checked links suggest the questions, which replace the blocks only when used", async ({ page, context, baseURL }) => {
+  const server = createServer();
+  server.state.answers["POST /assessments/check-link"] = (body) =>
+    body().url === PDF
+      ? { ok: true, type: "pages", name: "Biology.pdf", pageCount: 40, readablePages: 40, skippedPages: 3, analysis }
+      : { ok: true, type: "text", name: "Short page", analysis: { parts: 3, words: 400, terms: 1, facts: 0, reasons: 0 } };
+  await server.open({ page, context, baseURL });
+  await page.goto(CREATE);
+  await expect(suggestion(page)).toHaveCount(0);
+  await page.locator("#external-link-0").fill(PDF);
+  await page.locator("#external-link-0").blur();
+  await expect(page.getByText("40 pages, all readable · 49 usable parts · 3 pages of contents or references left out")).toBeVisible();
+
+  const total = page.getByLabel("Total questions");
+  await expect(total).toHaveValue("20");
+  await expect(suggestion(page).getByText("42 sentences with numbers or dates")).toBeVisible();
+  await expect(block(page, 2)).toHaveCount(0);
+
+  // The types follow the total, and the total follows the types.
+  await total.fill("900");
+  await total.blur();
+  await expect(total).toHaveValue("49");
+  await total.fill("10");
+  await suggestion(page).getByLabel("Multiple Choice").fill("12");
+  await suggestion(page).getByLabel("True / False").fill("0");
+  await suggestion(page).getByLabel("Short Answer").fill("5");
+  await suggestion(page).getByLabel("Fill in the Blank").fill("");
+  await suggestion(page).getByLabel("Matching").fill("0");
+  await expect(total).toHaveValue("17");
+  await page.getByRole("button", { name: "Use these 17 questions" }).click();
+  await expect(page.locator("#questionCount-0")).toHaveValue("12");
+  await expect(page.locator("#questionType-1")).toHaveValue("short_answer");
+  await expect(page.locator("#questionCount-1")).toHaveValue("5");
+  await expect(block(page, 3)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator("#questionCount-0")).toHaveValue("5");
+  await expect(block(page, 2)).toHaveCount(0);
+
+  // Too little content for the questions is said, and does not stop anything.
+  await page.locator("#external-link-0").fill("https://example.com/short");
+  await page.locator("#external-link-0").blur();
+  await expect(total).toHaveValue("3");
+  await expect(suggestion(page).getByText(/ask for 5 questions, but your links have enough text for about 3/)).toBeVisible();
+});
+
+test("the links of a saved assessment are analysed on request", async ({ page, context, baseURL }) => {
+  const server = createServer();
+  server.state.answers["GET /assessments/5"] = () => ({ ...saved, external_links: [PDF, "https://example.com/a"] });
+  let checks = 0;
+  server.state.answers["POST /assessments/check-link"] = () => {
+    checks += 1;
+    return { ok: true, type: "text", name: "Cells", analysis };
+  };
+  await server.open({ page, context, baseURL });
+  await page.goto("/instructor/assessments/5/edit");
+  await suggestion(page).getByRole("button", { name: "Analyse links" }).click();
+  await expect(suggestion(page).getByText("Your links have 98 usable parts, each enough for one question")).toBeVisible();
+  await expect(page.getByLabel("Total questions")).toHaveValue("25");
+  await expect(page.locator("#questionCount-0")).toHaveValue("2");
+  expect(checks).toBe(2);
+});
+
 test("a failed link does not stop saving, and the preview opens on the questions", async ({ page, context, baseURL }) => {
   const server = createServer();
   server.state.answers["POST /assessments/check-link"] = () => ({ ok: false, reason: "private", message: "This link is private.", isTemporary: false });
@@ -110,7 +176,7 @@ test("a failed link does not stop saving, and the preview opens on the questions
         { question_text: "Question 2 (true_false)", question_type: "true_false", is_placeholder: true },
       ],
       unwrittenCount: 1,
-      pageCoverage: { pagesAvailable: 1, pagesUsed: 1, warning: "The PDF has fewer pages than questions." },
+      pageCoverage: { unit: "parts", available: 1, used: 1, warning: "The PDF has fewer pages than questions." },
       failedLinks: [{ url: "https://example.com/private", reason: "private", message: "This link is private." }],
     },
   });

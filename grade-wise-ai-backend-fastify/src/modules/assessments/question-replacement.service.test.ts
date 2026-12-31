@@ -10,7 +10,7 @@ vi.mock("./assessments-common.js", () => ({
   ],
 }));
 vi.mock("./source-context.js", () => ({
-  gatherAssessmentContext: async () => ({ assignments: [], extraText: "Cells are small.", failedLinks: [] }),
+  gatherAssessmentContext: async () => ({ assignments: [{ pageNumber: 1, text: "Cells are small.", isWebPage: true }], failedLinks: [] }),
 }));
 vi.mock("../config/byok.service.js", () => ({ getInstructorEphemeralProvider: mocks.provider }));
 vi.mock("../../ai/generate.js", async (importOriginal) => ({

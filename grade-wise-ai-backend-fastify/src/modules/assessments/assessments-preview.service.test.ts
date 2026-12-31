@@ -10,7 +10,7 @@ vi.mock("./assessments-common.js", () => ({
   requireQuestionBlocks: async () => [{ id: 1, questionType: "short_answer", questionCount: 1 }],
 }));
 vi.mock("./source-context.js", () => ({
-  gatherAssessmentContext: async () => ({ assignments: [], extraText: "", failedLinks: [], coverage: {} }),
+  gatherAssessmentContext: async () => ({ assignments: [], failedLinks: [], coverage: {} }),
 }));
 
 import { generatePreviewQuestionsWithCoverage } from "./assessments-preview.service.js";

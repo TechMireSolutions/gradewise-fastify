@@ -1,12 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
-  assignPagesToQuestions,
-  countTotalQuestions,
+  assignPagesToBlocks,
+  formatPageLabel,
   pickStratifiedDistinct,
-  takeExcerpts,
-  CHARS_PER_QUESTION,
   type SourcePage,
 } from "./source-pages.js";
+import { CHARS_PER_QUESTION, splitWebPage } from "./content-chunks.js";
 
 function makeBook(pageCount: number, sourceName = "Book"): SourcePage[] {
   return Array.from({ length: pageCount }, (_, i) => ({
@@ -24,13 +23,6 @@ function seeded(seed: number): () => number {
     return state / 2 ** 32;
   };
 }
-
-describe("countTotalQuestions", () => {
-  it("sums block counts and defaults to 10 when empty", () => {
-    expect(countTotalQuestions([])).toBe(10);
-    expect(countTotalQuestions([{ questionCount: 5 }, { questionCount: 3 }])).toBe(8);
-  });
-});
 
 describe("pickStratifiedDistinct", () => {
   it("picks one random item from every contiguous stratum", () => {
@@ -75,87 +67,75 @@ describe("pickStratifiedDistinct", () => {
   });
 });
 
-describe("assignPagesToQuestions", () => {
-  it("gives 10 questions 10 different random pages from a 100-page PDF", () => {
-    const { assignments, coverage } = assignPagesToQuestions(makeBook(100), 10, seeded(7));
+describe("assignPagesToBlocks without page ranges", () => {
+  const assign = (pages: SourcePage[], questionCount: number, random?: () => number) =>
+    assignPagesToBlocks(pages, [{ questionCount }], random);
+  const numbers = (assignments: SourcePage[]) => assignments.map((page) => page.pageNumber);
+  /** A page with `count` parts. */
+  const longPage = (pageNumber: number, count: number): SourcePage => ({
+    pageNumber,
+    text: Array.from({ length: count * 60 }, (_, i) => `Fact ${pageNumber}.${i + 100} is true`).join(". ").slice(0, count * 1_100),
+  });
 
-    expect(assignments).toHaveLength(10);
-    expect(new Set(assignments.map((p) => p.pageNumber)).size).toBe(10);
-    expect(coverage).toEqual({
-      pagesAvailable: 100,
-      pagesUsed: 10,
-      questionsRequested: 10,
-      onePagePerQuestion: true,
+  it("spreads 20 questions evenly over a 200-page book", () => {
+    const { assignments, coverage } = assign(makeBook(200), 20, seeded(3));
+    expect(coverage).toEqual({ unit: "pages", available: 200, used: 20, questionsRequested: 20 });
+    numbers(assignments).forEach((page, stratum) => {
+      expect(page).toBeGreaterThan(stratum * 10);
+      expect(page).toBeLessThanOrEqual((stratum + 1) * 10);
     });
   });
 
-  it("uses every page exactly once when pages equal questions", () => {
-    const { assignments, coverage } = assignPagesToQuestions(makeBook(5), 5);
-    expect(assignments.map((p) => p.pageNumber)).toEqual([1, 2, 3, 4, 5]);
-    expect(coverage.onePagePerQuestion).toBe(true);
-  });
-
-  it("skips pages without text", () => {
+  it("uses every page once when pages equal questions, and skips those without text", () => {
+    expect(numbers(assign(makeBook(5), 5).assignments)).toEqual([1, 2, 3, 4, 5]);
     const pages = makeBook(4);
     pages[1] = { pageNumber: 2, text: "   " };
-    const { assignments, coverage } = assignPagesToQuestions(pages, 3);
-    expect(assignments.map((p) => p.pageNumber)).toEqual([1, 3, 4]);
-    expect(coverage.pagesAvailable).toBe(3);
+    const { assignments, coverage } = assign(pages, 3);
+    expect(numbers(assignments)).toEqual([1, 3, 4]);
+    expect(coverage.available).toBe(3);
   });
 
-  it("spreads questions evenly and warns when there are fewer pages than questions", () => {
-    const { assignments, coverage } = assignPagesToQuestions(makeBook(3), 7);
-
-    expect(assignments).toHaveLength(7);
-    const perPage = new Map<number, number>();
-    for (const p of assignments) perPage.set(p.pageNumber, (perPage.get(p.pageNumber) ?? 0) + 1);
-    expect([...perPage.keys()].sort()).toEqual([1, 2, 3]);
-    for (const n of perPage.values()) expect(n === 2 || n === 3).toBe(true);
-
-    expect(coverage.onePagePerQuestion).toBe(false);
-    expect(coverage.pagesUsed).toBe(3);
-    expect(coverage.warning).toContain("only 3 readable pages");
-    expect(coverage.warning).toContain("7 questions");
+  it("sends only a part of a long page, and not always the same one", () => {
+    const texts = new Set(
+      [0, 0.5, 0.99].map((value) => assign([longPage(1, 3), longPage(2, 3)], 2, () => value).assignments[0]?.text)
+    );
+    expect(texts.size).toBe(3);
+    for (const text of texts) expect(text?.length).toBeLessThanOrEqual(CHARS_PER_QUESTION);
   });
 
-  it("returns no assignments when there are no PDF pages", () => {
-    const { assignments, coverage } = assignPagesToQuestions([], 10);
+  it("uses other parts of the same pages before any part twice", () => {
+    const { assignments, coverage } = assign([longPage(1, 1), longPage(2, 5)], 5, seeded(2));
+    expect(new Set(assignments.map((part) => part.text)).size).toBe(5);
+    expect(numbers(assignments)).toEqual([1, 2, 2, 2, 2]);
+    expect(coverage).toEqual({ unit: "parts", available: 6, used: 5, questionsRequested: 5 });
+  });
+
+  it("repeats parts evenly, with a warning, when there are too few", () => {
+    const { assignments, coverage } = assign(makeBook(3), 7);
+    const uses = [1, 2, 3].map((n) => numbers(assignments).filter((number) => number === n).length);
+    expect(uses.reduce((sum, n) => sum + n)).toBe(7);
+    for (const n of uses) expect([2, 3]).toContain(n);
+    expect(coverage.used).toBe(3);
+    expect(coverage.warning).toContain("about 3 separate questions, but 7 are needed");
+  });
+
+  it("avoids nearly empty pages while there are enough others", () => {
+    const pages = [{ pageNumber: 1, text: "Biology" }, ...[2, 3, 4].map((n) => longPage(n, 1))];
+    expect(numbers(assign(pages, 3).assignments)).toEqual([2, 3, 4]);
+    expect(numbers(assign(pages, 4).assignments)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("returns nothing without readable pages", () => {
+    const { assignments, coverage } = assign([], 10);
     expect(assignments).toEqual([]);
     expect(coverage.warning).toBeUndefined();
   });
 
-  it("spreads 20 questions evenly across a 200-page book", () => {
-    const { assignments, coverage } = assignPagesToQuestions(makeBook(200), 20, seeded(3));
-
-    expect(assignments).toHaveLength(20);
-    expect(new Set(assignments.map((p) => p.pageNumber)).size).toBe(20);
-    expect(coverage.onePagePerQuestion).toBe(true);
-    assignments.forEach((page, stratum) => {
-      const index = page.pageNumber - 1;
-      expect(index).toBeGreaterThanOrEqual(stratum * 10);
-      expect(index).toBeLessThan((stratum + 1) * 10);
-    });
-  });
-});
-
-describe("page text for the AI", () => {
-  const long = Array.from({ length: 400 }, (_, i) => `Fact ${i} is true.`).join(" ");
-  const page = (pageNumber: number, text = long): SourcePage => ({ pageNumber, text });
-
-  it("sends an excerpt, and more of a page that several questions share", () => {
-    const [shared, single] = [page(1), page(2)];
-    const [first, second, other] = takeExcerpts([shared, shared, single]);
-    expect(first).toBe(second);
-    expect(first?.text.length).toBeGreaterThan(CHARS_PER_QUESTION);
-    expect(first?.text.length).toBeLessThanOrEqual(2 * CHARS_PER_QUESTION);
-    expect(other?.text.length).toBeLessThanOrEqual(CHARS_PER_QUESTION);
-    expect(single.text).toBe(long);
-  });
-
-  it("avoids contents pages and nearly empty ones while there are enough others", () => {
-    const pages = [page(1, "Biology"), page(2, `Contents\n${long}`), ...[3, 4, 5].map((n) => page(n))];
-    const numbers = (count: number) => assignPagesToQuestions(pages, count).assignments.map((one) => one.pageNumber);
-    expect(numbers(3)).toEqual([3, 4, 5]);
-    expect(numbers(5)).toEqual([1, 2, 3, 4, 5]);
+  it("uses the whole of a long web page", () => {
+    const { assignments, coverage } = assign(splitWebPage("Site", longPage(1, 30).text), 10, seeded(5));
+    expect(coverage).toMatchObject({ unit: "parts", used: 10 });
+    expect(coverage.available).toBeGreaterThanOrEqual(28);
+    expect(assignments.at(-1)?.pageNumber).toBeGreaterThan(25);
+    expect(formatPageLabel({ pageNumber: 2, text: "", sourceName: "Site", isWebPage: true }, true)).toBe('Web page, part 2 of "Site"');
   });
 });

@@ -6,15 +6,20 @@ import AssessmentMetadataCard from "./AssessmentMetadataCard.jsx";
 import AssessmentExternalLinks from "./AssessmentExternalLinks.jsx";
 import QuestionBlockList from "./QuestionBlockList.jsx";
 import UndoNotice from "./UndoNotice.jsx";
-import { hasInstructions } from "../utils/assessmentSummary.js";
+import SuggestedQuestions from "./SuggestedQuestions.jsx";
+import { computeAssessmentSummary, hasInstructions } from "../utils/assessmentSummary.js";
+import { combineAnalyses } from "../utils/questionSuggestion.js";
 import { getLinkError, looksLikePdf } from "@/utils/sourceLinks.js";
 
 /** What the checked links say about the form as a whole. */
 function readLinkChecks(urls, linkChecks) {
-  const filled = urls.filter((url) => url.trim());
+  const filled = [...new Set(urls.map((url) => url.trim()).filter(Boolean))];
   const results = filled.map((url) => linkChecks.getResult(url));
   const pdfs = results.filter((result) => result?.ok && result.type === "pages");
   return {
+    analysis: combineAnalyses(results),
+    isChecking: results.includes("checking"),
+    unchecked: filled.filter((url, index) => !results[index] && !getLinkError(url)),
     pdfs,
     hasPdf: pdfs.length > 0 || filled.some(looksLikePdf),
     allFailed:
@@ -43,6 +48,7 @@ export default function AssessmentFormSections({
   onDuplicateBlock,
   onMoveBlock,
   onRemoveBlock,
+  onUseSuggestion,
   onCancel,
   onSubmit,
   topSlot,
@@ -53,7 +59,7 @@ export default function AssessmentFormSections({
   submitLabel,
   submittingLabel,
 }) {
-  const { pdfs, hasPdf, allFailed } = readLinkChecks(formData.externalLinks, linkChecks);
+  const { analysis, isChecking, unchecked, pdfs, hasPdf, allFailed } = readLinkChecks(formData.externalLinks, linkChecks);
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       {topSlot}
@@ -86,6 +92,16 @@ export default function AssessmentFormSections({
         onAddLink={onAddLink}
         onRemoveLink={onRemoveLink}
         onBlur={onFieldBlur}
+        disabled={isProcessing}
+      />
+
+      <SuggestedQuestions
+        analysis={analysis}
+        uncheckedCount={unchecked.length}
+        isChecking={isChecking}
+        questionCount={computeAssessmentSummary({}, questionBlocks).totalQuestions}
+        onAnalyse={() => linkChecks.checkAll(unchecked)}
+        onUse={onUseSuggestion}
         disabled={isProcessing}
       />
 

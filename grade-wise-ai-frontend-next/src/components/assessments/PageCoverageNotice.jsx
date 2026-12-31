@@ -1,13 +1,13 @@
-import { FaExclamationTriangle, FaFilePdf } from "react-icons/fa";
+import { FaExclamationTriangle, FaFileAlt } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 
 /**
- * Shows how questions map to PDF pages: one question per randomly chosen page,
- * or a warning when the linked PDF has fewer readable pages than questions.
+ * Shows how questions map to the linked content: each has its own page, or its own
+ * part of a page, or a warning explains that there is too little of it.
  */
 export default function PageCoverageNotice({ coverage, className = "" }) {
-  if (!coverage || !coverage.pagesAvailable) return null;
+  if (!coverage || !coverage.available) return null;
 
   if (coverage.warning) {
     return (
@@ -24,10 +24,11 @@ export default function PageCoverageNotice({ coverage, className = "" }) {
     );
   }
 
+  const [one, many] = coverage.unit === "pages" ? ["page", "pages"] : ["part of the content", "parts"];
   return (
     <StatusBadge variant="success" className={className}>
-      <FaFilePdf aria-hidden="true" />
-      1 question per page · {coverage.pagesUsed} random pages of {coverage.pagesAvailable}
+      <FaFileAlt aria-hidden="true" />
+      1 question per {one} · {coverage.used} random {many} of {coverage.available}
     </StatusBadge>
   );
 }

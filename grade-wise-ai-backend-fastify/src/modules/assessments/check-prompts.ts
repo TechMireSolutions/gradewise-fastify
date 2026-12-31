@@ -39,7 +39,7 @@ for (const language of LANGUAGE_CODES) {
   const { questions, error } = await writeQuestions({
     assessment: { title: "Cell biology", prompt: "For 16-year-old students. Ask about processes, not definitions." },
     blocks: BLOCKS,
-    context: { assignments: PAGES, extraText: "" },
+    context: { assignments: PAGES },
     language,
   });
   console.log(`\n===== ${LANGUAGE_NAMES[language]} =====`);

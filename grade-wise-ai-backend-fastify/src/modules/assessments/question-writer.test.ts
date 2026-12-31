@@ -19,7 +19,6 @@ import {
 const block = (questionType: string, questionCount: number, extra = {}) =>
   ({ id: 1, questionType, questionCount, durationPerQuestion: 60, positiveMarks: "1", negativeMarks: "0", ...extra }) as QuestionBlock;
 const context = {
-  extraText: "",
   assignments: [],
   failedLinks: [],
 };
@@ -116,20 +115,6 @@ describe("writeQuestions", () => {
     expect(promptOf(1)).not.toContain("Text of page 1");
     expect(promptOf(1)).toContain("(Q2)");
   });
-
-  it("gives web page text to a PDF exam as well", async () => {
-    mocks.generate.mockResolvedValue(
-      JSON.stringify({ questions: [{ id: "Q1", question: "Q?", referenceAnswer: "A" }] })
-    );
-    await writeQuestions({
-      assessment,
-      blocks: [block("short_answer", 1)],
-      context: { ...context, assignments: [{ pageNumber: 1, text: "Page text" }], extraText: "From the website" },
-      language: "en",
-    });
-    expect(promptOf(0)).toContain("Page text");
-    expect(promptOf(0)).toContain("From the website");
-  });
 });
 
 describe("describeExamCalls", () => {
@@ -145,11 +130,10 @@ describe("describeExamCalls", () => {
 
 describe("hasSomethingToWriteFrom", () => {
   const bare = { prompt: " " };
-  it("needs instructions, a block's instructions, pages or web text", () => {
+  it("needs instructions, a block's instructions or a source", () => {
     expect(hasSomethingToWriteFrom(bare, [block("matching", 1)], context)).toBe(false);
     expect(hasSomethingToWriteFrom(assessment, [], context)).toBe(true);
     expect(hasSomethingToWriteFrom(bare, [block("matching", 1), block("matching", 1, { instructions: "x" })], context)).toBe(true);
-    expect(hasSomethingToWriteFrom(bare, [], { ...context, extraText: "x" })).toBe(true);
     expect(hasSomethingToWriteFrom(bare, [], { ...context, assignments: [{ pageNumber: 1, text: "x" }] })).toBe(true);
   });
 

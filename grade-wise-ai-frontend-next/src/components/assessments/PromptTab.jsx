@@ -20,7 +20,7 @@ export default function PromptTab({
   onLanguageChange,
 }) {
   const languageName = LANGUAGE_OPTIONS.find(({ value }) => value === selectedLanguage)?.name ?? selectedLanguage;
-  const hasPages = aiPrompt?.pageCoverage?.pagesAvailable > 0;
+  const hasPages = aiPrompt?.pageCoverage?.available > 0;
 
   return (
     <div className="animate-fade-in">
@@ -81,7 +81,7 @@ export default function PromptTab({
           )}
           {hasPages && (
             <p className="text-sm text-muted-foreground text-pretty">
-              Pages are picked at random, so each exam is written from different ones.
+              The text is picked at random, so each exam is written from different parts.
             </p>
           )}
           <PageCoverageNotice coverage={aiPrompt.pageCoverage} />

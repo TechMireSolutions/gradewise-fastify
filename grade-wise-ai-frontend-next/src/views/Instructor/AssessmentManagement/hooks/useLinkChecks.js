@@ -28,6 +28,14 @@ export default function useLinkChecks() {
   /** After leaving the field: only an address that was not checked yet. */
   const checkOnce = useCallback((url) => (askedRef.current.has(url.trim()) ? undefined : check(url)), [check]);
 
+  /** One after the other, because each can be a large file. */
+  const checkAll = useCallback(
+    async (urls) => {
+      for (const url of urls) await checkOnce(url);
+    },
+    [checkOnce]
+  );
+
   const getResult = (url) => results[url.trim()] ?? null;
-  return { getResult, check, checkOnce };
+  return { getResult, check, checkOnce, checkAll };
 }

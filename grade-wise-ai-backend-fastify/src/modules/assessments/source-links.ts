@@ -10,11 +10,22 @@ import {
   readPdfPages,
 } from "../../utils/public-pdf.js";
 import type { FetchedFile } from "../../utils/safe-url.js";
+import { type ContentAnalysis, analyseContent } from "./content-analysis.js";
+import { cleanPages } from "./content-cleaning.js";
 import { htmlTitle, htmlToText } from "./html-text.js";
 import { TtlPromiseCache } from "./preview-cache.js";
 
 export type SourceContent =
-  | { type: "pages"; name: string; pages: string[] }
+  | {
+      type: "pages";
+      name: string;
+      /** The text of each page as it is in the file. */
+      pages: string[];
+      /** The same pages without what is not content. */
+      cleanPages: string[];
+      /** Pages left out, such as contents and references. */
+      skippedPages: number;
+    }
   | { type: "text"; name: string; text: string };
 
 export interface FailedLink {
@@ -106,7 +117,9 @@ const fileNameFromUrl = (url: string): string => {
 
 async function toPages(file: FetchedFile, fallbackName: string): Promise<SourceContent> {
   const name = parseFilenameFromContentDisposition(file.contentDisposition) ?? fallbackName;
-  return { type: "pages", name, pages: await readPdfPages(file.buffer) };
+  const pages = await readPdfPages(file.buffer);
+  const { pages: clean, skippedPages } = cleanPages(pages);
+  return { type: "pages", name, pages, cleanPages: clean, skippedPages };
 }
 
 /** Reads one link now. Throws an `AppError` whose code `toFailedLink` explains. */
@@ -141,23 +154,38 @@ export async function readSourceLink(rawUrl: string): Promise<SourceContent> {
 const recentSources = new TtlPromiseCache<SourceContent>({ ttlMs: 10 * 60_000, maxEntries: 30 });
 
 export const readSourceLinkForExam = (url: string): Promise<SourceContent> =>
-  recentSources.getOrCreate(url, () => readSourceLink(url));
+  recentSources.getOrCreate(url.trim(), () => readSourceLink(url));
 
 export type LinkCheck =
-  | { ok: true; type: SourceContent["type"]; name: string; pageCount?: number; readablePages?: number }
+  | {
+      ok: true;
+      type: SourceContent["type"];
+      name: string;
+      pageCount?: number;
+      readablePages?: number;
+      skippedPages?: number;
+      /** What the content offers for questions. */
+      analysis: ContentAnalysis;
+    }
   | ({ ok: false } & Omit<FailedLink, "url">);
 
-/** Tells an instructor whether a link can be read. Never returns the text itself. */
+/** Tells an instructor whether a link can be read and what it offers. Never returns the text itself. */
 export async function checkSourceLink(url: string): Promise<LinkCheck> {
   try {
     const content = await readSourceLink(url);
-    if (content.type === "text") return { ok: true, type: "text", name: content.name };
+    // The next exam uses what the instructor just saw, not an older copy.
+    recentSources.set(url.trim(), content);
+    if (content.type === "text") {
+      return { ok: true, type: "text", name: content.name, analysis: analyseContent([content.text]) };
+    }
     return {
       ok: true,
       type: "pages",
       name: content.name,
       pageCount: content.pages.length,
       readablePages: content.pages.filter(Boolean).length,
+      skippedPages: content.skippedPages,
+      analysis: analyseContent(content.cleanPages),
     };
   } catch (error) {
     const { url: _url, ...failure } = toFailedLink(url, error);
