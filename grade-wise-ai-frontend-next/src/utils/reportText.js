@@ -64,12 +64,19 @@ export async function setReportFonts(doc, text, isRtl) {
 /** Words read from the right inside a line that is read from the left. */
 const RTL_WORDS = /(\p{Script=Arabic}+(?:[\s،؛]+\p{Script=Arabic}+)*)/u;
 
+/** Punctuation that ends a sentence whose last words are Latin or a formula, as in "F = ma." */
+const CLOSING_PUNCTUATION = /([.,:;!?]+\s*)$/;
+
 /**
  * The parts of a line that are drawn one by one, in reading order: `{ text, isRtl, needsSymbols }`.
  * jsPDF orders the words of a line read from the right, but not those inside one read from the left.
+ * `isLatinText` says that the line belongs to a text without Arabic script, which keeps its own order.
  */
-export function getLineParts(line, isRtlLine = true) {
-  return splitFormulaRuns(line)
+export function getLineParts(line, isRtlLine = true, isLatinText = false) {
+  const runs = isRtlLine && !ARABIC_SCRIPT.test(line)
+    ? (isLatinText ? [line] : line.split(CLOSING_PUNCTUATION)).map((text, index) => ({ text, isFormula: index === 0 }))
+    : splitFormulaRuns(line);
+  return runs
     .flatMap(({ text, isFormula }) => (isFormula ? [text] : text.split(NOT_IN_ARABIC_FONT)))
     .flatMap((text) => (isRtlLine ? [text] : text.split(RTL_WORDS)))
     .filter(Boolean)
@@ -77,9 +84,9 @@ export function getLineParts(line, isRtlLine = true) {
 }
 
 /** Writes one line in a report whose main font is the Arabic one. `x` is its right edge, or its left for `isRtl: false`. */
-function drawLine(doc, line, x, y, { isRtl, ...options }) {
+function drawLine(doc, line, x, y, { isRtl, isLatinText, ...options }) {
   let position = x;
-  for (const part of getLineParts(line, isRtl)) {
+  for (const part of getLineParts(line, isRtl, isLatinText)) {
     doc.setFont(part.needsSymbols ? SYMBOL_FONT : ARABIC_FONT, "normal");
     const text = part.isRtl ? shapeArabic(doc, part.text) : part.text;
     const width = doc.getTextWidth(text);
@@ -92,7 +99,7 @@ function drawLine(doc, line, x, y, { isRtl, ...options }) {
 
 /** Writes a line of the report outside its tables. */
 export function writeText(doc, text, x, y, options = {}) {
-  const isRtlText = options.align === "right" && ARABIC_SCRIPT.test(text);
+  const isRtlText = STARTS_RTL.test(text) || (options.align === "right" && ARABIC_SCRIPT.test(text));
   if (doc.getFont().fontName === ARABIC_FONT && options.align !== "center" && NOT_IN_ARABIC_FONT.test(text)) {
     drawLine(doc, text, x, y, { isRtl: options.align === "right" });
     return;
@@ -118,9 +125,15 @@ export function getCellHooks(doc) {
       if (!lines) return;
       const lineHeight = (cell.styles.fontSize / doc.internal.scaleFactor) * doc.getLineHeightFactor();
       const isRtl = cell.styles.halign === "right" || STARTS_RTL.test(lines.join(" "));
+      // An answer without Arabic script is a Latin text of its own, not the end of a sentence.
+      const isLatinText = !ARABIC_SCRIPT.test(lines.join(" "));
       const x = isRtl ? cell.x + cell.width - cell.padding("right") : cell.x + cell.padding("left");
       lines.forEach((line, index) => {
-        drawLine(doc, line, x, cell.y + cell.padding("top") + index * lineHeight, { isRtl, baseline: "top" });
+        drawLine(doc, line, x, cell.y + cell.padding("top") + index * lineHeight, {
+          isRtl,
+          isLatinText,
+          baseline: "top",
+        });
       });
     },
   };

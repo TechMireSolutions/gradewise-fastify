@@ -69,7 +69,7 @@ test("getTranslation", async (t) => {
     assert.strictEqual(enText, "Generate Physical Paper");
 
     const urText = getTranslation("ur", "modalTitle");
-    assert.strictEqual(urText, "جسمانی پرچہ بنائیں");
+    assert.strictEqual(urText, "امتحانی پرچہ بنائیں");
 
     const arText = getTranslation("ar", "modalTitle");
     assert.strictEqual(arText, "إنشاء ورقة امتحان");
