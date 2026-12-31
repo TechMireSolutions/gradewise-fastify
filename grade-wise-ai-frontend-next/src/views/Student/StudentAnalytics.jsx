@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { FaGraduationCap } from "react-icons/fa";
 import { page, pageInner } from "@/lib/ui.js";
 import useAuthStore from "@/features/auth/store.js";
 import { downloadStudentReport } from "@/utils/studentReport.js";
 import { ErrorState, NoticeModal } from "@/components/ui/index.js";
 import { CardListSkeleton } from "@/components/dashboard/shared/index.js";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
-import WelcomeBanner from "@/components/layout/WelcomeBanner.jsx";
+import PageHeader from "@/components/layout/PageHeader.jsx";
 import useModal from "@/hooks/useModal.js";
 import useStudentAnalytics from "./hooks/useStudentAnalytics.js";
 import StudentAnalyticsList from "./components/StudentAnalyticsList.jsx";
@@ -38,15 +36,12 @@ export default function StudentAnalytics() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         <div className="max-w-5xl mx-auto">
-          <WelcomeBanner
+          <PageHeader
             eyebrow="Student Portal"
             title="My Results"
             description="See your scores, review your answers and download a report for each assessment."
-            icon={FaGraduationCap}
           />
         </div>
 

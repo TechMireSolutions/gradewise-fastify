@@ -22,14 +22,14 @@ export default function AssessmentGrid({
           style={{ contentVisibility: "auto", containIntrinsicSize: "auto 220px" }}
           className={cn(
             card,
-            "p-6 flex flex-col justify-between space-y-4 shadow-xl hover:border-indigo-500/30 transition duration-200"
+            "p-6 flex flex-col justify-between space-y-4 hover:border-primary/30 transition duration-200"
           )}
         >
           <div>
             <div className="flex items-start justify-between gap-2 mb-2">
               <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/20 shrink-0">
-                  <FaClipboardList className="w-4 h-4 text-indigo-500 dark:text-indigo-400" aria-hidden="true" />
+                <div className="p-2 rounded-lg bg-primary/10 border border-primary/25 shrink-0">
+                  <FaClipboardList className="w-4 h-4 text-primary" aria-hidden="true" />
                 </div>
                 <h2 className="font-semibold text-foreground text-base truncate">
                   {assessment.title}

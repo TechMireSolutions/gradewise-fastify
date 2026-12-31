@@ -12,7 +12,7 @@ export default function SectionAttempts({ facts, onChange, t }) {
 
   return (
     <fieldset className="border-t border-border pt-4">
-      <legend className="float-start text-sm font-bold text-foreground">{t("attemptTitle")}</legend>
+      <legend className="float-start text-sm font-semibold text-foreground">{t("attemptTitle")}</legend>
       <p className="clear-both mb-3 text-xs text-muted-foreground">{t("attemptHint")}</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {sections.map(({ type, count, isEven }) => (

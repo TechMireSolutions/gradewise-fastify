@@ -10,7 +10,7 @@ function StudentRow({ student, date, extra, onRemove }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 [content-visibility:auto] [contain-intrinsic-size:1px_62px]">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 font-semibold text-sm">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold text-sm">
           {name.charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0">
@@ -32,7 +32,7 @@ function StudentRow({ student, date, extra, onRemove }) {
             title="Remove from assessment"
             aria-label={`Remove ${name}`}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 min-h-11 text-xs font-medium text-red-700 dark:text-red-400 hover:bg-red-500/20 transition cursor-pointer",
+              "inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 min-h-11 text-xs font-medium text-red-700 dark:text-red-400 hover:bg-red-500/20 transition cursor-pointer",
               focusRing
             )}
           >
@@ -52,12 +52,12 @@ function StudentRow({ student, date, extra, onRemove }) {
  */
 export default function StudentListCard({ title, countLabel, students, message, error, onRetry, dateKey, renderExtra, onRemove, children }) {
   return (
-    <div className={cn(card, "shadow-2xl overflow-hidden mt-6")}>
+    <div className={cn(card, "overflow-hidden mt-6")}>
       <div className={cardHeader}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <FaUsers className="text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-foreground">{title}</h2>
+            <FaUsers className="text-primary" aria-hidden="true" />
+            <h2 className="text-lg font-semibold text-foreground">{title}</h2>
           </div>
           <StatusBadge variant="info">
             <span>
@@ -74,7 +74,7 @@ export default function StudentListCard({ title, countLabel, students, message, 
         ) : message ? (
           <p className="text-sm text-muted-foreground text-center py-6">{message}</p>
         ) : (
-          <div className="divide-y divide-border rounded-xl border border-border bg-input/50">
+          <div className="divide-y divide-border rounded-lg border border-border bg-input/50">
             {students.filter(Boolean).map((student, idx) => (
               <StudentRow
                 key={student.id ?? idx}

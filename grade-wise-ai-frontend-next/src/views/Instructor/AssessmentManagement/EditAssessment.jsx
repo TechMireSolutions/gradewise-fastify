@@ -14,7 +14,6 @@ import {
   FaCopy,
   FaInfoCircle,
 } from "react-icons/fa";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import UnsavedChangesModal from "@/components/assessments/UnsavedChangesModal.jsx";
 import useUnsavedChanges from "@/hooks/useUnsavedChanges.js";
@@ -119,7 +118,6 @@ export default function EditAssessment() {
   if (error || !isLoaded) {
     return (
       <div className={page}>
-        <AmbientBackground />
         <MainLandmark className={pageInnerNarrow}>
           <PageHeader eyebrow="Instructor Portal" title="Edit Assessment">
             <Button type="button" variant="secondary" onClick={() => router.push("/instructor/assessments")}>
@@ -135,8 +133,6 @@ export default function EditAssessment() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInnerNarrow}>
         <PageHeader
           eyebrow="Instructor Portal"
@@ -163,7 +159,7 @@ export default function EditAssessment() {
         </PageHeader>
 
         {currentAssessment.is_executed && (
-          <p className={cn("mb-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm text-pretty", statusTone.info)}>
+          <p className={cn("mb-6 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm text-pretty", statusTone.info)}>
             <FaInfoCircle className="mt-0.5 shrink-0" aria-hidden="true" />
             Students have already taken this exam. Your changes apply only to attempts that start after you save. Finished
             attempts and their results stay as they are.

@@ -6,10 +6,10 @@ export default function SuperAdminSystemBanner({ isHealthy, healthData }) {
   const Icon = isHealthy ? FaCheckCircle : FaExclamationTriangle;
 
   return (
-    <div className={cn("p-5 rounded-2xl border mb-6 flex items-center gap-3.5", isHealthy ? statusTone.success : statusTone.danger)}>
+    <div className={cn("p-5 rounded-xl border mb-6 flex items-center gap-3.5", isHealthy ? statusTone.success : statusTone.danger)}>
       <Icon className="w-6 h-6 shrink-0" aria-hidden="true" />
       <div className="min-w-0">
-        <h2 className="text-base font-bold text-foreground">
+        <h2 className="text-base font-semibold text-foreground">
           {isHealthy ? "All services are working" : "A service has a problem"}
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">

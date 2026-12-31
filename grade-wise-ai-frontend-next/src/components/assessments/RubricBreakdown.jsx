@@ -17,11 +17,11 @@ export default function RubricBreakdown({
 
   return (
     <section
-      className={cn("rounded-xl border border-border bg-input p-4", className)}
+      className={cn("rounded-lg border border-border bg-input p-4", className)}
       aria-label="Rubric grading"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        <h4 className="text-xs font-semibold text-muted-foreground">
           {rubricBreakdown ? "Rubric grading" : "Frozen rubric"}
         </h4>
         {rubricBreakdown && (
@@ -66,7 +66,7 @@ export default function RubricBreakdown({
             >
               <span
                 aria-hidden="true"
-                className="mt-1.5 h-1.5 w-1.5 rounded-full bg-accent shrink-0"
+                className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0"
               />
               <span className="break-words" dir="auto">
                 <FormulaText text={point} />
@@ -78,7 +78,7 @@ export default function RubricBreakdown({
 
       {rubricBreakdown?.feedback && (
         <p
-          className="mt-3 rounded-xl border border-border bg-card p-3 text-sm text-secondary-foreground break-words"
+          className="mt-3 rounded-lg border border-border bg-card p-3 text-sm text-secondary-foreground break-words"
           dir="auto"
         >
           <FormulaText text={rubricBreakdown.feedback} />

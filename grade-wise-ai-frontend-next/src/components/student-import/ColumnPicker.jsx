@@ -34,7 +34,7 @@ export default function ColumnPicker({ studentImport }) {
         {isOpen ? "Hide columns" : "Change columns"}
       </Button>
       {isOpen && (
-        <div id="import-columns" className="space-y-3 rounded-xl border border-border bg-input/50 p-4">
+        <div id="import-columns" className="space-y-3 rounded-lg border border-border bg-input/50 p-4">
           <div className="grid gap-3 @2xl:grid-cols-3">
             {FIELDS.map(({ name, label, isOptional }) => (
               <div key={name}>
@@ -65,7 +65,7 @@ export default function ColumnPicker({ studentImport }) {
               checked={hasHeader}
               disabled={busy !== null}
               onChange={() => changeLayout({ hasHeader: !hasHeader })}
-              className="size-5 shrink-0 cursor-pointer accent-indigo-600"
+              className="size-5 shrink-0 cursor-pointer accent-primary"
             />
             The first row is a heading, not a student
           </label>

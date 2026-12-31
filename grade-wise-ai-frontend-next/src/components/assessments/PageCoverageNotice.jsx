@@ -14,7 +14,7 @@ export default function PageCoverageNotice({ coverage, className = "" }) {
       <div
         role="status"
         className={cn(
-          "flex items-start gap-2.5 rounded-xl border border-amber-500/20 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-400",
+          "flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-400",
           className
         )}
       >

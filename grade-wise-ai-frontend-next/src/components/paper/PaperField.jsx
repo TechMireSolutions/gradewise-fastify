@@ -1,24 +1,7 @@
 import { cn } from "@/lib/cn.js";
-import { focusRing, gradient } from "@/lib/ui.js";
+import { focusRing } from "@/lib/ui.js";
 import { FormFieldError, Label } from "@/components/ui";
 import { getErrorProps } from "@/components/ui/fieldProps.js";
-
-const TONES = {
-  indigo: { icon: gradient.brand, focus: "focus-within:border-indigo-500 focus-within:ring-indigo-500/25" },
-  emerald: { icon: gradient.emerald, focus: "focus-within:border-emerald-500 focus-within:ring-emerald-500/25" },
-  purple: { icon: gradient.primary, focus: "focus-within:border-purple-500 focus-within:ring-purple-500/25" },
-  orange: { icon: gradient.amber, focus: "focus-within:border-orange-500 focus-within:ring-orange-500/25" },
-  rose: {
-    icon: gradient.danger,
-    focus: "focus-within:border-rose-500 focus-within:ring-rose-500/25",
-  },
-  teal: {
-    icon: gradient.teal,
-    focus: "focus-within:border-teal-500 focus-within:ring-teal-500/25",
-  },
-  violet: { icon: gradient.primary, focus: "focus-within:border-violet-500 focus-within:ring-violet-500/25" },
-  amber: { icon: gradient.amber, focus: "focus-within:border-amber-500 focus-within:ring-amber-500/25" },
-};
 
 const INPUT = "w-full bg-transparent outline-none text-base sm:text-sm font-medium text-foreground";
 const DATE_INPUT = "focus:outline-none [color-scheme:light] dark:[color-scheme:dark]";
@@ -30,7 +13,6 @@ export default function PaperField({
   id,
   label,
   icon: Icon,
-  tone,
   type = "text",
   isWide = false,
   aside,
@@ -55,22 +37,13 @@ export default function PaperField({
       <div
         dir={isDateOrTime ? "ltr" : undefined}
         className={cn(
-          "flex gap-3 bg-input p-3 rounded-xl border border-border focus-within:ring-2 transition duration-200",
+          "flex gap-3 bg-input p-3 rounded-lg border border-border-strong focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 transition-[border-color,box-shadow] duration-150",
           isTextarea ? "items-start" : "items-center min-h-[54px]",
           isWide && "sm:gap-4",
-          TONES[tone].focus,
           error && "border-red-500"
         )}
       >
-        <div
-          className={cn(
-            "text-white p-2.5 rounded-xl flex-shrink-0 shadow-sm",
-            isTextarea && "mt-1",
-            TONES[tone].icon
-          )}
-        >
-          <Icon className="text-base" />
-        </div>
+        <Icon className={cn("ms-1 size-4 shrink-0 text-muted-foreground", isTextarea && "mt-1")} aria-hidden="true" />
         {isTextarea ? (
           <textarea
             id={id}
@@ -107,7 +80,7 @@ export function AutoFillButton({ icon: Icon, className, children, ...props }) {
     <button
       type="button"
       className={cn(
-        "-my-3 inline-flex min-h-11 px-2 rounded-xl items-center gap-1 text-xs font-semibold hover:underline cursor-pointer",
+        "-my-3 inline-flex min-h-11 px-2 rounded-lg items-center gap-1 text-xs font-semibold hover:underline cursor-pointer",
         focusRing,
         className
       )}

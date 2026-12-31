@@ -134,7 +134,7 @@ export default function AssessmentFormSections({
           type="submit"
           variant="primary"
           disabled={isProcessing}
-          className="w-full sm:w-auto shadow-lg shadow-indigo-500/20"
+          className="w-full sm:w-auto"
         >
           {submitIcon}
           <span>{isProcessing ? submittingLabel : submitLabel}</span>

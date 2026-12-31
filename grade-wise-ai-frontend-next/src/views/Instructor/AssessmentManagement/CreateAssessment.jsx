@@ -7,7 +7,6 @@ import useAssessmentStore from "@/features/assessments/store.js";
 import { Button } from "@/components/ui/index.js";
 import { assessmentSchema } from "@/schemas/assessmentSchemas.js";
 import { FiArrowLeft, FiZap } from "react-icons/fi";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
@@ -63,13 +62,11 @@ export default function CreateAssessment() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInnerNarrow}>
         <PageHeader
           eyebrow="Instructor Portal"
           title="Create New Assessment"
-          description="Start from a template or build a custom assessment with live blueprint metrics"
+          description="Start from a template or build your own"
         >
           <Button
             type="button"

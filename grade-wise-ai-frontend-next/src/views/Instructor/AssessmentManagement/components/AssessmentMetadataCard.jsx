@@ -27,13 +27,13 @@ export default function AssessmentMetadataCard({
   };
 
   return (
-    <div className={cn(card, "@container", "shadow-2xl overflow-hidden")}>
+    <div className={cn(card, "@container", "overflow-hidden")}>
       <div className="px-6 py-4 border-b border-border bg-input flex items-center gap-3">
-        <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-          <FaFileAlt className="text-white text-base" aria-hidden="true" />
+        <div className={iconBadge}>
+          <FaFileAlt className="text-base" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-foreground text-balance">Assessment Details</h2>
+          <h2 className="text-xl font-semibold text-foreground text-balance">Assessment Details</h2>
           <p className="text-xs text-muted-foreground text-pretty">
             Set the title, attempt limit, and AI generation directives
           </p>
@@ -111,10 +111,10 @@ export default function AssessmentMetadataCard({
                     onClick={() => setAttempts(preset)}
                     disabled={disabled}
                     className={cn(
-                      "min-h-11 sm:min-h-8 min-w-11 sm:min-w-8 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50",
+                      "min-h-11 sm:min-h-8 min-w-11 sm:min-w-8 rounded-md border px-2.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50",
                       active
-                        ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
-                        : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-indigo-500/40",
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-primary/40",
                       focusRing
                     )}
                   >

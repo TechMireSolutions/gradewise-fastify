@@ -10,19 +10,19 @@ function HighlightCard({ href, icon: Icon, label, value, note, action }) {
       href={href}
       className={cn(
         card,
-        "group flex flex-col justify-between p-5 transition duration-200 hover:border-indigo-500/40 hover:bg-surface-elevated",
+        "group flex flex-col justify-between p-5 transition duration-200 hover:border-primary/40 hover:bg-surface-elevated",
         focusRing
       )}
     >
       <div>
         <div className="mb-2 flex items-center justify-between text-muted-foreground">
           <h2 className="text-xs font-medium">{label}</h2>
-          <Icon className="w-4 h-4 text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
+          <Icon className="w-4 h-4 text-primary" aria-hidden="true" />
         </div>
-        <div className="flex min-h-9 items-center text-3xl font-extrabold text-foreground tabular-nums">{value}</div>
+        <div className="flex min-h-9 items-center text-3xl font-semibold text-foreground tabular-nums">{value}</div>
         <p className="mt-1 text-xs text-muted-foreground">{note}</p>
       </div>
-      <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-medium text-indigo-700 dark:text-indigo-400">
+      <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-medium text-primary">
         <span>{action}</span>
         <FaArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
       </div>

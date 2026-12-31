@@ -29,10 +29,10 @@ export default function ApiConfigSidebar({
 
   return (
     <aside className="lg:w-64 xl:w-72 flex-shrink-0">
-      <div className={cn(uiCard, "shadow-2xl overflow-hidden lg:sticky lg:top-20")}>
+      <div className={cn(uiCard, "overflow-hidden lg:sticky lg:top-20")}>
         {/* Purpose tabs */}
         <div className="p-4">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-3">
+          <p className="text-xs font-semibold text-muted-foreground px-1 mb-3">
             Purpose
           </p>
           <div className="grid grid-cols-3 lg:grid-cols-1 gap-1.5">
@@ -49,18 +49,18 @@ export default function ApiConfigSidebar({
                   aria-pressed={isActive}
                   onClick={() => onSelectPurpose(id)}
                   className={cn(
-                    "w-full flex flex-col lg:flex-row items-center gap-1.5 lg:gap-3 px-2 py-2.5 lg:px-3 lg:py-3 rounded-xl text-center lg:text-start transition duration-200 min-h-[52px] cursor-pointer group",
+                    "w-full flex flex-col lg:flex-row items-center gap-1.5 lg:gap-3 px-2 py-2.5 lg:px-3 lg:py-3 rounded-lg text-center lg:text-start transition duration-200 min-h-[52px] cursor-pointer group",
                     isActive
-                      ? "bg-gradient-to-r from-indigo-500/15 to-violet-500/15 border border-indigo-500/30 text-foreground shadow-sm font-semibold"
+                      ? "bg-primary/8 border border-primary/30 text-foreground font-semibold"
                       : "hover:bg-btn-secondary border border-transparent text-muted-foreground hover:text-foreground",
                     focusRing
                   )}
                 >
                   <span
                     className={cn(
-                      "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
+                      "w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0",
                       isActive
-                        ? "bg-gradient-to-br from-indigo-600 to-violet-600 shadow-md shadow-indigo-500/25 text-white"
+                        ? "bg-primary text-primary-foreground"
                         : "bg-btn-secondary text-muted-foreground group-hover:text-foreground"
                     )}
                   >
@@ -90,11 +90,11 @@ export default function ApiConfigSidebar({
               onClick={() => setProvidersOpen((v) => !v)}
               aria-expanded={providersOpen}
               className={cn(
-                "lg:hidden w-full flex items-center justify-between gap-2 min-h-11 px-1 rounded-xl cursor-pointer",
+                "lg:hidden w-full flex items-center justify-between gap-2 min-h-11 px-1 rounded-lg cursor-pointer",
                 focusRing
               )}
             >
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {getPurposeLabel(purpose)} Providers ({configuredCount}/6)
               </span>
               <FaChevronDown
@@ -107,7 +107,7 @@ export default function ApiConfigSidebar({
             </button>
 
             <div className="hidden lg:flex items-center justify-between px-1 mb-2.5">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {getPurposeLabel(purpose)} Providers
               </p>
               <span className="text-xs font-mono text-muted-foreground">
@@ -127,7 +127,7 @@ export default function ApiConfigSidebar({
                   <div
                     key={p}
                     className={cn(
-                      "w-full flex items-center justify-between px-2 py-1 rounded-xl text-xs transition duration-150 group text-start",
+                      "w-full flex items-center justify-between px-2 py-1 rounded-lg text-xs transition duration-150 group text-start",
                       isActive
                         ? "bg-btn-secondary border border-border/80 text-foreground font-semibold"
                         : "hover:bg-btn-secondary/60 text-muted-foreground hover:text-foreground border border-transparent"
@@ -136,14 +136,14 @@ export default function ApiConfigSidebar({
                     <button
                       type="button"
                       onClick={() => onSelectProvider?.(p)}
-                      className={cn("flex items-center gap-2 truncate min-w-0 min-h-11 px-2 flex-1 rounded-lg cursor-pointer text-start", focusRing)}
+                      className={cn("flex items-center gap-2 truncate min-w-0 min-h-11 px-2 flex-1 rounded-md cursor-pointer text-start", focusRing)}
                       title={`Select ${meta?.name || p} (Active model: ${activeModel})`}
                     >
                       <span
                         className={cn(
                           "w-2 h-2 rounded-full flex-shrink-0 transition",
                           isConfigured
-                            ? "bg-emerald-500 shadow-sm shadow-emerald-500/50"
+                            ? "bg-emerald-500"
                             : "bg-muted-foreground/30"
                         )}
                       />
@@ -163,7 +163,7 @@ export default function ApiConfigSidebar({
                         onClick={() => onOpenSettings?.(p, isConfigured ? 4 : 1, purpose)}
                         aria-label={`Configure ${meta?.name || p}`}
                         className={cn(
-                          "inline-flex items-center justify-center min-h-11 px-3 text-xs font-mono rounded-xl whitespace-nowrap flex-shrink-0 hover:scale-105 transition cursor-pointer",
+                          "inline-flex items-center justify-center min-h-11 px-3 text-xs font-mono rounded-lg whitespace-nowrap flex-shrink-0 transition cursor-pointer",
                           isConfigured
                             ? cn("font-semibold", statusTone.success)
                             : "text-muted-foreground hover:text-foreground hover:bg-input",
@@ -188,7 +188,7 @@ export default function ApiConfigSidebar({
             variant="primary"
             onClick={() => onOpenSettings?.(activeProvider)}
             size="sm"
-            className="w-full shadow-md shadow-indigo-500/20"
+            className="w-full"
           >
             <FaPlus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Add New LLM</span>

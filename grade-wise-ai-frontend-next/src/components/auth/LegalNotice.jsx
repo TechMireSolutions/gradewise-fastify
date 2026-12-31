@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 
-const linkStyles = cn("rounded font-medium text-indigo-700 underline dark:text-indigo-400", focusRing);
+const linkStyles = cn("rounded font-medium text-primary underline", focusRing);
 
 /** Shown where an account can be created. The reCAPTCHA line replaces its badge, which `config/captcha.js` hides. */
 export default function LegalNotice({ action }) {

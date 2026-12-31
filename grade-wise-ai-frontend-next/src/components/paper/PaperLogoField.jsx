@@ -24,8 +24,8 @@ export default function PaperLogoField({ value, onChange, t }) {
   return (
     <div>
       <Label htmlFor="logo">{t("logo")}</Label>
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-input p-3">
-        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-input p-3">
+        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-white">
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element -- a data URL, which next/image cannot optimize
             <img src={value} alt={t("logo")} className="max-h-full max-w-full" />

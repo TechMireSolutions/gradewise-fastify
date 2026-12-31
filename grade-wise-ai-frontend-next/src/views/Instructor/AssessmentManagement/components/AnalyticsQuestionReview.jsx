@@ -24,13 +24,13 @@ export default function AnalyticsQuestionReview({
 
   return (
     <div className="animate-fade-in relative">
-      <div className={cn(card, "shadow-2xl mt-10 overflow-hidden")}>
+      <div className={cn(card, "mt-10 overflow-hidden")}>
         <div className="px-6 py-4 border-b border-border bg-input flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/20">
-              <FaTable className="text-violet-700 dark:text-violet-400 text-sm" aria-hidden="true" />
+            <div className="p-2 rounded-lg bg-primary/10 border border-primary/25">
+              <FaTable className="text-primary text-sm" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-bold text-foreground break-words min-w-0">{studentName ? `Answers by ${studentName}` : "Student Answers"}</h3>
+            <h3 className="text-xl font-semibold text-foreground break-words min-w-0">{studentName ? `Answers by ${studentName}` : "Student Answers"}</h3>
           </div>
           {onScrollToAssessments && (
             <Button
@@ -50,11 +50,11 @@ export default function AnalyticsQuestionReview({
               <article
                 key={question.key}
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 180px" }}
-                className="@container bg-input border border-border rounded-xl p-5 sm:p-6 hover:border-indigo-500/30 transition duration-200"
+                className="@container bg-input border border-border rounded-lg p-5 sm:p-6 hover:border-primary/30 transition duration-200"
                 aria-label={`Question ${question.number}`}
               >
                 <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
-                  <h4 className="font-bold text-lg text-foreground flex items-center gap-2 flex-wrap">
+                  <h4 className="font-semibold text-lg text-foreground flex items-center gap-2 flex-wrap">
                     <StatusBadge variant="info">
                       Question {question.number}
                     </StatusBadge>
@@ -65,7 +65,7 @@ export default function AnalyticsQuestionReview({
                   <StatusBadge variant={question.outcome.variant}>{question.outcome.label}</StatusBadge>
                 </div>
 
-                <div className="bg-card border border-border rounded-xl p-4 mb-4">
+                <div className="bg-card border border-border rounded-lg p-4 mb-4">
                   <p
                     className="text-secondary-foreground font-medium leading-relaxed break-words"
                     dir="auto"
@@ -75,24 +75,24 @@ export default function AnalyticsQuestionReview({
                 </div>
 
                 {question.options.length > 0 && (
-                  <div className="mb-4 bg-indigo-500/5 border border-indigo-500/20 rounded-xl p-4">
-                    <strong className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-2">
+                  <div className="mb-4 bg-primary/5 border border-primary/25 rounded-lg p-4">
+                    <strong className="text-xs font-semibold text-muted-foreground block mb-2">
                       Options:
                     </strong>
                     <QuestionOptionList
                       options={question.options}
-                      bulletClassName="text-indigo-500 dark:text-indigo-400 font-bold"
+                      bulletClassName="text-primary font-semibold"
                     />
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-gradient-to-br from-emerald-500/20 to-teal-500/20 backdrop-blur-sm border border-emerald-500/30 rounded-xl p-4">
-                    <strong className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-2">
+                  <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4">
+                    <strong className="text-xs font-semibold text-muted-foreground block mb-2">
                       Correct Answer
                     </strong>
                     <p
-                      className="font-bold text-base text-emerald-700 dark:text-emerald-400 break-words whitespace-pre-wrap"
+                      className="font-semibold text-base text-emerald-700 dark:text-emerald-400 break-words whitespace-pre-wrap"
                       dir="auto"
                     >
                       <FormulaText text={question.correctAnswer || "—"} />
@@ -101,20 +101,20 @@ export default function AnalyticsQuestionReview({
 
                   <div
                     className={cn(
-                      "border rounded-xl p-4 backdrop-blur-sm",
+                      "border rounded-lg p-4",
                       question.isPendingGrading
                         ? "bg-input border-border"
                         : question.isCorrect
-                        ? "bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border-emerald-500/30"
-                        : "bg-gradient-to-br from-red-500/20 to-rose-500/20 border-red-500/30"
+                        ? "bg-emerald-500/10 border-emerald-500/30"
+                        : "bg-red-500/10 border-red-500/30"
                     )}
                   >
-                    <strong className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-2">
+                    <strong className="text-xs font-semibold text-muted-foreground block mb-2">
                       Student Answer
                     </strong>
                     <p
                       className={cn(
-                        "font-bold text-base break-words whitespace-pre-wrap",
+                        "font-semibold text-base break-words whitespace-pre-wrap",
                         question.isPendingGrading
                           ? "text-foreground"
                           : question.isCorrect
@@ -127,11 +127,11 @@ export default function AnalyticsQuestionReview({
                     </p>
                   </div>
 
-                  <div className="bg-input border border-border rounded-xl p-4">
-                    <strong className="text-xs font-semibold text-muted-foreground uppercase tracking-widest block mb-2">
+                  <div className="bg-input border border-border rounded-lg p-4">
+                    <strong className="text-xs font-semibold text-muted-foreground block mb-2">
                       Score Awarded
                     </strong>
-                    <p className="font-bold text-base text-foreground tabular-nums">
+                    <p className="font-semibold text-base text-foreground tabular-nums">
                       {formatScore(question.score, question.maxScore)} pts
                     </p>
                   </div>

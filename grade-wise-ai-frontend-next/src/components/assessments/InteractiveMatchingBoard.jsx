@@ -64,10 +64,10 @@ export default function InteractiveMatchingBoard({
       />
 
       <div className={cn(COLUMNS, "px-1")}>
-        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-start">
+        <p className="text-xs font-semibold text-muted-foreground text-start">
           {t("columnA")}
         </p>
-        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-start">
+        <p className="text-xs font-semibold text-muted-foreground text-start">
           {t("columnB")}
         </p>
       </div>

@@ -5,10 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/cn.js";
-import { card, headingGradient, nav, btn, shape, focusRing } from "@/lib/ui.js";
+import { card, nav, btn, shape, focusRing } from "@/lib/ui.js";
 import { getRoleBadgeColor } from "@/utils/roleDisplay.js";
 import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
 import useAuthStore from "@/features/auth/store.js";
+import BrandMark from "./BrandMark.jsx";
 import { ThemeToggle } from "@/components/theme";
 import {
   ROLE_LABELS,
@@ -24,7 +25,6 @@ import {
   FaPlus,
   FaUserGraduate,
   FaTachometerAlt,
-  FaGraduationCap,
   FaSignOutAlt,
   FaUsers,
   FaKey,
@@ -80,18 +80,15 @@ function Navbar() {
             <Link
               href={brandHref}
               className={cn(
-                "flex items-center gap-2.5 group rounded-xl min-h-11 px-1",
+                "flex items-center gap-2.5 group rounded-lg min-h-11 px-1",
                 focusRing
               )}
               onClick={closeMobileMenu}
             >
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-600 flex items-center justify-center shrink-0 transform group-hover:scale-105 transition-transform duration-200 shadow-lg shadow-teal-500/25">
-                <FaGraduationCap className="text-white text-sm" aria-hidden="true" />
-              </div>
+              <BrandMark />
               <span
                 className={cn(
-                  "text-lg sm:text-xl font-bold whitespace-nowrap tracking-tight",
-                  headingGradient
+                  "text-lg font-semibold whitespace-nowrap text-foreground"
                 )}
               >
                 Gradewise AI
@@ -113,10 +110,10 @@ function Navbar() {
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-[13px] xl:text-sm font-medium transition duration-200 whitespace-nowrap min-h-11",
+                      "flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg text-[13px] xl:text-sm font-medium transition duration-200 whitespace-nowrap min-h-11",
                       focusRing,
                       isActive
-                        ? "bg-gradient-to-r from-teal-600 to-indigo-600 text-white shadow-md shadow-teal-500/20"
+                        ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
                     )}
                   >
@@ -134,10 +131,10 @@ function Navbar() {
                 <div
                   title={`${user.name} (${roleLabel})`}
                   className={cn(
-                    "flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-border bg-card/70 shadow-none"
+                    "flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border bg-card/70 shadow-none"
                   )}
                 >
-                  <div className="text-indigo-700 dark:text-indigo-400 text-sm shrink-0">
+                  <div className="text-muted-foreground text-sm shrink-0">
                     <UserRoleIcon aria-hidden="true" />
                   </div>
                   <div className="hidden xl:block max-w-[9rem]">
@@ -157,7 +154,7 @@ function Navbar() {
                   aria-label="Logout"
                   title="Logout"
                   className={cn(
-                    btn.danger,
+                    btn.secondary,
                     "whitespace-nowrap min-w-11"
                   )}
                 >
@@ -178,7 +175,7 @@ function Navbar() {
                   aria-label="Open navigation menu"
                   aria-expanded={isMobileMenuOpen}
                   className={cn(
-                    "p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition duration-150 cursor-pointer min-h-11 min-w-11 flex items-center justify-center",
+                    "p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition duration-150 cursor-pointer min-h-11 min-w-11 flex items-center justify-center",
                     focusRing
                   )}
                 >
@@ -187,13 +184,13 @@ function Navbar() {
               </Dialog.Trigger>
 
               <Dialog.Portal>
-                <Dialog.Overlay className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
+                <Dialog.Overlay className="lg:hidden fixed inset-0 z-50 bg-black/40" />
                 <Dialog.Content
                   aria-describedby={undefined}
                   className="lg:hidden fixed inset-y-0 end-0 z-50 w-[min(20rem,85dvw)] bg-card border-s border-border shadow-2xl flex flex-col overscroll-contain focus-visible:outline-none"
                 >
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-                    <Dialog.Title className="text-base font-bold text-foreground">
+                    <Dialog.Title className="text-base font-semibold text-foreground">
                       Menu
                     </Dialog.Title>
                     <Dialog.Close asChild>
@@ -201,7 +198,7 @@ function Navbar() {
                         type="button"
                         aria-label="Close navigation menu"
                         className={cn(
-                          "min-h-11 min-w-11 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition cursor-pointer",
+                          "min-h-11 min-w-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition cursor-pointer",
                           focusRing
                         )}
                       >
@@ -223,10 +220,10 @@ function Navbar() {
                           onClick={closeMobileMenu}
                           aria-current={isActive ? "page" : undefined}
                           className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition duration-200 min-h-11",
+                            "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition duration-200 min-h-11",
                             focusRing,
                             isActive
-                              ? "bg-gradient-to-r from-teal-600 to-indigo-600 text-white shadow-md shadow-teal-500/20"
+                              ? "bg-primary/10 text-primary"
                               : "text-secondary-foreground hover:text-foreground hover:bg-surface-elevated"
                           )}
                         >
@@ -234,9 +231,7 @@ function Navbar() {
                             iconKey={link.iconKey}
                             className={cn(
                               "w-4 h-4 shrink-0",
-                              isActive
-                                ? "text-white"
-                                : "text-indigo-700 dark:text-indigo-400"
+                              isActive ? "text-primary" : "text-muted-foreground"
                             )}
                           />
                           <span>{link.name}</span>
@@ -249,7 +244,7 @@ function Navbar() {
                     <div className="border-t border-border p-4 space-y-3 safe-area-bottom">
                       <div className={cn(card, "p-3.5 shadow-none")}>
                         <div className="flex items-center gap-3">
-                          <div className="p-2.5 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-600 shadow-md shadow-teal-500/20 text-white text-base shrink-0">
+                          <div className="p-2.5 rounded-lg border border-border bg-btn-secondary text-muted-foreground text-base shrink-0">
                             <UserRoleIcon aria-hidden="true" />
                           </div>
                           <div className="min-w-0">
@@ -261,7 +256,7 @@ function Navbar() {
                             </div>
                             <div
                               className={cn(
-                                "inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 text-xs font-semibold border",
+                                "inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 text-xs font-medium border",
                                 shape.badge,
                                 getRoleBadgeColor(user.role)
                               )}
@@ -275,7 +270,7 @@ function Navbar() {
                       <button
                         type="button"
                         onClick={handleLogout}
-                        className={cn(btn.danger, "w-full")}
+                        className={cn(btn.secondary, "w-full")}
                       >
                         <FaSignOutAlt className="w-4 h-4" aria-hidden="true" />
                         <span>Logout</span>

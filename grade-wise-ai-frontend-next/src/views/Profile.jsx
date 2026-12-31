@@ -1,7 +1,6 @@
 import { page, pageInner } from "@/lib/ui.js";
 import { useRouter } from "next/navigation";
 import useAuthStore from "@/features/auth/store.js";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import { ROLE_THEME, DEFAULT_THEME } from "./Profile/constants.js";
 import { getDestinationRoute } from "@/utils/redirectByRole.js";
@@ -26,11 +25,10 @@ function Profile() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
       <MainLandmark className={pageInner}>
         {user ? (
           <>
-            <ProfileHeader RoleIcon={RoleIcon} />
+            <ProfileHeader />
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
               <div className="lg:col-span-1">
                 <ProfileCard user={user} theme={theme} RoleIcon={RoleIcon} />

@@ -65,7 +65,7 @@ export default function RegisteredStudentsCard({ students, isLoading, error, onR
                 type="checkbox"
                 checked={isFiltered}
                 onChange={() => setIsFiltered(!isFiltered)}
-                className="size-5 shrink-0 cursor-pointer accent-indigo-600"
+                className="size-5 shrink-0 cursor-pointer accent-primary"
               />
               Show only students who have not signed in yet ({waiting.length})
             </label>

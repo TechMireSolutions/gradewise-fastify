@@ -1,30 +1,23 @@
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
-import {
-  FaChalkboardTeacher,
-  FaCheckCircle,
-  FaCrown,
-  FaUserGraduate,
-  FaUsers,
-} from "react-icons/fa";
 import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/shared/index.js";
 
 /** User counts by role. With `onSelectRole`, each role's card also filters the list. */
 export default function UserStatsGrid({ stats, totalUsers, activeRole = "", onSelectRole }) {
   const cards = [
-    { value: totalUsers, label: "Total Users", icon: FaUsers, tone: "indigo", role: "" },
+    { value: totalUsers, label: "Total Users", role: "" },
     ...(stats.super_admin > 0
-      ? [{ value: stats.super_admin, label: "Super Admins", icon: FaCrown, tone: "purple", role: "super_admin" }]
+      ? [{ value: stats.super_admin, label: "Super Admins", role: "super_admin" }]
       : []),
-    { value: stats.admin, label: "Admins", icon: FaCrown, tone: "rose", role: "admin" },
-    { value: stats.instructor, label: "Instructors", icon: FaChalkboardTeacher, tone: "purple", role: "instructor" },
-    { value: stats.student, label: "Students", icon: FaUserGraduate, tone: "emerald", role: "student" },
-    { value: stats.verified, label: "Verified", icon: FaCheckCircle, tone: "sky" },
+    { value: stats.admin, label: "Admins", role: "admin" },
+    { value: stats.instructor, label: "Instructors", role: "instructor" },
+    { value: stats.student, label: "Students", role: "student" },
+    { value: stats.verified, label: "Verified", },
   ];
 
   return (
     <DashboardStatGrid columns={cards.length > 5 ? 6 : 5}>
-      {cards.map(({ value, label, icon, tone, role }) => {
+      {cards.map(({ value, label, role }) => {
         const isClickable = Boolean(onSelectRole && role !== undefined);
         const isActive = isClickable && activeRole === role;
 
@@ -32,11 +25,9 @@ export default function UserStatsGrid({ stats, totalUsers, activeRole = "", onSe
           <DashboardStatCard
             label={label}
             value={value}
-            icon={icon}
-            tone={tone}
             className={cn(
-              isClickable && "cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition",
-              isActive && "ring-2 ring-indigo-500 ring-offset-2 ring-offset-card shadow-lg"
+              isClickable && "cursor-pointer hover:border-border-strong",
+              isActive && "border-primary bg-primary/8 hover:border-primary"
             )}
           />
         );
@@ -50,7 +41,7 @@ export default function UserStatsGrid({ stats, totalUsers, activeRole = "", onSe
             key={label}
             type="button"
             onClick={() => onSelectRole(role)}
-            className={cn("text-start w-full rounded-xl cursor-pointer", focusRing)}
+            className={cn("text-start w-full rounded-lg cursor-pointer", focusRing)}
             aria-pressed={isActive}
             title={role === "" ? "Show all users" : `Filter by ${label}`}
           >

@@ -20,7 +20,7 @@ export default function useCloneAssessment({ showModal, openClone = false }) {
         toast.success("Assessment cloned. You are now editing the copy.");
         router.push(`/instructor/assessments/${cloned.id}/edit`);
       } else {
-        showModal("success", "Success", "Assessment cloned successfully!");
+        showModal("success", "Success", "Assessment cloned successfully");
       }
     } catch (err) {
       showModal("error", "Cloning Failed", getErrorMessage(err, "The assessment could not be cloned."));

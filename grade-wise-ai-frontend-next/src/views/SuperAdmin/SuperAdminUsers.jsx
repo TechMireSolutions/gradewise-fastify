@@ -1,7 +1,6 @@
 "use client";
 
 import { page, pageInner } from "@/lib/ui.js";
-import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import UserStatsGrid from "@/components/admin/UserStatsGrid.jsx";
 import useUserDirectory from "@/hooks/useUserDirectory.js";
@@ -31,8 +30,6 @@ export default function SuperAdminUsers() {
 
   return (
     <div className={page}>
-      <AmbientBackground />
-
       <MainLandmark className={pageInner}>
         <SuperAdminUsersHeader
           onExportCsv={handleExportCsv}

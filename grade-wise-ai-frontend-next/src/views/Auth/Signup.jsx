@@ -1,14 +1,15 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, headingGradient, iconBadge } from "@/lib/ui.js";
+import { card } from "@/lib/ui.js";
 import Link from "next/link";
 import { IconField, NoticeModal, SubmitButton } from "@/components/ui/index.js";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
 import { NewPasswordField, GoogleAuthButton, AuthDivider } from "@/components/auth/index.js";
+import { AuthCardHeader } from "@/components/auth/LoginFormFields.jsx";
 import LegalNotice from "@/components/auth/LegalNotice.jsx";
 import useSignupForm from "@/hooks/useSignupForm.js";
-import { FaUser, FaEnvelope, FaUserPlus, FaGraduationCap } from "react-icons/fa";
+import { FaUser, FaEnvelope, FaUserPlus } from "react-icons/fa";
 
 function Signup() {
   const {
@@ -25,21 +26,8 @@ function Signup() {
 
   return (
     <AuthPageLayout backLabel="Back to Home">
-      <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
-        {/* Logo / brand header */}
-        <div className="mb-8 text-center">
-          <div className={cn("w-16", "h-16", "rounded-2xl", iconBadge, "flex", "items-center", "justify-center", "mx-auto", "mb-4")}>
-            <FaGraduationCap className="text-white text-2xl" />
-          </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight mb-1 text-balance">
-            Create Student Account
-          </h1>
-          <p className={cn("text-muted-foreground", "text-sm", "text-pretty")}>
-            Join{" "}
-            <span className={headingGradient}>Gradewise AI</span>{" "}
-            as a student
-          </p>
-        </div>
+      <div className={cn(card, "p-5 sm:p-8")}>
+        <AuthCardHeader title="Create Student Account" subtitle="Join Gradewise AI as a student" />
 
         {/* Google Signup */}
         <div className="mb-6">
@@ -110,14 +98,14 @@ function Signup() {
               Already have an account?{" "}
               <Link
                 href="/login"
-                className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 font-medium transition-colors duration-150 cursor-pointer"
+                className="text-primary hover:text-primary-hover font-medium transition-colors duration-150 cursor-pointer"
               >
                 Sign in here
               </Link>
             </p>
           </div>
 
-          <div className="bg-input/60 rounded-xl border border-border p-4">
+          <div className="bg-input/60 rounded-lg border border-border p-4">
             <p className={cn("text-xs", "text-muted-foreground", "leading-relaxed")}>
               Instructors do not sign up here. If you teach, ask your administrator to create your account.
             </p>

@@ -9,7 +9,7 @@ import { getOptionLabel, SOURCE_OPTIONS } from "@/utils/studentFilters.js";
 import { MAX_SELECTED } from "@/utils/studentSelection.js";
 import { PAGE_SIZE } from "./hooks/useStudentPicker.js";
 
-const checkbox = "size-5 shrink-0 cursor-pointer accent-indigo-600 disabled:cursor-not-allowed";
+const checkbox = "size-5 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed";
 const columns = "@3xl:grid @3xl:grid-cols-[minmax(0,1fr)_13rem_7rem] @3xl:items-center @3xl:gap-4";
 
 function PageCheckbox({ state, disabled, onChange }) {
@@ -34,7 +34,7 @@ function StudentRow({ student, isSelected, disabled, onToggle }) {
         className={cn(
           "flex min-h-14 items-center gap-4 px-4 py-3 sm:px-6",
           isEnrolled ? "cursor-default" : cn("cursor-pointer", tableRowHover),
-          isSelected && "bg-indigo-500/10"
+          isSelected && "bg-primary/10"
         )}
       >
         <input

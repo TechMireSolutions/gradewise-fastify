@@ -15,15 +15,15 @@ export default function AssessmentTemplatesBar({ activeId = null, draft, canRese
       id="templates"
       tabIndex={-1}
       aria-label="Quick-start templates"
-      className={cn(card, "@container", "shadow-xl overflow-hidden")}
+      className={cn(card, "@container", "overflow-hidden")}
     >
       <div className="px-6 py-4 border-b border-border bg-input flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className={cn("p-2.5 rounded-xl", iconBadge)}>
-            <FiLayout className="text-white text-base" aria-hidden="true" />
+          <div className={iconBadge}>
+            <FiLayout className="text-base" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-foreground text-balance">Quick-Start Templates</h2>
+            <h2 className="text-lg font-semibold text-foreground text-balance">Quick-Start Templates</h2>
             <p className="text-xs text-muted-foreground text-pretty">
               Start from a set of question blocks and change anything below
             </p>

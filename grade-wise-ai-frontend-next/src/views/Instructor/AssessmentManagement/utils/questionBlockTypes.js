@@ -12,7 +12,7 @@ export const QUESTION_TYPE_META = {
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
-    barClass: "bg-indigo-500",
+    barClass: "bg-series-1",
     description: "Single-best-answer choices (A–F)",
     suggestions: [
       "Use common mistakes as the wrong options.",
@@ -31,7 +31,7 @@ export const QUESTION_TYPE_META = {
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
-    barClass: "bg-emerald-500",
+    barClass: "bg-series-2",
     description: "Conceptual answers evaluated semantically",
     suggestions: [
       "Ask for reasons, not definitions.",
@@ -50,7 +50,7 @@ export const QUESTION_TYPE_META = {
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
-    barClass: "bg-amber-500",
+    barClass: "bg-series-3",
     description: "Factual binary statements",
     suggestions: [
       "Use an equal number of true and false statements.",
@@ -69,7 +69,7 @@ export const QUESTION_TYPE_META = {
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
-    barClass: "bg-violet-500",
+    barClass: "bg-series-4",
     description: "Key-term completion statements",
     suggestions: [
       "Leave out key terms, not small words.",
@@ -88,7 +88,7 @@ export const QUESTION_TYPE_META = {
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
-    barClass: "bg-sky-500",
+    barClass: "bg-series-5",
     description: "1-to-1 column pairing exercises",
     suggestions: [
       "Match terms with their definitions.",

@@ -9,7 +9,7 @@ import NoticeModal from "@/components/ui/NoticeModal.jsx";
 import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
 import useLoginForm from "@/hooks/useLoginForm.js";
 import LoginFormFields, { LoginSubmitButton, AuthCardHeader } from "@/components/auth/LoginFormFields.jsx";
-import { FaSignInAlt, FaUserCircle } from "react-icons/fa";
+import { FaSignInAlt } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { clearPartialSession, signInWithGoogle } from "@/features/auth/bootstrap.js";
 import { forgetAccountApi, rememberedLoginApi } from "@/features/auth/api.js";
@@ -105,10 +105,9 @@ function Login() {
 
   return (
     <AuthPageLayout backLabel="Back to Home">
-      <div className={cn(card, "p-5 sm:p-8", "shadow-2xl")}>
+      <div className={cn(card, "p-5 sm:p-8")}>
         <AuthCardHeader
-          icon={FaUserCircle}
-          title="Welcome Back"
+          title="Sign in"
           subtitle="Sign in to your Gradewise AI account"
         />
 
@@ -129,7 +128,7 @@ function Login() {
               onClick={handleGoogleLogin}
               disabled={googleLoading || loading || accountSigningIn}
               className={cn(
-                "w-full min-h-11 inline-flex items-center justify-center rounded-xl text-xs font-medium text-muted-foreground hover:text-indigo-700 dark:hover:text-indigo-400 py-2 transition-colors cursor-pointer disabled:opacity-50",
+                "w-full min-h-11 inline-flex items-center justify-center rounded-lg text-xs font-medium text-muted-foreground hover:text-primary py-2 transition-colors cursor-pointer disabled:opacity-50",
                 focusRing
               )}
             >
@@ -156,7 +155,7 @@ function Login() {
           <p className="mt-4 text-center text-sm">
             <Link
               href="/verify-email"
-              className={cn("inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-teal-700 underline dark:text-teal-400", focusRing)}
+              className={cn("inline-flex min-h-11 items-center rounded-md px-2 font-medium text-primary underline", focusRing)}
             >
               Send me a new verification email
             </Link>
@@ -167,7 +166,7 @@ function Login() {
           <div className="text-center">
             <p className={cn("text-sm", "text-muted-foreground")}>
               Don&apos;t have an account?{" "}
-              <Link href="/signup" className="text-teal-700 hover:text-teal-600 dark:text-teal-400 dark:hover:text-teal-300 font-medium transition-colors duration-150 cursor-pointer">
+              <Link href="/signup" className="text-primary hover:text-primary-hover font-medium transition-colors duration-150 cursor-pointer">
                 Create one here
               </Link>
             </p>
@@ -176,7 +175,7 @@ function Login() {
             <Link
               href="/forgot-password"
               className={cn(
-                "inline-flex min-h-11 items-center px-2 rounded-lg text-teal-700 hover:text-teal-600 dark:text-teal-400 dark:hover:text-teal-300 font-medium text-sm transition-colors duration-150 cursor-pointer",
+                "inline-flex min-h-11 items-center px-2 rounded-md text-primary hover:text-primary-hover font-medium text-sm transition-colors duration-150 cursor-pointer",
                 focusRing
               )}
             >

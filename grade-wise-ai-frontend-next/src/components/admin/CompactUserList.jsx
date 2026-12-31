@@ -12,7 +12,7 @@ export default function CompactUserList({ users, renderActions }) {
       >
         <table className="w-full text-start text-xs border-collapse">
           <thead>
-            <tr className="border-b border-border bg-input/40 text-muted-foreground uppercase tracking-wider text-xs">
+            <tr className="border-b border-border bg-input/40 text-muted-foreground text-xs">
               <th scope="col" className="py-3 px-4 text-start font-semibold">User</th>
               <th scope="col" className="py-3 px-4 text-start font-semibold">Role</th>
               <th scope="col" className="py-3 px-4 text-start font-semibold hidden md:table-cell">Joined</th>

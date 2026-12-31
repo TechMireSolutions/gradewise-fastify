@@ -2,55 +2,35 @@ import Link from "next/link";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 
+const COLUMNS = {
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 lg:grid-cols-3",
+  4: "sm:grid-cols-2 lg:grid-cols-4",
+  5: "sm:grid-cols-2 lg:grid-cols-5",
+};
+
+/** Links to the pages someone opens most. `actions` is `[{ title, description, icon, link }]`. */
 export default function DashboardQuickActions({ actions = [], columns = 5, className }) {
-  const colClassMap = {
-    2: "grid-cols-2",
-    3: "grid-cols-2 lg:grid-cols-3",
-    4: "grid-cols-2 lg:grid-cols-4",
-    5: "grid-cols-2 lg:grid-cols-5",
-  };
-
-  const gridClass = colClassMap[columns] || colClassMap[5];
-
   return (
-    <div className={cn("grid gap-3 sm:gap-4 lg:gap-5", gridClass, className)}>
-      {actions.map((action, index) => {
-        const isExternal = action.link.startsWith("http");
-        const Component = isExternal ? "a" : Link;
-        const extraProps = isExternal
-          ? { href: action.link, target: "_blank", rel: "noreferrer" }
-          : { href: action.link };
-
-        return (
-          <Component
-            key={action.link || index}
-            {...extraProps}
-            className={cn(
-              "flex flex-col items-center justify-center text-center p-4 sm:p-6 rounded-2xl text-white",
-              "bg-gradient-to-br",
-              action.gradient,
-              "shadow-md hover:shadow-xl transition duration-200 active:scale-[0.98] motion-reduce:active:scale-100 group",
-              focusRing
+    <div className={cn("grid gap-3", COLUMNS[columns] ?? COLUMNS[5], className)}>
+      {actions.map(({ title, description, icon: Icon, link }) => (
+        <Link
+          key={link}
+          href={link}
+          className={cn(
+            "flex items-start gap-3 rounded-lg border border-border p-4 transition-colors duration-150 hover:border-border-strong hover:bg-btn-secondary",
+            focusRing
+          )}
+        >
+          <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span>
+            <span className="block text-sm font-medium text-foreground">{title}</span>
+            {description && (
+              <span className="mt-1 block text-sm text-muted-foreground text-pretty">{description}</span>
             )}
-          >
-            <div className="flex justify-center mb-2 sm:mb-3 transform group-hover:scale-110 transition-transform duration-200">
-              {typeof action.icon === "function" ? (
-                <action.icon className="w-6 h-6" aria-hidden="true" />
-              ) : (
-                action.icon
-              )}
-            </div>
-            <h3 className="font-semibold text-sm sm:text-base mb-1 text-balance">
-              {action.title}
-            </h3>
-            {action.description && (
-              <p className="text-xs opacity-90 text-pretty leading-snug">
-                {action.description}
-              </p>
-            )}
-          </Component>
-        );
-      })}
+          </span>
+        </Link>
+      ))}
     </div>
   );
 }

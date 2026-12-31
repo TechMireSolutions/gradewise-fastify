@@ -1,50 +1,42 @@
 "use client";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/cn.js";
-import { focusRing, iconBadge } from "@/lib/ui.js";
+import { focusRing } from "@/lib/ui.js";
 import { useEffect, useState, useCallback } from "react";
 import { FaCheck, FaTimes, FaExclamationTriangle, FaInfoCircle } from "react-icons/fa";
 
 const DANGER_CONFIRM =
-  "bg-gradient-to-r from-red-700 to-rose-700 hover:brightness-110 shadow-lg shadow-red-500/30 hover:shadow-red-500/50 focus-visible:ring-red-400";
+  "bg-red-700 text-white hover:bg-red-800 focus-visible:ring-red-400";
 
 const TYPE_STYLES = {
   success: {
-    borderAccent: "border-s-emerald-500",
     icon: FaCheck,
-    iconBg: "bg-gradient-to-br from-emerald-700 to-teal-700 shadow-lg shadow-emerald-500/25",
-    titleText: "text-emerald-700 dark:text-emerald-300",
+    iconBg: "bg-emerald-600/10 text-emerald-700 dark:text-emerald-300",
     progressBg: "bg-emerald-500",
     confirmBtn:
-      "bg-gradient-to-r from-emerald-700 to-teal-700 hover:brightness-110 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 focus-visible:ring-emerald-400",
+      "bg-emerald-700 text-white hover:bg-emerald-800 focus-visible:ring-emerald-400",
   },
   error: {
-    borderAccent: "border-s-red-500",
     icon: FaTimes,
-    iconBg: "bg-gradient-to-br from-red-700 to-rose-700 shadow-lg shadow-red-500/25",
-    titleText: "text-red-700 dark:text-red-300",
+    iconBg: "bg-red-600/10 text-red-700 dark:text-red-300",
     confirmBtn: DANGER_CONFIRM,
   },
   warning: {
-    borderAccent: "border-s-amber-500",
     icon: FaExclamationTriangle,
-    iconBg: "bg-gradient-to-br from-amber-600 to-orange-700 shadow-lg shadow-amber-500/25",
-    titleText: "text-amber-700 dark:text-amber-300",
+    iconBg: "bg-amber-600/10 text-amber-700 dark:text-amber-300",
     confirmBtn: DANGER_CONFIRM,
   },
   info: {
-    borderAccent: "border-s-indigo-500",
     icon: FaInfoCircle,
-    iconBg: iconBadge,
-    titleText: "text-indigo-700 dark:text-indigo-300",
-    progressBg: "bg-gradient-to-r from-indigo-600 to-violet-600",
+    iconBg: "bg-primary/10 text-primary",
+    progressBg: "bg-primary",
     confirmBtn:
-      "bg-gradient-to-r from-indigo-600 to-violet-600 hover:brightness-110 shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 focus-visible:ring-indigo-400",
+      "bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-primary",
   },
 };
 
 const CLOSE_BUTTON = cn(
-  "absolute top-2 end-2 w-11 h-11 flex items-center justify-center rounded-xl bg-surface-elevated hover:opacity-80 text-muted-foreground hover:text-foreground transition duration-150 active:scale-95 motion-reduce:active:scale-100 z-10 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+  "absolute top-2 end-2 w-11 h-11 flex items-center justify-center rounded-lg bg-surface-elevated hover:opacity-80 text-muted-foreground hover:text-foreground transition duration-150 active:scale-95 motion-reduce:active:scale-100 z-10 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
   focusRing
 );
 
@@ -53,7 +45,7 @@ function TypeIcon({ styles }) {
   return (
     <div
       className={cn(
-        "flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white",
+        "flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center",
         styles.iconBg
       )}
     >
@@ -143,14 +135,13 @@ export default function Modal({
     return (
       <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
         <Dialog.Portal>
-          <Dialog.Overlay className={cn("fixed inset-0 bg-black/50 backdrop-blur-sm", zIndex)} />
+          <Dialog.Overlay className={cn("fixed inset-0 bg-black/50", zIndex)} />
           <Dialog.Content
             lang={lang}
             dir={dir}
             className={cn(
               "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto",
-              "bg-card backdrop-blur-md border border-border border-s-4 rounded-2xl shadow-2xl p-5 sm:p-6 overscroll-contain",
-              styles.borderAccent,
+              "bg-card border border-border rounded-xl p-5 sm:p-6 overscroll-contain",
               zIndex,
               focusRing
             )}
@@ -169,7 +160,7 @@ export default function Modal({
             <div className="flex items-start gap-4 mb-3">
               <TypeIcon styles={styles} />
               <div className="flex-1 min-w-0 pe-8">
-                <Dialog.Title className={cn("font-bold text-base sm:text-lg leading-tight mb-1 text-balance", styles.titleText)}>
+                <Dialog.Title className={cn("font-semibold text-base sm:text-lg leading-tight mb-1 text-balance")}>
                   {title}
                 </Dialog.Title>
                 <Dialog.Description asChild>
@@ -187,7 +178,7 @@ export default function Modal({
                     type="button"
                     onClick={handleClose}
                     disabled={loading}
-                    className={cn("min-h-11 px-4 py-2 rounded-xl border border-border bg-btn-secondary text-secondary-foreground hover:text-foreground font-semibold text-sm transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50", focusRing)}
+                    className={cn("min-h-11 px-4 py-2 rounded-lg border border-border bg-btn-secondary text-secondary-foreground hover:text-foreground font-semibold text-sm transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50", focusRing)}
                   >
                     {cancelText}
                   </button>
@@ -196,7 +187,7 @@ export default function Modal({
                     onClick={handleConfirm}
                     disabled={loading}
                     aria-busy={loading || undefined}
-                    className={cn("inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2 rounded-xl text-white font-semibold text-sm transition duration-150 cursor-pointer disabled:cursor-wait disabled:opacity-70", styles.confirmBtn, focusRing)}
+                    className={cn("inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2 rounded-lg font-medium text-sm transition duration-150 cursor-pointer disabled:cursor-wait disabled:opacity-70", styles.confirmBtn, focusRing)}
                   >
                     {loading && (
                       <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
@@ -221,11 +212,10 @@ export default function Modal({
           dir={dir}
           aria-labelledby="modal-title"
           className={cn(
-            "relative bg-card backdrop-blur-md border border-border border-s-4 rounded-2xl shadow-2xl transform transition duration-200 ease-in",
-            styles.borderAccent,
+            "relative bg-card border border-border rounded-xl transition duration-200 ease-in",
             isClosing
-              ? "translate-x-full rtl:-translate-x-full opacity-0 scale-95"
-              : "translate-x-0 opacity-100 scale-100 animate-slide-in-right"
+              ? "opacity-0"
+              : "opacity-100 shadow-lg animate-slide-in-right"
           )}
         >
           <button type="button" onClick={handleClose} className={CLOSE_BUTTON} aria-label={closeLabel}>
@@ -238,7 +228,7 @@ export default function Modal({
               <div className="flex-1 min-w-0 pe-8">
                 <h3
                   id="modal-title"
-                  className={cn("text-base sm:text-lg font-bold mb-1.5 leading-tight", styles.titleText)}
+                  className={cn("text-base sm:text-lg font-semibold mb-1.5 leading-tight")}
                 >
                   {title}
                 </h3>

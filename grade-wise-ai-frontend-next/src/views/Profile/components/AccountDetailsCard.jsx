@@ -10,7 +10,7 @@ function InfoField({ icon: Icon, label, children }) {
         <Icon className="text-xs" aria-hidden="true" />
         {label}
       </p>
-      <div className="bg-input border border-border px-4 py-3 rounded-xl">{children}</div>
+      <div className="bg-input border border-border px-4 py-3 rounded-lg">{children}</div>
     </div>
   );
 }
@@ -23,11 +23,11 @@ export default function AccountDetailsCard({
   onChangePassword,
 }) {
   return (
-    <div className={cn(card, "shadow-2xl")}>
+    <div className={cn(card)}>
       {/* Card header */}
       <div className={cardHeader}>
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <FaUser className="text-indigo-500 dark:text-indigo-400" />
+        <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+          <FaUser className="text-primary" />
           Account Information
         </h2>
       </div>
@@ -47,7 +47,7 @@ export default function AccountDetailsCard({
             <InfoField icon={FaShieldAlt} label="Role">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-xl whitespace-nowrap",
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg whitespace-nowrap",
                   theme.badge
                 )}
               >

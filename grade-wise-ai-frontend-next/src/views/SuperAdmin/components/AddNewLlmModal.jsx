@@ -1,6 +1,6 @@
 "use client";
 
-import { FaRobot } from "react-icons/fa";
+import { FaKey } from "react-icons/fa";
 import { StatusBadge, DialogShell } from "@/components/ui/index.js";
 import useLlmWizard, { LAST_STEP } from "../hooks/useLlmWizard.js";
 import StepPurpose from "./llm-wizard/StepPurpose.jsx";
@@ -46,7 +46,7 @@ export default function AddNewLlmModal({
       title="Add New LLM"
       subtitle="Configure foundation model keys and active models for educational workflows"
       badge={<StatusBadge variant="info">Step {wizard.currentStep} of {LAST_STEP}</StatusBadge>}
-      icon={<FaRobot className="w-5 h-5" aria-hidden="true" />}
+      icon={<FaKey className="w-5 h-5" aria-hidden="true" />}
       maxWidth="max-w-3xl"
       preventClose={isBusy}
     >
@@ -78,7 +78,6 @@ export default function AddNewLlmModal({
           <StepApiKey
             selectedProvider={wizard.selectedProvider}
             currentProviderMeta={wizard.currentProviderMeta}
-            currentProviderTheme={wizard.currentProviderTheme}
             currentProviderKeys={wizard.currentProviderKeys}
             hasExistingKeys={wizard.hasExistingKeys}
             purposeLabel={wizard.purposeLabel}
@@ -102,7 +101,6 @@ export default function AddNewLlmModal({
             selectedPurpose={wizard.selectedPurpose}
             selectedProvider={wizard.selectedProvider}
             currentProviderMeta={wizard.currentProviderMeta}
-            currentProviderTheme={wizard.currentProviderTheme}
             currentProviderKeys={wizard.currentProviderKeys}
             purposeLabel={wizard.purposeLabel}
             selectedModel={wizard.selectedModel}

@@ -19,13 +19,13 @@ import {
 } from "react-icons/fa";
 
 const ACTIONS = {
-  view: { path: "", label: "View", describe: "View", icon: FaEye, tone: "indigo" },
-  enroll: { path: "/enroll", label: "Enroll", describe: "Enroll in", icon: FaUserPlus, tone: "emerald" },
-  edit: { path: "/edit", label: "Edit", describe: "Edit", icon: FaEdit, tone: "violet" },
-  preview: { path: "/preview", label: "Preview", describe: "Preview", icon: FaBinoculars, tone: "sky" },
-  analytics: { path: "/analytics", label: "Analytics", describe: "Analytics for", icon: FaChartBar, tone: "amber" },
-  paper: { label: "Paper", describe: "Physical paper for", icon: FaFilePdf, tone: "sky" },
-  clone: { label: "Clone", describe: "Clone", icon: FaCopy, tone: "violet" },
+  view: { path: "", label: "View", describe: "View", icon: FaEye },
+  enroll: { path: "/enroll", label: "Enroll", describe: "Enroll in", icon: FaUserPlus },
+  edit: { path: "/edit", label: "Edit", describe: "Edit", icon: FaEdit },
+  preview: { path: "/preview", label: "Preview", describe: "Preview", icon: FaBinoculars },
+  analytics: { path: "/analytics", label: "Analytics", describe: "Analytics for", icon: FaChartBar },
+  paper: { label: "Paper", describe: "Physical paper for", icon: FaFilePdf },
+  clone: { label: "Clone", describe: "Clone", icon: FaCopy },
   delete: { label: "Delete", describe: "Delete", icon: FaTrash, tone: "danger" },
 };
 
@@ -35,7 +35,7 @@ const actionHref = (action, assessment) => `/instructor/assessments/${assessment
 function ActionChip({ action, assessment, label, className, onClick, disabled }) {
   const { icon: Icon, tone, describe, label: defaultLabel } = ACTIONS[action];
   const props = {
-    className: cn(chip, chipTone[tone], className, focusRing),
+    className: cn(chip, tone && chipTone[tone], className, focusRing),
     "aria-label": `${describe} ${assessment.title}`,
     children: (
       <>
@@ -63,7 +63,7 @@ function MenuItem({ action, label, iconClassName, className, href, ...props }) {
       {...(href ? { href } : { type: "button" })}
       {...props}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 min-h-11 text-sm font-medium transition-colors cursor-pointer text-start disabled:opacity-50 disabled:cursor-not-allowed",
+        "flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 min-h-11 text-sm font-medium transition-colors cursor-pointer text-start disabled:opacity-50 disabled:cursor-not-allowed",
         className ?? "text-secondary-foreground hover:text-foreground hover:bg-surface-elevated",
         focusRing
       )}
@@ -250,13 +250,13 @@ export default function AssessmentActionButtons({
               width: 200,
               transform: menuPos.openUpward ? "translateY(-100%)" : undefined,
             }}
-            className="z-[90] rounded-xl border border-border bg-card/95 p-1.5 shadow-2xl backdrop-blur-xl"
+            className="z-[90] rounded-lg border border-border bg-card/95 p-1.5"
           >
             <MenuItem
               action="edit"
               href={actionHref("edit", assessment)}
               onClick={closeMenuAnd()}
-              iconClassName="text-violet-700 dark:text-violet-400"
+              iconClassName="text-primary"
             />
 
             {assessment.is_executed && (
@@ -264,7 +264,7 @@ export default function AssessmentActionButtons({
                 action="preview"
                 href={actionHref("preview", assessment)}
                 onClick={closeMenuAnd()}
-                iconClassName="text-sky-700 dark:text-sky-400"
+                iconClassName="text-primary"
               />
             )}
 
@@ -273,7 +273,7 @@ export default function AssessmentActionButtons({
                 action="paper"
                 label="Physical Paper"
                 onClick={closeMenuAnd(() => onOpenPaper(assessment))}
-                iconClassName="text-indigo-700 dark:text-indigo-400"
+                iconClassName="text-primary"
               />
             )}
 
@@ -283,7 +283,7 @@ export default function AssessmentActionButtons({
                 label={isCloning ? "Cloning..." : undefined}
                 disabled={isCloning}
                 onClick={closeMenuAnd(() => onClone(assessment.id))}
-                iconClassName="text-teal-700 dark:text-teal-400"
+                iconClassName="text-primary"
               />
             )}
 

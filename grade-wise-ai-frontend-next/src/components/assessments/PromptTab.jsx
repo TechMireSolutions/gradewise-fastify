@@ -28,10 +28,10 @@ export default function PromptTab({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-                <FaFileAlt className="text-indigo-500 dark:text-indigo-400 text-sm" />
+              <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center">
+                <FaFileAlt className="text-primary text-sm" />
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-semibold text-foreground">
                 AI Prompt Blueprint
               </h2>
               {aiPrompt?.languageLabel && (
@@ -54,11 +54,11 @@ export default function PromptTab({
               onClick={onCopy}
               disabled={!aiPrompt || aiPromptLoading}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 bg-btn-secondary hover:bg-indigo-500/20 border border-border hover:border-indigo-500/40 text-secondary-foreground hover:text-indigo-700 dark:hover:text-indigo-300 rounded-xl font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+                "inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 bg-btn-secondary hover:bg-primary/15 border border-border hover:border-primary/40 text-secondary-foreground hover:text-primary rounded-lg font-medium text-xs transition duration-200 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                 focusRing
               )}
             >
-              <FaCopy /> {copied ? "Copied!" : "Copy Full Prompt"}
+              <FaCopy /> {copied ? "Copied" : "Copy Full Prompt"}
             </button>
           </div>
         </div>
@@ -90,7 +90,7 @@ export default function PromptTab({
             tabIndex={0}
             aria-label="AI prompt"
             className={cn(
-              "max-h-[32rem] overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-border bg-muted p-3.5 font-mono text-xs leading-relaxed text-muted-foreground",
+              "max-h-[32rem] overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted p-3.5 font-mono text-xs leading-relaxed text-muted-foreground",
               focusRing
             )}
           >

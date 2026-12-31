@@ -6,7 +6,7 @@ export default function SuperAdminAnalyticsLifecycleCard({ assessments, executio
   return (
     <AnalyticsCard
       icon={FaClipboardList}
-      iconClassName="text-indigo-500 dark:text-indigo-400"
+      iconClassName="text-primary"
       title="Assessments in Use"
       badge={<StatusBadge variant="info">{executionRate}% in use</StatusBadge>}
       description="An assessment is in use once a student starts it. Instructors can still edit or delete it, which also removes its attempts and results."
@@ -17,7 +17,7 @@ export default function SuperAdminAnalyticsLifecycleCard({ assessments, executio
           done={assessments.executed}
           total={assessments.total}
           rate={executionRate}
-          barClassName="bg-gradient-to-r from-indigo-500 to-emerald-500"
+          barClassName="bg-primary"
         />
         <div className="grid grid-cols-2 gap-3 pt-2">
           <FigureTile

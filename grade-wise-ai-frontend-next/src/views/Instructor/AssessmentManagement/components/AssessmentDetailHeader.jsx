@@ -34,7 +34,7 @@ export default function AssessmentDetailHeader({
           <Link
             href="/instructor/assessments"
             className={cn(
-              "min-h-11 py-2 -ms-1 px-1 rounded-lg text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 font-medium text-sm transition-colors duration-150 cursor-pointer inline-flex items-center gap-1.5",
+              "min-h-11 py-2 -ms-1 px-1 rounded-md text-primary hover:text-primary-hover font-medium text-sm transition-colors duration-150 cursor-pointer inline-flex items-center gap-1.5",
               focusRing
             )}
           >
@@ -48,7 +48,7 @@ export default function AssessmentDetailHeader({
       <div className="px-6 py-5 border-b border-border bg-input">
         <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-4">
           <div className="flex-1 min-w-0">
-            <h2 className="text-2xl font-bold text-foreground mb-3 break-words text-balance">
+            <h2 className="text-2xl font-semibold text-foreground mb-3 break-words text-balance">
               {assessment.title}
             </h2>
             <div className="flex flex-wrap items-center gap-2">

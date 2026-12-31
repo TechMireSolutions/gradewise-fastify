@@ -15,7 +15,7 @@ export default function WizardFooter({ wizard, isBusy, isSaving, onClose }) {
   const { currentStep, setCurrentStep, hasUsableKey } = wizard;
 
   return (
-    <div className="sticky bottom-0 bg-input/95 backdrop-blur-md px-4 py-3 sm:px-6 sm:py-4 border-t border-border flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 z-20">
+    <div className="sticky bottom-0 bg-input/95 px-4 py-3 sm:px-6 sm:py-4 border-t border-border flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 z-20">
       <div className="w-full sm:w-auto">
         {currentStep > 1 ? (
           <Button
