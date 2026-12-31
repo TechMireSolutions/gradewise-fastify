@@ -90,5 +90,11 @@ describe("Analytics Shared Queries", () => {
       const joined = query().innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id));
       expect(joined.toSQL().sql).toMatch(ownQuestions);
     });
+
+    it("counts only completed attempts that have marks to earn", () => {
+      const text = query().toSQL().sql.replace(/\s+/g, " ");
+      expect(text).toMatch(/= 'completed' and \( select sum\(.*?\) > 0 then/);
+      expect(text).not.toMatch(/coalesce|else/);
+    });
   });
 });

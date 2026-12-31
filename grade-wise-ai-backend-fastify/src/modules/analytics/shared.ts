@@ -52,35 +52,25 @@ export async function getAttemptQuestionsWithAnswers(attemptId: number) {
 /**
  * SQL aggregate computing average percentage score (0–100) across completed
  * attempts, weighting each attempt against its own sum of generated question
- * positive marks. Falls back to raw score if no questions exist.
+ * positive marks. Attempts with no marks to earn, such as those without
+ * questions, are left out; the result is null when none count.
  *
  * The inner query names `assessment_attempts.id` in full: without a join Drizzle
  * writes only "id", which would mean the question's own id there.
  */
 export function completedAttemptPercentageAvgSql() {
-  return sql<number>`avg(
+  const totalMarks = sql`(
+    select sum(cast(gq.positive_marks as float))
+    from generated_questions gq
+    where gq.attempt_id = assessment_attempts.id)`;
+
+  return sql<number | null>`avg(
     case
-      when ${assessmentAttempts.status} = 'completed' then
-        coalesce(
-          least(
-            100,
-            greatest(
-              0,
-              (cast(${assessmentAttempts.score} as float) /
-                nullif(
-                  (select sum(cast(gq.positive_marks as float))
-                   from generated_questions gq
-                   where gq.attempt_id = assessment_attempts.id),
-                  0
-                )) * 100
-            )
-          ),
-          cast(${assessmentAttempts.score} as float)
-        )
+      when ${assessmentAttempts.status} = 'completed' and ${totalMarks} > 0 then
+        least(100, greatest(0, cast(${assessmentAttempts.score} as float) / ${totalMarks} * 100))
     end
   )`;
 }
-
 
 /** Attempts that count in class figures: staff trying an exam must not change them. */
 export const isStudentAttempt = eq(assessmentAttempts.isStaff, false);
