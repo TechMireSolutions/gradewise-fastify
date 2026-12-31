@@ -8,9 +8,11 @@ import { useParams } from "next/navigation";
 import UnenrollStudentModal from "@/components/assessments/UnenrollStudentModal.jsx";
 import StudentPicker from "@/components/enrollment/StudentPicker.jsx";
 import useStudentPicker from "@/components/enrollment/hooks/useStudentPicker.js";
+import StudentImport from "@/components/student-import/StudentImport.jsx";
+import useStudentImport from "@/components/student-import/hooks/useStudentImport.js";
 import RegisterStudentForm from "@/views/Instructor/components/RegisterStudentForm.jsx";
 import useRegisterStudent from "@/views/Instructor/hooks/useRegisterStudent.js";
-import { FaArrowLeft, FaUserGraduate, FaUserPlus, FaUsers } from "react-icons/fa";
+import { FaArrowLeft, FaFileImport, FaUserGraduate, FaUserPlus, FaUsers } from "react-icons/fa";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import AmbientBackground from "@/components/layout/AmbientBackground.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -40,6 +42,7 @@ export default function EnrollStudents() {
   } = useEnrollStudents(assessmentId);
   // Kept here, above the tabs, so ticks survive a look at the enrolled students.
   const picker = useStudentPicker({ assessmentId, onEnrollmentChange: fetchStudents });
+  const studentImport = useStudentImport({ assessmentId, onImported: fetchStudents });
   const registration = useRegisterStudent({
     assessmentId,
     showModal,
@@ -53,6 +56,7 @@ export default function EnrollStudents() {
   const tabs = [
     { value: "choose", label: "Choose Students", icon: FaUserGraduate },
     { value: "register", label: "Register New Student", icon: FaUserPlus },
+    { value: "import", label: "Import List", icon: FaFileImport },
     { value: "enrolled", label: hasRoster ? `Enrolled (${enrolledStudents.length})` : "Enrolled", icon: FaUsers },
   ];
 
@@ -64,7 +68,7 @@ export default function EnrollStudents() {
         <PageHeader
           eyebrow="Instructor Portal"
           title="Enroll Students"
-          description="Find registered students and enroll them together, or register a new one."
+          description="Enroll registered students together, register a new one, or import a whole list."
           icon={FaUsers}
         >
           <Link href="/instructor/assessments" className={btn.secondary}>
@@ -89,6 +93,8 @@ export default function EnrollStudents() {
               </div>
             </div>
           )}
+
+          {tab === "import" && <StudentImport studentImport={studentImport} />}
 
           {tab === "enrolled" && (
             <EnrolledRosterTable

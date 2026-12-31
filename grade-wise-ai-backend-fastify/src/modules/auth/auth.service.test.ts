@@ -4,7 +4,7 @@ import { db } from "../../db/index.js";
 import type { User } from "../../db/schema.js";
 import { verifyGoogleIdToken } from "../../utils/crypto.js";
 import { sendVerificationEmail } from "../../utils/email.js";
-import { googleAuthService, loginService, resendVerificationService, signupService } from "./auth.service.js";
+import { changePasswordService, googleAuthService, loginService, resendVerificationService, signupService } from "./auth.service.js";
 
 vi.mock("../../utils/email.js", () => ({
   sendVerificationEmail: vi.fn(),
@@ -29,6 +29,8 @@ function makeUser(overrides: Partial<User> = {}): User {
     uid: null,
     resetToken: null,
     resetTokenExpires: null,
+    temporaryPasswordExpires: null,
+    inviteSentAt: null,
     createdBy: null,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -107,12 +109,58 @@ describe("loginService", () => {
       }),
     ]);
 
-    const user = await loginService({
+    const result = await loginService({
       email: "super@example.com",
       password: "NewSecurePassword123!",
     });
 
-    expect(user.role).toBe("super_admin");
+    expect(result).toMatchObject({ user: { role: "super_admin" } });
+  });
+});
+
+describe("signing in with a temporary password", () => {
+  const temporary = (overrides: Partial<User> = {}) =>
+    makeUser({
+      verified: false,
+      password: bcrypt.hashSync("Kf7m-Qp3x-9Tnd", 4),
+      temporaryPasswordExpires: new Date(Date.now() + 60_000),
+      ...overrides,
+    });
+  const signIn = (password = "Kf7m-Qp3x-9Tnd") => loginService({ email: "test@example.com", password });
+  const mockUpdate = () => {
+    const set = vi.fn().mockReturnValue({ where: async () => undefined });
+    vi.spyOn(db, "update").mockReturnValue({ set } as never);
+    return set;
+  };
+
+  it("gives a one-time token to choose a password, never the account", async () => {
+    mockSelectUsers([temporary()]);
+    const set = mockUpdate();
+    const result = await signIn();
+    expect(result).toEqual({ resetId: expect.any(String) });
+    expect(JSON.stringify(set.mock.calls)).not.toContain((result as { resetId: string }).resetId);
+  });
+
+  it.each([
+    ["a wrong password", temporary(), "wrong", "INVALID_CREDENTIALS"],
+    ["an expired one", temporary({ temporaryPasswordExpires: new Date(0) }), undefined, "TEMPORARY_PASSWORD_EXPIRED"],
+    ["an account that became staff", temporary({ role: "instructor" }), undefined, "EMAIL_NOT_VERIFIED"],
+  ])("refuses %s", async (_name, user, password, message) => {
+    mockSelectUsers([user]);
+    const set = mockUpdate();
+    await expect(signIn(password)).rejects.toThrow(message);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("does not let the student keep the temporary password", async () => {
+    mockSelectUsers([temporary({ resetTokenExpires: new Date(Date.now() + 60_000) })]);
+    const set = mockUpdate();
+    await expect(changePasswordService("token", "Kf7m-Qp3x-9Tnd")).rejects.toMatchObject({ code: "SAME_PASSWORD" });
+    await changePasswordService("token", "MyOwnPassword1!");
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ verified: true, resetToken: null, temporaryPasswordExpires: null })
+    );
   });
 });
 
@@ -128,6 +176,7 @@ describe("googleAuthService", () => {
       verified: false,
       password: bcrypt.hashSync("AttackerPassword1!", 4),
       verificationToken: "sha256:x",
+      temporaryPasswordExpires: new Date(Date.now() + 60_000),
     });
     const limit = vi.fn().mockResolvedValueOnce([squatted]).mockResolvedValueOnce([]);
     vi.spyOn(db, "select").mockReturnValue({ from: () => ({ where: () => ({ limit }) }) } as never);
@@ -143,6 +192,7 @@ describe("googleAuthService", () => {
       verified: true,
       password: null,
       verificationToken: null,
+      temporaryPasswordExpires: null,
       uid: "google-uid",
     });
     mockSelectUsers([user]);
@@ -205,7 +255,7 @@ describe("resendVerificationService", () => {
 
   it("replaces the token and sends a new link to an unverified account", async () => {
     vi.mocked(sendVerificationEmail).mockResolvedValue(undefined);
-    mockSelectUsers([makeUser({ verified: false, verificationToken: "old-hash" })]);
+    mockSelectUsers([makeUser({ verified: false, password: "hash", verificationToken: "old-hash" })]);
     const set = mockUpdateUser();
 
     await expect(resendVerificationService("test@example.com")).resolves.toEqual({ sent: true });

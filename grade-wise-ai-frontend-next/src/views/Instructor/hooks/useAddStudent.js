@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import useAssessmentStore from "@/features/assessments/store.js";
 import { fetchStudentsApi } from "@/features/auth/api.js";
 import useUnenrollStudent from "@/hooks/useUnenrollStudent.js";
+import useStudentImport from "@/components/student-import/hooks/useStudentImport.js";
 import useModal from "@/hooks/useModal.js";
 import useRegisterStudent from "./useRegisterStudent.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
@@ -23,6 +24,7 @@ export default function useAddStudent() {
 
   const [mode, setMode] = useState("register");
   const [selectedAssessmentId, setSelectedAssessmentId] = useState("");
+  const [importAssessmentId, setImportAssessmentId] = useState("");
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [registeredStudents, setRegisteredStudents] = useState([]);
   const [registeredLoading, setRegisteredLoading] = useState(true);
@@ -96,6 +98,14 @@ export default function useAddStudent() {
 
   const registration = useRegisterStudent({ showModal, onRegistered: loadRegisteredStudents });
 
+  const studentImport = useStudentImport({
+    assessmentId: importAssessmentId,
+    onImported: () => {
+      loadRegisteredStudents();
+      loadEnrolled();
+    },
+  });
+
   return {
     mode,
     setMode,
@@ -107,6 +117,9 @@ export default function useAddStudent() {
     registeredStudents,
     registeredLoading,
     registration,
+    studentImport,
+    importAssessmentId,
+    setImportAssessmentId,
     assessments,
     unenroll,
     assessmentsError,

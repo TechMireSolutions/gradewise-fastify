@@ -20,3 +20,11 @@ export function frontendOrigins(): string[] {
 export function isAsyncJobsRequested(): boolean {
   return process.env["USE_ASYNC_JOBS"] === "true";
 }
+
+const DEFAULT_INVITE_DAILY_LIMIT = 400;
+
+/** Invitation emails sent per day, over all instructors. */
+export function inviteDailyLimit(): number {
+  const limit = Number(process.env["INVITE_DAILY_LIMIT"]);
+  return Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_INVITE_DAILY_LIMIT;
+}

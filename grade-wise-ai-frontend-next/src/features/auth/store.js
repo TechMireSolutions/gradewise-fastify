@@ -24,8 +24,10 @@ const useAuthStore = create(
         return response.data.user;
       },
 
+      /** Returns `{ resetId }` instead of the user when a temporary password must be replaced first. */
       login: async (credentials) => {
         const response = await loginApi(credentials);
+        if (response.data.passwordSetupRequired) return { resetId: response.data.resetId };
         set({ user: response.data.user });
         return response.data.user;
       },

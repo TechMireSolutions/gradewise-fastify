@@ -40,6 +40,7 @@ trigger: glob
 - Types: `multiple_choice` (4 options), `short_answer`, `fill_in_the_blank`, `true_false`, `matching` (3 left, 4 right).
 - Assessments can be edited and deleted even after students have taken them. Deleting also removes enrollments, attempts, questions and answers in one transaction, and the UI must warn first (`AssessmentDeleteModal`).
 - Students are enrolled in bulk through `POST /api/assessments/:id/enrollments`, which skips those already enrolled. Its undo never removes a student who has started the exam.
+- Many students are registered at once through `POST /api/students/import` (500 per request, 1,000 new accounts per instructor per day). Accounts and enrollments are saved together, and existing accounts are never changed. `POST /api/students/reissue` works only for students this instructor registered who have never signed in: anything wider would let an instructor take over an account.
 - Cloning (`POST /api/assessments/:id/clone`) copies details and blocks in one transaction, prefixes the title with "Clone of " and resets `is_executed`.
 
 ## Taking an exam

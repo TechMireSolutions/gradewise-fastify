@@ -3,6 +3,7 @@ import { assessmentAttempts, users, enrollments } from "../../db/schema.js";
 import { eq, and, inArray, notExists } from "drizzle-orm";
 import { AppError, ConflictError } from "../../utils/errors.js";
 import { normalizeEmail } from "../../utils/credentials.js";
+import type { Transaction } from "../auth/user-accounts.js";
 import { loadAssessmentForManagement } from "./assessments-common.js";
 
 export async function enrollStudentService(
@@ -39,6 +40,29 @@ export async function enrollStudentService(
     .values({ assessmentId, studentId });
 }
 
+/** Enrolls students as part of a larger save. The caller has checked access to the assessment. */
+export async function enrollStudentsWithin(trx: Transaction, assessmentId: number, studentIds: number[]) {
+  // The lock keeps an account from being deleted before its enrollment is saved.
+  const students = await trx
+    .select({ id: users.id })
+    .from(users)
+    .where(and(inArray(users.id, studentIds), eq(users.role, "student")))
+    .for("key share");
+  const added =
+    students.length === 0
+      ? []
+      : await trx
+          .insert(enrollments)
+          .values(students.map(({ id }) => ({ assessmentId, studentId: id })))
+          .onConflictDoNothing()
+          .returning({ studentId: enrollments.studentId });
+  return {
+    enrolledIds: added.map(({ studentId }) => studentId),
+    alreadyEnrolled: students.length - added.length,
+    unavailable: studentIds.length - students.length,
+  };
+}
+
 /**
  * Enrolls every given student who is not enrolled yet, so sending the same list twice is
  * harmless. Ids that belong to no student are left out and counted.
@@ -51,28 +75,7 @@ export async function enrollStudentsService(
 ) {
   await loadAssessmentForManagement(assessmentId, userId, role);
   const requested = [...new Set(studentIds)];
-
-  return db.transaction(async (trx) => {
-    // The lock keeps an account from being deleted before its enrollment is saved.
-    const students = await trx
-      .select({ id: users.id })
-      .from(users)
-      .where(and(inArray(users.id, requested), eq(users.role, "student")))
-      .for("key share");
-    const added =
-      students.length === 0
-        ? []
-        : await trx
-            .insert(enrollments)
-            .values(students.map(({ id }) => ({ assessmentId, studentId: id })))
-            .onConflictDoNothing()
-            .returning({ studentId: enrollments.studentId });
-    return {
-      enrolledIds: added.map(({ studentId }) => studentId),
-      alreadyEnrolled: students.length - added.length,
-      unavailable: requested.length - students.length,
-    };
-  });
+  return db.transaction((trx) => enrollStudentsWithin(trx, assessmentId, requested));
 }
 
 /** Takes back enrollments just made. Students who have started the exam since then stay enrolled. */

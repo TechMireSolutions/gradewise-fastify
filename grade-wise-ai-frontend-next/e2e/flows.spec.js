@@ -65,6 +65,8 @@ test("removing a student asks first", async ({ page, context, baseURL }) => {
 
   await page.goto("/instructor/students");
   await page.getByRole("tab", { name: /register/i }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: /import/i })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: /enroll/i })).toBeFocused();
   await page.getByRole("button", { name: /(remove|unenroll).*sana/i }).click();
   const dialog = page.getByRole("dialog");

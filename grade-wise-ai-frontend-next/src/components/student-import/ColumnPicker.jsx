@@ -1,0 +1,77 @@
+import { useState } from "react";
+import { FaColumns } from "react-icons/fa";
+import { Button, Label, Select } from "@/components/ui/index.js";
+
+const FIELDS = [
+  { name: "name", label: "Name", isOptional: false },
+  { name: "lastName", label: "Last name", isOptional: true },
+  { name: "email", label: "Email", isOptional: false },
+];
+
+/** Which column holds what. Opens by itself when the columns were not recognised. */
+export default function ColumnPicker({ studentImport }) {
+  const { rows, layout, changeLayout, busy } = studentImport;
+  const { hasHeader, columns } = layout;
+  const isMissing = columns.name === null || columns.email === null;
+  const [isOpen, setIsOpen] = useState(isMissing);
+
+  return (
+    <div className="space-y-3">
+      {isMissing && (
+        <p role="alert" className="text-sm font-medium text-amber-700 dark:text-amber-400">
+          Choose which columns hold the names and the email addresses.
+        </p>
+      )}
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-expanded={isOpen}
+        aria-controls="import-columns"
+      >
+        <FaColumns aria-hidden="true" />
+        {isOpen ? "Hide columns" : "Change columns"}
+      </Button>
+      {isOpen && (
+        <div id="import-columns" className="space-y-3 rounded-xl border border-border bg-input/50 p-4">
+          <div className="grid gap-3 @2xl:grid-cols-3">
+            {FIELDS.map(({ name, label, isOptional }) => (
+              <div key={name}>
+                <Label htmlFor={`import-column-${name}`}>{label} column</Label>
+                <Select
+                  id={`import-column-${name}`}
+                  value={columns[name] ?? ""}
+                  disabled={busy !== null}
+                  onChange={({ target }) =>
+                    changeLayout({ columns: { ...columns, [name]: target.value === "" ? null : Number(target.value) } })
+                  }
+                >
+                  {(isOptional || columns[name] === null) && (
+                    <option value="">{isOptional ? "None" : "Choose a column"}</option>
+                  )}
+                  {rows[0].map((cell, index) => (
+                    <option key={index} value={index}>
+                      {index + 1}: {cell || "(empty)"}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            ))}
+          </div>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={hasHeader}
+              disabled={busy !== null}
+              onChange={() => changeLayout({ hasHeader: !hasHeader })}
+              className="size-5 shrink-0 cursor-pointer accent-indigo-600"
+            />
+            The first row is a heading, not a student
+          </label>
+          <p className="text-xs text-muted-foreground">Changing the columns reads the list again and undoes your corrections.</p>
+        </div>
+      )}
+    </div>
+  );
+}

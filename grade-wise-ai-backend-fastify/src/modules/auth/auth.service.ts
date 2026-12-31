@@ -1,11 +1,19 @@
 import bcrypt from "bcryptjs";
 import { db, enrollments, assessments, users } from "../../db/index.js";
-import { exists, eq, and, or, desc } from "drizzle-orm";
+import { exists, eq, and, or, desc, sql } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
 import { isDevelopment } from "../../config/env.js";
 import { isAdminRole } from "../../constants/roles.js";
 import { normalizeEmail } from "../../utils/credentials.js";
-import { createManualUser, findUserByEmail, findUserById } from "./user-accounts.js";
+import {
+  createManualUser,
+  findUserByEmail,
+  findUserById,
+  isAwaitingFirstSignIn,
+  NO_PENDING_SIGN_IN,
+  signInStatusColumn,
+} from "./user-accounts.js";
+import { issueResetToken } from "./auth-recovery.service.js";
 import {
   ServiceUnavailableError,
   ConflictError,
@@ -53,6 +61,8 @@ export async function getRegisteredStudentsService(requesterId: number, requeste
       email: users.email,
       role: users.role,
       createdAt: users.createdAt,
+      signInStatus: signInStatusColumn,
+      canReissue: sql<boolean>`(${users.createdBy} = ${requesterId} and ${isAwaitingFirstSignIn}) is true`,
     })
     .from(users)
     .where(whereClause)
@@ -149,9 +159,7 @@ export async function googleAuthService(input: {
           uid: verified.uid,
           verified: true,
           password: null,
-          verificationToken: null,
-          resetToken: null,
-          resetTokenExpires: null,
+          ...NO_PENDING_SIGN_IN,
           updatedAt: new Date(),
         })
         .where(eq(users.id, user.id))
@@ -165,13 +173,31 @@ export async function googleAuthService(input: {
 
 // ─── Login ────────────────────────────────────────────────────────────────────
 
+/**
+ * Checks a temporary password handed out by an instructor. It never signs the
+ * student in: it only gives the one-time token for choosing their own password.
+ */
+async function exchangeTemporaryPassword(user: User, password: string): Promise<{ resetId: string }> {
+  // Someone given a staff role meanwhile must prove the address is theirs.
+  if (user.role !== "student") throw new UnauthorizedError("EMAIL_NOT_VERIFIED");
+  if (!user.password || !(await bcrypt.compare(password, user.password))) {
+    throw new UnauthorizedError("INVALID_CREDENTIALS");
+  }
+  if (!user.temporaryPasswordExpires || user.temporaryPasswordExpires < new Date()) {
+    throw new UnauthorizedError("TEMPORARY_PASSWORD_EXPIRED");
+  }
+  return { resetId: await issueResetToken(user.id) };
+}
+
+/** Returns the account, or a `resetId` when the student must first choose their own password. */
 export async function loginService(input: {
   email: string;
   password: string;
-}): Promise<User> {
+}): Promise<{ user: User } | { resetId: string }> {
   const user = await findUserByEmail(input.email);
   if (!user) throw new UnauthorizedError("INVALID_CREDENTIALS");
   if (user.provider === "google") throw new UnauthorizedError("USE_GOOGLE_SIGNIN");
+  if (user.temporaryPasswordExpires) return exchangeTemporaryPassword(user, input.password);
   if (!user.verified && !isDevelopment()) {
     throw new UnauthorizedError("EMAIL_NOT_VERIFIED");
   }
@@ -192,7 +218,7 @@ export async function loginService(input: {
     }
   }
 
-  return user;
+  return { user };
 }
 
 // ─── Remembered / 1-Click Login ────────────────────────────────────────────────

@@ -28,7 +28,7 @@ function SetNewPassword() {
           compact
           icon={FaKey}
           title="Set New Password"
-          subtitle="Enter your new password below to complete the reset"
+          subtitle="Choose the password you will sign in with from now on"
         />
         <SetNewPasswordForm
           formData={formData}

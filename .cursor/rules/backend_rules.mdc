@@ -34,6 +34,8 @@ trigger: glob
 
 - Open every session with `issueSession()` (`utils/session.ts`), then `setAuthCookie()`. The token carries a credential fingerprint, so a password change ends other sessions. `clearAuthCookie()` on logout also clears that account's remember cookie.
 - Email verification and reset tokens are stored only as hashes (`generateOneTimeToken`, `hashOneTimeToken`).
+- Imported students start unverified: with no password (invited by email) or with `temporaryPasswordExpires` set (password handed out). `isAwaitingFirstSignIn` in `user-accounts.ts` is the one definition. A temporary password never opens a session: `loginService` returns a one-time `resetId` for choosing a new one. Only its hash is stored; never log it.
+- `perAccountLimit()` limits sign-in tries per account beside the wider per-IP limit, because a class shares one address.
 - One-click sign-in needs the httpOnly `gradewise_remember_<userId>` cookie (`utils/remember-token.ts`). Knowing an email or id is never enough.
 - Google sign-in: the client sends `{ idToken }`; verify with `verifyGoogleIdToken()`. Needs `FIREBASE_PROJECT_ID`.
 - The first super admin is seeded from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` by `npm run db:seed`, only when none exists.
@@ -55,6 +57,7 @@ trigger: glob
 - Use `maxOutputTokens`, and pass an `abortSignal` using the limits in `ai/timeouts.ts`.
 - Student-written text is untrusted: rules go in `system`, answers only as JSON data.
 - Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors and students may supply their own keys (`modules/config/byok.service.ts`). Keys and models live in `system_configs` under `<PURPOSE>_<PROVIDER>_KEYS` / `_MODEL`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
+- Invitation emails go through `queue/invitations.ts` (ids only, one a second, `INVITE_DAILY_LIMIT` a day), so they cannot use up the mail account that password resets need.
 - Long AI work goes through BullMQ when `USE_ASYNC_JOBS=true`, with a synchronous fallback when Redis is unavailable.
 
 ## Tests

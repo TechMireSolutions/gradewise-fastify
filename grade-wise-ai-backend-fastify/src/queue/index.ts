@@ -5,20 +5,11 @@ import {
   generateQuestionsForAttempt,
   loadAttemptQuestions,
 } from "../modules/student-assessments/generation.js";
-import { errorMessage } from "../utils/errors.js";
+import { getQueueConnection, wasAdded } from "./shared.js";
 
 export const ASSESSMENT_GENERATION_QUEUE = "assessment-generation";
 
-/** BullMQ waits forever for a lost connection, so stop waiting after this long. */
-const ENQUEUE_TIMEOUT_MS = 5_000;
-
 let queue: Queue | null = null;
-
-function getQueueConnection() {
-  const url = process.env["REDIS_URL"];
-  if (!url) return null;
-  return { url };
-}
 
 export function getAssessmentQueue(): Queue | null {
   if (!isRedisEnabled()) return null;
@@ -56,19 +47,7 @@ export async function enqueueAssessmentGeneration(
     removeOnFail: true,
   });
 
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new Error("Timed out adding the job")), ENQUEUE_TIMEOUT_MS);
-  });
-  try {
-    await Promise.race([added, timeout]);
-    return true;
-  } catch (err) {
-    console.error("[Queue] Could not queue generation:", errorMessage(err));
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
+  return wasAdded(added, "generation");
 }
 
 export function startAssessmentWorker(): Worker | null {

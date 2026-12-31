@@ -77,6 +77,17 @@ export function sendVerificationEmail(email: string, name: string, token: string
   });
 }
 
+export function sendInvitationEmail(email: string, name: string, resetId: string): Promise<void> {
+  return sendLinkEmail(email, {
+    subject: "Your GradeWise AI account is ready",
+    heading: `Welcome to GradeWise AI, ${safeEmailName(name)}!`,
+    intro: "Your instructor created an account for you. Click below to choose your password.",
+    path: `/reset-password/${resetId}`,
+    button: "Choose Password",
+    note: "This link can be used once and expires in 7 days. After that, use “Forgot password” on the sign-in page. If you don't know why you received this, ignore this email.",
+  });
+}
+
 export function sendPasswordResetEmail(email: string, name: string, resetId: string): Promise<void> {
   return sendLinkEmail(email, {
     subject: "Reset your GradeWise AI password",

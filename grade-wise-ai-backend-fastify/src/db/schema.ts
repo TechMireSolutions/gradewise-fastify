@@ -66,6 +66,10 @@ export const users = pgTable(
     uid: text("uid"),
     resetToken: text("reset_token"),
     resetTokenExpires: timestamp("reset_token_expires"),
+    /** Set only while the password is one an instructor handed out. */
+    temporaryPasswordExpires: timestamp("temporary_password_expires"),
+    /** When the invitation to choose a first password was emailed. */
+    inviteSentAt: timestamp("invite_sent_at"),
     createdBy: integer("created_by").references((): AnyPgColumn => users.id, {
       onDelete: "set null",
     }),
