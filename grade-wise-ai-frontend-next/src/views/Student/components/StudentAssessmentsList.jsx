@@ -33,7 +33,7 @@ export default function StudentAssessmentsList({
           title="No assessments yet"
           description={
             isStaff
-              ? 'To take an exam, open it in the Instructor dashboard and choose "Take this exam myself".'
+              ? 'Exams you create appear here. To take another exam you manage, open it in the Instructor dashboard and choose "Take this exam myself".'
               : "You don't have any assessments assigned at this time. Check back later or contact your instructor."
           }
           className="shadow-none border-0 bg-transparent py-12"

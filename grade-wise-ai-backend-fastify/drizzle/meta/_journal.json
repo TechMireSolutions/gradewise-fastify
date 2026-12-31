@@ -127,6 +127,13 @@
       "when": 1798723139813,
       "tag": "0017_shocking_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798737222656,
+      "tag": "0018_enroll-assessment-owners",
+      "breakpoints": true
     }
   ]
 }

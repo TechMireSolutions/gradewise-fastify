@@ -1,6 +1,6 @@
 import { db } from "../../db/index.js";
 import { assessmentAttempts, users, enrollments } from "../../db/schema.js";
-import { eq, and, inArray, notExists } from "drizzle-orm";
+import { eq, and, inArray, ne, notExists } from "drizzle-orm";
 import { AppError, ConflictError } from "../../utils/errors.js";
 import { normalizeEmail } from "../../utils/credentials.js";
 import type { Transaction } from "../auth/user-accounts.js";
@@ -78,6 +78,11 @@ export async function enrollStudentsService(
   return db.transaction((trx) => enrollStudentsWithin(trx, assessmentId, requested));
 }
 
+/** Enrolls the owner of a new assessment, so that it is ready for them to take. */
+export async function enrollOwner(trx: Transaction, assessmentId: number, ownerId: number): Promise<void> {
+  await trx.insert(enrollments).values({ assessmentId, studentId: ownerId });
+}
+
 /** Lets staff take an exam they manage. Doing it again changes nothing. */
 export async function enrollMyselfService(assessmentId: number, userId: number, role: string): Promise<void> {
   await loadAssessmentForManagement(assessmentId, userId, role);
@@ -124,12 +129,13 @@ export async function unenrollStudentService(
     .where(and(eq(enrollments.assessmentId, assessmentId), eq(enrollments.studentId, studentId)));
 }
 
+/** Everyone enrolled except the owner, who always is and is not one of the class. */
 export async function getEnrolledStudentsService(
   assessmentId: number,
   userId: number,
   role: string
 ) {
-  await loadAssessmentForManagement(assessmentId, userId, role);
+  const { instructorId } = await loadAssessmentForManagement(assessmentId, userId, role);
   return db
     .select({
       id: users.id,
@@ -140,5 +146,5 @@ export async function getEnrolledStudentsService(
     })
     .from(enrollments)
     .innerJoin(users, eq(enrollments.studentId, users.id))
-    .where(eq(enrollments.assessmentId, assessmentId));
+    .where(and(eq(enrollments.assessmentId, assessmentId), ne(enrollments.studentId, instructorId)));
 }

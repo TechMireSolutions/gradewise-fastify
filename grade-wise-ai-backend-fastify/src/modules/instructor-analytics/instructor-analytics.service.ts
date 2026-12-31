@@ -7,7 +7,7 @@ import {
   users,
   enrollments,
 } from "../../db/schema.js";
-import { eq, and, sql, desc, inArray, isNotNull, or } from "drizzle-orm";
+import { eq, and, sql, desc, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { assessmentsInScope, loadAssessmentForManagement } from "../assessments/assessments-common.js";
 import { roundScore } from "../../utils/scores.js";
 import {
@@ -99,13 +99,16 @@ function formatDuration(startedAt: Date | null, completedAt: Date | null, status
   return "—";
 }
 
-/** Everyone enrolled, plus students who were removed after finishing: their results are kept. */
+/**
+ * Everyone enrolled, plus students who were removed after finishing: their results are kept.
+ * The owner is always enrolled, so they are listed only once they have finished the exam.
+ */
 export async function getAssessmentStudents(
   assessmentId: number,
   userId: number,
   role: string
 ) {
-  await loadAssessmentForManagement(assessmentId, userId, role);
+  const { instructorId } = await loadAssessmentForManagement(assessmentId, userId, role);
 
   const students = await db
     .select({
@@ -122,7 +125,7 @@ export async function getAssessmentStudents(
     )
     .where(
       or(
-        isNotNull(enrollments.id),
+        and(isNotNull(enrollments.id), ne(users.id, instructorId)),
         inArray(
           users.id,
           db
