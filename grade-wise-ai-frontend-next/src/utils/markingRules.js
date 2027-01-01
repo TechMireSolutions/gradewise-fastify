@@ -122,6 +122,7 @@ export function describeMarking(rule, language = "en") {
     notes: getTypeNotes(rule, penalty, text),
     criteria: (rule.marking?.criteria ?? []).map((criterion) => ({
       name: getCriterionName(criterion, language),
+      description: criterion.description ?? "",
       weight: criterion.weight,
     })),
   };

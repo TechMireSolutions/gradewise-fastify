@@ -1,5 +1,5 @@
+import MarkingCriteria from "@/components/assessments/MarkingCriteria.jsx";
 import { describeMarking, getMarkingText } from "@/utils/markingRules.js";
-import { MarkingCriteria } from "./ExamMarkingRules.jsx";
 
 /** What the question on screen is worth and how it is marked. */
 export default function QuestionMarking({ question, language }) {
@@ -19,7 +19,7 @@ export default function QuestionMarking({ question, language }) {
       {notes.map((note) => (
         <p key={note} className="text-pretty">{note}</p>
       ))}
-      <MarkingCriteria criteria={criteria} language={language} />
+      <MarkingCriteria criteria={criteria} intro={text.criteria} />
     </div>
   );
 }

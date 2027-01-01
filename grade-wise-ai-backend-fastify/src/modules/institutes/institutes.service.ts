@@ -99,11 +99,26 @@ export async function createInstituteService(input: CreateInstituteInput, reques
 
 export async function getInstituteService(instituteId: number, requester: Requester) {
   const access = await requireInstituteStaff(instituteId, requester);
-  const { teacherStudentAccess, teachersCanCreate, teachersCanChangeMarks, adminAssessmentAccess, allowsPrivateUse, endsAtClose } =
-    access.institute;
+  const {
+    teacherStudentAccess,
+    teachersCanCreate,
+    teachersCanChangeMarking,
+    teachersCanChangeMarks,
+    adminAssessmentAccess,
+    allowsPrivateUse,
+    endsAtClose,
+  } = access.institute;
   return {
     ...(await describeInstitute(access)),
-    settings: { teacherStudentAccess, teachersCanCreate, teachersCanChangeMarks, adminAssessmentAccess, allowsPrivateUse, endsAtClose },
+    settings: {
+      teacherStudentAccess,
+      teachersCanCreate,
+      teachersCanChangeMarking,
+      teachersCanChangeMarks,
+      adminAssessmentAccess,
+      allowsPrivateUse,
+      endsAtClose,
+    },
   };
 }
 

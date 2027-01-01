@@ -124,6 +124,7 @@ export function toCriterionResults(criteria: MarkingCriterion[], marks: number[]
     const earned = roundScore(Math.max(0, Math.min(maxMarks, marks[index] ?? 0)));
     return {
       criterion: criterionName(criterion),
+      ...(criterion.description && { description: criterion.description }),
       ...("key" in criterion && { key: criterion.key }),
       status: earned >= maxMarks ? "met" : earned > 0 ? "partial" : "missed",
       marks: earned,

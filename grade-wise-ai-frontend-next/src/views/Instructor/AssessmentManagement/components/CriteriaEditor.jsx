@@ -3,7 +3,7 @@
 import { FiPlus, FiTrash2 } from "react-icons/fi";
 import { cn } from "@/lib/cn.js";
 import { btnSm, focusRing } from "@/lib/ui.js";
-import { FormFieldError, Input } from "@/components/ui/index.js";
+import { FormFieldError, Input, Textarea } from "@/components/ui/index.js";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { addCriterion, getTotalWeight, shareEqually } from "../utils/blockMarking.js";
 import { focusField } from "../utils/focusField.js";
@@ -27,11 +27,11 @@ export default function CriteriaEditor({ index, criteria, error, onChange, onBlu
     <fieldset id={groupId} tabIndex={-1} className="min-w-0 space-y-3 focus:outline-none" aria-describedby={`${groupId}-hint${error ? ` ${groupId}-error` : ""}`}>
       <legend className="mb-1 text-sm font-medium text-secondary-foreground">Marking criteria</legend>
       <p id={`${groupId}-hint`} className="text-xs text-muted-foreground text-pretty">
-        The AI gives marks for each one. Students see them before and during the exam. Write names in the exam&apos;s
-        language; the three standard ones are translated.
+        The AI gives marks for each one. Students see them before and during the exam. Write in the exam&apos;s
+        language; only the three standard names are translated.
       </p>
       <ul className="space-y-2">
-        {criteria.map(({ id, name, weight }, row) => (
+        {criteria.map(({ id, name, weight, description }, row) => (
           <li key={id} className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 @sm:grid-cols-[minmax(0,1fr)_5.5rem_2.75rem]">
             {/* On a phone the name has a line of its own, so that it can be read. */}
             <div className="col-span-full @sm:col-span-1">
@@ -79,6 +79,36 @@ export default function CriteriaEditor({ index, criteria, error, onChange, onBlu
             >
               <FiTrash2 aria-hidden="true" />
             </button>
+            <div className="col-span-full">
+              {description === undefined ? (
+                <button
+                  type="button"
+                  aria-label={`Add a description to criterion ${row + 1}`}
+                  onClick={() => {
+                    edit(row, "description", "");
+                    focusField(`${groupId}-description-${row}`);
+                  }}
+                  disabled={disabled}
+                  className={cn(btnSm.secondary, focusRing)}
+                >
+                  <FiPlus aria-hidden="true" />
+                  Add description
+                </button>
+              ) : (
+                <Textarea
+                  id={`${groupId}-description-${row}`}
+                  aria-label={`What earns the marks of criterion ${row + 1}`}
+                  rows={2}
+                  dir="auto"
+                  value={description}
+                  maxLength={ASSESSMENT_LIMITS.MAX_CRITERION_DESCRIPTION}
+                  placeholder="What earns these marks? For example: Gives at least one real example"
+                  onChange={(event) => edit(row, "description", event.target.value)}
+                  onBlur={onBlur}
+                  disabled={disabled}
+                />
+              )}
+            </div>
           </li>
         ))}
       </ul>

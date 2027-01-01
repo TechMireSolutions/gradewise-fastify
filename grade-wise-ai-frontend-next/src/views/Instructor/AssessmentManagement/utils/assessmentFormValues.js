@@ -1,4 +1,5 @@
 import { getDefaultMarking, toFormMarking, toPayloadMarking } from "./blockMarking.js";
+import { applyMarkingSet, getMarkingKey } from "./markingSets.js";
 import { getTypeMeta } from "./questionBlockTypes.js";
 import { createUniqueId } from "./uniqueId.js";
 
@@ -32,7 +33,7 @@ export function makeLinkEntry(url = "") {
 export function makeBlockEntry(raw = {}) {
   const type = raw.questionType || raw.question_type || "multiple_choice";
   const meta = getTypeMeta(type);
-  return {
+  const block = {
     id: raw.id || createUniqueId("block"),
     questionType: meta.value,
     questionCount:
@@ -77,11 +78,14 @@ export function makeBlockEntry(raw = {}) {
         : raw.negativeMarks ?? meta.defaultNegativeMarks,
     // The API sends null for a block without rules. Presets and older templates say nothing, and start like new blocks.
     marking: raw.marking === undefined ? getDefaultMarking(meta.value) : toFormMarking(raw.marking),
+    markingSetId: raw.markingSetId ?? raw.marking_set_id ?? null,
     instructions: raw.instructions ?? "",
     difficulty: raw.difficulty ?? "",
     pageFrom: raw.pageFrom ?? raw.page_from ?? "",
     pageTo: raw.pageTo ?? raw.page_to ?? "",
   };
+  // What is saved now, which may stay even where an institute has fixed its rules since.
+  return typeof raw.id === "number" ? { ...block, savedMarking: getMarkingKey(block) } : block;
 }
 
 /** The number that was typed, or `fallback` when blank. One outside the limits stays, with an error to explain it. */
@@ -101,6 +105,14 @@ const settlePage = (value) => settleNumber(value, "");
 
 /** The block after typing `value` into one of its fields. */
 export function changeBlockField(block, field, value) {
+  // `value` is the set to take the marking from, or null to go on with rules of its own.
+  if (field === "markingSet") return value ? applyMarkingSet(block, value) : { ...block, markingSetId: null };
+  const changed = changeField(block, field, value);
+  const isMarking = ["questionType", "positiveMarks", "negativeMarks", "marking"].includes(field);
+  return isMarking ? { ...changed, markingSetId: null } : changed;
+}
+
+function changeField(block, field, value) {
   if (field === "questionType") {
     const usesDefaultDuration =
       Number(block.durationPerQuestion) === getTypeMeta(block.questionType).defaultDuration;
@@ -164,6 +176,7 @@ export function toBlockPayload(block) {
     positiveMarks: settlePositiveMarks(block.positiveMarks, meta),
     negativeMarks: settleNegativeMarks(block.negativeMarks),
     marking: toPayloadMarking(block.marking),
+    markingSetId: block.markingSetId ?? null,
     instructions: block.instructions?.trim() || null,
     difficulty: block.difficulty || null,
     pageFrom: settlePage(block.pageFrom) || null,

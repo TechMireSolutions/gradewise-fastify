@@ -193,7 +193,7 @@ test("a teacher sees neither staff nor settings, and creates an exam for the ins
     path === "/assessments" && request.method() === "POST" ? { ...exam, title: "Forces" } : undefined);
   await mockApi({ page, context, baseURL }, respond, instructor);
   await page.goto("/instructor/institutes/7?tab=settings");
-  await expect(page.getByRole("tab")).toHaveText(["Assessments", "Exams", "Classes", "Students"]);
+  await expect(page.getByRole("tab")).toHaveText(["Assessments", "Exams", "Classes", "Students", "Marking"]);
 
   await page.getByRole("main").getByRole("link", { name: /create/i }).first().click();
   await expect(page).toHaveURL(/create\?institute=7/);

@@ -24,7 +24,7 @@ const institute: Institute = {
   teachersCanCreate: true,
   teachersCanChangeMarks: true,
   adminAssessmentAccess: "edit",
-  allowsPrivateUse: false, endsAtClose: true,
+  allowsPrivateUse: false, endsAtClose: true, teachersCanChangeMarking: true,
   createdBy: null,
   createdAt: new Date(),
   updatedAt: new Date(),

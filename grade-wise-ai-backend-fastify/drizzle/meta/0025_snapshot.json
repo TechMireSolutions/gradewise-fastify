@@ -1,5 +1,5 @@
 {
-  "id": "1b25bdb0-7c7d-43f7-948f-7e9e3bbb344c",
+  "id": "28d3cd6e-ec59-4652-9bb8-8768fcf2a19c",
   "prevId": "f196efb2-9acf-4c65-a709-42d1021ea7fb",
   "version": "7",
   "dialect": "postgresql",
@@ -1638,13 +1638,6 @@
           "notNull": true,
           "default": true
         },
-        "teachers_can_change_marks": {
-          "name": "teachers_can_change_marks",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
         "admin_assessment_access": {
           "name": "admin_assessment_access",
           "type": "text",
@@ -1661,6 +1654,13 @@
         },
         "ends_at_close": {
           "name": "ends_at_close",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "teachers_can_change_marking": {
+          "name": "teachers_can_change_marking",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -1725,8 +1725,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.mark_changes": {
-      "name": "mark_changes",
+    "public.marking_sets": {
+      "name": "marking_sets",
       "schema": "",
       "columns": {
         "id": {
@@ -1735,80 +1735,127 @@
           "primaryKey": true,
           "notNull": true
         },
-        "answer_id": {
-          "name": "answer_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_by": {
-          "name": "changed_by",
+        "owner_id": {
+          "name": "owner_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "changed_at": {
-          "name": "changed_at",
-          "type": "timestamp with time zone",
+        "institute_id": {
+          "name": "institute_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "question_type": {
+          "name": "question_type",
+          "type": "question_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "positive_marks": {
+          "name": "positive_marks",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "negative_marks": {
+          "name": "negative_marks",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "marking": {
+          "name": "marking",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         },
-        "score": {
-          "name": "score",
-          "type": "numeric(5, 2)",
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
           "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "previous_score": {
-          "name": "previous_score",
-          "type": "numeric(5, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "previous_is_correct": {
-          "name": "previous_is_correct",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "previous_breakdown": {
-          "name": "previous_breakdown",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {
-        "mark_changes_answer_idx": {
-          "name": "mark_changes_answer_idx",
+        "marking_sets_owner_name_idx": {
+          "name": "marking_sets_owner_name_idx",
           "columns": [
             {
-              "expression": "answer_id",
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "question_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "name",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "marking_sets_institute_name_idx": {
+          "name": "marking_sets_institute_name_idx",
+          "columns": [
+            {
+              "expression": "institute_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "question_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "mark_changes_answer_id_student_answers_id_fk": {
-          "name": "mark_changes_answer_id_student_answers_id_fk",
-          "tableFrom": "mark_changes",
-          "tableTo": "student_answers",
+        "marking_sets_owner_id_users_id_fk": {
+          "name": "marking_sets_owner_id_users_id_fk",
+          "tableFrom": "marking_sets",
+          "tableTo": "users",
           "columnsFrom": [
-            "answer_id"
+            "owner_id"
           ],
           "columnsTo": [
             "id"
@@ -1816,24 +1863,29 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "mark_changes_changed_by_users_id_fk": {
-          "name": "mark_changes_changed_by_users_id_fk",
-          "tableFrom": "mark_changes",
-          "tableTo": "users",
+        "marking_sets_institute_id_institutes_id_fk": {
+          "name": "marking_sets_institute_id_institutes_id_fk",
+          "tableFrom": "marking_sets",
+          "tableTo": "institutes",
           "columnsFrom": [
-            "changed_by"
+            "institute_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "marking_sets_one_owner": {
+          "name": "marking_sets_one_owner",
+          "value": "num_nonnulls(\"marking_sets\".\"owner_id\", \"marking_sets\".\"institute_id\") = 1"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.physical_papers": {
@@ -2166,6 +2218,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "marking_set_id": {
+          "name": "marking_set_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "instructions": {
           "name": "instructions",
           "type": "text",
@@ -2233,6 +2291,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "question_blocks_marking_set_id_marking_sets_id_fk": {
+          "name": "question_blocks_marking_set_id_marking_sets_id_fk",
+          "tableFrom": "question_blocks",
+          "tableTo": "marking_sets",
+          "columnsFrom": [
+            "marking_set_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "question_blocks_created_by_users_id_fk": {

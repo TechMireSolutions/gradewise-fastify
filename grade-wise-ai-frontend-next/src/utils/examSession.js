@@ -37,7 +37,8 @@ export function formatTime(totalSeconds) {
 
 /** Seconds left at which students are told the time. Each needs a matching exam translation. */
 export const EXAM_TIME_MARKS = [300, 60, 10];
-export const QUESTION_TIME_MARKS = [10];
+/** The marks every student sees as a message. The others are only read out by screen readers. */
+export const VISIBLE_TIME_MARKS = [300, 60];
 
 /**
  * The mark passed between two timer readings, or null. A sleeping tab can skip

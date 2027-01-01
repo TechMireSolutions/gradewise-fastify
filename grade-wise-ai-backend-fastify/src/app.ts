@@ -17,6 +17,7 @@ import authModule from "./modules/auth/index.js";
 import assessmentsModule from "./modules/assessments/index.js";
 import assessmentDraftsModule from "./modules/assessment-drafts/index.js";
 import assessmentTemplatesModule from "./modules/assessment-templates/index.js";
+import markingSetsModule from "./modules/marking-sets/index.js";
 import physicalPapersModule from "./modules/physical-papers/index.js";
 import configModule, { publicSettingsModule } from "./modules/config/index.js";
 import studentAssessmentsModule from "./modules/student-assessments/index.js";
@@ -78,6 +79,7 @@ export function buildApp() {
   app.register(assessmentsModule, { prefix: "/api/assessments" });
   app.register(physicalPapersModule, { prefix: "/api/assessments/:id/papers" });
   app.register(assessmentTemplatesModule, { prefix: "/api/assessment-templates" });
+  app.register(markingSetsModule, { prefix: "/api" });
   app.register(assessmentDraftsModule, { prefix: "/api/assessment-drafts" });
   app.register(configModule, { prefix: "/api/config" });
   app.register(publicSettingsModule, { prefix: "/api/public-settings" });

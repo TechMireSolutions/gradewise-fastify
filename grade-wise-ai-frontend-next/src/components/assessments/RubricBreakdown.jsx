@@ -50,6 +50,11 @@ export default function RubricBreakdown({
                   <p className={cn("text-sm text-secondary-foreground break-words", examTextSmall)} dir="auto" lang={lang}>
                     <FormulaText text={getCriterionName({ key: criterion.key, name: criterion.criterion }, lang)} />
                   </p>
+                  {criterion.description && (
+                    <p className="mt-0.5 text-sm text-muted-foreground break-words">
+                      <bdi>{criterion.description}</bdi>
+                    </p>
+                  )}
                   {criterion.comment && (
                     <p className={cn("text-xs text-muted-foreground mt-1 break-words", examTextSmall)} dir="auto" lang={lang}>
                       <FormulaText text={criterion.comment} />

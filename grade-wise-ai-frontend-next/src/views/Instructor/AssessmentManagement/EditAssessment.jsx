@@ -20,6 +20,8 @@ import useUnsavedChanges from "@/hooks/useUnsavedChanges.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
+import { useMarkingChoices } from "@/hooks/useMarkingSets.js";
+import { focusBlockWithoutSet } from "./utils/focusField.js";
 import { fromAssessment, toAssignedSubmission } from "./utils/assessmentFormData.js";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 import EditConflictModal from "./components/EditConflictModal.jsx";
@@ -53,6 +55,7 @@ export default function EditAssessment() {
   const changes = useUnsavedChanges(form.isDirty && !isProcessing);
   const goToList = () => changes.guard(() => router.push("/instructor/assessments"));
   const isLoaded = Boolean(currentAssessment) && currentAssessment.id === Number(id);
+  const markingChoices = useMarkingChoices(isLoaded ? currentAssessment.institute_id : null);
   /** A subject of an institute's exam: this teacher writes only the questions. */
   const isAssigned = isLoaded && currentAssessment.can_manage === false;
 
@@ -81,6 +84,7 @@ export default function EditAssessment() {
   /** Saves over whatever is there now when `replaceNewer` is set. */
   const save = async ({ replaceNewer = false } = {}) => {
     if (!form.validateForSubmit()) return;
+    if (focusBlockWithoutSet(form.values.questionBlocks, markingChoices)) return;
 
     // The form has no language field, so keep the one the assessment already has.
     const submission = {
@@ -202,6 +206,7 @@ export default function EditAssessment() {
               ? { name: currentAssessment.institute_name, endsAtClose: currentAssessment.ends_at_close }
               : null
           }
+          markingChoices={markingChoices}
           extraAction={<SaveTemplateButton form={form} disabled={isProcessing} />}
           titlePlaceholder="e.g., Computer Systems Final Exam"
           submitIcon={<FaSave aria-hidden="true" />}
