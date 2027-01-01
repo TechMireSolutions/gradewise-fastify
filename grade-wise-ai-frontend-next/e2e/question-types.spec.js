@@ -82,6 +82,20 @@ for (const language of ["en", "ur"]) {
         return { attemptId: 77, status: "completed", pendingGradingCount: 0 };
       }
     }, student);
+    // Without smooth scrolling, and only once the page stands still: a press during a scroll misses the item.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const pickUp = async (item) => {
+      let last = null;
+      await expect
+        .poll(async () => {
+          const before = last;
+          await item.hover();
+          last = (await item.boundingBox()).y;
+          return last === before;
+        }, { intervals: [100] })
+        .toBe(true);
+      await page.mouse.down();
+    };
     await page.goto("/student/assessments/5/take");
     await page.getByRole("button", { name: /start assessment/i }).click();
     const next = () => page.getByRole("button", { name: label("nextQuestion") }).first().click();
@@ -103,8 +117,7 @@ for (const language of ["en", "ur"]) {
     await up.press("Enter");
     await expect(rows.nth(1)).toContainText(steps[3]);
     // By mouse: the last row to the top.
-    await rows.nth(3).getByText(steps[2]).hover();
-    await page.mouse.down();
+    await pickUp(rows.nth(3).getByText(steps[2]));
     const top = await rows.nth(0).boundingBox();
     await page.mouse.move(top.x + top.width / 2, top.y + 2, { steps: 8 });
     await page.mouse.up();
@@ -118,8 +131,7 @@ for (const language of ["en", "ur"]) {
     await group(0).getByRole("button").first().press("Enter");
     await expect(group(0)).toContainText(items[0]);
     for (const item of [items[1], items[2]]) {
-      await board.getByRole("button", { name: item, exact: true }).hover();
-      await page.mouse.down();
+      await pickUp(board.getByRole("button", { name: item, exact: true }));
       const box = await group(1).boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
       await page.mouse.up();
