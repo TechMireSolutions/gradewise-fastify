@@ -50,3 +50,24 @@ test("blocks that are marked alike are shown once", () => {
   assert.deepEqual(merged.map(({ questionCount }) => questionCount), [5, 3]);
   assert.deepEqual(mergeMarkingRules(undefined), []);
 });
+
+test("says what the settings of a block change", () => {
+  const text = getMarkingText("en");
+  const describe = (questionType, rule) => describeMarking({ questionType, negativeMarks: 0.5, ...rule });
+  const exact = { marking: { acceptsSameMeaning: false } };
+  assert.deepEqual(describe("fill_in_the_blank", { ...exact, settings: { blanks: 3 } }).notes, [text.exactWord, text.eachBlank, text.blankPenalty]);
+  const withWords = describe("fill_in_the_blank", { marking: { acceptsSameMeaning: true }, settings: { wordBank: true } });
+  assert.deepEqual([withWords.notes, withWords.penalty], [[text.wordBank], 0.5]);
+  assert.deepEqual(describe("matching", { marking: { perPair: false }, settings: { extraItems: 2 } }).notes, [text.allPairs, text.extraItems]);
+});
+
+test("reads the same from a question, which has no settings", () => {
+  const text = getMarkingText("en");
+  const notesOf = (question) => describeMarking({ negativeMarks: 0, ...question }).notes;
+  assert.deepEqual(notesOf({ questionType: "fill_in_the_blank", question_text: "A ____ and ____.", options: ["a", "b", "c", "d"] }), [text.wordBank, text.eachBlank]);
+  assert.deepEqual(notesOf({ questionType: "fill_in_the_blank", questionText: "A ____.", options: null }), [text.sameMeaning]);
+  const columns = (rightItems) => [JSON.stringify({ leftItems: ["a", "b"], rightItems })];
+  const marking = { perPair: true };
+  assert.deepEqual(notesOf({ questionType: "matching", marking, options: columns(["1", "2", "3"]) }), [text.perPair, text.extraItems]);
+  assert.deepEqual(notesOf({ questionType: "matching", marking, options: columns(["1", "2"]) }), [text.perPair]);
+});

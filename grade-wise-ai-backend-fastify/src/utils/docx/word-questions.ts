@@ -2,7 +2,7 @@ import { ColumnBreak, LeaderType, Paragraph, Tab, TabStopType, TextRun, type Fil
 import { answerKeyTitle, formatAnswerDisplay } from "../pdf/answer-key.js";
 import { optionLetter, type PrintedMatchingColumns } from "../pdf/matching-columns.js";
 import { getOptionsPerRow } from "../pdf/question-body.js";
-import { attemptText, getLineCount, marksText, questionLabel, sectionHeading } from "../pdf/questions.js";
+import { attemptText, getLineCount, marksText, questionLabel, sectionHeading, wordBankText } from "../pdf/questions.js";
 import type { PhysicalPaperOptions } from "../pdf/types.js";
 import type { PrintedQuestion, PrintedSection } from "../pdf/versions.js";
 import { LINE_BELOW } from "./word-header.js";
@@ -72,7 +72,9 @@ function buildQuestion(ctx: WordContext, question: PrintedQuestion, options: Phy
     ? [buildMatching(ctx, question.matching)]
     : question.options.length > 0
       ? buildOptions(ctx, question.options)
-      : buildWritingLines(ctx, lineCount);
+      : question.wordBank
+        ? ctx.text(wordBankText(ctx, question.wordBank), { size: ctx.sizes.option, paragraph: KEEP })
+        : buildWritingLines(ctx, lineCount);
   return [
     ...ctx.text(`${questionLabel(ctx, question.number)} ${question.text}${marks}`, {
       bold: true,

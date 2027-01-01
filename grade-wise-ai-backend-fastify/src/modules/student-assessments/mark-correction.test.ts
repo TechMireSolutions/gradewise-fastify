@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RubricBreakdown } from "../../db/schema.js";
 import { correctGrade, getCriteriaToMark } from "./mark-correction.js";
 
-const plain = { questionType: "short_answer" as const, marking: null, positiveMarks: "2.00" };
+const plain = { questionType: "short_answer" as const, marking: null, correctAnswer: "The model answer", positiveMarks: "2.00" };
 const onCriteria = {
   ...plain,
   marking: { criteria: [{ key: "facts" as const, weight: 60 }, { name: "Examples", weight: 40 }] },

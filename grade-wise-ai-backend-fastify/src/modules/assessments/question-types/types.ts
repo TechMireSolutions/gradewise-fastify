@@ -1,6 +1,6 @@
 /** What a question type has to define. Everything else in the backend asks these, never the name of a type. */
 import type { LanguageCode } from "../../../constants/languages.js";
-import type { BlockMarking } from "../../../db/schema.js";
+import type { BlockMarking, BlockSettings } from "../../../db/schema.js";
 import type { PromptLanguage } from "../prompts/exam-languages.js";
 import type { RawQuestion } from "../raw-question.js";
 
@@ -17,6 +17,8 @@ export interface QuestionBlockLike {
   instructions?: string | null;
   marking?: BlockMarking | null;
   difficulty?: string | null;
+  thinkingLevel?: string | null;
+  settings?: BlockSettings | null;
   pageFrom?: number | null;
   pageTo?: number | null;
 }
@@ -25,17 +27,21 @@ type Fields = Record<string, unknown>;
 /** Writes one example text, in the language it is for. */
 export type Example = (what: string) => string;
 
-/** What the AI is told. */
-interface TypePrompt {
+/** What the AI is told about the questions of one block. */
+export interface TypePrompt {
+  /** The form the questions have, when a type has several. It stands beside the type's name. */
+  style?: string;
   /** What the list of questions says, such as "exactly 4 options". */
-  size?: (block: QuestionBlockLike) => string;
+  size?: string;
   /** Whether the list says how many marks each question has. */
   showsMarks?: boolean;
   /** What `question_text` holds, when it is not simply a question. */
   text?: string;
   rule: string;
   /** The fields after `question_text`. */
-  fields: (block: QuestionBlockLike, write: Example, language: PromptLanguage) => Fields;
+  fields: (write: Example, language: PromptLanguage) => Fields;
+  /** Fields that are the same in every language, so that they are written only once. */
+  shared?: Fields;
 }
 
 /** Before the answer on purpose: working it out first makes the answer more often right. */
@@ -69,6 +75,8 @@ export interface ListedParts {
   options?: string[];
   leftItems?: string[];
   rightItems?: string[];
+  /** Items of the second column that fit nothing. */
+  extraItems?: string[];
   correctAnswer: unknown;
   translations?: Record<string, unknown>;
 }
@@ -79,15 +87,29 @@ export interface ListedParts {
  */
 export type PaperBody = "choices" | "true_false" | "columns" | "lines" | "gap";
 
+/** One part of an answer, such as one blank. Each part earns an equal share of the marks. */
+export interface AnswerPart {
+  /** What is right there. */
+  expected: string;
+  result: "right" | "wrong" | "empty";
+}
+
 export interface QuestionTypeDefinition {
   /** Starts the names of its numbers in the settings, such as "multipleChoiceSeconds". */
   settingsName: string;
   /** What a new block starts with while nothing else is saved in the settings. */
   defaults: { seconds: number; marks: number };
-  prompt: TypePrompt;
+  prompt: (block: QuestionBlockLike) => TypePrompt;
   paper: PaperBody;
+  /** The settings of a block that this type has. */
+  settings?: readonly (keyof BlockSettings)[];
 
   // ─── Writing ────────────────────────────────────────────────────────────────
+  /**
+   * Adds what the app writes itself, in one language. Every language gets the same random numbers.
+   * A question that cannot be completed loses its text, and is asked for again.
+   */
+  complete?: (question: RawQuestion, block: QuestionBlockLike, language: LanguageCode, random: () => number) => RawQuestion;
   /** The question to keep, or null when it cannot be answered or graded fairly. */
   read: (reply: ReadReply, question: RawQuestion) => QuestionContent | null;
   /** Whether it has as many parts as the block asks for. */
@@ -110,6 +132,10 @@ export interface QuestionTypeDefinition {
   marking?: keyof BlockMarking;
   /** Students write the answer in their own words, so the AI marks what is not an exact match. */
   isWritten?: boolean;
+  /** Whether students choose from words given with this question, which needs no AI after all. */
+  hasWordBank?: (options: readonly string[], correctAnswer: string) => boolean;
+  /** The parts of an answer that earn marks one by one. Null when the answer is one whole. */
+  checkParts?: (correctAnswer: string, answer: string) => AnswerPart[] | null;
   /** Whether an answer is right that is not the same text as the key. */
   isRight?: (correctAnswer: string, answer: string) => boolean;
   /** How many parts of an answer are right. Null when it has none, or the key is unreadable. */

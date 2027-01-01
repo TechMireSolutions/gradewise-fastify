@@ -1,5 +1,6 @@
 import {
   alignMatchingColumns,
+  cleanExtraItems,
   extractMatchingFromOptions,
 } from "../../modules/assessments/matching-pairs.js";
 import { shuffledOutOfOrder } from "../shuffle.js";
@@ -33,7 +34,8 @@ export function getPrintedMatchingColumns(
     q.correctAnswer
   );
   const { leftItems } = aligned;
-  const rightItems = shuffledOutOfOrder(aligned.rightItems, random);
+  const extraItems = cleanExtraItems(q.extraItems?.length ? q.extraItems : embedded?.extraItems, aligned.rightItems);
+  const rightItems = shuffledOutOfOrder([...aligned.rightItems, ...extraItems], random);
   const storedAnswer = q.correctAnswer?.trim() || undefined;
 
   // An answer that could not be read as pairs is printed as written, not guessed from the rows.

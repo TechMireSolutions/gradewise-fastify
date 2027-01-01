@@ -84,7 +84,7 @@ export function normalizeQuestionsForBlocks(
         };
       }
 
-      const { options, leftItems, rightItems, correctAnswer, translations } = (type?.list ?? listPlainParts)(q);
+      const { options, leftItems, rightItems, extraItems, correctAnswer, translations } = (type?.list ?? listPlainParts)(q);
       const reference = rawReferenceAnswer(q);
       const referenceAnswer = typeof reference === "string" ? reference : undefined;
       const rubricPoints = normalizeRubricPoints(rawRubricPoints(q));
@@ -104,6 +104,7 @@ export function normalizeQuestionsForBlocks(
         options,
         left_items: leftItems?.length ? leftItems : undefined,
         right_items: rightItems?.length ? rightItems : undefined,
+        ...(extraItems?.length && { extra_items: extraItems }),
         correct_answer: String(correctAnswer ?? referenceAnswer ?? ""),
         ...(referenceAnswer !== undefined ? { referenceAnswer } : {}),
         ...(rubricPoints ? { rubricPoints } : {}),

@@ -65,7 +65,7 @@ export function examLengthColumns() {
 
 type MarkingRule = Pick<
   QuestionBlock,
-  "questionType" | "questionCount" | "positiveMarks" | "negativeMarks" | "marking"
+  "questionType" | "questionCount" | "positiveMarks" | "negativeMarks" | "marking" | "settings"
 >;
 
 /** How each block of these assessments is marked. Only these columns: the others tell what the exam will ask. */
@@ -78,6 +78,7 @@ async function loadMarkingRules(assessmentIds: number[]): Promise<Map<number, Ma
       positiveMarks: questionBlocks.positiveMarks,
       negativeMarks: questionBlocks.negativeMarks,
       marking: questionBlocks.marking,
+      settings: questionBlocks.settings,
     })
     .from(questionBlocks)
     .where(inArray(questionBlocks.assessmentId, assessmentIds))

@@ -10,7 +10,8 @@ import { assignMatch, clearMatch } from "@/utils/matchingBoardUtils.js";
  * connector dot) to a Column B item—or click A then B—to draw connecting lines.
  */
 export default function MatchingPreview({ question, selectedLanguage = "en" }) {
-  const { leftItems, rightItems } = alignMatchingRows(question, selectedLanguage);
+  const { leftItems, rightItems: matchedItems, extraItems } = alignMatchingRows(question, selectedLanguage);
+  const rightItems = [...matchedItems, ...extraItems];
   const [matches, setMatches] = useState({});
 
   const resetKey = `${question?.id ?? ""}-${selectedLanguage}-${leftItems.join("|")}`;

@@ -86,7 +86,7 @@ export default function AnalyticsQuestionReview({
 
                 <div className="bg-card border border-border rounded-lg p-4 mb-4">
                   <p
-                    className={cn("text-secondary-foreground font-medium leading-relaxed break-words", examText)}
+                    className={cn("text-secondary-foreground font-medium leading-relaxed break-words whitespace-pre-line", examText)}
                     dir="auto"
                     lang={lang}
                   >

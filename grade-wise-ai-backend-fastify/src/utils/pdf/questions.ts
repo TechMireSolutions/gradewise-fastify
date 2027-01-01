@@ -22,6 +22,9 @@ export function sectionHeading(wording: Wording, section: PrintedSection, index:
 export const attemptText = ({ lbl, digits }: Wording, { attempt, questions }: PrintedSection): string =>
   attempt ? lbl.attemptAny.replace("{count}", digits(attempt)).replace("{total}", digits(questions.length)) : "";
 
+export const wordBankText = ({ lbl, isRTL }: Wording, words: string[]): string =>
+  `${lbl.wordBank}: ${words.join(isRTL ? "، " : ", ")}`;
+
 export const questionLabel = ({ isRTL, lbl, digits }: Wording, number: number): string =>
   isRTL ? `${lbl.question} ${digits(number)}:` : `Q${number}.`;
 
@@ -46,6 +49,7 @@ function drawQuestion(ctx: PaperContext, question: PrintedQuestion, options: Phy
   const marks = showMarksPerQuestion ? ` ${marksText(ctx, question.marks)}` : "";
   print(`${questionLabel(ctx, question.number)} ${question.text}${marks}`, { bold: true });
 
+  if (question.wordBank) print(wordBankText(ctx, question.wordBank), { size: ctx.sizes.option });
   if (question.matching) renderMatching(ctx, question.matching);
   else if (question.options.length > 0) renderOptions(ctx, question.options);
   else if (question.body === "lines") renderWritingLines(ctx, getLineCount(shortAnswerLines, question.marks));

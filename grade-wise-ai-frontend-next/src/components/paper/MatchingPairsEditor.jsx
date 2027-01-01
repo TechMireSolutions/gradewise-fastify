@@ -5,7 +5,7 @@ import { examInputSmall, focusRing } from "@/lib/ui.js";
 import { buildMatchingAnswerMap } from "@/utils/matchingColumns.js";
 import { isRTLLanguage } from "@/utils/translations.js";
 import { AddRowButton, RemoveRowButton } from "./PaperRowButtons.jsx";
-import { OPTION_LETTERS, getEditableRows } from "./paperModalHelpers.js";
+import { MAX_EXTRA_ITEMS, OPTION_LETTERS, getEditableRows } from "./paperModalHelpers.js";
 
 function PairInput({ label, value, onChange, isRtl }) {
   return (
@@ -32,15 +32,16 @@ function PairInput({ label, value, onChange, isRtl }) {
  * pair unique).
  */
 export default function MatchingPairsEditor({ question, language = "en", onChange, t }) {
-  const { leftItems, rightItems } = getEditableRows(question, language);
+  const { leftItems, rightItems, extraItems } = getEditableRows(question, language);
   const count = Math.max(leftItems.length, rightItems.length);
   const isRtl = isRTLLanguage(language);
 
-  const commit = (nextLeft, nextRight) => {
+  const commit = (nextLeft, nextRight, nextExtra = extraItems) => {
     onChange({
       ...question,
       leftItems: nextLeft,
       rightItems: nextRight,
+      extraItems: nextExtra,
       correctAnswer: buildMatchingAnswerMap(nextLeft, nextRight),
     });
   };
@@ -64,6 +65,8 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
     [next[rowIdx], next[chosenIdx]] = [next[chosenIdx], next[rowIdx]];
     commit([...leftItems], next);
   };
+
+  const commitExtras = (next) => commit(leftItems, rightItems, next);
 
   const handleAddPair = () => {
     if (count >= 10) return;
@@ -132,6 +135,28 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
 
       {count < 10 && (
         <AddRowButton onClick={handleAddPair}>{t("addPair")}</AddRowButton>
+      )}
+
+      {extraItems.length > 0 && (
+        <p className="pt-1 text-xs font-semibold text-muted-foreground">{t("extraItems")}</p>
+      )}
+      {extraItems.map((item, i) => (
+        <div key={i} className="flex items-center gap-2 rounded-lg border border-border bg-input p-2.5">
+          <PairInput
+            label={`${t("extraItem")} ${i + 1}`}
+            value={item}
+            onChange={(value) => commitExtras(extraItems.map((old, index) => (index === i ? value : old)))}
+            isRtl={isRtl}
+          />
+          <RemoveRowButton
+            label={`${t("removeExtraItem")} ${i + 1}`}
+            title={t("removeExtraItem")}
+            onClick={() => commitExtras(extraItems.filter((_, index) => index !== i))}
+          />
+        </div>
+      ))}
+      {extraItems.length < MAX_EXTRA_ITEMS && (
+        <AddRowButton onClick={() => commitExtras([...extraItems, ""])}>{t("addExtraItem")}</AddRowButton>
       )}
     </div>
   );

@@ -31,6 +31,17 @@ describe("getPrintedMatchingColumns", () => {
     }
   });
 
+  it("mixes extra items in, without a match in the key", () => {
+    const extraItems = ["Quack", "Roar"];
+    const stored = [JSON.stringify({ leftItems: Object.keys(PAIRS), rightItems: Object.values(PAIRS), extraItems })];
+    for (const overrides of [{ extraItems }, { leftItems: undefined, rightItems: undefined, options: stored }]) {
+      const { leftItems, rightItems, answer } = getPrintedMatchingColumns(matching(overrides), LABELS.en!);
+      expect(leftItems).toHaveLength(3);
+      expect([...rightItems].sort()).toEqual(["Bark", "Meow", "Moo", "Quack", "Roar"]);
+      expect(answer).toBe(expectedKey(rightItems, ["A", "B", "C", "D", "E"]));
+    }
+  });
+
   it("does the same for columns stored as a JSON option", () => {
     const question = matching({
       leftItems: undefined,

@@ -15,6 +15,10 @@ const TEXT = {
     perPair: "You get marks for each correct pair.",
     perPairPenalty: "Marks are taken only if no pair is correct.",
     allPairs: "Every pair must be correct to get the marks.",
+    extraItems: "Column B has more items than you need.",
+    eachBlank: "Each blank is worth an equal share of the marks.",
+    blankPenalty: "Marks are taken only if no blank is right.",
+    wordBank: "Choose from the words given. Not every word is needed.",
     sameMeaning: "Other words with the same meaning are accepted.",
     exactWord: "Only the exact word counts. Capital letters do not matter.",
     modelAnswer: "Your answer is compared with a model answer, and can get part of the marks.",
@@ -34,6 +38,10 @@ const TEXT = {
     perPair: "ہر درست جوڑے کے نمبر ملیں گے۔",
     perPairPenalty: "نمبر صرف اس وقت کاٹے جائیں گے جب کوئی جوڑا درست نہ ہو۔",
     allPairs: "نمبر حاصل کرنے کے لیے تمام جوڑے درست ہونا ضروری ہیں۔",
+    extraItems: "کالم ب میں ضرورت سے زیادہ آئٹمز ہیں۔",
+    eachBlank: "ہر خالی جگہ کے نمبر برابر ہیں۔",
+    blankPenalty: "نمبر صرف اس وقت کاٹے جائیں گے جب کوئی خالی جگہ درست نہ ہو۔",
+    wordBank: "دیے گئے الفاظ میں سے چنیں۔ ہر لفظ کی ضرورت نہیں۔",
     sameMeaning: "اسی معنی کے دوسرے الفاظ بھی قبول کیے جائیں گے۔",
     exactWord: "صرف بالکل وہی لفظ درست مانا جائے گا۔",
     modelAnswer: "آپ کے جواب کا موازنہ نمونے کے جواب سے کیا جائے گا، اور جزوی نمبر بھی مل سکتے ہیں۔",
@@ -53,6 +61,10 @@ const TEXT = {
     perPair: "تحصل على درجات عن كل زوج صحيح.",
     perPairPenalty: "تُخصم الدرجات فقط إذا لم يكن أي زوج صحيحًا.",
     allPairs: "يجب أن تكون جميع الأزواج صحيحة للحصول على الدرجات.",
+    extraItems: "في العمود ب عناصر أكثر مما تحتاج.",
+    eachBlank: "لكل فراغ نصيب متساوٍ من الدرجات.",
+    blankPenalty: "تُخصم الدرجات فقط إذا لم يكن أي فراغ صحيحًا.",
+    wordBank: "اختر من الكلمات المعطاة. لن تحتاج إلى كل الكلمات.",
     sameMeaning: "تُقبل الكلمات الأخرى التي لها المعنى نفسه.",
     exactWord: "تُقبل الكلمة المطلوبة نفسها فقط.",
     modelAnswer: "تُقارن إجابتك بإجابة نموذجية، ويمكن أن تحصل على جزء من الدرجات.",
@@ -72,6 +84,10 @@ const TEXT = {
     perPair: "برای هر جفت درست نمره می‌گیرید.",
     perPairPenalty: "فقط اگر هیچ جفتی درست نباشد نمره کم می‌شود.",
     allPairs: "برای گرفتن نمره باید همه جفت‌ها درست باشند.",
+    extraItems: "ستون ب بیشتر از نیاز شما مورد دارد.",
+    eachBlank: "سهم همه جاهای خالی از نمره برابر است.",
+    blankPenalty: "فقط اگر هیچ جای خالی درست نباشد نمره کم می‌شود.",
+    wordBank: "از واژه‌های داده‌شده انتخاب کنید. به همه واژه‌ها نیاز نیست.",
     sameMeaning: "واژه‌های دیگر با همان معنی پذیرفته می‌شوند.",
     exactWord: "فقط خود واژه درست پذیرفته می‌شود.",
     modelAnswer: "پاسخ شما با یک پاسخ نمونه مقایسه می‌شود و می‌تواند بخشی از نمره را بگیرد.",
@@ -92,8 +108,8 @@ export const getCriterionName = ({ key, name }, language = "en") =>
   CRITERION_KEYS.includes(key) ? getMarkingText(language)[key] : String(name ?? "");
 
 /** What a wrong answer costs. Answers that the AI marks never lose marks. */
-export function getPenalty({ questionType, negativeMarks, marking }) {
-  return findQuestionType(questionType)?.isMarkedByAi?.(marking) ? 0 : Math.abs(Number(negativeMarks) || 0);
+export function getPenalty(rule) {
+  return findQuestionType(rule.questionType)?.isMarkedByAi?.(rule) ? 0 : Math.abs(Number(rule.negativeMarks) || 0);
 }
 
 /**
@@ -107,7 +123,7 @@ export function describeMarking(rule, language = "en") {
     typeName: getReportLabels(language)[rule.questionType] ?? "",
     marks: Number(rule.positiveMarks ?? 1),
     penalty,
-    notes: findQuestionType(rule.questionType)?.getNotes?.(rule.marking, penalty, text) ?? [],
+    notes: findQuestionType(rule.questionType)?.getNotes?.(rule, penalty, text) ?? [],
     criteria: (rule.marking?.criteria ?? []).map((criterion) => ({
       name: getCriterionName(criterion, language),
       description: criterion.description ?? "",
@@ -120,7 +136,8 @@ export function describeMarking(rule, language = "en") {
 export function mergeMarkingRules(rules) {
   const merged = new Map();
   for (const rule of Array.isArray(rules) ? rules : []) {
-    const key = JSON.stringify([rule.questionType, Number(rule.positiveMarks), getPenalty(rule), rule.marking ?? null]);
+    const { penalty, notes } = describeMarking(rule);
+    const key = JSON.stringify([rule.questionType, Number(rule.positiveMarks), penalty, rule.marking ?? null, notes]);
     const same = merged.get(key);
     merged.set(key, { ...rule, questionCount: (same?.questionCount ?? 0) + Number(rule.questionCount ?? 0) });
   }
@@ -128,10 +145,12 @@ export function mergeMarkingRules(rules) {
 }
 
 /** A teacher's marking setting in one line, or null when the block has none. */
-export function summarizeMarking({ questionType, negativeMarks, marking }) {
+export function summarizeMarking(rule) {
+  const { questionType, marking } = rule;
   if (!marking) return null;
-  const { notes, criteria } = describeMarking({ questionType, negativeMarks, marking });
+  const { notes, criteria } = describeMarking(rule);
   if (criteria.length > 0) return `Marked on ${criteria.map(({ name, weight }) => `${name} ${weight}%`).join(", ")}`;
-  const { setting, summarize } = findQuestionType(questionType)?.marking ?? {};
+  const { setting, summarize, applies } = findQuestionType(questionType)?.marking ?? {};
+  if (applies?.(rule) === false) return notes.join(" ");
   return summarize?.(Boolean(marking[setting])) ?? notes.join(" ");
 }

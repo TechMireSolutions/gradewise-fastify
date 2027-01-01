@@ -7,7 +7,7 @@ import { loadQuestionBlocks } from "./assessments-common.js";
 type BlockValues = Pick<
   NewQuestionBlock,
   "marking" | "markingSetId" | "questionType" | "questionCount" | "durationPerQuestion" | "numOptions" | "leftCount" | "rightCount"
-  | "instructions" | "difficulty" | "pageFrom" | "pageTo"
+  | "instructions" | "difficulty" | "thinkingLevel" | "settings" | "pageFrom" | "pageTo"
 > & { positiveMarks: number | string; negativeMarks: number | string };
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -29,6 +29,8 @@ export function toBlockRows(blocks: BlockValues[], assessmentId: number, created
     markingSetId: b.markingSetId ?? null,
     instructions: b.instructions ?? null,
     difficulty: b.difficulty ?? null,
+    thinkingLevel: b.thinkingLevel ?? null,
+    settings: b.settings ?? null,
     pageFrom: b.pageFrom ?? null,
     pageTo: b.pageTo ?? null,
     createdBy,
@@ -69,6 +71,7 @@ export function mapBlock(b: QuestionBlock) {
     marking_set_id: b.markingSetId,
     instructions: b.instructions,
     difficulty: b.difficulty,
+    thinking_level: b.thinkingLevel,
     page_from: b.pageFrom,
     page_to: b.pageTo,
   };
@@ -85,6 +88,7 @@ export function mapBlockForStudent(b: QuestionBlock) {
     num_options: b.numOptions,
     num_first_side: b.leftCount,
     num_second_side: b.rightCount,
+    settings: b.settings,
     positive_marks: b.positiveMarks,
     negative_marks: b.negativeMarks,
     marking: b.marking,

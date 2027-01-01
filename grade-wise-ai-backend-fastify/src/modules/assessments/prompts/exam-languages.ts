@@ -11,7 +11,18 @@ interface LanguageGuide {
   style: string;
   trueWord: string;
   falseWord: string;
+  /** The two statements of an assertion and reason question. */
+  assertion: string;
+  reason: string;
+  /** Both true and the reason explains it, both true but it does not, only the assertion true, only the reason true. */
+  assertionChoices: readonly [string, string, string, string];
+  /** A choice that names which of the statements I, II and III are right. */
+  nameStatements: (numerals: readonly string[], isAll: boolean) => string;
 }
+
+/** "I, II and III", with the language's own comma and word for "and". */
+const joinList = (items: readonly string[], comma: string, and: string): string =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(comma)}${and}${items.at(-1)}`;
 
 export const LANGUAGE_GUIDES: Record<LanguageCode, LanguageGuide> = {
   en: {
@@ -20,6 +31,15 @@ export const LANGUAGE_GUIDES: Record<LanguageCode, LanguageGuide> = {
     style: "clear, simple academic English",
     trueWord: "True",
     falseWord: "False",
+    assertion: "Assertion",
+    reason: "Reason",
+    assertionChoices: [
+      "Both are true, and the reason correctly explains the assertion.",
+      "Both are true, but the reason does not explain the assertion.",
+      "The assertion is true, but the reason is false.",
+      "The assertion is false, but the reason is true.",
+    ],
+    nameStatements: (numerals, isAll) => `${joinList(numerals, ", ", " and ")}${isAll ? "" : " only"}`,
   },
   ur: {
     label: "اردو",
@@ -27,6 +47,15 @@ export const LANGUAGE_GUIDES: Record<LanguageCode, LanguageGuide> = {
     style: "standard textbook Urdu in Urdu script (letters such as ٹ ڈ ڑ ں ے), never Roman Urdu and never Arabic or Persian sentences",
     trueWord: "درست",
     falseWord: "غلط",
+    assertion: "بیان",
+    reason: "وجہ",
+    assertionChoices: [
+      "بیان اور وجہ دونوں درست ہیں، اور وجہ بیان کی صحیح وضاحت ہے۔",
+      "بیان اور وجہ دونوں درست ہیں، لیکن وجہ بیان کی صحیح وضاحت نہیں ہے۔",
+      "بیان درست ہے، لیکن وجہ غلط ہے۔",
+      "بیان غلط ہے، لیکن وجہ درست ہے۔",
+    ],
+    nameStatements: (numerals, isAll) => `${isAll ? "بیانات" : "صرف بیان"} ${joinList(numerals, "، ", " اور ")}`,
   },
   ar: {
     label: "العربية",
@@ -34,6 +63,18 @@ export const LANGUAGE_GUIDES: Record<LanguageCode, LanguageGuide> = {
     style: "Modern Standard Arabic, never a dialect and never Urdu or Persian sentences",
     trueWord: "صواب",
     falseWord: "خطأ",
+    assertion: "العبارة",
+    reason: "السبب",
+    assertionChoices: [
+      "العبارة والسبب صحيحان، والسبب تفسير صحيح للعبارة.",
+      "العبارة والسبب صحيحان، لكن السبب ليس تفسيرًا صحيحًا للعبارة.",
+      "العبارة صحيحة، لكن السبب خاطئ.",
+      "العبارة خاطئة، لكن السبب صحيح.",
+    ],
+    nameStatements: (numerals, isAll) =>
+      isAll
+        ? `العبارات ${joinList(numerals, " و", " و")}`
+        : `${numerals.length > 1 ? "العبارتان" : "العبارة"} ${joinList(numerals, " و", " و")} فقط`,
   },
   fa: {
     label: "فارسی",
@@ -41,6 +82,16 @@ export const LANGUAGE_GUIDES: Record<LanguageCode, LanguageGuide> = {
     style: "standard written Persian (letters such as پ چ ژ گ), never Arabic or Urdu sentences",
     trueWord: "صحیح",
     falseWord: "غلط",
+    assertion: "گزاره",
+    reason: "دلیل",
+    assertionChoices: [
+      "گزاره و دلیل هر دو درست‌اند و دلیل، توضیح درست گزاره است.",
+      "گزاره و دلیل هر دو درست‌اند، اما دلیل توضیح درست گزاره نیست.",
+      "گزاره درست است، اما دلیل نادرست است.",
+      "گزاره نادرست است، اما دلیل درست است.",
+    ],
+    nameStatements: (numerals, isAll) =>
+      `${isAll ? "" : "فقط "}${numerals.length > 1 ? "گزاره‌های" : "گزاره"} ${joinList(numerals, "، ", " و ")}`,
   },
 };
 

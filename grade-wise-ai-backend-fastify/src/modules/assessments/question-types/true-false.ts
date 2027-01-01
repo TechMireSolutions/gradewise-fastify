@@ -10,14 +10,14 @@ export const trueFalse = {
   paper: "true_false",
   placeholder: { correctAnswer: "True" },
 
-  prompt: {
+  prompt: () => ({
     text: "statement",
     rule: "A statement, not a question, that is clearly true or clearly false, never a matter of opinion. Mix true and false ones.",
-    fields: (_block, _write, language) => ({
+    fields: (_write, language) => ({
       ...REASON,
       correct_answer: `<${trueFalseOptions(language).map((word) => `"${word}"`).join(" or ")}>`,
     }),
-  },
+  }),
 
   // Stored canonically so grading never depends on the exam language.
   read: ({ rawAnswer, ...rest }) => {

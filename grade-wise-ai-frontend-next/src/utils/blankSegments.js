@@ -18,6 +18,13 @@ export function splitBlankRuns(text) {
   return { runs, blankCount };
 }
 
+/** The answer to store after typing in one blank. Several are kept as a JSON list, and as nothing while all are empty. */
+export function setBlankValue(values, index, value) {
+  const next = values.map((old, i) => (i === index ? value : old));
+  if (next.length <= 1) return next[0] ?? "";
+  return next.some((text) => text.trim()) ? JSON.stringify(next) : "";
+}
+
 export function parseBlankValues(answer, blankCount) {
   if (blankCount <= 1) return [answer || ""];
   if (!answer) return Array(blankCount).fill("");

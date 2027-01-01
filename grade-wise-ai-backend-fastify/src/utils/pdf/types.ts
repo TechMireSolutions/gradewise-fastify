@@ -46,6 +46,8 @@ export interface PaperQuestion {
   options?: string[];
   leftItems?: string[];
   rightItems?: string[];
+  /** Items of the second column that fit nothing. */
+  extraItems?: string[];
   correctAnswer?: string;
   marks: number;
 }
@@ -75,6 +77,8 @@ export interface LangLabels {
   sectionTitles: Record<string, string>;
   columnA: string;
   columnB: string;
+  /** Before the words that fit the blanks. */
+  wordBank: string;
   trueFalseOptions: [string, string];
   studentName: string;
   rollNo: string;
@@ -107,7 +111,7 @@ export const LABELS: Record<string, LangLabels> = {
     marks: "علامة",
     date: "التاريخ:",
     time: "الوقت:",
-    options: ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح"],
+    options: ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي", "ك", "ل", "م"],
     sectionPrefix: "القسم",
     sectionLetters: ["أ", "ب", "ج", "د", "هـ", "و"],
     sectionTitles: {
@@ -119,6 +123,7 @@ export const LABELS: Record<string, LangLabels> = {
     },
     columnA: "العمود أ",
     columnB: "العمود ب",
+    wordBank: "اختر من الكلمات",
     trueFalseOptions: ["صواب", "خطأ"],
     studentName: "اسم الطالب:",
     rollNo: "رقم الجلوس:",
@@ -145,7 +150,7 @@ export const LABELS: Record<string, LangLabels> = {
     marks: "نمره",
     date: "تاریخ:",
     time: "زمان:",
-    options: ["ا", "ب", "ج", "د", "هـ", "و", "ز", "ح"],
+    options: ["ا", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ی", "ک", "ل", "م"],
     sectionPrefix: "بخش",
     sectionLetters: ["الف", "ب", "ج", "د", "هـ", "و"],
     sectionTitles: {
@@ -157,6 +162,7 @@ export const LABELS: Record<string, LangLabels> = {
     },
     columnA: "ستون الف",
     columnB: "ستون ب",
+    wordBank: "از این واژه‌ها انتخاب کنید",
     trueFalseOptions: ["صحیح", "غلط"],
     studentName: "نام دانش‌آموز:",
     rollNo: "شماره دانش‌آموزی:",
@@ -183,7 +189,7 @@ export const LABELS: Record<string, LangLabels> = {
     marks: "نمبر",
     date: "تاریخ:",
     time: "وقت:",
-    options: ["ا", "ب", "ج", "د", "ہ", "و", "ز", "ح"],
+    options: ["ا", "ب", "ج", "د", "ہ", "و", "ز", "ح", "ط", "ی", "ک", "ل", "م"],
     sectionPrefix: "حصہ",
     sectionLetters: ["الف", "ب", "ج", "د", "ہ", "و"],
     sectionTitles: {
@@ -195,6 +201,7 @@ export const LABELS: Record<string, LangLabels> = {
     },
     columnA: "کالم الف",
     columnB: "کالم ب",
+    wordBank: "ان الفاظ میں سے چنیں",
     trueFalseOptions: ["درست", "غلط"],
     studentName: "طالب علم کا نام:",
     rollNo: "رول نمبر:",
@@ -221,7 +228,7 @@ export const LABELS: Record<string, LangLabels> = {
     marks: "marks",
     date: "Date:",
     time: "Time:",
-    options: ["A", "B", "C", "D", "E", "F", "G", "H"],
+    options: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"],
     sectionPrefix: "Section",
     sectionLetters: ["A", "B", "C", "D", "E", "F"],
     sectionTitles: {
@@ -233,6 +240,7 @@ export const LABELS: Record<string, LangLabels> = {
     },
     columnA: "Column A",
     columnB: "Column B",
+    wordBank: "Choose from these words",
     trueFalseOptions: ["True", "False"],
     studentName: "Student Name:",
     rollNo: "Roll No:",

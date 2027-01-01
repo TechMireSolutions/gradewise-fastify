@@ -16,6 +16,7 @@ const SavedQuestionSchema = z.object({
   options: Items,
   leftItems: Items,
   rightItems: Items,
+  extraItems: Items,
   correctAnswer: z.string().max(20_000).optional(),
 });
 

@@ -57,6 +57,7 @@ function parsePairsJson(raw, preferredLang) {
     return {
       leftItems: toStringArray(left, preferredLang),
       rightItems: toStringArray(right, preferredLang),
+      extraItems: toStringArray(parsed.extraItems ?? parsed.extra_items, preferredLang),
     };
   }
   return null;
@@ -66,7 +67,8 @@ function columnsFromSource(source, preferredLang) {
   const leftItems = toStringArray(source.leftItems ?? source.left_items ?? source.left, preferredLang);
   const rightItems = toStringArray(source.rightItems ?? source.right_items ?? source.right, preferredLang);
   if (leftItems.length > 0 || rightItems.length > 0) {
-    return { leftItems, rightItems };
+    const extraItems = toStringArray(source.extraItems ?? source.extra_items, preferredLang);
+    return { leftItems, rightItems, extraItems };
   }
 
   const options = Array.isArray(source.options)
@@ -96,7 +98,7 @@ export function buildMatchingAnswerMap(leftItems, rightItems) {
 
 export function extractMatchingColumns(question, selectedLanguage = "en") {
   if (!question || typeof question !== "object") {
-    return { leftItems: [], rightItems: [] };
+    return { leftItems: [], rightItems: [], extraItems: [] };
   }
 
   const localized =
@@ -110,7 +112,7 @@ export function extractMatchingColumns(question, selectedLanguage = "en") {
     if (columns) return columns;
   }
 
-  return { leftItems: [], rightItems: [] };
+  return { leftItems: [], rightItems: [], extraItems: [] };
 }
 
 function parseAnswerMap(raw, leftItems, rightItems, preferredLang) {
@@ -170,11 +172,12 @@ function parseAnswerMap(raw, leftItems, rightItems, preferredLang) {
 /**
  * Returns equal-length left/right arrays with rightItems[i] aligned to the
  * correct match for leftItems[i] using the question's correct_answer mapping.
+ * `extraItems` are those of the right column that are left over.
  */
 export function alignMatchingRows(question, selectedLanguage = "en") {
-  const { leftItems, rightItems } = extractMatchingColumns(question, selectedLanguage);
+  const { leftItems, rightItems, extraItems } = extractMatchingColumns(question, selectedLanguage);
   if (leftItems.length === 0 || rightItems.length === 0) {
-    return { leftItems, rightItems };
+    return { leftItems, rightItems, extraItems };
   }
 
   const localized =
@@ -207,5 +210,6 @@ export function alignMatchingRows(question, selectedLanguage = "en") {
     alignedRight.push(match);
   }
 
-  return { leftItems: alignedLeft, rightItems: alignedRight };
+  const unused = [...rightItems, ...extraItems].filter((item) => !usedRight.has(item.toLowerCase()));
+  return { leftItems: alignedLeft, rightItems: alignedRight, extraItems: unused };
 }

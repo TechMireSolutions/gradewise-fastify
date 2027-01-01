@@ -1,6 +1,13 @@
 import { getDefaultMarking, toFormMarking, toPayloadMarking } from "./blockMarking.js";
 import { applyMarkingSet, getMarkingKey } from "./markingSets.js";
-import { DEFAULT_QUESTION_TYPE, getSize, toSizeFields } from "../../../../config/questionTypes/index.js";
+import {
+  DEFAULT_QUESTION_TYPE,
+  getDefaultSettings,
+  getFixedSize,
+  getSize,
+  toPayloadSettings,
+  toSizeFields,
+} from "../../../../config/questionTypes/index.js";
 import { SIZE_FIELDS, findSizeByField, getTypeMeta } from "./questionBlockTypes.js";
 import { createUniqueId } from "./uniqueId.js";
 
@@ -55,6 +62,8 @@ export function makeBlockEntry(raw = {}) {
         raw[field] !== undefined ? raw[field] : Number(raw[apiField]) || fallback,
       ])
     ),
+    // As with the marking below: null is a plain block, and nothing at all starts like a new one.
+    settings: raw.settings === undefined ? getDefaultSettings(meta.value) : (raw.settings ?? {}),
     positiveMarks:
       raw.positive_marks !== undefined && raw.positive_marks !== null
         ? Number(raw.positive_marks)
@@ -70,6 +79,7 @@ export function makeBlockEntry(raw = {}) {
     markingSetId: raw.markingSetId ?? raw.marking_set_id ?? null,
     instructions: raw.instructions ?? "",
     difficulty: raw.difficulty ?? "",
+    thinkingLevel: raw.thinkingLevel ?? raw.thinking_level ?? "",
     pageFrom: raw.pageFrom ?? raw.page_from ?? "",
     pageTo: raw.pageTo ?? raw.page_to ?? "",
   };
@@ -109,6 +119,7 @@ function changeField(block, field, value) {
       ...block,
       questionType: value,
       marking: value === block.questionType ? block.marking : getDefaultMarking(value),
+      settings: value === block.questionType ? block.settings : getDefaultSettings(value),
       durationPerQuestion: usesDefaultDuration
         ? getTypeMeta(value).defaultDuration
         : block.durationPerQuestion,
@@ -150,18 +161,21 @@ export function settleBlockField(block, field) {
 /** The block as the API expects it. A saved block keeps its id, so that editing does not replace it. */
 export function toBlockPayload(block) {
   const meta = getTypeMeta(block.questionType);
+  const getCount = () => getFixedSize(block)?.count ?? settleNumber(getSize(meta.size, block), meta.size.default);
   return {
     ...(typeof block.id === "number" && { id: block.id }),
     questionType: block.questionType,
     questionCount: settleNumber(block.questionCount, meta.defaultCount),
     durationPerQuestion: settleNumber(block.durationPerQuestion, meta.defaultDuration),
-    ...(meta.size && toSizeFields(meta.size, settleNumber(getSize(meta.size, block), meta.size.default))),
+    ...(meta.size && toSizeFields(meta.size, getCount())),
+    settings: toPayloadSettings(block),
     positiveMarks: settlePositiveMarks(block.positiveMarks, meta),
     negativeMarks: settleNegativeMarks(block.negativeMarks),
     marking: toPayloadMarking(block.marking),
     markingSetId: block.markingSetId ?? null,
     instructions: block.instructions?.trim() || null,
     difficulty: block.difficulty || null,
+    thinkingLevel: block.thinkingLevel || null,
     pageFrom: settlePage(block.pageFrom) || null,
     pageTo: settlePage(block.pageTo) || null,
   };

@@ -3,7 +3,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 import { generateAnswerKeyPdf, generatePhysicalPaperPdf, type PhysicalPaperOptions } from "../pdf.js";
 import { decodeLogo } from "./logo.js";
-import { prepareRtlWord, reorderMixedLine, startsRtl } from "./rtl-text.js";
+import { prepareRtlWord, reorderMixedLine, startsRtl, wrapRtlParagraph } from "./rtl-text.js";
 
 const base: PhysicalPaperOptions = {
   instituteName: "City School",
@@ -239,4 +239,10 @@ describe("decodeLogo", () => {
     expect(() => decodeLogo(toUrl(Buffer.from("not an image")))).toThrow("could not be read");
     expect(() => decodeLogo(toUrl(Buffer.from([0xff, 0xd8, 0xff])))).toThrow("could not be read");
   });
+});
+
+it("puts the dot of a statement's mark on its left in text read from the right", () => {
+  const measure = (text: string) => text.length;
+  expect(wrapRtlParagraph(measure, "II. یہ درست ہے")[0]).toMatch(/ \.II$/);
+  expect(wrapRtlParagraph(measure, "یہ درست ہے II")[0]).toMatch(/^II /);
 });

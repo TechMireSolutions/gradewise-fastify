@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn.js";
 import { card, focusRing } from "@/lib/ui.js";
 import { Label, Select } from "@/components/ui/index.js";
 import BlockTypeFields from "./BlockTypeFields.jsx";
+import BlockSettingsFields from "./BlockSettingsFields.jsx";
 import BlockAiOptions from "./BlockAiOptions.jsx";
 import BlockMarkingFields from "./BlockMarkingFields.jsx";
 import BlockInputField from "./BlockInputField.jsx";
@@ -154,6 +155,8 @@ export default function QuestionBlockCard({
               />
             </div>
           </div>
+
+          <BlockSettingsFields block={block} index={index} onChange={onChange} disabled={disabled} />
 
           <BlockMarkingFields
             block={block}

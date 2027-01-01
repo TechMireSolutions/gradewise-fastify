@@ -59,16 +59,25 @@ export function markingFitsType(marking: BlockMarking | null | undefined, questi
 }
 
 type Marked = { questionType: string; marking?: BlockMarking | null };
+type MarkedQuestion = Marked & { options?: readonly string[] | null; correctAnswer: string };
 
 export const givesMarksPerPair = ({ questionType, marking }: Marked): boolean =>
   settingOf(questionType) === "perPair" && marking?.perPair === true;
 
-/** Blanks where only the exact word counts, so that no AI is needed. */
-export const needsExactWord = ({ questionType, marking }: Marked): boolean =>
-  settingOf(questionType) === "acceptsSameMeaning" && marking?.acceptsSameMeaning === false;
+/** Blanks where only the exact word counts, or words to choose from are given, so that no AI is needed. */
+export const needsExactWord = ({ questionType, marking, options, correctAnswer }: MarkedQuestion): boolean =>
+  (settingOf(questionType) === "acceptsSameMeaning" && marking?.acceptsSameMeaning === false) ||
+  (findQuestionType(questionType)?.hasWordBank?.(options ?? [], correctAnswer) ?? false);
 
 export const getCriteria = ({ questionType, marking }: Marked): MarkingCriterion[] =>
   (settingOf(questionType) === "criteria" && marking?.criteria) || [];
+
+/** The criteria of a question: the teacher's, or its parts, such as its blanks, with an equal share for each. */
+export function getQuestionCriteria(question: MarkedQuestion): MarkingCriterion[] {
+  const parts = findQuestionType(question.questionType)?.checkParts?.(question.correctAnswer, "");
+  if (!parts) return getCriteria(question);
+  return parts.map(({ expected }, index) => ({ name: `${index + 1}. ${expected}`, weight: 100 / parts.length }));
+}
 
 export const criterionName = (criterion: MarkingCriterion): string =>
   "key" in criterion ? BUILT_IN_CRITERIA[criterion.key].name : criterion.name;

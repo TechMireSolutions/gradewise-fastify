@@ -70,8 +70,13 @@ const tokenizeBiDiLine = (line: string): string[] => {
     .replace(/(_)([.:۔،؟؛]+)(?=\s|$)/g, "$1 $2")
     .split(/[ \t\r\n]+/);
 
-  for (const word of words) {
+  for (const [index, word] of words.entries()) {
     if (!word) continue;
+    // A mark such as "II." before a statement is read from the right too, so its dot comes after it, on the left.
+    if (index === 0 && /^[A-Z]{1,3}\.$/.test(word)) {
+      tokens.push(`.${word.slice(0, -1)}`);
+      continue;
+    }
 
     const isQuestionNumber =
       /^[:.]?[\d\u0660-\u0669\u06F0-\u06F9]+[:.]?$/.test(word) && /[:.]/.test(word);

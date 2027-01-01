@@ -2,7 +2,7 @@
 import type { GeneratedQuestion, RubricBreakdown } from "../../db/schema.js";
 import { AppError } from "../../utils/errors.js";
 import { roundScore } from "../../utils/scores.js";
-import { getCriteria, splitMarks } from "../assessments/marking.js";
+import { getQuestionCriteria, splitMarks } from "../assessments/marking.js";
 import { positiveScore, toCriterionResults, type GradedAnswer } from "./local-grading.js";
 
 /** One mark, or one for each criterion, in their order, when the question is marked on criteria. */
@@ -11,7 +11,7 @@ export interface MarkInput {
   criteria?: number[];
 }
 
-type MarkedQuestion = Pick<GeneratedQuestion, "questionType" | "marking" | "positiveMarks">;
+type MarkedQuestion = Pick<GeneratedQuestion, "questionType" | "marking" | "positiveMarks" | "correctAnswer">;
 
 const invalid = (message: string) => new AppError("INVALID_MARK", message, 400);
 
@@ -21,7 +21,7 @@ function assertWithin(mark: number, maxMarks: number, name: string): void {
 
 /** What each mark can be at most, or an empty list for a question without criteria. */
 export const getCriteriaToMark = (question: MarkedQuestion) =>
-  toCriterionResults(getCriteria(question), [], positiveScore(question)).map(({ criterion, key, maxMarks }) => ({ criterion, key, maxMarks }));
+  toCriterionResults(getQuestionCriteria(question), [], positiveScore(question)).map(({ criterion, key, maxMarks }) => ({ criterion, key, maxMarks }));
 
 /**
  * The AI's feedback explains its own mark. It is kept only while the answer is still not fully right:
@@ -38,7 +38,7 @@ export function correctGrade(
   { score, criteria: marks }: MarkInput
 ): GradedAnswer {
   const maxScore = positiveScore(question);
-  const criteria = getCriteria(question);
+  const criteria = getQuestionCriteria(question);
   const toGrade = (awardedScore: number, results: RubricBreakdown["criteria"]): GradedAnswer => {
     const isCorrect = awardedScore >= maxScore;
     return {

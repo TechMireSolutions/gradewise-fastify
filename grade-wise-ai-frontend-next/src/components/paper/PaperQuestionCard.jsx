@@ -7,7 +7,7 @@ import CorrectAnswerField from "./CorrectAnswerField.jsx";
 import MatchingPairsEditor from "./MatchingPairsEditor.jsx";
 import { AddRowButton, RemoveRowButton } from "./PaperRowButtons.jsx";
 import { QuestionActions } from "./QuestionActions.jsx";
-import { MAX_OPTIONS, OPTION_LETTERS, getPaperBody, getQuestionProblem } from "./paperModalHelpers.js";
+import { OPTION_LETTERS, getMaxOptions, getPaperBody, getQuestionProblem } from "./paperModalHelpers.js";
 
 const getOptionLetter = (index) => OPTION_LETTERS[index] || index + 1;
 
@@ -15,11 +15,16 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
   const isRtl = isRTLLanguage(language);
   const number = index + 1;
   const options = question.options || [];
+  /** A word bank is edited like choices, under other names. */
+  const names =
+    getPaperBody(question.questionType) === "gap"
+      ? { list: t("wordBank"), one: t("word"), add: t("addWord"), remove: t("removeWord") }
+      : { list: t("options"), one: t("option"), add: t("addOption"), remove: t("removeOption") };
 
   return (
     <div className="space-y-2 pt-1 border-t border-border/50">
       <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground mb-1">
-        <span>{t("options")}</span>
+        <span>{names.list}</span>
         <span>{options.length}</span>
       </div>
 
@@ -31,10 +36,10 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
             </span>
             <input
               type="text"
-              aria-label={`${t("question")} ${number}, ${t("option")} ${getOptionLetter(optIdx)}`}
+              aria-label={`${t("question")} ${number}, ${names.one} ${getOptionLetter(optIdx)}`}
               value={opt}
               onChange={(e) => editor.changeOption(index, optIdx, e.target.value)}
-              placeholder={`${t("option")} ${getOptionLetter(optIdx)}`}
+              placeholder={`${names.one} ${getOptionLetter(optIdx)}`}
               dir={isRtl ? "rtl" : "ltr"}
               className={cn(
                 "flex-1 min-w-0 rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-primary",
@@ -44,8 +49,8 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
             />
             {options.length > 2 && (
               <RemoveRowButton
-                label={`${t("removeOption")} ${getOptionLetter(optIdx)}, ${t("question")} ${number}`}
-                title={t("removeOption")}
+                label={`${names.remove} ${getOptionLetter(optIdx)}, ${t("question")} ${number}`}
+                title={names.remove}
                 onClick={() => editor.removeOption(index, optIdx)}
               />
             )}
@@ -53,8 +58,8 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
         ))}
       </div>
 
-      {options.length < MAX_OPTIONS && (
-        <AddRowButton onClick={() => editor.addOption(index)} className="mt-2">{t("addOption")}</AddRowButton>
+      {options.length < getMaxOptions(question.questionType) && (
+        <AddRowButton onClick={() => editor.addOption(index)} className="mt-2">{names.add}</AddRowButton>
       )}
     </div>
   );
@@ -159,7 +164,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
         />
       )}
 
-      {body === "choices" && (
+      {(body === "choices" || (body === "gap" && question.options)) && (
         <QuestionOptionsEditor question={question} index={index} language={language} editor={editor} t={t} />
       )}
 

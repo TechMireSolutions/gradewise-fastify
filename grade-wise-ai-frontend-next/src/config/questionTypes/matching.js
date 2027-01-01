@@ -12,6 +12,17 @@ function parsePairs(value) {
   }
 }
 
+/** Whether the second column has items that fit nothing: known from the block, or from a question's columns. */
+function hasExtraItems({ settings, options }) {
+  if (settings) return settings.extraItems > 0;
+  try {
+    const { leftItems, rightItems } = JSON.parse(options?.[0]);
+    return rightItems.length > leftItems.length;
+  } catch {
+    return false;
+  }
+}
+
 const toComparablePairs = (value) =>
   new Map(parsePairs(value).map((pair) => pair.map((text) => String(text).trim().toLowerCase())));
 
@@ -27,16 +38,32 @@ export const matching = {
     "Match causes with their effects.",
     "Keep all items in a question on one topic.",
   ],
-  /** Both columns are equally long, so one number sets them both. */
+  /** One number sets both columns. Extra items come on top. */
   size: {
     fields: { leftCount: "num_first_side", rightCount: "num_second_side" },
     inputId: "left-count",
     label: "Matching Pairs (Left ↔ Right)",
-    hint: "Equal items on both sides (1-to-1 pairs) — each left item matches one right item.",
+    hint: "Each left item matches one right item.",
     min: LIMITS.MIN_PAIRS,
     max: LIMITS.MAX_PAIRS,
     default: 4,
   },
+  settings: [
+    {
+      name: "extraItems",
+      label: "Extra items in Column B",
+      default: 1,
+      options: [
+        { value: 0, label: "None", hint: "The last pair can be found without knowing it." },
+        ...[1, 2, 3].map((count) => ({
+          value: count,
+          label: String(count),
+          note: `${count} extra ${count === 1 ? "item" : "items"}`,
+          hint: "These match nothing, so the last pair cannot be found by elimination. Students are told.",
+        })),
+      ],
+    },
+  ],
   marking: {
     setting: "perPair",
     default: true,
@@ -48,13 +75,13 @@ export const matching = {
       noHint: "One wrong pair loses all the marks.",
     },
     summarize: (isYes) => (isYes ? "Marks for each correct pair" : "All pairs must be correct"),
-    getPenaltyHint: (marking) =>
+    getPenaltyHint: ({ marking }) =>
       marking?.perPair ? "Taken only when no pair is correct. Use 0 for no penalty." : null,
   },
-  getNotes: (marking, penalty, text) => {
-    if (!marking?.perPair) return [text.allPairs];
-    return penalty > 0 ? [text.perPair, text.perPairPenalty] : [text.perPair];
-  },
+  getNotes: (rule, penalty, text) => [
+    ...(rule.marking?.perPair ? [text.perPair, ...(penalty > 0 ? [text.perPairPenalty] : [])] : [text.allPairs]),
+    ...(hasExtraItems(rule) ? [text.extraItems] : []),
+  ],
   paper: "columns",
 
   /** An empty list or object is what stays after every line is removed. */

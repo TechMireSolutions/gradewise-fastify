@@ -56,7 +56,7 @@ export default function StudentQuestionReview({ results = [], language }) {
             </header>
 
             <p
-              className={cn("text-secondary-foreground font-medium leading-relaxed mb-3 break-words", examText)}
+              className={cn("text-secondary-foreground font-medium leading-relaxed mb-3 break-words whitespace-pre-line", examText)}
               dir="auto"
               lang={language}
             >

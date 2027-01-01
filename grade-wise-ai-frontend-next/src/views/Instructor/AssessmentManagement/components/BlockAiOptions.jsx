@@ -5,7 +5,7 @@ import { FiPlus } from "react-icons/fi";
 import { cn } from "@/lib/cn.js";
 import { btnSm, focusRing } from "@/lib/ui.js";
 import { FormFieldError, Label, Select } from "@/components/ui/index.js";
-import { ASSESSMENT_LIMITS, BLOCK_DIFFICULTIES } from "@/config/assessmentRules.js";
+import { ASSESSMENT_LIMITS, BLOCK_DIFFICULTIES, THINKING_LEVELS } from "@/config/assessmentRules.js";
 import AiInstructionsField from "./AiInstructionsField.jsx";
 import BlockInputField from "./BlockInputField.jsx";
 import { focusField } from "../utils/focusField.js";
@@ -15,7 +15,36 @@ import { getTypeMeta } from "../utils/questionBlockTypes.js";
 
 const PAGE_INPUT = { inputMode: "numeric", min: 1, max: ASSESSMENT_LIMITS.MAX_PAGE, step: "1", placeholder: "Any" };
 
-/** What the AI is told for one block only: how hard, from which pages, and in the instructor's words. */
+/** One choice from a list, or none. */
+function LevelSelect({ id, label, levels, value, hint, onChange, disabled }) {
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <Select
+        id={id}
+        name={id}
+        value={value ?? ""}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+      >
+        <option value="">Not set</option>
+        {levels.map((level) => (
+          <option key={level.value} value={level.value}>
+            {level.label}
+          </option>
+        ))}
+      </Select>
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground text-pretty">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** What the AI is told for one block only: how hard, what kind of thinking, from which pages, and in the instructor's words. */
 export default function BlockAiOptions({ block, index, errors, hasPdfLink, pdfs, onChange, onBlur, disabled }) {
   const [isOpened, setIsOpened] = useState(false);
   const instructionsId = `instructions-${index}`;
@@ -23,6 +52,7 @@ export default function BlockAiOptions({ block, index, errors, hasPdfLink, pdfs,
   const pageToId = `pageTo-${index}`;
   const isOpen = isOpened || Boolean(block.instructions);
   const showsPages = hasPdfLink || Boolean(block.pageFrom || block.pageTo);
+  const thinking = THINKING_LEVELS.find(({ value }) => value === block.thinkingLevel);
   const fieldProps = { index, onChange, onBlur, disabled };
 
   const open = () => {
@@ -33,23 +63,23 @@ export default function BlockAiOptions({ block, index, errors, hasPdfLink, pdfs,
   return (
     <div role="group" aria-label={`AI options for block ${index + 1}`} className="space-y-4 border-t border-border/50 pt-3">
       <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
-        <div>
-          <Label htmlFor={`difficulty-${index}`}>Difficulty</Label>
-          <Select
-            id={`difficulty-${index}`}
-            name={`difficulty-${index}`}
-            value={block.difficulty ?? ""}
-            onChange={(event) => onChange(index, "difficulty", event.target.value)}
-            disabled={disabled}
-          >
-            <option value="">Not set</option>
-            {BLOCK_DIFFICULTIES.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <LevelSelect
+          id={`difficulty-${index}`}
+          label="Difficulty"
+          levels={BLOCK_DIFFICULTIES}
+          value={block.difficulty}
+          onChange={(value) => onChange(index, "difficulty", value)}
+          disabled={disabled}
+        />
+        <LevelSelect
+          id={`thinkingLevel-${index}`}
+          label="Thinking level"
+          levels={THINKING_LEVELS}
+          value={block.thinkingLevel}
+          hint={thinking && `${thinking.hint} The AI does not always reach the level, so check the preview.`}
+          onChange={(value) => onChange(index, "thinkingLevel", value)}
+          disabled={disabled}
+        />
 
         {showsPages && (
           <div>
