@@ -8,6 +8,7 @@ import {
   institutes,
   questionBlocks,
   users,
+  type QuestionBlock,
 } from "../../db/schema.js";
 import { eq, sql, desc, inArray, type SQL } from "drizzle-orm";
 import { examWindowColumns } from "../assessments/exam-window.js";
@@ -62,6 +63,30 @@ export function examLengthColumns() {
   };
 }
 
+type MarkingRule = Pick<
+  QuestionBlock,
+  "questionType" | "questionCount" | "positiveMarks" | "negativeMarks" | "marking"
+>;
+
+/** How each block of these assessments is marked. Only these columns: the others tell what the exam will ask. */
+async function loadMarkingRules(assessmentIds: number[]): Promise<Map<number, MarkingRule[]>> {
+  const rows = await db
+    .select({
+      assessmentId: questionBlocks.assessmentId,
+      questionType: questionBlocks.questionType,
+      questionCount: questionBlocks.questionCount,
+      positiveMarks: questionBlocks.positiveMarks,
+      negativeMarks: questionBlocks.negativeMarks,
+      marking: questionBlocks.marking,
+    })
+    .from(questionBlocks)
+    .where(inArray(questionBlocks.assessmentId, assessmentIds))
+    .orderBy(questionBlocks.position, questionBlocks.id);
+  const rules = new Map<number, MarkingRule[]>();
+  for (const { assessmentId, ...rule } of rows) rules.set(assessmentId, [...(rules.get(assessmentId) ?? []), rule]);
+  return rules;
+}
+
 /** Zero once the moment has passed, and null when there is none. */
 const secondsUntil = (moment: Date | null, now: number): number | null =>
   moment && Math.max(0, Math.ceil((moment.getTime() - now) / 1000));
@@ -93,6 +118,7 @@ export async function getStudentAssessments(studentId: number) {
 
   if (enrolled.length === 0) return [];
 
+  const markingRules = await loadMarkingRules(enrolled.map(({ id }) => id));
   const attempts = await db
     .select({
       id: assessmentAttempts.id,
@@ -147,6 +173,7 @@ export async function getStudentAssessments(studentId: number) {
       maxAttempts,
       questionCount: Number(row.questionCount ?? 0),
       durationSeconds: Number(row.durationSeconds ?? 0),
+      markingRules: markingRules.get(row.id) ?? [],
       opensAt: row.opensAt,
       closesAt: row.closesAt,
       endsAtClose: row.endsAtClose,

@@ -43,6 +43,9 @@ describe("isAsAsked", () => {
     expect(isAsAsked(pairs(3), block("matching", { leftCount: 3 }), "en")).toBe(true);
     expect(isAsAsked(pairs(2), block("matching", { leftCount: 3 }), "en")).toBe(false);
     expect(isAsAsked({ question_text: "A cell has a _______." }, block("fill_in_the_blank"), "en")).toBe(true);
+    const twoBlanks = { question_text: "A ___ has a ___." };
+    expect(isAsAsked(twoBlanks, block("fill_in_the_blank"), "en")).toBe(true);
+    expect(isAsAsked(twoBlanks, block("fill_in_the_blank", { marking: { acceptsSameMeaning: false } }), "en")).toBe(false);
     expect(isAsAsked({ question_text: "A cell has a" }, block("fill_in_the_blank"), "en")).toBe(false);
   });
 

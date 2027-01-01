@@ -29,6 +29,21 @@ export const providerEnum = pgEnum("auth_provider", ["manual", "google"]);
 /** How hard a block's questions should be. "mixed" goes from easy to hard. */
 export const BLOCK_DIFFICULTIES = ["easy", "medium", "hard", "mixed"] as const;
 
+/** What short answers can be marked on, beside criteria that a teacher names. */
+export const CRITERION_KEYS = ["facts", "explanation", "terms"] as const;
+export type CriterionKey = (typeof CRITERION_KEYS)[number];
+/** `weight` is a percentage of the question's marks. */
+export type MarkingCriterion = { weight: number } & ({ key: CriterionKey } | { name: string });
+/** The marking setting of a block: at most one, the one its question type has (`assessments/marking.ts`). */
+export interface BlockMarking {
+  /** Matching: marks for each correct pair, rather than all or nothing. */
+  perPair?: boolean;
+  /** Blanks: the AI accepts other words with the same meaning. */
+  acceptsSameMeaning?: boolean;
+  /** Short answers. */
+  criteria?: MarkingCriterion[];
+}
+
 export const questionTypeEnum = pgEnum("question_type", [
   "multiple_choice",
   "short_answer",
@@ -379,6 +394,8 @@ export const questionBlocks = pgTable(
     negativeMarks: numeric("negative_marks", { precision: 5, scale: 2 })
       .notNull()
       .default("0.25"),
+    /** Null means the rules from before teachers could choose. */
+    marking: jsonb("marking").$type<BlockMarking>(),
     /** What the AI is told for this block only. Never shown to students. */
     instructions: text("instructions"),
     difficulty: text("difficulty", { enum: BLOCK_DIFFICULTIES }),
@@ -448,7 +465,7 @@ export const assessmentAttempts = pgTable(
 export type WrittenQuestion = Pick<
   NewGeneratedQuestion,
   | "questionOrder" | "questionType" | "questionText" | "options" | "correctAnswer" | "rubricPoints"
-  | "positiveMarks" | "negativeMarks" | "durationPerQuestion"
+  | "positiveMarks" | "negativeMarks" | "marking" | "durationPerQuestion"
 >;
 
 /** Exams written before they open, one per student, so that a whole class can start in the same minute. */
@@ -495,6 +512,8 @@ export const generatedQuestions = pgTable(
     negativeMarks: numeric("negative_marks", { precision: 5, scale: 2 })
       .notNull()
       .default("0.25"),
+    /** The block's marking rules when the exam was written, so that later edits never change it. */
+    marking: jsonb("marking").$type<BlockMarking>(),
     durationPerQuestion: integer("duration_per_question")
       .notNull()
       .default(60),
@@ -512,6 +531,10 @@ export interface RubricCriterionResult {
   criterion: string;
   status: RubricCriterionStatus;
   comment?: string;
+  /** Set for a built-in criterion, so that it can be shown in any language. */
+  key?: CriterionKey;
+  marks?: number;
+  maxMarks?: number;
 }
 
 /** Frozen grading outcome for an open-ended answer, stored per student answer. */

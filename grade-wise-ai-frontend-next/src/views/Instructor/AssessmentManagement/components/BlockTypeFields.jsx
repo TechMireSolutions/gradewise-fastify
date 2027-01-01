@@ -78,7 +78,7 @@ export default function BlockTypeFields({
   if (questionType === "short_answer") {
     return (
       <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs text-emerald-700 dark:text-emerald-300 text-pretty">
-        AI will generate conceptual short-answer questions and evaluate key semantic phrases upon submission.
+        Questions answered in 1 to 3 sentences, which the AI marks.
       </div>
     );
   }
@@ -94,7 +94,7 @@ export default function BlockTypeFields({
   if (questionType === "fill_in_the_blank") {
     return (
       <div className="rounded-lg border border-primary/25 bg-primary/5 p-3.5 text-xs text-primary text-pretty">
-        AI will generate single-blank statements requiring exact or close terminology matches.
+        Sentences with one missing word or short phrase.
       </div>
     );
   }

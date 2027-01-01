@@ -2,6 +2,7 @@ import { formatTimeTaken } from "./attemptSummary.js";
 import { formatDateTime } from "./formatDate.js";
 import { sanitizeFileName } from "./paperUtils.js";
 import { toPlainText } from "./plainMath.js";
+import { getCriterionName } from "./markingRules.js";
 import { formatScore, getReviewQuestions } from "./questionResult.js";
 import { getReportLabels } from "./reportLabels.js";
 import { BLACK, BRAND, createReport, GRAY } from "./reportPage.js";
@@ -29,13 +30,22 @@ function getOutcome(question, labels) {
 function getFeedback({ rubricBreakdown }, labels) {
   if (!rubricBreakdown) return "";
   const statuses = { met: labels.met, partial: labels.partlyMet, missed: labels.missed };
-  const criteria = rubricBreakdown.criteria.map(({ criterion, status, comment }) =>
+  // Criteria with marks have rows of their own.
+  const criteria = rubricBreakdown.criteria.filter(({ maxMarks }) => maxMarks === null).map(({ criterion, status, comment }) =>
     [statuses[status], criterion, comment].filter(Boolean).join(" - ")
   );
   return toPlainText([...criteria, rubricBreakdown.feedback].filter(Boolean).join("\n"));
 }
 
-function buildQuestion(question, labels, isTeacherCopy) {
+const getCriterionRows = ({ rubricBreakdown }, language) =>
+  (rubricBreakdown?.criteria ?? [])
+    .filter(({ maxMarks }) => maxMarks !== null)
+    .map(({ key, criterion, marks, maxMarks }) => [
+      toPlainText(getCriterionName({ key, name: criterion }, language)),
+      formatScore(marks, maxMarks),
+    ]);
+
+function buildQuestion(question, labels, language, isTeacherCopy) {
   // What a student typed is shown exactly as typed.
   const answer = question.isTypedAnswer ? question.studentAnswer : toPlainText(question.studentAnswer);
   const choices = question.options.map((option, index) => `${index + 1}. ${toPlainText(String(option))}`).join("\n");
@@ -47,7 +57,9 @@ function buildQuestion(question, labels, isTeacherCopy) {
       [isTeacherCopy ? labels.studentAnswer : labels.yourAnswer, answer.trim() ? answer : labels.notAnswered],
       [labels.correctAnswer, toPlainText(question.correctAnswer) || labels.notAvailable],
       // In a cell of their own: beside Urdu words, "1 / 2" could be read as "2 / 1".
+      [labels.correctPairs, question.correctPairs && `${question.correctPairs.right} / ${question.correctPairs.total}`],
       [labels.marks, formatScore(question.score, question.maxScore)],
+      ...getCriterionRows(question, language),
       [labels.feedback, getFeedback(question, labels)],
     ]),
   };
@@ -97,7 +109,7 @@ export function buildStudentReport({ report, questions, language, isTeacherCopy 
             [labels.highest, percent(comparison.highest)],
           ])
         : [],
-    questions: getReviewQuestions(questions).map((question) => buildQuestion(question, labels, isTeacherCopy)),
+    questions: getReviewQuestions(questions).map((question) => buildQuestion(question, labels, language, isTeacherCopy)),
   };
 }
 

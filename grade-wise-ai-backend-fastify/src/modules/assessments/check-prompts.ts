@@ -29,7 +29,12 @@ const BLOCKS: QuestionBlockLike[] = [
   { questionType: "multiple_choice", questionCount: 3, numOptions: 5, difficulty: "hard" },
   { questionType: "true_false", questionCount: 1 },
   { questionType: "matching", questionCount: 1, leftCount: 3 },
-  { questionType: "short_answer", questionCount: 1, positiveMarks: 3 },
+  {
+    questionType: "short_answer",
+    questionCount: 1,
+    positiveMarks: 3,
+    marking: { criteria: [{ key: "facts", weight: 50 }, { key: "explanation", weight: 30 }, { key: "terms", weight: 20 }] },
+  },
   { questionType: "fill_in_the_blank", questionCount: 1 },
 ];
 const SLOTS = BLOCKS.flatMap((block) => Array.from({ length: block.questionCount }, () => block));

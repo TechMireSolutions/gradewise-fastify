@@ -6,7 +6,7 @@ import { loadQuestionBlocks } from "./assessments-common.js";
 
 type BlockValues = Pick<
   NewQuestionBlock,
-  "questionType" | "questionCount" | "durationPerQuestion" | "numOptions" | "leftCount" | "rightCount"
+  "marking" | "questionType" | "questionCount" | "durationPerQuestion" | "numOptions" | "leftCount" | "rightCount"
   | "instructions" | "difficulty" | "pageFrom" | "pageTo"
 > & { positiveMarks: number | string; negativeMarks: number | string };
 
@@ -25,6 +25,7 @@ export function toBlockRows(blocks: BlockValues[], assessmentId: number, created
     rightCount: b.rightCount,
     positiveMarks: String(b.positiveMarks),
     negativeMarks: String(b.negativeMarks),
+    marking: b.marking ?? null,
     instructions: b.instructions ?? null,
     difficulty: b.difficulty ?? null,
     pageFrom: b.pageFrom ?? null,
@@ -84,6 +85,7 @@ export function mapBlockForStudent(b: QuestionBlock) {
     num_second_side: b.rightCount,
     positive_marks: b.positiveMarks,
     negative_marks: b.negativeMarks,
+    marking: b.marking,
     created_by: b.createdBy,
     created_at: b.createdAt,
   };

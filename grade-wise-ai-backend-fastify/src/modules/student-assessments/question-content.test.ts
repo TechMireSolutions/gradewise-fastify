@@ -52,7 +52,7 @@ describe("toQuestionContent", () => {
     const content = toQuestionContent(raw, "multiple_choice");
     expect(content?.correctAnswer ?? null).toBe(expected);
     if (content) {
-      const marks = { questionType: "multiple_choice" as const, positiveMarks: "1", negativeMarks: "0.25" };
+      const marks = { questionType: "multiple_choice" as const, positiveMarks: "1", negativeMarks: "0.25", marking: null };
       expect(deterministicGrade({ ...marks, ...content }, "Paris").score).toBe(1);
       expect(deterministicGrade({ ...marks, ...content }, "Rome").score).toBe(-0.25);
     }

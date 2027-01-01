@@ -104,13 +104,16 @@ trigger: glob
 
 - Each attempt gets its own generated questions. Students must be enrolled and within `maxAttempts`. Reopening resumes the open attempt.
 - The server owns the clock (`attempt-timing.ts`). Submissions later than `graceSeconds` of the settings are rejected and the attempt is closed.
-- Never send correct answers, rubrics, the AI prompt, block AI settings or source links to a student before submission.
+- Never send correct answers, rubric points, the AI prompt, block AI settings or source links to a student before submission.
 
 ## Grading
 
 - Multiple choice, true/false and matching are graded locally. Matching needs every pair correct, in any order. `true-false.ts` understands English, Urdu, Arabic and Persian words.
-- Short answers and blanks: an exact match (ignoring case and outer spaces) is graded locally; the rest go to the AI in one batch and can earn partial marks.
-- Negative marks apply only to wrong, non-empty, locally graded answers. Blank answers score 0, and the total never goes below 0.
+- How a block is marked is its `marking` setting (`assessments/marking.ts`; frontend `utils/blockMarking.js` in the form, `utils/markingRules.js` for every wording shown). Matching: marks for each pair, or all or nothing. Blanks: same meaning, or the exact word only (no AI). Short answers: 1 to 5 criteria whose weights add up to 100%. Null, as in older blocks, means all or nothing, same meaning, and one AI score. Each question keeps a copy, so edits never change an exam that was written.
+- Students see these rules before, during and after the exam. They give away no answers; `rubricPoints` do, and stay hidden until submission.
+- With criteria the AI returns one score for each, and the server limits it to the criterion's share. A reply without a readable score for each leaves the answer ungraded.
+- Short answers and blanks: an exact match (ignoring case and extra spaces) is graded locally; the rest go to the AI in one batch and can earn partial marks.
+- Negative marks apply only to wrong, non-empty, locally graded answers; with marks for each pair, only when no pair is correct. Blank answers score 0, and the total never goes below 0.
 - If the AI fails, the answer stays ungraded (`isCorrect: null`) and is retried later. Never mark it wrong.
 
 ## Languages

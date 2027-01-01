@@ -2,13 +2,15 @@ import { useCallback, useState } from "react";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { changeBlockField, settleBlockField } from "../utils/assessmentFormValues.js";
 import { focusBlock, focusField } from "../utils/focusField.js";
-import { createBlockForType, createUniqueId, getTypeMeta } from "../utils/questionBlockTypes.js";
+import { createBlockForType, getTypeMeta } from "../utils/questionBlockTypes.js";
+import { createUniqueId } from "../utils/uniqueId.js";
 
 /** The id of each block field's input, which is also its key in the validation errors. */
 const FIELD_ID_PREFIX = {
   durationPerQuestion: "duration",
   numOptions: "options",
   leftCount: "left-count",
+  marking: "criteria",
 };
 
 /** The question blocks of the assessment form. `onEdit` runs when they no longer match a template. */

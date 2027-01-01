@@ -40,6 +40,8 @@ export const ASSESSMENT_LIMITS = {
   MAX_LINKS: 10,
   MIN_MARKS: 0.01,
   MAX_MARKS: 100,
+  MAX_CRITERIA: 5,
+  MAX_CRITERION_NAME: 60,
 };
 
 /** The database keeps two decimals of marks; more would be rounded without telling anyone. */

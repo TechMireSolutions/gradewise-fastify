@@ -1,5 +1,7 @@
 /** Grading that needs no AI: exact matches, true/false and matching pairs. */
-import type { GeneratedQuestion, RubricBreakdown } from "../../db/schema.js";
+import type { GeneratedQuestion, MarkingCriterion, RubricBreakdown, RubricCriterionResult } from "../../db/schema.js";
+import { roundScore } from "../../utils/scores.js";
+import { criterionName, getCriteria, givesMarksPerPair, needsExactWord, splitMarks } from "../assessments/marking.js";
 import { parseTrueFalse } from "../assessments/true-false.js";
 
 /**
@@ -42,6 +44,18 @@ export function normalizeMatchPairs(value: string): Array<[string, string]> | nu
   return pairs.length > 0 ? pairs : null;
 }
 
+/** How many pairs are right, and of how many. Null when the student matched nothing or the key is unreadable. */
+function countPairs(correctAnswer: string, studentAnswer: string): { right: number; total: number } | null {
+  const correct = new Map(normalizeMatchPairs(correctAnswer));
+  const given = new Map(normalizeMatchPairs(studentAnswer));
+  if (correct.size === 0 || given.size === 0) return null;
+  const right = [...correct].filter(([left, match]) => given.get(left) === match).length;
+  return { right, total: correct.size };
+}
+
+/** Typed characters can be stored in two ways, and words can have extra spaces between them. */
+const toPlainWords = (text: string): string => text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+
 /**
  * Pass 1 (0 LLM tokens): evaluates whether a given student answer matches the
  * correct answer. Handles exact matching, matching question JSON maps, and
@@ -53,24 +67,11 @@ export function evaluateAnswer(
 ): boolean {
   if (!studentAnswer || !question.correctAnswer) return false;
 
-  const correct = question.correctAnswer.trim().toLowerCase();
-  const given = studentAnswer.trim().toLowerCase();
-
-  if (correct === given) return true;
+  if (toPlainWords(question.correctAnswer) === toPlainWords(studentAnswer)) return true;
 
   if (question.questionType === "matching") {
-    const correctPairs = normalizeMatchPairs(question.correctAnswer);
-    const givenPairs = normalizeMatchPairs(studentAnswer);
-    if (!correctPairs || !givenPairs) return false;
-
-    const correctMap = new Map(correctPairs);
-    const givenMap = new Map(givenPairs);
-    if (correctMap.size === 0 || givenMap.size === 0) return false;
-
-    for (const [left, right] of correctMap) {
-      if (givenMap.get(left) !== right) return false;
-    }
-    return true;
+    const pairs = countPairs(question.correctAnswer, studentAnswer);
+    return pairs !== null && pairs.right === pairs.total;
   }
 
   if (question.questionType === "true_false") {
@@ -98,14 +99,37 @@ export interface GradedAnswer {
 }
 
 export function isOpenEndedQuestion(
-  question: Pick<GeneratedQuestion, "questionType">
+  question: Pick<GeneratedQuestion, "questionType" | "marking">
 ): boolean {
-  return OPEN_ENDED_QUESTION_TYPES.has(question.questionType);
+  return OPEN_ENDED_QUESTION_TYPES.has(question.questionType) && !needsExactWord(question);
 }
 
 export function positiveScore(question: Pick<GeneratedQuestion, "positiveMarks">): number {
   const value = Number(question.positiveMarks ?? 1);
   return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+/** Full marks for every criterion, for a short answer that repeats the model answer. */
+function fullCriteria(question: Pick<GeneratedQuestion, "questionType" | "marking">, maxScore: number): RubricBreakdown | null {
+  const criteria = getCriteria(question);
+  if (criteria.length === 0) return null;
+  return { awardedScore: maxScore, maxScore, criteria: toCriterionResults(criteria, splitMarks(criteria, maxScore), maxScore) };
+}
+
+/** What each criterion earned. `marks` are in the order of the criteria, and never more than a criterion's share. */
+export function toCriterionResults(criteria: MarkingCriterion[], marks: number[], maxScore: number): RubricCriterionResult[] {
+  const shares = splitMarks(criteria, maxScore);
+  return criteria.map((criterion, index) => {
+    const maxMarks = shares[index] ?? 0;
+    const earned = roundScore(Math.max(0, Math.min(maxMarks, marks[index] ?? 0)));
+    return {
+      criterion: criterionName(criterion),
+      ...("key" in criterion && { key: criterion.key }),
+      status: earned >= maxMarks ? "met" : earned > 0 ? "partial" : "missed",
+      marks: earned,
+      maxMarks,
+    };
+  });
 }
 
 /**
@@ -115,7 +139,7 @@ export function positiveScore(question: Pick<GeneratedQuestion, "positiveMarks">
 export function deterministicGrade(
   question: Pick<
     GeneratedQuestion,
-    "questionType" | "correctAnswer" | "positiveMarks" | "negativeMarks"
+    "questionType" | "correctAnswer" | "positiveMarks" | "negativeMarks" | "marking"
   >,
   answer: string
 ): GradedAnswer {
@@ -123,9 +147,14 @@ export function deterministicGrade(
   const isCorrect = evaluateAnswer(question, answer);
   const negativeMarks = Number(question.negativeMarks ?? 0);
   const penalty = Number.isFinite(negativeMarks) ? Math.abs(negativeMarks) : 0;
+  if (givesMarksPerPair(question) && !isCorrect) {
+    const pairs = countPairs(question.correctAnswer, answer);
+    const score = !pairs ? 0 : pairs.right > 0 ? roundScore((maxPoints * pairs.right) / pairs.total) : -penalty;
+    return { score, isCorrect, rubricBreakdown: null };
+  }
   // A True/False key we cannot interpret is our fault, never the student's.
   const keyIsUnreadable =
     question.questionType === "true_false" && parseTrueFalse(question.correctAnswer) === null;
   const score = isCorrect ? maxPoints : answer.trim() && !keyIsUnreadable ? -penalty : 0;
-  return { score, isCorrect, rubricBreakdown: null };
+  return { score, isCorrect, rubricBreakdown: isCorrect ? fullCriteria(question, maxPoints) : null };
 }

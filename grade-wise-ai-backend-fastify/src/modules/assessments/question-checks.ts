@@ -4,6 +4,7 @@ import { isRecord } from "../../ai/parse-json.js";
 import { resolveChoiceKey, toQuestionContent } from "../student-assessments/question-content.js";
 import { COMBINED_ORDER, LANGUAGE_GUIDES, trueFalseOptions, type PromptLanguage } from "./prompts/exam-languages.js";
 import type { QuestionRequest } from "./prompts/question-prompt.js";
+import { needsExactWord } from "./marking.js";
 import { isKnownQuestionType, optionCount, pairCount, type QuestionBlockLike } from "./prompts/question-types.js";
 import {
   rawCorrectAnswer,
@@ -99,7 +100,11 @@ function hasAskedSize(question: RawQuestion, block: QuestionBlockLike): boolean 
       (items) => new Set(asTexts(items)).size === pairCount(block)
     );
   }
-  if (block.questionType === "fill_in_the_blank") return /_{2,}/.test(textOf(question));
+  if (block.questionType === "fill_in_the_blank") {
+    const blanks = textOf(question).match(/_{2,}/g)?.length ?? 0;
+    // Several blanks have several answers, which only the AI could compare with the key.
+    return needsExactWord(block) ? blanks === 1 : blanks > 0;
+  }
   return true;
 }
 

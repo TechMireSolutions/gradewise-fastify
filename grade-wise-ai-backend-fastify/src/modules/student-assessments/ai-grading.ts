@@ -3,14 +3,16 @@ import { generateContent } from "../../ai/generate.js";
 import { parseAiJson, stripCodeFences, isRecord } from "../../ai/parse-json.js";
 import { redactApiKey } from "../../utils/api-keys.js";
 import { roundScore } from "../../utils/scores.js";
-import type { GeneratedQuestion } from "../../db/schema.js";
+import type { GeneratedQuestion, MarkingCriterion, RubricCriterionResult } from "../../db/schema.js";
 import type { GradingKey } from "../config/assessment-ai-key.js";
+import { describeCriterion, getCriteria, splitMarks } from "../assessments/marking.js";
 import { normalizeRubricPoints } from "../assessments/question-parsing.js";
 import { errorMessage } from "../../utils/errors.js";
 import {
   positiveScore,
   isOpenEndedQuestion,
   evaluateAnswer,
+  toCriterionResults,
   type GradedAnswer,
 } from "./local-grading.js";
 
@@ -25,12 +27,15 @@ interface GradingItem {
   rubricPoints: string[];
   referenceAnswer: string;
   studentAnswer: string;
+  /** The teacher's criteria. Without any, the answer gets one score. */
+  criteria?: MarkingCriterion[];
 }
 
 interface GradingResult {
   id: number;
   score: number;
   feedback: string;
+  criteria?: RubricCriterionResult[];
 }
 
 export type GradeOpenEndedOptions = GradingKey;
@@ -39,6 +44,7 @@ export function buildGradingItem(
   question: GeneratedQuestion,
   studentAnswer: string
 ): GradingItem {
+  const criteria = getCriteria(question);
   return {
     id: question.id,
     maxPoints: positiveScore(question),
@@ -46,6 +52,7 @@ export function buildGradingItem(
     rubricPoints: normalizeRubricPoints(question.rubricPoints) ?? [],
     referenceAnswer: question.correctAnswer,
     studentAnswer: studentAnswer.slice(0, MAX_GRADING_ANSWER_CHARS),
+    ...(criteria.length > 0 && { criteria }),
   };
 }
 
@@ -75,7 +82,13 @@ export function collectUngradedOpenEndedItems(
  * fields and the student's answer — never source PDF pages or chunk text.
  */
 export function buildGradingPayload(items: GradingItem[]): string {
-  return JSON.stringify({ items });
+  return JSON.stringify({
+    items: items.map(({ criteria, ...item }) => {
+      if (!criteria) return item;
+      const shares = splitMarks(criteria, item.maxPoints);
+      return { ...item, criteria: criteria.map((criterion, i) => ({ name: describeCriterion(criterion), maxPoints: shares[i] })) };
+    }),
+  });
 }
 
 /**
@@ -91,10 +104,11 @@ Security:
 
 Rules:
 - Return a score for every item: 0 to maxPoints (partial credit allowed).
+- An item with "criteria" gets "scores" instead of "score": one number for each criterion, in the same order, from 0 to that criterion's maxPoints. Judge each criterion on its own. "rubricPoints" are then the facts to look for.
 - For full-credit answers use "Correct." (or an empty string) as feedback.
 - For partial/incorrect answers give 1-2 concise sentences of feedback.
 - Use the language of the question and student answer.
-- Return ONLY strict JSON (no markdown, no extra text): {"results":[{"id":<id>,"score":<number>,"feedback":"<string>"}]}`;
+- Return ONLY strict JSON (no markdown, no extra text): {"results":[{"id":<id>,"score":<number>,"feedback":"<string>"}]}, with "scores":[<number>,...] in place of "score" for items with criteria.`;
 
 /** The user message: only data to grade, JSON-encoded so answers cannot break out. */
 function buildGradingPrompt(items: GradingItem[]): string {
@@ -154,6 +168,14 @@ export function capGradingFeedback(value: unknown): string {
     .trim();
 }
 
+/** The AI's marks for each criterion, or null when they are not one readable number for each. */
+function readCriteria(value: unknown, criteria: MarkingCriterion[], maxPoints: number): RubricCriterionResult[] | null {
+  if (!Array.isArray(value) || value.length !== criteria.length) return null;
+  const marks = value.map((mark) => (typeof mark === "string" && mark.trim() ? Number(mark) : mark));
+  if (!marks.every((mark): mark is number => typeof mark === "number" && Number.isFinite(mark))) return null;
+  return toCriterionResults(criteria, marks, maxPoints);
+}
+
 /**
  * Parses strict `{ results: [{ id, score, feedback }] }` output. Scores are
  * clamped to the item's max points; full-credit feedback is normalized to
@@ -173,7 +195,10 @@ export function parseGradingResponse(
     const item = byId.get(id);
     if (!item || results.has(id)) continue;
 
-    const rawScore = entry["score"] ?? entry["awardedScore"];
+    const criteria = item.criteria && readCriteria(entry["scores"], item.criteria, item.maxPoints);
+    // Without one mark for each criterion the answer stays ungraded, and is tried again.
+    if (criteria === null) continue;
+    const rawScore = criteria?.reduce((sum, { marks = 0 }) => sum + marks, 0) ?? entry["score"] ?? entry["awardedScore"];
     const score = typeof rawScore === "number" ? rawScore : Number(rawScore);
     if (!Number.isFinite(score)) continue;
 
@@ -183,7 +208,7 @@ export function parseGradingResponse(
       ? "Correct."
       : capGradingFeedback(entry["feedback"]);
 
-    results.set(id, { id, score: clampedScore, feedback });
+    results.set(id, { id, score: clampedScore, feedback, ...(criteria && { criteria }) });
   }
 
   return results;
@@ -191,10 +216,11 @@ export function parseGradingResponse(
 
 /**
  * Room for two sentences per answer in any language (Urdu and Arabic need
- * several times more tokens than English) plus the model's own reasoning.
+ * several times more tokens than English), marks for each criterion, and the
+ * model's own reasoning.
  */
 function gradingOutputTokens(itemCount: number): number {
-  return Math.min(8_192, 1_024 + 256 * itemCount);
+  return Math.min(8_192, 1_024 + 288 * itemCount);
 }
 
 /**
@@ -243,7 +269,7 @@ export function toGradedAnswer(result: GradingResult, maxPoints: number): Graded
     rubricBreakdown: {
       awardedScore: score,
       maxScore: maxPoints,
-      criteria: [],
+      criteria: result.criteria ?? [],
       ...(result.feedback ? { feedback: result.feedback } : {}),
     },
   };

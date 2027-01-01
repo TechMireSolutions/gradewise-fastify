@@ -1,6 +1,7 @@
 import { ASSESSMENT_LIMITS as LIMITS, hasTwoDecimals } from "../../../../config/assessmentRules.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getScheduleErrors } from "./assessmentSchedule.js";
+import { getCriteriaError } from "./blockMarking.js";
 import { hasUsableSource } from "./assessmentSummary.js";
 
 /** Checks the assessment form. The limits are the backend's. No React here. */
@@ -45,6 +46,9 @@ function getBlockErrors(block) {
   } else if (!errors.positiveMarks && penalty > marks) {
     errors.negativeMarks = "The deduction cannot be more than the marks for a correct answer.";
   }
+
+  const criteriaError = getCriteriaError(block.marking);
+  if (criteriaError) errors.criteria = criteriaError;
 
   for (const field of ["pageFrom", "pageTo"]) {
     if (!isBlank(block[field])) checkWhole(field, block[field], 1, LIMITS.MAX_PAGE);

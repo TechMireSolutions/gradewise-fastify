@@ -1,10 +1,15 @@
 import { cn } from "@/lib/cn.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 
-/** What the AI is told for this block only. */
-export default function BlockAiNotes({ focus, instructions, className }) {
+/** How this block is marked, and what the AI is told for it only. */
+export default function BlockNotes({ focus, instructions, marking, className }) {
   return (
     <div className={cn("space-y-2 text-sm", className)}>
+      {marking && (
+        <p dir="auto" className="break-words text-secondary-foreground">
+          {marking}
+        </p>
+      )}
       {focus.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {focus.map((note) => (

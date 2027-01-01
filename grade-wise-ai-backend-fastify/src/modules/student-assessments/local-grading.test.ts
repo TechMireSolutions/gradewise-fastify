@@ -13,6 +13,7 @@ function mockQuestion(partial: Partial<GeneratedQuestion>): GeneratedQuestion {
     rubricPoints: null,
     positiveMarks: "1.00",
     negativeMarks: "0.25",
+    marking: null,
     durationPerQuestion: 60,
     questionOrder: 1,
     createdAt: new Date(),

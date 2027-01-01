@@ -1,4 +1,6 @@
-import { createUniqueId, getTypeMeta } from "./questionBlockTypes.js";
+import { getDefaultMarking, toFormMarking, toPayloadMarking } from "./blockMarking.js";
+import { getTypeMeta } from "./questionBlockTypes.js";
+import { createUniqueId } from "./uniqueId.js";
 
 /** How the raw values of a block or link are read, corrected and sent. No React here. */
 
@@ -73,6 +75,8 @@ export function makeBlockEntry(raw = {}) {
           ? 0
           : -Math.abs(Number(raw.negative_marks))
         : raw.negativeMarks ?? meta.defaultNegativeMarks,
+    // The API sends null for a block without rules. Presets and older templates say nothing, and start like new blocks.
+    marking: raw.marking === undefined ? getDefaultMarking(meta.value) : toFormMarking(raw.marking),
     instructions: raw.instructions ?? "",
     difficulty: raw.difficulty ?? "",
     pageFrom: raw.pageFrom ?? raw.page_from ?? "",
@@ -103,6 +107,7 @@ export function changeBlockField(block, field, value) {
     return {
       ...block,
       questionType: value,
+      marking: value === block.questionType ? block.marking : getDefaultMarking(value),
       durationPerQuestion: usesDefaultDuration
         ? getTypeMeta(value).defaultDuration
         : block.durationPerQuestion,
@@ -158,6 +163,7 @@ export function toBlockPayload(block) {
     ...(block.questionType === "matching" && { leftCount: pairs, rightCount: pairs }),
     positiveMarks: settlePositiveMarks(block.positiveMarks, meta),
     negativeMarks: settleNegativeMarks(block.negativeMarks),
+    marking: toPayloadMarking(block.marking),
     instructions: block.instructions?.trim() || null,
     difficulty: block.difficulty || null,
     pageFrom: settlePage(block.pageFrom) || null,
