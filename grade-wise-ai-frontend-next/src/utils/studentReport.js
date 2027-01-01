@@ -1,69 +1,182 @@
-import { getSignInName } from "./signInName.js";
-import { formatDate } from "./formatDate.js";
-import { getAttemptSummary } from "./attemptSummary.js";
-import { getReportLabels } from "./reportLabels.js";
-import { isRTLLanguage } from "./translations.js";
-import { getReviewQuestions } from "./questionResult.js";
+import { formatTimeTaken } from "./attemptSummary.js";
+import { formatDateTime } from "./formatDate.js";
 import { sanitizeFileName } from "./paperUtils.js";
 import { toPlainText } from "./plainMath.js";
+import { formatScore, getReviewQuestions } from "./questionResult.js";
+import { getReportLabels } from "./reportLabels.js";
 import { BLACK, BRAND, createReport, GRAY } from "./reportPage.js";
+import { isRTLLanguage } from "./translations.js";
 
-const TABLE_BRAND = [79, 70, 229];
+const percent = (value) => (value == null ? "—" : `${value}%`);
 
-/** Builds the student's performance report, in the exam's language, and saves it as a PDF. */
-export async function downloadStudentReport({ user, details }) {
-  const summary = getAttemptSummary(details);
-  const labels = getReportLabels(details.language);
-  const isRtl = isRTLLanguage(details.language);
-  const questions = getReviewQuestions(details.results);
-  const questionRows = questions.map((question) => [
-    `${question.number}. ${toPlainText(question.questionText) || labels.missingQuestion}`,
-    // What a student typed is shown exactly as typed.
-    (question.isTypedAnswer ? question.studentAnswer : toPlainText(question.studentAnswer)) || labels.notAnswered,
-    toPlainText(question.correctAnswer) || labels.notAvailable,
-  ]);
+/** Pairs of a label and its value, without those that have no value. */
+const known = (pairs) => pairs.filter(([, value]) => value != null && value !== "").map(([label, value]) => [label, String(value)]);
 
-  const { inReadingOrder, writeLine, addTable, finish } = await createReport({
-    text: [summary.title, user?.name, ...questionRows.flat()].join(" "),
-    isRtl,
-    heading: labels.heading,
+/** Two pairs to a line. */
+function inTwoColumns(pairs) {
+  const rows = [];
+  for (let index = 0; index < pairs.length; index += 2) rows.push([...pairs[index], ...(pairs[index + 1] ?? ["", ""])]);
+  return rows;
+}
+
+function getOutcome(question, labels) {
+  if (question.isPendingGrading) return labels.grading;
+  if (question.isCorrect) return labels.correct;
+  if (question.score > 0) return labels.partial;
+  return question.studentAnswer.trim() ? labels.wrong : labels.notAnswered;
+}
+
+function getFeedback({ rubricBreakdown }, labels) {
+  if (!rubricBreakdown) return "";
+  const statuses = { met: labels.met, partial: labels.partlyMet, missed: labels.missed };
+  const criteria = rubricBreakdown.criteria.map(({ criterion, status, comment }) =>
+    [statuses[status], criterion, comment].filter(Boolean).join(" - ")
+  );
+  return toPlainText([...criteria, rubricBreakdown.feedback].filter(Boolean).join("\n"));
+}
+
+function buildQuestion(question, labels, isTeacherCopy) {
+  // What a student typed is shown exactly as typed.
+  const answer = question.isTypedAnswer ? question.studentAnswer : toPlainText(question.studentAnswer);
+  const choices = question.options.map((option, index) => `${index + 1}. ${toPlainText(String(option))}`).join("\n");
+  return {
+    head: [`${question.number}. ${labels[question.questionType] ?? labels.question}`, getOutcome(question, labels)],
+    body: known([
+      [labels.question, toPlainText(question.questionText) || labels.missingQuestion],
+      [labels.choices, choices],
+      [isTeacherCopy ? labels.studentAnswer : labels.yourAnswer, answer.trim() ? answer : labels.notAnswered],
+      [labels.correctAnswer, toPlainText(question.correctAnswer) || labels.notAvailable],
+      // In a cell of their own: beside Urdu words, "1 / 2" could be read as "2 / 1".
+      [labels.marks, formatScore(question.score, question.maxScore)],
+      [labels.feedback, getFeedback(question, labels)],
+    ]),
+  };
+}
+
+/**
+ * Everything the report says, as plain text. `report` as the server sends it: only staff get a
+ * `comparison` with the class, and the student's own copy has no place for remarks.
+ */
+export function buildStudentReport({ report, questions, language, isTeacherCopy = false }) {
+  const labels = getReportLabels(language);
+  const { assessment, student, result, comparison } = report;
+  return {
+    title: assessment?.title ?? labels.assessment,
+    about: known([
+      [labels.student, student?.name],
+      [labels.teacher, assessment?.teacherName],
+      [labels.signInName, student?.signInName],
+      [labels.institute, assessment?.instituteName],
+      [labels.className, student?.className],
+      [labels.exam, assessment?.examTitle],
+      [labels.rollNumber, student?.rollNumber],
+      [labels.submitted, formatDateTime(result.completedAt)],
+      [labels.timeTaken, formatTimeTaken(result.startedAt, result.completedAt)],
+    ]),
+    result: known([
+      [labels.marks, `${result.score} / ${result.totalMarks}`],
+      [labels.percentage, percent(result.percentage)],
+      [labels.result, result.isPassed == null ? null : result.isPassed ? labels.passed : labels.failed],
+    ]),
+    note: result.grading > 0 ? labels.provisional : null,
+    breakdown: known([
+      [labels.totalQuestions, result.questions],
+      [labels.marksEarned, result.marksEarned],
+      [labels.correct, result.correct],
+      [labels.marksLost, result.marksLost],
+      [labels.partial, result.partial],
+      [labels.wrong, result.wrong],
+      [labels.blank, result.blank],
+      [labels.grading, result.grading || null],
+    ]),
+    comparison:
+      isTeacherCopy && comparison
+        ? known([
+            [labels.rank, `${comparison.rank} / ${comparison.rankedCount}`],
+            [labels.classAverage, percent(comparison.classAverage)],
+            [labels.highest, percent(comparison.highest)],
+          ])
+        : [],
+    questions: getReviewQuestions(questions).map((question) => buildQuestion(question, labels, isTeacherCopy)),
+  };
+}
+
+const LIST_WIDTHS = [38, 52, 38, 52];
+const MARGIN = { left: 15, right: 15 };
+
+/** Lines to write on: remarks, then a signature and the date. */
+function addRemarks({ doc, write, writeLine }, labels, isRtl, top) {
+  let y = top;
+  if (y > 225) {
+    doc.addPage();
+    y = 12;
+  }
+  writeLine(labels.remarks, y + 12, 12, BRAND);
+  doc.setDrawColor(...GRAY);
+  for (const offset of [22, 31]) doc.line(15, y + offset, 195, y + offset);
+  const columns = isRtl ? [[195, 115], [95, 15]] : [[15, 95], [115, 195]];
+  [labels.signature, labels.date].forEach((label, index) => {
+    const [start, end] = columns[index];
+    doc.line(start, y + 48, end, y + 48);
+    write(label, start, y + 54, 10, GRAY, isRtl ? { align: "right" } : undefined);
   });
+}
 
-  writeLine(`${labels.assessment}: ${summary.title}`, 55, 16, BLACK);
-  // Brackets around Latin text are misplaced in a right-to-left line.
-  const name = user?.name || labels.student;
-  const email = getSignInName(user);
-  writeLine(`${labels.student}: ${isRtl ? `${name} - ${email}` : `${name} (${email})`}`, 65, 11, GRAY);
-  writeLine(`${labels.date}: ${formatDate(new Date())}`, 72, 11, GRAY);
+/**
+ * Saves the result report of one student as a PDF, in the exam's language. The first page holds the
+ * details and the result, so that it can be printed alone.
+ */
+export async function downloadStudentReport({ report, questions, language, isTeacherCopy = false }) {
+  const labels = getReportLabels(language);
+  const isRtl = isRTLLanguage(language);
+  const content = buildStudentReport({ report, questions, language, isTeacherCopy });
+  const pdf = await createReport({ text: JSON.stringify(content), isRtl, heading: labels.heading });
+  const { doc, writeLine, addTable, finish } = pdf;
 
-  const reviewY =
-    addTable({
-      startY: 80,
-      head: [labels.metric, labels.value],
-      body: [
-        [labels.score, `${summary.correctCount} / ${summary.questionCount}`],
-        [labels.percentage, `${summary.scorePercentage}%`],
-        [labels.totalQuestions, summary.questionCount],
-        [labels.correct, summary.correctCount],
-        [labels.incorrect, summary.incorrectCount],
-        ...(summary.pendingCount > 0 ? [[labels.pending, summary.pendingCount]] : []),
-        [labels.timeTaken, summary.timeTaken],
-      ],
-    }) + 15;
-  writeLine(labels.review, reviewY, 16, BRAND);
+  const addList = (pairs, startY) =>
+    addTable({ startY, margin: MARGIN, body: inTwoColumns(pairs), cellWidths: LIST_WIDTHS, styles: { fontSize: 10, cellPadding: 1.5 } });
 
-  if (questions.length > 0) {
-    addTable({
-      startY: reviewY + 8,
-      headColor: TABLE_BRAND,
-      head: [labels.question, labels.yourAnswer, labels.correctAnswer],
-      body: questionRows,
-      columnStyles: Object.fromEntries(inReadingOrder([95, 42, 42]).map((cellWidth, column) => [column, { cellWidth }])),
-      styles: { overflow: "linebreak", fontSize: 9 },
-    });
-  } else {
-    writeLine(labels.noDetails, reviewY + 10, 11, GRAY);
+  let y = addTable({ startY: 37, margin: MARGIN, body: [[content.title]], styles: { fontSize: 15, cellPadding: 1.5 } });
+  y = addList(content.about, y + 2);
+  y = addTable({
+    startY: y + 6,
+    margin: MARGIN,
+    head: content.result.map(([label]) => label),
+    body: [content.result.map(([, value]) => value)],
+    cellWidths: content.result.map(() => 180 / content.result.length),
+    styles: { fontSize: 13 },
+  });
+  if (content.note) {
+    y += 7;
+    writeLine(content.note, y, 10, BLACK);
+  }
+  writeLine(labels.breakdown, y + 11, 12, BRAND);
+  y = addList(content.breakdown, y + 14);
+  if (content.comparison.length > 0) {
+    writeLine(labels.comparison, y + 11, 12, BRAND);
+    y = addList(content.comparison, y + 14);
+  }
+  if (isTeacherCopy) addRemarks(pdf, labels, isRtl, y);
+
+  if (content.questions.length > 0) {
+    doc.addPage();
+    writeLine(labels.review, 20, 14, BRAND);
+    y = 20;
+    for (const question of content.questions) {
+      y = addTable({
+        startY: y + 6,
+        margin: MARGIN,
+        // A question moves to the next page rather than being cut, unless it is longer than a page.
+        pageBreak: "avoid",
+        rowPageBreak: "avoid",
+        cellWidths: [45, 135],
+        styles: { overflow: "linebreak", fontSize: 10 },
+        theme: "grid",
+        ...question,
+      });
+    }
   }
 
-  finish(labels, `Gradewise_Report_${sanitizeFileName(summary.title)}.pdf`);
+  const name = [content.title, report.student?.name].filter(Boolean).map(sanitizeFileName).join("_");
+  finish(labels, `Gradewise_Report_${name}.pdf`);
 }

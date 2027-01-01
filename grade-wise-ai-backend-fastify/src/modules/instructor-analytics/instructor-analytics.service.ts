@@ -9,6 +9,7 @@ import {
 } from "../../db/schema.js";
 import { eq, and, sql, desc, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { assessmentsInScope, loadAssessmentForViewing } from "../assessments/assessments-common.js";
+import { getAttemptReport } from "../analytics/attempt-report.service.js";
 import { averageOf, latestResults } from "../analytics/results.js";
 import {
   getAttemptQuestionsWithAnswers,
@@ -256,6 +257,7 @@ export async function getAssessmentStudents(
       completedAt: attempt?.completedAt ?? null,
       attemptId: attempt?.id ?? null,
       totalQuestions,
+      totalMarks,
       correctAnswers,
       pendingGrading: aStats?.pendingGrading ?? 0,
       percentage,
@@ -282,6 +284,8 @@ export async function getStudentAttemptQuestions(
     attemptId: attempt.id,
     score: attempt.score,
     completedAt: attempt.completedAt,
+    language: attempt.language,
+    report: await getAttemptReport(attempt, questions, { withComparison: true }),
     questions,
   };
 }

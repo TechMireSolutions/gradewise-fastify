@@ -8,6 +8,7 @@ import { NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import { hasRole } from "../../constants/roles.js";
 import { computeAttemptPercentage } from "../../utils/scores.js";
 import { loadAssessmentForViewing } from "../assessments/assessments-common.js";
+import { getAttemptReport } from "../analytics/attempt-report.service.js";
 import { hasVisibleResult, RESULTS_HIDDEN_MESSAGE } from "../analytics/shared.js";
 import { loadAttemptQuestions, studentSafeOptions } from "./generation.js";
 
@@ -90,6 +91,18 @@ export async function getSubmissionDetailsService(
   });
 
   const numericScore = Number(attempt[0].score ?? 0);
+  // Without a comparison: students never learn their rank or the class figures from here.
+  const report =
+    attempt[0].status === "completed"
+      ? await getAttemptReport(
+          attempt[0],
+          questions.map(({ id, positiveMarks }) => {
+            const { studentAnswer = null, isCorrect = null, score = null } = answerMap.get(id) ?? {};
+            return { positiveMarks, studentAnswer, isCorrect, score };
+          }),
+          { withComparison: false }
+        )
+      : null;
 
   return {
     attemptId: attempt[0].id,
@@ -103,6 +116,7 @@ export async function getSubmissionDetailsService(
     startedAt: attempt[0].startedAt,
     completedAt: attempt[0].completedAt,
     language: attempt[0].language,
+    report,
     results,
   };
 }

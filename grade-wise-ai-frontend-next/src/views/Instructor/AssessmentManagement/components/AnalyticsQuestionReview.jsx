@@ -1,8 +1,10 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, examText } from "@/lib/ui.js";
+import { card, cardHeader, examText } from "@/lib/ui.js";
 import { Button } from "@/components/ui";
+import AttemptReportSummary from "@/components/analytics/AttemptReportSummary.jsx";
+import PdfDownloadButton from "@/components/analytics/PdfDownloadButton.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import FormulaText from "@/components/assessments/FormulaText.jsx";
 import QuestionOptionList from "@/components/assessments/QuestionOptionList.jsx";
@@ -12,40 +14,50 @@ import {
   formatScore,
   getReviewQuestions,
 } from "@/utils/questionResult.js";
+import { downloadStudentReport } from "@/utils/studentReport.js";
 import { detectUrdu } from "@/utils/translations.js";
-import { FaTable, FaArrowUp } from "react-icons/fa";
+import { FaArrowUp } from "react-icons/fa";
 
 export default function AnalyticsQuestionReview({
-  studentQuestions = [],
+  answers,
   studentName,
   onScrollToAssessments,
 }) {
-  const questions = getReviewQuestions(studentQuestions);
+  const questions = getReviewQuestions(answers.questions);
   if (questions.length === 0) return null;
+  const { report } = answers;
   const lang = detectUrdu(...questions.map((question) => question.questionText));
 
   return (
     <div className="animate-fade-in relative">
       <div className={cn(card, "mt-10 overflow-hidden")}>
-        <div className="px-6 py-4 border-b border-border bg-input flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 border border-primary/25">
-              <FaTable className="text-primary text-sm" aria-hidden="true" />
-            </div>
-            <h3 className="text-xl font-semibold text-foreground break-words min-w-0">{studentName ? `Answers by ${studentName}` : "Student Answers"}</h3>
+        <div className={cn(cardHeader, "flex flex-wrap items-center justify-between gap-3")}>
+          <h3 className="text-lg font-semibold text-foreground break-words min-w-0">{studentName ? `Answers by ${studentName}` : "Student Answers"}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            {report && (
+              <PdfDownloadButton size="sm" onDownload={() => downloadStudentReport({ ...answers, isTeacherCopy: true })}>
+                Download PDF
+              </PdfDownloadButton>
+            )}
+            {onScrollToAssessments && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={onScrollToAssessments}
+                size="sm"
+              >
+                <FaArrowUp className="w-3 h-3" aria-hidden="true" />
+                <span>Back to Assessments</span>
+              </Button>
+            )}
           </div>
-          {onScrollToAssessments && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={onScrollToAssessments}
-              size="sm"
-            >
-              <FaArrowUp className="w-3 h-3" aria-hidden="true" />
-              <span>Back to Assessments</span>
-            </Button>
-          )}
         </div>
+
+        {report && (
+          <div className="border-b border-border p-6 sm:p-8">
+            <AttemptReportSummary report={report} />
+          </div>
+        )}
 
         <div className="p-6 sm:p-8 space-y-6">
           {questions.map((question) => (

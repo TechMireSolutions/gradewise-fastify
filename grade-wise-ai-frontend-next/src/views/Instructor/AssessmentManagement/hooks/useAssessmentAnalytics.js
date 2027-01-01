@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import useAssessmentScope from "@/features/assessments/scopeStore.js";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
 import { scrollToElement } from "@/utils/scrollToElement.js";
+import { downloadStudentReport } from "@/utils/studentReport.js";
 
 /** Id of the results section. Choosing an assessment opens its page at this section. */
 export const RESULTS_SECTION_ID = "student-results";
@@ -18,12 +19,13 @@ export default function useAssessmentAnalytics() {
     assessments,
     assessmentsLoaded,
     students,
-    studentQuestions,
+    studentAnswers,
     selectedAssessmentId,
     selectedStudentId,
     fetchAssessments,
     fetchAssessmentStudents,
     fetchStudentQuestions,
+    getStudentAnswers,
   } = useInstructorAnalyticsStore();
   const { scope, params: scopeParams } = useAssessmentScope();
   const loadAssessments = useCallback(() => fetchAssessments({ scope, params: scopeParams }), [scope, scopeParams, fetchAssessments]);
@@ -42,6 +44,9 @@ export default function useAssessmentAnalytics() {
     if (isShown) scrollToElement(questionsRef);
   };
 
+  const downloadReport = async (studentId) =>
+    downloadStudentReport({ ...(await getStudentAnswers(assessmentId, studentId)), isTeacherCopy: true });
+
   // Until the effects above run, the store may still hold another assessment's results.
   const hasOwnResults = assessmentId !== null && selectedAssessmentId === assessmentId;
 
@@ -57,11 +62,12 @@ export default function useAssessmentAnalytics() {
     studentsStatus: hasOwnResults ? sections.students : { loading: true, error: null },
     retryStudents: () => fetchAssessmentStudents(assessmentId),
     selectedStudent: hasOwnResults ? (students.find((item) => item.studentId === selectedStudentId) ?? null) : null,
-    studentQuestions: hasOwnResults ? studentQuestions : [],
+    studentAnswers: hasOwnResults ? studentAnswers : null,
     answersStatus: sections.answers,
     retryAnswers: () => viewStudentAnswers(selectedStudentId),
     questionsRef,
     viewStudentAnswers,
+    downloadReport,
     selectAssessment: (id) => router.push(`/instructor/assessments/${id}/analytics#${RESULTS_SECTION_ID}`),
   };
 }

@@ -175,17 +175,31 @@ function parseMatchingPairs(value) {
   }
 }
 
+/** The answers to a question with several blanks, which are stored as a JSON list, or null. */
+function parseBlanks(value) {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    return Array.isArray(parsed) ? parsed.map((part) => String(part ?? "")) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The options to list. A matching question's are its stored columns, which the answers already show. */
 const getReadableOptions = ({ questionType, options }) => (questionType === "matching" ? [] : options);
 
 /**
- * An answer as a person should read it. Matching answers are stored as JSON pairs, and
- * true/false ones as "true" or "false" whatever the exam's language.
+ * An answer as a person should read it. Matching answers are stored as JSON pairs,
+ * several blanks as a JSON list, and true/false ones as "true" or "false" whatever the exam's language.
  */
 function getReadableAnswer({ questionType, options }, answer) {
   if (questionType === "matching") {
     const pairs = parseMatchingPairs(answer);
     if (pairs.length > 0) return pairs.map((pair) => pair.join(" - ")).join("\n");
+  }
+  if (questionType === "fill_in_the_blank") {
+    const blanks = parseBlanks(answer);
+    if (blanks) return blanks.some((blank) => blank.trim()) ? blanks.map((blank) => blank.trim() || "—").join(", ") : "";
   }
   if (questionType === "true_false") {
     const given = normalizeAnswerText(answer);
