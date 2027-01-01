@@ -8,7 +8,6 @@ import SystemDiagnosticsModal from "./components/SystemDiagnosticsModal.jsx";
 import AdminSystemHeader from "./components/AdminSystemHeader.jsx";
 import AdminSystemBanner from "./components/AdminSystemBanner.jsx";
 import AdminSystemServices from "./components/AdminSystemServices.jsx";
-import EmailAccountCard from "./components/EmailAccountCard.jsx";
 import { hasRole } from "@/config/roles.js";
 import useAuthStore from "@/features/auth/store.js";
 import { getHealthStatus } from "./constants/systemServices.js";
@@ -44,6 +43,7 @@ export default function AdminSystem() {
           onToggleAutoRefresh={toggleAutoRefresh}
           onRefresh={handleRefresh}
           onOpenDiagnostics={openDiagnosticsModal}
+          canOpenSettings={hasRole(user?.role, "super_admin")}
         />
         {healthStatus === "unreachable" ? (
           <ErrorState
@@ -56,7 +56,6 @@ export default function AdminSystem() {
           <>
             <AdminSystemBanner isHealthy={healthStatus === "ok"} healthData={healthData} />
             <AdminSystemServices checks={healthData.checks} />
-            {hasRole(user?.role, "super_admin") && <EmailAccountCard userId={user.id} onChange={handleRefresh} />}
           </>
         )}
         <SystemDiagnosticsModal

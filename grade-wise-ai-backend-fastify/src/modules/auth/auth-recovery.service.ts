@@ -6,6 +6,7 @@ import { hashPassword } from "../../utils/credentials.js";
 import { awaitsFirstSignIn, findUserByEmail, NO_PENDING_SIGN_IN } from "./user-accounts.js";
 import { NotFoundError, AppError } from "../../utils/errors.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../../utils/email.js";
+import { getLimits } from "../config/site-settings.js";
 import { hashOneTimeToken, generateOneTimeToken } from "../../utils/crypto.js";
 
 // ─── Email verification ───────────────────────────────────────────────────────
@@ -54,16 +55,15 @@ export async function resendVerificationService(email: string): Promise<{ sent: 
 
 // ─── Password reset ───────────────────────────────────────────────────────────
 
-const RESET_LINK_TTL_MS = 60 * 60 * 1000; // 1 hour
-
 /** Returns a new one-time token for setting a password. It replaces any earlier one. */
 export async function issueResetToken(userId: number): Promise<string> {
   const resetToken = generateOneTimeToken();
+  const { resetLinkHours } = await getLimits();
   await db
     .update(users)
     .set({
       resetToken: hashOneTimeToken(resetToken),
-      resetTokenExpires: new Date(Date.now() + RESET_LINK_TTL_MS),
+      resetTokenExpires: new Date(Date.now() + resetLinkHours * 60 * 60 * 1000),
       updatedAt: new Date(),
     })
     .where(eq(users.id, userId));

@@ -1,31 +1,21 @@
-import { initializeApp } from "firebase/app"
-import { getAuth, GoogleAuthProvider } from "firebase/auth"
+import { getApps, initializeApp } from "firebase/app";
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { loadPublicSettings } from "@/lib/publicSettings.js";
 
-// Your Firebase configuration from environment variables
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+
+/** The sign-in of one Firebase project. Each project gets its own app, because the settings can change while the page is open. */
+export function getFirebaseAuth(config) {
+  const name = `${config.projectId}:${config.apiKey}`;
+  return getAuth(getApps().find((app) => app.name === name) ?? initializeApp(config, name));
 }
 
-// Safety check for Firebase API Key
-if (!firebaseConfig.apiKey) {
-  console.warn("⚠️ Firebase API Key is missing. Firebase features will not work.");
+/**
+ * The sign-in of the project in use, or null when there is none. Call it when a page with a Google
+ * button opens: browsers block the Google window if it opens long after the click.
+ */
+export async function loadFirebaseAuth() {
+  const { google } = await loadPublicSettings();
+  return google.apiKey ? getFirebaseAuth(google) : null;
 }
-
-// Initialize Firebase (safely)
-const app = firebaseConfig.apiKey ? initializeApp(firebaseConfig) : null;
-
-// Initialize Firebase Auth
-export const auth = app ? getAuth(app) : null;
-
-// Initialize Google Auth Provider
-export const googleProvider = new GoogleAuthProvider()
-
-// Configure Google provider
-googleProvider.setCustomParameters({
-  prompt: "select_account",
-})

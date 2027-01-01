@@ -5,21 +5,19 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { FaEnvelope } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
-import { card } from "@/lib/ui.js";
+import { card, link } from "@/lib/ui.js";
 import { Button, ErrorState, FormDialog, Modal } from "@/components/ui/index.js";
 import { fetchEmailAccountAPI, removeEmailAccountAPI, saveEmailAccountAPI, sendTestEmailAPI } from "@/features/admin/api.js";
 import { emailAccountSchema } from "@/schemas/emailAccountSchema.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
-
-const link = "font-medium text-primary underline underline-offset-2";
 
 function describeAccount({ address, source }) {
   if (!address) return "No Gmail account is set up, so no email can be sent.";
   return source === "saved" ? "Emails are sent from" : "Emails are sent from the account in the server's settings file:";
 }
 
-/** Only for the super admin: the Gmail account that sends every email. `onChange` runs after each change. */
-export default function EmailAccountCard({ userId, onChange }) {
+/** Only for the super admin: the Gmail account that sends every email. */
+export default function EmailAccountCard({ userId }) {
   const [dialog, setDialog] = useState(null);
   const { data: account, isPending, isFetching, refetch } = useQuery({
     queryKey: ["email-account", userId],
@@ -31,7 +29,6 @@ export default function EmailAccountCard({ userId, onChange }) {
     setDialog(null);
     toast.success(message);
     await refetch();
-    onChange();
   };
   const save = async (values) => {
     await saveEmailAccountAPI(values);
@@ -42,7 +39,7 @@ export default function EmailAccountCard({ userId, onChange }) {
   const sendTest = useMutation({ mutationFn: sendTestEmailAPI, onSuccess: ({ data }) => toast.success(data.message), onError: showFailure });
 
   return (
-    <section aria-labelledby="email-account-title" className={cn(card, "mb-8 p-5 sm:p-6")}>
+    <section aria-labelledby="email-account-title" className={cn(card, "p-5 sm:p-6")}>
       <h2 id="email-account-title" className="flex items-center gap-2 text-base font-semibold text-foreground">
         <FaEnvelope className="size-4 text-primary" aria-hidden="true" />
         Email account

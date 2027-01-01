@@ -186,15 +186,14 @@ async function verifyFirebaseIdToken(
   return payload;
 }
 
-export async function verifyGoogleIdToken(idToken: string): Promise<{
+/** `projectId`: the Firebase project that must have issued the token. */
+export async function verifyGoogleIdToken(idToken: string, projectId: string | null): Promise<{
   email: string;
   name: string;
   uid: string;
   /** When the person last signed in to Google here. A token can be renewed for long after that. */
   signedInAt: Date;
 }> {
-  const projectId = process.env["FIREBASE_PROJECT_ID"];
-
   if (!projectId) {
     throw new UnauthorizedError("GOOGLE_AUTH_NOT_CONFIGURED");
   }

@@ -24,6 +24,7 @@ import {
   UnauthorizedError,
 } from "../../utils/errors.js";
 import { verifyRememberToken } from "../../utils/remember-token.js";
+import { getGoogleProjectId } from "../config/site-settings.js";
 import { sendVerificationEmail } from "../../utils/email.js";
 import { generateOneTimeToken, hashOneTimeToken, verifyGoogleIdToken } from "../../utils/crypto.js";
 
@@ -93,10 +94,15 @@ export async function signupService(input: {
 
 // ─── Google Auth (Firebase Token Flow) ────────────────────────────────────────
 
+async function assertGoogleAccountIsFree(uid: string, userId: number): Promise<void> {
+  const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.uid, uid)).limit(1);
+  if (owner && owner.id !== userId) throw new ConflictError("GOOGLE_ACCOUNT_LINKED");
+}
+
 export async function googleAuthService(input: {
   idToken: string;
 }): Promise<User> {
-  const verified = await verifyGoogleIdToken(input.idToken);
+  const verified = await verifyGoogleIdToken(input.idToken, await getGoogleProjectId());
   const normalizedEmail = normalizeEmail(verified.email);
 
   let user = await findUserByEmail(normalizedEmail);
@@ -132,12 +138,7 @@ export async function googleAuthService(input: {
       // just did for the current person. Drop everything the original signup
       // chose so its password can never open the real owner's account. The
       // owner can still set a password through "Forgot password".
-      const [linked] = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.uid, verified.uid))
-        .limit(1);
-      if (linked && linked.id !== user.id) throw new ConflictError("GOOGLE_ACCOUNT_LINKED");
+      await assertGoogleAccountIsFree(verified.uid, user.id);
 
       const [updated] = await db
         .update(users)
@@ -153,6 +154,16 @@ export async function googleAuthService(input: {
         .returning();
       if (!updated) throw new AppError("UPDATE_FAILED", "Failed to sign in", 500);
       user = updated;
+    } else if (!user.uid && !user.password) {
+      // The site moved to another Firebase project, which gives everyone a new id.
+      await assertGoogleAccountIsFree(verified.uid, user.id);
+      const [linked] = await db
+        .update(users)
+        .set({ uid: verified.uid, updatedAt: new Date() })
+        .where(eq(users.id, user.id))
+        .returning();
+      if (!linked) throw new AppError("UPDATE_FAILED", "Failed to sign in", 500);
+      user = linked;
     }
   }
   return user;

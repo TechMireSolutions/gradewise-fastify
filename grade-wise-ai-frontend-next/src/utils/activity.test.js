@@ -12,5 +12,6 @@ test("describes what was done, to whom", () => {
     "set own AI keys to required for instructors and not allowed for students"
   );
   assert.equal(say("email_account_saved", {}, null), "changed the account that sends the emails");
+  assert.equal(say("settings_saved", { group: "recaptcha" }, null), "changed the settings for reCAPTCHA keys");
   assert.equal(say("something_new"), "something new");
 });

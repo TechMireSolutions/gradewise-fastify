@@ -1,6 +1,6 @@
 "use client";
 
-import { SUPPORT_EMAIL } from "@/config/contact.js";
+import usePublicSettings from "@/hooks/usePublicSettings.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing, nav } from "@/lib/ui.js";
 import Link from "next/link";
@@ -22,6 +22,7 @@ function LegalLinks() {
 
 function Footer() {
   const { user } = useAuthStore();
+  const { supportEmail } = usePublicSettings().contact;
   const currentYear = new Date().getFullYear();
 
   if (user) {
@@ -42,14 +43,14 @@ function Footer() {
           <div className="flex flex-wrap items-center justify-center">
             <LegalLinks />
             <a
-              href={`mailto:${SUPPORT_EMAIL}`}
+              href={`mailto:${supportEmail}`}
               className={cn(
                 "inline-flex items-center gap-1.5 min-h-11 px-2 rounded-md text-muted-foreground hover:text-foreground transition-colors",
                 focusRing
               )}
             >
               <FaEnvelope className="text-xs shrink-0" aria-hidden="true" />
-              <span>{SUPPORT_EMAIL}</span>
+              <span>{supportEmail}</span>
             </a>
           </div>
         </div>
@@ -80,14 +81,14 @@ function Footer() {
 
           <div className="flex flex-col items-center md:items-end gap-2">
             <a
-              href={`mailto:${SUPPORT_EMAIL}`}
+              href={`mailto:${supportEmail}`}
               className={cn(
                 "inline-flex items-center gap-2 px-4 min-h-11 bg-input border border-border rounded-lg text-sm text-secondary-foreground hover:text-foreground hover:border-primary/30 transition duration-200",
                 focusRing
               )}
             >
               <FaEnvelope className="text-sm shrink-0" aria-hidden="true" />
-              <span>{SUPPORT_EMAIL}</span>
+              <span>{supportEmail}</span>
             </a>
             <div className="flex">
               <LegalLinks />

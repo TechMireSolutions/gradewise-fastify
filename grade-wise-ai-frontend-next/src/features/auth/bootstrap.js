@@ -1,5 +1,5 @@
 import { signInWithPopup, getRedirectResult } from "firebase/auth";
-import { auth, googleProvider } from "@/config/firebase.js";
+import { getFirebaseAuth, googleProvider, loadFirebaseAuth } from "@/config/firebase.js";
 import { meApi, logoutApi, googleAuthApi } from "./api.js";
 import useAuthStore from "./store.js";
 import useStudentAnalyticsStore from "@/features/student-analytics/store.js";
@@ -59,8 +59,12 @@ export async function resumeSession({ router, shouldNavigate = () => true }) {
   return user;
 }
 
-/** Asks for the Google account once more, and returns the token that proves it. Opens no new session. */
-export async function confirmWithGoogle() {
+/**
+ * Asks for the Google account once more, and returns the token that proves it. Opens no new session.
+ * `config` is a Firebase project to try out in place of the one in use.
+ */
+export async function confirmWithGoogle(config) {
+  const auth = config ? getFirebaseAuth(config) : await loadFirebaseAuth();
   if (!auth) throw new Error("Google sign-in is not configured.");
   const { user } = await signInWithPopup(auth, googleProvider);
   return user.getIdToken(true);
@@ -77,11 +81,10 @@ export async function signInWithGoogle({
   onAccountReceived,
   shouldNavigate = () => true,
 }) {
+  const auth = await loadFirebaseAuth();
   if (!auth) {
     if (mode === "redirect") return null;
-    throw new Error(
-      "Google sign-in is not configured. Please set up Firebase environment variables."
-    );
+    throw new Error("Google sign-in is not configured.");
   }
 
   const result =

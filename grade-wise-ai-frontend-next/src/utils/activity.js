@@ -3,6 +3,8 @@ import { ROLE_LABELS } from "./roleDisplay.js";
 const PURPOSES = { text: "writing questions", pdf: "reading PDFs", grading: "grading" };
 const KEY_MODES = { optional: "optional", required: "required", disabled: "not allowed" };
 
+const SETTING_GROUPS = { limits: "limits and times", contact: "contact details", recaptcha: "reCAPTCHA keys", google: "Google sign-in" };
+
 const keysFor = ({ provider, purpose }) => `${provider} (${PURPOSES[purpose] ?? purpose})`;
 
 /** What each entry of the activity log says after the name of the person who did it. */
@@ -25,6 +27,8 @@ const SENTENCES = {
     `set own AI keys to ${KEY_MODES[details.instructor]} for instructors and ${KEY_MODES[details.student]} for students`,
   email_account_saved: () => "changed the account that sends the emails",
   email_account_removed: () => "removed the account that sends the emails",
+  settings_saved: ({ details }) => `changed the settings for ${SETTING_GROUPS[details.group] ?? details.group}`,
+  settings_reset: ({ details }) => `went back to the default ${SETTING_GROUPS[details.group] ?? details.group}`,
   institute_created: ({ details }) => `created the institute ${details.institute} (${details.code})`,
   institute_deleted: ({ details }) => `deleted the institute ${details.institute} (${details.code})`,
 };

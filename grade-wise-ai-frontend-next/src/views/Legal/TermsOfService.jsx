@@ -1,9 +1,10 @@
 import LegalPage from "./LegalPage.jsx";
+import { CompanyName } from "./SettingText.jsx";
 import SupportEmailLink from "./SupportEmailLink.jsx";
 
 const summary = (
   <p>
-    These Terms are an agreement between you and <strong>TechMire Solutions</strong> (&quot;we&quot;, &quot;us&quot;),
+    These Terms are an agreement between you and <CompanyName /> (&quot;we&quot;, &quot;us&quot;),
     which operates Gradewise AI. By creating an account or using Gradewise AI, you agree to them. If you do not agree,
     please do not use the service.
   </p>

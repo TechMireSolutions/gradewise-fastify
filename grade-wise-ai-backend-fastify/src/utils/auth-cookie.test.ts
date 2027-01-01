@@ -14,7 +14,7 @@ describe("auth-cookie utility", () => {
     } as unknown as FastifyReply;
 
     process.env["NODE_ENV"] = "production";
-    setAuthCookie(mockReply, "fake-jwt-token");
+    setAuthCookie(mockReply, "fake-jwt-token", 7200);
 
     expect(setCookieMock).toHaveBeenCalledWith(
       "gradewise_token",
@@ -24,12 +24,12 @@ describe("auth-cookie utility", () => {
         httpOnly: true,
         secure: true,
         sameSite: "lax",
-        maxAge: 86400,
+        maxAge: 7200,
       })
     );
 
     process.env["NODE_ENV"] = "development";
-    setAuthCookie(mockReply, "dev-token");
+    setAuthCookie(mockReply, "dev-token", 7200);
 
     expect(setCookieMock).toHaveBeenLastCalledWith(
       "gradewise_token",

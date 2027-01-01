@@ -21,6 +21,7 @@ const PUBLIC_ROUTES = [
   "POST /api/auth/remembered-login",
   "POST /api/auth/resend-verification",
   "POST /api/auth/signup",
+  "GET /api/public-settings",
   "POST /api/institutes/invitations/accept",
   "POST /api/institutes/invitations/view",
 ];
@@ -112,6 +113,7 @@ const TASKS: Array<[task: string, route: string, lowest: Role]> = [
   ["erase personal data", "POST /api/admin/users/:userId/erase", "super_admin"],
   ["see the mail account", "GET /api/config/email", "super_admin"],
   ["change the mail account", "PUT /api/config/email", "super_admin"],
+  ["change the limits", "PUT /api/config/settings/limits", "super_admin"],
   ["hand over the super admin role", "POST /api/admin/hand-over", "super_admin"],
 ];
 const LOWEST_FIRST: Role[] = ["student", "instructor", "admin", "super_admin"];
@@ -157,18 +159,24 @@ describe("API route access", () => {
     }
   });
 
-  it("gives the super admin only three things that admins do not have", async () => {
+  it("gives the super admin only the Settings page, handing over and erasing that admins do not have", async () => {
     const reserved: string[] = [];
     for (const route of routes) {
       if (route.handlers.includes(authenticate as Handler) && !(await allows(route, "admin"))) reserved.push(route.name);
     }
     expect(reserved.sort()).toEqual([
       "DELETE /api/config/email",
+      "DELETE /api/config/settings/:group",
       "GET /api/config/email",
+      "GET /api/config/settings",
       "POST /api/admin/hand-over",
       "POST /api/admin/users/:userId/erase",
       "POST /api/config/email/test",
       "PUT /api/config/email",
+      "PUT /api/config/settings/contact",
+      "PUT /api/config/settings/google",
+      "PUT /api/config/settings/limits",
+      "PUT /api/config/settings/recaptcha",
     ]);
   });
 

@@ -1,6 +1,7 @@
 import { DelayedError, Queue, Worker } from "bullmq";
-import { inviteDailyLimit, isAsyncJobsRequested } from "../config/env.js";
+import { isAsyncJobsRequested } from "../config/env.js";
 import { getRedis, isRedisEnabled, pingRedis } from "../lib/redis.js";
+import { getLimits } from "../modules/config/site-settings.js";
 import { sendStaffInvitation } from "../modules/institutes/staff-invitation-email.service.js";
 import { sendInvitation } from "../modules/student-import/invitations.service.js";
 import { errorMessage } from "../utils/errors.js";
@@ -46,16 +47,17 @@ function startOfTomorrow(): number {
  * up. The mail account has a daily allowance that password resets need as well.
  */
 async function reserveInvitation(): Promise<boolean> {
+  const { invitationsPerDay } = await getLimits();
   const redis = getRedis();
   if (redis) {
     const key = counterKey();
     const count = await redis.incr(key);
     if (count === 1) await redis.expire(key, COUNTER_TTL_SECONDS);
-    return count <= inviteDailyLimit();
+    return count <= invitationsPerDay;
   }
   if (localCounter.day !== today()) Object.assign(localCounter, { day: today(), sent: 0 });
   localCounter.sent += 1;
-  return localCounter.sent <= inviteDailyLimit();
+  return localCounter.sent <= invitationsPerDay;
 }
 
 /** How many of the queued invitations will not go out today. */
@@ -65,7 +67,8 @@ async function countInvitationsForLater(invitations: Queue<InvitationJob>): Prom
       getRedis()?.get(counterKey()),
       invitations.getJobCountByTypes("waiting", "active", "delayed", "prioritized"),
     ]);
-    const leftToday = Math.max(0, inviteDailyLimit() - Number(sent ?? 0));
+    const { invitationsPerDay } = await getLimits();
+    const leftToday = Math.max(0, invitationsPerDay - Number(sent ?? 0));
     return Math.max(0, waiting - leftToday);
   } catch {
     return 0;
@@ -116,7 +119,8 @@ async function queueAll(recipients: InvitationJob[]): Promise<{ later: number }>
     }
   }
 
-  const later = Math.max(0, recipients.length - inviteDailyLimit());
+  const { invitationsPerDay } = await getLimits();
+  const later = Math.max(0, recipients.length - invitationsPerDay);
   void sendWithoutQueue(recipients);
   return { later };
 }

@@ -3,15 +3,14 @@ import { isProduction } from "../config/env.js";
 
 export const AUTH_COOKIE_NAME = "gradewise_token";
 
-const ONE_DAY_SECONDS = 60 * 60 * 24;
-
-export function setAuthCookie(reply: FastifyReply, token: string): void {
+/** `maxAge`, in seconds, is how long the token itself is valid. */
+export function setAuthCookie(reply: FastifyReply, token: string, maxAge: number): void {
   reply.setCookie(AUTH_COOKIE_NAME, token, {
     path: "/",
     httpOnly: true,
     secure: isProduction(),
     sameSite: "lax",
-    maxAge: ONE_DAY_SECONDS,
+    maxAge,
   });
 }
 

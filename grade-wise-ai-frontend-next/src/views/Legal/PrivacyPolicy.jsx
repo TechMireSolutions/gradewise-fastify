@@ -1,10 +1,11 @@
 import LegalPage from "./LegalPage.jsx";
+import { CompanyName, TimeSetting } from "./SettingText.jsx";
 import SupportEmailLink from "./SupportEmailLink.jsx";
 
 const summary = (
   <>
     <p>
-      <strong>TechMire Solutions</strong> (&quot;we&quot;, &quot;us&quot;) operates Gradewise AI. This policy explains what
+      <CompanyName /> (&quot;we&quot;, &quot;us&quot;) operates Gradewise AI. This policy explains what
       we collect, why, who receives it and the choices you have.
     </p>
     <ul>
@@ -106,8 +107,8 @@ const sections = [
     content: (
       <>
         <ul>
-          <li><strong>Sign-in cookie:</strong> keeps you signed in for up to 24 hours.</li>
-          <li><strong>Remembered account cookie:</strong> lets you sign in again with one click for up to 30 days. It ends when you sign out or remove the account from the sign-in page.</li>
+          <li><strong>Sign-in cookie:</strong> keeps you signed in for up to <TimeSetting name="sessionHours" unit="hour" />.</li>
+          <li><strong>Remembered account cookie:</strong> lets you sign in again with one click for up to <TimeSetting name="rememberDays" unit="day" />. It ends when you sign out or remove the account from the sign-in page.</li>
           <li><strong>Browser storage:</strong> keeps your basic profile, remembered accounts, theme, paper settings and unfinished drafts on your device.</li>
           <li><strong>Google:</strong> reCAPTCHA and Google sign-in may set their own cookies.</li>
         </ul>

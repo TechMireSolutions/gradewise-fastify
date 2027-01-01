@@ -1,5 +1,5 @@
 import type { LanguageModel } from "ai";
-import { db, systemConfigs } from "../db/index.js";
+import { getConfigs } from "../modules/config/config-cache.js";
 import { buildLanguageModel } from "./build-model.js";
 import {
   AI_DEFAULT_MODELS,
@@ -50,29 +50,6 @@ function pickNext(providers: ProviderInstance[], purpose: PurposeType): Provider
 }
 
 // ─── Load providers from DB system_configs ────────────────────────────────────
-
-let configCache: Record<string, string> | null = null;
-let cacheExpiry = 0;
-
-async function getConfigs(): Promise<Record<string, string>> {
-  if (configCache && Date.now() < cacheExpiry) return configCache;
-
-  const rows = await db.select().from(systemConfigs);
-  const map: Record<string, string> = {};
-  for (const row of rows) {
-    if (row.configKey && row.configValue) {
-      map[row.configKey] = row.configValue;
-    }
-  }
-  configCache = map;
-  cacheExpiry = Date.now() + 60_000; // cache for 1 minute
-  return map;
-}
-
-export function invalidateConfigCache(): void {
-  configCache = null;
-  cacheExpiry = 0;
-}
 
 /** A saved setting wins over the environment variable of the same name. */
 function readSetting(

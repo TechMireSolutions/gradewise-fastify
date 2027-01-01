@@ -65,7 +65,7 @@ export default async function authModule(app: FastifyInstance) {
     const { user, emailSent } = await signupService(request.body);
     const sessionIssued = user.verified;
     if (sessionIssued) {
-      issueSession(app.jwt, reply, user);
+      await issueSession(app.jwt, reply, user);
     }
     return reply.code(201).send({
       success: true,
@@ -99,8 +99,8 @@ export default async function authModule(app: FastifyInstance) {
       });
     }
     const { user } = result;
-    issueSession(app.jwt, reply, user);
-    setRememberCookie(reply, user);
+    await issueSession(app.jwt, reply, user);
+    await setRememberCookie(reply, user);
     return reply.send({
       success: true,
       message: "Login successful",
@@ -113,8 +113,8 @@ export default async function authModule(app: FastifyInstance) {
     schema: { body: GoogleAuthSchema },
   }, async (request, reply) => {
     const user = await googleAuthService(request.body);
-    issueSession(app.jwt, reply, user);
-    setRememberCookie(reply, user);
+    await issueSession(app.jwt, reply, user);
+    await setRememberCookie(reply, user);
     return reply.send({
       success: true,
       message: "Google authentication successful",
@@ -129,7 +129,7 @@ export default async function authModule(app: FastifyInstance) {
     const { userId } = request.body;
     try {
       const user = await rememberedLoginService(userId, getRememberCookie(request, userId));
-      issueSession(app.jwt, reply, user);
+      await issueSession(app.jwt, reply, user);
 
       return reply.send({
         success: true,

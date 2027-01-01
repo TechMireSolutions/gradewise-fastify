@@ -151,6 +151,9 @@ export const tableRowHover =
 export const skipLink =
   "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-[100] rounded-lg bg-foreground px-4 py-3 text-sm font-semibold text-background no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
+/** A link inside running text. */
+export const link = "font-medium text-primary underline underline-offset-2";
+
 export const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 

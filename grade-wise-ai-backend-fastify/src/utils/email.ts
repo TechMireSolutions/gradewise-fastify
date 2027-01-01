@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { frontendOrigins, LOCAL_FRONTEND_URL } from "../config/env.js";
+import { getLimits } from "../modules/config/site-settings.js";
 import { getMailAccount, type MailAccount } from "../modules/config/mail-account.js";
 import { errorMessage } from "./errors.js";
 
@@ -88,6 +89,8 @@ export async function getEmailStatus(now = Date.now()): Promise<EmailStatus> {
 
 // ─── Emails ───────────────────────────────────────────────────────────────────
 
+const inWords = (count: number, unit: "day" | "hour") => `${count} ${unit}${count === 1 ? "" : "s"}`;
+
 /** One heading, one sentence and one button linking to the web app. Logs a failure, then throws it. */
 async function sendLinkEmail(
   to: string,
@@ -143,14 +146,15 @@ export function sendVerificationEmail(email: string, name: string, token: string
   });
 }
 
-export function sendInvitationEmail(email: string, name: string, resetId: string): Promise<void> {
+export async function sendInvitationEmail(email: string, name: string, resetId: string): Promise<void> {
+  const { invitationDays } = await getLimits();
   return sendLinkEmail(email, {
     subject: "Your GradeWise AI account is ready",
     heading: `Welcome to GradeWise AI, ${safeEmailName(name)}!`,
     intro: "Your instructor created an account for you. Click below to choose your password.",
     path: `/reset-password/${resetId}`,
     button: "Choose Password",
-    note: "This link can be used once and expires in 7 days. After that, use “Forgot password” on the sign-in page. If you don't know why you received this, ignore this email.",
+    note: `This link can be used once and expires in ${inWords(invitationDays, "day")}. After that, use “Forgot password” on the sign-in page. If you don't know why you received this, ignore this email.`,
   });
 }
 
@@ -160,29 +164,31 @@ const STAFF_ROLE_TEXT: Record<string, string> = {
   teacher: "a teacher",
 };
 
-export function sendStaffInvitationEmail(
+export async function sendStaffInvitationEmail(
   { email, name, role, instituteName }: { email: string; name: string; role: string; instituteName: string },
   token: string
 ): Promise<void> {
   const institute = safeEmailName(instituteName);
+  const { invitationDays } = await getLimits();
   return sendLinkEmail(email, {
     subject: "You are invited to join an institute on GradeWise AI",
     heading: `Join ${institute} on GradeWise AI`,
     intro: `Hi ${safeEmailName(name)}, ${institute} invites you to join as ${STAFF_ROLE_TEXT[role] ?? "a member of staff"}.`,
     path: `/institute-invitation/${token}`,
     button: "Join",
-    note: "This link can be used once and expires in 7 days. Do not forward it. If you don't know this institute, ignore this email.",
+    note: `This link can be used once and expires in ${inWords(invitationDays, "day")}. Do not forward it. If you don't know this institute, ignore this email.`,
   });
 }
 
-export function sendPasswordResetEmail(email: string, name: string, resetId: string): Promise<void> {
+export async function sendPasswordResetEmail(email: string, name: string, resetId: string): Promise<void> {
+  const { resetLinkHours } = await getLimits();
   return sendLinkEmail(email, {
     subject: "Reset your GradeWise AI password",
     heading: "Password Reset Request",
     intro: `Hi ${safeEmailName(name)}, click below to set a new password.`,
     path: `/reset-password/${resetId}`,
     button: "Reset Password",
-    note: "This link expires in 1 hour. If you didn't request this, ignore this email.",
+    note: `This link expires in ${inWords(resetLinkHours, "hour")}. If you didn't request this, ignore this email.`,
   });
 }
 

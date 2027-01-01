@@ -72,6 +72,6 @@ export async function authenticate(
   };
 
   if (effectiveRole !== jwtUser.role || dbUser.email !== jwtUser.email) {
-    if (request.server?.jwt) issueSession(request.server.jwt, reply, dbUser);
+    if (request.server?.jwt) await issueSession(request.server.jwt, reply, dbUser);
   }
 }

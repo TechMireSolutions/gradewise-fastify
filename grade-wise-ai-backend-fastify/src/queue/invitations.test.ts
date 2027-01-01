@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../modules/config/config-cache.js", () => ({ getConfigs: async () => ({}), invalidateConfigCache: () => {} }));
+
 type Processor = (job: unknown, token?: string) => Promise<void>;
 const mocks = vi.hoisted(() => ({
   addBulk: vi.fn(),

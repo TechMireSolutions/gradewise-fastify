@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireAdmin, requireSignIn, requireSuperAdmin } from "../../hooks/guards.js";
+import { issueSession } from "../../utils/session.js";
 import { perUserRateLimit } from "../../plugins/rate-limit.js";
 import {
   getAllConfigs,
@@ -23,8 +24,15 @@ import {
   FetchProviderModelsSchema,
   ByokPolicySchema,
   EmailAccountSchema,
+  LimitsSchema,
+  ContactSchema,
+  RecaptchaSchema,
+  GoogleSchema,
+  SettingGroupSchema,
 } from "./config.schema.js";
 import { getByokPolicy, setByokPolicy } from "./byok.service.js";
+import { getSiteSettings, resetSettings, saveContact, saveGoogle, saveLimits, saveRecaptcha } from "./site-settings.service.js";
+import { getPublicSettings } from "./site-settings.js";
 import { getEmailSettings, removeEmailAccount, saveEmailAccount, sendTestEmailTo } from "./email-settings.service.js";
 
 export default async function configModule(app: FastifyInstance) {
@@ -161,6 +169,45 @@ export default async function configModule(app: FastifyInstance) {
     return reply.send({ success: true, message: "BYOK policy updated.", data });
   });
 
+  // The Settings page. It can lock people out or redirect their sign-in, so it is the super admin's.
+  f.get("/settings", { preHandler: requireSuperAdmin() }, async (_request, reply) => {
+    return reply.send({ success: true, data: await getSiteSettings() });
+  });
+
+  f.put("/settings/limits", { preHandler: requireSuperAdmin(), schema: { body: LimitsSchema } }, async (request, reply) => {
+    await saveLimits(request.body, request.user.id);
+    return reply.send({ success: true, message: "Limits saved.", data: await getSiteSettings() });
+  });
+
+  f.put("/settings/contact", { preHandler: requireSuperAdmin(), schema: { body: ContactSchema } }, async (request, reply) => {
+    await saveContact(request.body, request.user.id);
+    return reply.send({ success: true, message: "Contact details saved.", data: await getSiteSettings() });
+  });
+
+  f.put("/settings/recaptcha", {
+    preHandler: requireSuperAdmin(),
+    config: { rateLimit: perUserRateLimit(20) },
+    schema: { body: RecaptchaSchema },
+  }, async (request, reply) => {
+    await saveRecaptcha(request.body, request.user.id);
+    return reply.send({ success: true, message: "reCAPTCHA keys saved.", data: await getSiteSettings() });
+  });
+
+  f.put("/settings/google", {
+    preHandler: requireSuperAdmin(),
+    config: { rateLimit: perUserRateLimit(20) },
+    schema: { body: GoogleSchema },
+  }, async (request, reply) => {
+    const user = await saveGoogle(request.body, request.user.id);
+    await issueSession(app.jwt, reply, user);
+    return reply.send({ success: true, message: "Google sign-in saved.", data: await getSiteSettings() });
+  });
+
+  f.delete("/settings/:group", { preHandler: requireSuperAdmin(), schema: { params: SettingGroupSchema } }, async (request, reply) => {
+    await resetSettings(request.params.group, request.user.id);
+    return reply.send({ success: true, message: "The default is used again.", data: await getSiteSettings() });
+  });
+
   // The mail account. Whoever owns it can read every password reset link, the super admin's own
   // included, so admins neither see nor change it.
   f.get("/email", { preHandler: requireSuperAdmin() }, async (_request, reply) => {
@@ -187,5 +234,12 @@ export default async function configModule(app: FastifyInstance) {
   }, async (request, reply) => {
     await sendTestEmailTo(request.user.email);
     return reply.send({ success: true, message: `Test email sent to ${request.user.email}.` });
+  });
+}
+
+/** What the web app needs before anyone signs in. */
+export async function publicSettingsModule(app: FastifyInstance) {
+  app.get("/", async (_request, reply) => {
+    return reply.header("cache-control", "no-store").send({ success: true, data: await getPublicSettings() });
   });
 }

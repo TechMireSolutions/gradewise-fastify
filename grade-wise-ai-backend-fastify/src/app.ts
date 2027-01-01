@@ -18,7 +18,7 @@ import assessmentsModule from "./modules/assessments/index.js";
 import assessmentDraftsModule from "./modules/assessment-drafts/index.js";
 import assessmentTemplatesModule from "./modules/assessment-templates/index.js";
 import physicalPapersModule from "./modules/physical-papers/index.js";
-import configModule from "./modules/config/index.js";
+import configModule, { publicSettingsModule } from "./modules/config/index.js";
 import studentAssessmentsModule from "./modules/student-assessments/index.js";
 import instructorAnalyticsModule from "./modules/instructor-analytics/index.js";
 import studentAnalyticsModule from "./modules/student-analytics/index.js";
@@ -80,6 +80,7 @@ export function buildApp() {
   app.register(assessmentTemplatesModule, { prefix: "/api/assessment-templates" });
   app.register(assessmentDraftsModule, { prefix: "/api/assessment-drafts" });
   app.register(configModule, { prefix: "/api/config" });
+  app.register(publicSettingsModule, { prefix: "/api/public-settings" });
   app.register(studentAssessmentsModule, { prefix: "/api/taking" });
   app.register(instructorAnalyticsModule, { prefix: "/api/instructor-analytics" });
   app.register(studentAnalyticsModule, { prefix: "/api/student-analytics" });

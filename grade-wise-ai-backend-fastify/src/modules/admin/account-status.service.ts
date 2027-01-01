@@ -23,6 +23,7 @@ import { NO_PENDING_SIGN_IN, type Transaction } from "../auth/user-accounts.js";
 import { isActiveMember, type Requester } from "../institutes/institute-access.js";
 import { lockInstitute } from "../institutes/institute-members.js";
 import { isInstituteStaff } from "../institutes/institute-staff.service.js";
+import { getGoogleProjectId } from "../config/site-settings.js";
 import { logActivity, renameInActivityLog } from "./activity-log.js";
 import type { HandOverBody } from "./admin.schema.js";
 
@@ -118,7 +119,7 @@ export async function eraseUserService(userId: number, requester: Requester): Pr
 async function confirmIdentity(user: User, { password, idToken }: HandOverBody): Promise<void> {
   if (user.provider === "google") {
     if (!idToken) throw new AppError("GOOGLE_SIGN_IN_REQUIRED", "Sign in with Google once more to confirm.", 400);
-    const google = await verifyGoogleIdToken(idToken);
+    const google = await verifyGoogleIdToken(idToken, await getGoogleProjectId());
     const isFresh = Date.now() - google.signedInAt.getTime() < FRESH_GOOGLE_SIGN_IN_MS;
     if (google.uid !== user.uid || !isFresh) {
       throw new ForbiddenError("Sign in with the Google account of the super admin once more to confirm.");

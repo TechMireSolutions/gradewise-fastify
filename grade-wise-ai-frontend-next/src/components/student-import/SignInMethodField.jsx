@@ -1,25 +1,28 @@
+import usePublicSettings from "@/hooks/usePublicSettings.js";
+import { inWords } from "@/utils/inWords.js";
 import { cn } from "@/lib/cn.js";
 
-const METHODS = [
+const getMethods = ({ invitationDays, temporaryPasswordDays }) => [
   {
     value: "invite",
     label: "Email each student a link",
-    hint: "They choose their own password. The link works for 7 days. Best when the addresses are real and checked.",
+    hint: `They choose their own password. The link works for ${inWords(invitationDays, "day")}. Best when the addresses are real and checked.`,
   },
   {
     value: "temporary_password",
     label: "Give out temporary passwords",
-    hint: "You download the list and hand it out. Each student must choose a new password at the first sign-in, within 30 days.",
+    hint: `You download the list and hand it out. Each student must choose a new password at the first sign-in, within ${inWords(temporaryPasswordDays, "day")}.`,
   },
 ];
 
 /** How new students get into their accounts. */
 export default function SignInMethodField({ value, onChange, disabled = false }) {
+  const { times } = usePublicSettings();
   return (
     <fieldset disabled={disabled}>
       <legend className="mb-2 text-sm font-medium text-foreground">How will they sign in the first time?</legend>
       <div className="grid gap-3 @2xl:grid-cols-2">
-        {METHODS.map((method) => (
+        {getMethods(times).map((method) => (
           <label
             key={method.value}
             className={cn(
