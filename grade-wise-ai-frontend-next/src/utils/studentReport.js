@@ -60,6 +60,8 @@ function buildQuestion(question, labels, language, isTeacherCopy) {
       [labels.correctPairs, question.correctPairs && `${question.correctPairs.right} / ${question.correctPairs.total}`],
       [labels.marks, formatScore(question.score, question.maxScore)],
       ...getCriterionRows(question, language),
+      [labels.markedBy, question.teacherMark && labels.teacher],
+      [labels.markReason, question.teacherMark?.reason],
       [labels.feedback, getFeedback(question, labels)],
     ]),
   };

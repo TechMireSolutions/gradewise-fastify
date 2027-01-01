@@ -8,8 +8,9 @@ import {
   enrollments,
 } from "../../db/schema.js";
 import { eq, and, sql, desc, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
-import { assessmentsInScope, loadAssessmentForViewing } from "../assessments/assessments-common.js";
+import { assessmentsInScope, findMarkRefusal, loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import { getAttemptReport } from "../analytics/attempt-report.service.js";
+import { loadMarkChanges, toTeacherMark } from "../analytics/mark-changes.js";
 import { averageOf, latestResults } from "../analytics/results.js";
 import {
   getAttemptQuestionsWithAnswers,
@@ -19,6 +20,8 @@ import {
 import { signInNameColumn } from "../auth/sign-in-name.js";
 import type { AssessmentScopeQuery } from "../../schemas/common.js";
 import { hasStudiedAt, isInstituteStudent, type Requester } from "../institutes/institute-access.js";
+import { getCriteriaToMark } from "../student-assessments/mark-correction.js";
+import { isOwnResult } from "./mark-change.service.js";
 
 export async function getInstructorOverview(instructorId: number) {
   const [assessmentCounts] = await db
@@ -276,9 +279,14 @@ export async function getStudentAttemptQuestions(
   userId: number,
   role: string
 ) {
-  await loadAssessmentForViewing(assessmentId, userId, role);
+  const requester = { id: userId, role };
+  const assessment = await loadAssessmentForViewing(assessmentId, userId, role);
   const attempt = await getCompletedAttempt(assessmentId, studentId);
-  const questions = await getAttemptQuestionsWithAnswers(attempt.id);
+  const [questions, changes, refusal] = await Promise.all([
+    getAttemptQuestionsWithAnswers(attempt.id),
+    loadMarkChanges(attempt.id),
+    findMarkRefusal(assessment, requester),
+  ]);
 
   return {
     attemptId: attempt.id,
@@ -286,6 +294,12 @@ export async function getStudentAttemptQuestions(
     completedAt: attempt.completedAt,
     language: attempt.language,
     report: await getAttemptReport(attempt, questions, { withComparison: true }),
-    questions,
+    canChangeMarks: refusal === null && !isOwnResult(attempt, requester),
+    questions: questions.map(({ marking, ...question }) => ({
+      ...question,
+      criteriaToMark: getCriteriaToMark({ ...question, marking }),
+      teacherMark: toTeacherMark(changes.get(question.questionId)),
+      markChanges: changes.get(question.questionId) ?? [],
+    })),
   };
 }

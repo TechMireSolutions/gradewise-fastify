@@ -9,6 +9,7 @@ import { hasRole } from "../../constants/roles.js";
 import { computeAttemptPercentage } from "../../utils/scores.js";
 import { loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import { getAttemptReport } from "../analytics/attempt-report.service.js";
+import { loadMarkChanges, toTeacherMark } from "../analytics/mark-changes.js";
 import { hasVisibleResult, RESULTS_HIDDEN_MESSAGE } from "../analytics/shared.js";
 import { loadAttemptQuestions, studentSafeOptions } from "./generation.js";
 
@@ -52,6 +53,7 @@ export async function getSubmissionDetailsService(
     .from(studentAnswers)
     .where(eq(studentAnswers.attemptId, submissionId));
 
+  const changes = attempt[0].status === "completed" ? await loadMarkChanges(submissionId) : null;
   const answerMap = new Map(answers.map((a) => [a.questionId, a]));
 
   let correctAnswersCount = 0;
@@ -87,6 +89,7 @@ export async function getSubmissionDetailsService(
       correctAnswer: q.correctAnswer,
       rubricPoints: q.rubricPoints ?? [],
       rubricBreakdown: answer?.rubricBreakdown ?? null,
+      teacherMark: toTeacherMark(changes?.get(q.id)),
     };
   });
 

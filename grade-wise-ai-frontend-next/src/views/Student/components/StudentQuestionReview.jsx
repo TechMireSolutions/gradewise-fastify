@@ -99,6 +99,17 @@ export default function StudentQuestionReview({ results = [], language }) {
               </div>
             </div>
 
+            {question.teacherMark && (
+              <div className="mb-3 rounded-lg border border-border bg-input p-3">
+                <p className="text-sm font-semibold text-foreground">Marked by your teacher</p>
+                {question.teacherMark.reason && (
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-secondary-foreground" dir="auto">
+                    {question.teacherMark.reason}
+                  </p>
+                )}
+              </div>
+            )}
+
             <RubricBreakdown
               rubricPoints={question.rubricPoints}
               rubricBreakdown={question.rubricBreakdown}

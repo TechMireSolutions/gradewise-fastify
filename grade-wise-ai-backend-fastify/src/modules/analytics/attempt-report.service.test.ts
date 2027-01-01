@@ -27,6 +27,10 @@ describe("summarizeAnswers", () => {
     });
   });
 
+  it("counts an empty answer that a teacher gave marks as partly correct", () => {
+    expect(summarizeAnswers([answer(false, "0.50", null)])).toMatchObject({ partial: 1, blank: 0, marksEarned: 0.5 });
+  });
+
   it("does not take an answer that only looks like a list for a blank one", () => {
     expect(summarizeAnswers([answer(false, "0", "[a, b"), answer(false, "0", '["a", ""]')])).toMatchObject({ wrong: 2, blank: 0 });
   });

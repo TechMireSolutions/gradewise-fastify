@@ -12,5 +12,9 @@ export const fetchStudentQuestionsAPI = (assessmentId, studentId) =>
     `/instructor-analytics/assessment/${assessmentId}/student/${studentId}/questions`
   );
 
+/** `mark` is `{ score }` or, for a question with criteria, `{ criteria: [marks] }`, with an optional `reason`. */
+export const changeMarkAPI = (attemptId, questionId, mark) =>
+  apiClient.put(`/instructor-analytics/attempts/${attemptId}/questions/${questionId}/mark`, mark);
+
 export const fetchInstructorOverviewAPI = () =>
   apiClient.get("/instructor-analytics");

@@ -6,6 +6,8 @@ import { AssessmentScopeQuerySchema } from "../../schemas/common.js";
 import {
   AssessmentIdParamsSchema,
   AssessmentStudentParamsSchema,
+  AttemptQuestionParamsSchema,
+  ChangeMarkSchema,
 } from "./instructor-analytics.schema.js";
 import {
   getInstructorOverview,
@@ -13,6 +15,7 @@ import {
   getAssessmentStudents,
   getStudentAttemptQuestions,
 } from "./instructor-analytics.service.js";
+import { changeMarkService } from "./mark-change.service.js";
 import { getTeacherSummary } from "./teacher-summary.service.js";
 
 export default async function instructorAnalyticsModule(app: FastifyInstance) {
@@ -64,4 +67,12 @@ export default async function instructorAnalyticsModule(app: FastifyInstance) {
     );
     return reply.send({ success: true, data });
   });
+
+  /** Replaces the mark of one answer. */
+  f.put("/attempts/:attemptId/questions/:questionId/mark", {
+    preHandler: requireInstructor(),
+    schema: { params: AttemptQuestionParamsSchema, body: ChangeMarkSchema },
+  }, async ({ params, body, user }, reply) =>
+    reply.send({ success: true, data: await changeMarkService(params.attemptId, params.questionId, body, user) })
+  );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader, examText } from "@/lib/ui.js";
 import { Button } from "@/components/ui";
@@ -16,13 +17,17 @@ import {
 } from "@/utils/questionResult.js";
 import { downloadStudentReport } from "@/utils/studentReport.js";
 import { detectUrdu } from "@/utils/translations.js";
-import { FaArrowUp } from "react-icons/fa";
+import { FaArrowUp, FaPen } from "react-icons/fa";
+import ChangeMarkDialog from "./ChangeMarkDialog.jsx";
+import MarkChanges from "./MarkChanges.jsx";
 
 export default function AnalyticsQuestionReview({
   answers,
   studentName,
   onScrollToAssessments,
+  onChangeMark,
 }) {
+  const [questionToMark, setQuestionToMark] = useState(null);
   const questions = getReviewQuestions(answers.questions);
   if (questions.length === 0) return null;
   const { report } = answers;
@@ -158,6 +163,19 @@ export default function AnalyticsQuestionReview({
                         {question.correctPairs.right} of {question.correctPairs.total} pairs correct
                       </p>
                     )}
+                    {answers.canChangeMarks && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="mt-3"
+                        aria-label={`Change the mark of question ${question.number}`}
+                        onClick={() => setQuestionToMark(question)}
+                      >
+                        <FaPen className="h-3 w-3" aria-hidden="true" />
+                        <span>Change mark</span>
+                      </Button>
+                    )}
                   </div>
                 </div>
 
@@ -167,10 +185,19 @@ export default function AnalyticsQuestionReview({
                   className="mt-4"
                   lang={lang}
                 />
+                <MarkChanges changes={question.markChanges} number={question.number} />
               </article>
               ))}
         </div>
       </div>
+      {questionToMark && (
+        <ChangeMarkDialog
+          question={questionToMark}
+          lang={lang}
+          onSave={onChangeMark}
+          onClose={() => setQuestionToMark(null)}
+        />
+      )}
     </div>
   );
 }

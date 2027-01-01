@@ -97,6 +97,7 @@ export default function AssessmentAnalytics() {
             <AnalyticsQuestionReview
               answers={studentAnswers}
               studentName={selectedStudent?.name}
+              onChangeMark={analytics.changeMark}
               onScrollToAssessments={() => scrollToElement(assessmentsRef)}
             />
           </div>

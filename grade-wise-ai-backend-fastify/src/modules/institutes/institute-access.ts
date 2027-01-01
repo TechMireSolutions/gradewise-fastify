@@ -65,6 +65,10 @@ export const mayHandOverTo = (access: InstituteAccess, role: StaffRole): boolean
 export const mayCreateAssessments = (access: InstituteAccess): boolean =>
   isManager(access) || (access.role === "teacher" && access.institute.teachersCanCreate);
 
+/** Whether this person may change marks in the assessments of the institute that they may work on. */
+export const mayChangeMarks = (access: InstituteAccess): boolean =>
+  access.isSiteAdmin || access.role !== "teacher" || access.institute.teachersCanChangeMarks;
+
 /**
  * A subquery about the row it stands in, as a column. Drizzle leaves out table names in the
  * columns of a query on one table, which would compare the wrong ones. Nesting keeps them.

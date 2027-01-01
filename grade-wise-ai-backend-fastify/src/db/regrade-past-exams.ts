@@ -2,7 +2,7 @@ import "../lib/load-env.js";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { eq } from "drizzle-orm";
-import { db, assessments, assessmentAttempts, generatedQuestions, studentAnswers } from "./index.js";
+import { db, assessments, assessmentAttempts, generatedQuestions, markChanges, studentAnswers } from "./index.js";
 import {
   findCorrection,
   isPlaceholderQuestion,
@@ -18,7 +18,8 @@ import { recalculateAttemptScore } from "../modules/student-assessments/student-
  *   npm run db:regrade -- --apply --keep-higher never lower a student's mark
  *   npm run db:regrade -- --restore <file>      undo using a saved backup
  *
- * Written answers are cleared here and graded by the running API's sweep.
+ * Written answers are cleared here and graded by the running API's sweep. Marks that a teacher changed
+ * are never touched, not even by undoing.
  */
 const { values: args } = parseArgs({
   options: {
@@ -39,10 +40,18 @@ async function restore(file: string) {
   const backup = JSON.parse(readFileSync(file, "utf8")) as AttemptBackup[];
   await db.transaction(async (trx) => {
     for (const { attemptId, score, answers } of backup) {
+      const changed = await trx
+        .select({ id: markChanges.answerId })
+        .from(markChanges)
+        .innerJoin(studentAnswers, eq(studentAnswers.id, markChanges.answerId))
+        .where(eq(studentAnswers.attemptId, attemptId));
+      const changedIds = new Set(changed.map(({ id }) => id));
       for (const { id, ...grade } of answers) {
-        await trx.update(studentAnswers).set(grade).where(eq(studentAnswers.id, id));
+        if (!changedIds.has(id)) await trx.update(studentAnswers).set(grade).where(eq(studentAnswers.id, id));
       }
-      await trx.update(assessmentAttempts).set({ score }).where(eq(assessmentAttempts.id, attemptId));
+      // The saved total does not know the teacher's marks.
+      if (changedIds.size > 0) await recalculateAttemptScore(trx, attemptId);
+      else await trx.update(assessmentAttempts).set({ score }).where(eq(assessmentAttempts.id, attemptId));
     }
   });
   console.log(`Restored ${backup.length} attempt(s) from ${file}.`);
@@ -70,6 +79,8 @@ async function regrade() {
       .orderBy(studentAnswers.attemptId, generatedQuestions.questionOrder)
       .for("update", { of: studentAnswers });
 
+    const changed = await trx.selectDistinct({ id: markChanges.answerId }).from(markChanges);
+    const changedIds = new Set(changed.map(({ id }) => id));
     const attempts = new Map<number, typeof rows>();
     for (const row of rows) {
       const list = attempts.get(row.answer.attemptId) ?? [];
@@ -88,6 +99,7 @@ async function regrade() {
       if (list.some(({ question }) => isPlaceholderQuestion(question))) placeholderAttempts.push(attemptId);
 
       const corrections = list
+        .filter(({ answer }) => !changedIds.has(answer.id))
         .map((row) => findCorrection(row, since))
         .filter((c): c is Correction => c !== null)
         .filter((c) => !(args["keep-higher"] && c.kind === "true_false" && c.score < c.oldScore));

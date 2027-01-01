@@ -46,7 +46,8 @@ async function resolveGrader(
 
 /**
  * Grades answers left ungraded because the AI was unavailable at submission,
- * then recalculates the attempt score. Returns how many are still ungraded.
+ * then recalculates the attempt score. Returns how many are still ungraded. A mark that a teacher
+ * gives meanwhile has a verdict, so the update below leaves it alone.
  */
 async function regradeAttempt(attemptId: number, tries = 0): Promise<number> {
   const [attempt] = await db

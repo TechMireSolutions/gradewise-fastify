@@ -26,6 +26,7 @@ export default function useAssessmentAnalytics() {
     fetchAssessmentStudents,
     fetchStudentQuestions,
     getStudentAnswers,
+    changeMark,
   } = useInstructorAnalyticsStore();
   const { scope, params: scopeParams } = useAssessmentScope();
   const loadAssessments = useCallback(() => fetchAssessments({ scope, params: scopeParams }), [scope, scopeParams, fetchAssessments]);
@@ -68,6 +69,7 @@ export default function useAssessmentAnalytics() {
     questionsRef,
     viewStudentAnswers,
     downloadReport,
+    changeMark,
     selectAssessment: (id) => router.push(`/instructor/assessments/${id}/analytics#${RESULTS_SECTION_ID}`),
   };
 }

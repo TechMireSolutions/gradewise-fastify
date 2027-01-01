@@ -13,7 +13,7 @@ const progress = [
 const school = {
   id: 7, name: "City School", code: "CITY", role: "owner", canManage: true, isOwner: true, canCreateAssessments: true, endsAtClose: true,
   aiKey: { hasGeminiApiKey: true, problem: null, problemAt: null },
-  settings: { teacherStudentAccess: "institute", teachersCanCreate: true, adminAssessmentAccess: "edit", allowsPrivateUse: false, endsAtClose: true },
+  settings: { teacherStudentAccess: "institute", teachersCanCreate: true, teachersCanChangeMarks: true, adminAssessmentAccess: "edit", allowsPrivateUse: false, endsAtClose: true },
 };
 const report = {
   student: { name: "Bilal", signInName: "CITY-1" }, ...figures(62.5, 50, 4),
