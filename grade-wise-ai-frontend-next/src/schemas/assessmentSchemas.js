@@ -58,7 +58,14 @@ export const assessmentSchema = z
                 z.strictObject({ acceptsSameMeaning: z.boolean() }),
                 z.strictObject({
                   criteria: z
-                    .array(z.object({ key: z.enum(CRITERION_KEYS).optional(), name: z.string().max(LIMITS.MAX_CRITERION_NAME).optional(), weight: z.number().int().min(1).max(100) }))
+                    .array(
+                      z.object({
+                        key: z.enum(CRITERION_KEYS).optional(),
+                        name: z.string().max(LIMITS.MAX_CRITERION_NAME).optional(),
+                        description: z.string().max(LIMITS.MAX_CRITERION_DESCRIPTION).optional(),
+                        weight: z.number().int().min(1).max(100),
+                      })
+                    )
                     .min(1)
                     .max(LIMITS.MAX_CRITERIA),
                 }),

@@ -35,6 +35,7 @@ import {
 } from "../institutes/institute-access.js";
 import type { Transaction } from "../auth/user-accounts.js";
 import { assertValidWindow } from "./exam-window.js";
+import { applyMarkingSets } from "../marking-sets/marking-sets.service.js";
 import { enrollOwner } from "./assessments-enrollment.service.js";
 import { countPreparedExams } from "../student-assessments/prepared-exams.js";
 import { mapBlock, mapBlockForStudent, saveBlocks, toBlockRows } from "./question-blocks.service.js";
@@ -97,7 +98,8 @@ export async function createAssessmentService(input: CreateAssessmentInput, requ
 
     // Store question blocks
     if (blocks.length > 0) {
-      await trx.insert(questionBlocks).values(toBlockRows(blocks, assessment.id, instructorId));
+      const marked = await applyMarkingSets(trx, blocks, { instituteId, requester });
+      await trx.insert(questionBlocks).values(toBlockRows(marked, assessment.id, instructorId));
     }
 
     await enrollOwner(trx, assessment.id, instructorId);
@@ -333,7 +335,14 @@ export async function updateAssessmentService(
 
     if (!updated) throw new NotFoundError("Assessment");
 
-    if (input.questionBlocks) await saveBlocks(trx, assessmentId, input.questionBlocks, userId);
+    if (input.questionBlocks) {
+      const marked = await applyMarkingSets(trx, input.questionBlocks, {
+        instituteId: existing.instituteId,
+        requester: { id: userId, role: role ?? "instructor" },
+        existing: await loadQuestionBlocks(assessmentId, trx),
+      });
+      await saveBlocks(trx, assessmentId, marked, userId);
+    }
   });
 
   return getAssessmentService(assessmentId, userId, role ?? "instructor");

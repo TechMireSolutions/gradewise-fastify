@@ -77,6 +77,7 @@ export function normalizeRubricBreakdown(value) {
           ? criterion.comment.trim()
           : "",
       key: criterion.key ?? null,
+      description: String(criterion.description ?? "").trim(),
       marks: Number.isFinite(criterion.marks) ? criterion.marks : null,
       maxMarks: Number.isFinite(criterion.maxMarks) ? criterion.maxMarks : null,
     }))

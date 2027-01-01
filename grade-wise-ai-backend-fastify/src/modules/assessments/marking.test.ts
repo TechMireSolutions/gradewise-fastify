@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QuestionBlockSchema } from "./assessments.schema.js";
-import { splitMarks } from "./marking.js";
+import { describeCriterion, splitMarks } from "./marking.js";
 import { buildQuestionPrompt } from "./prompts/question-prompt.js";
 import { mapBlockForStudent, toBlockRows } from "./question-blocks.service.js";
 import type { QuestionBlock } from "../../db/schema.js";
@@ -25,6 +25,7 @@ describe("the marking rules of a block", () => {
     ["weights with decimals", [{ key: "facts", weight: 99.5 }, { key: "terms", weight: 0.5 }]],
     ["an empty name", [{ name: "  ", weight: 100 }]],
     ["a long name", [{ name: "x".repeat(61), weight: 100 }]],
+    ["a long description", [{ name: "Style", weight: 100, description: "x".repeat(201) }]],
     ["an unknown key", [{ key: "style", weight: 100 }]],
     ["a repeated name", [{ name: "Style", weight: 50 }, { name: " style", weight: 50 }]],
     ["six criteria", ["a", "b", "c", "d", "e", "f"].map((name, i) => ({ name, weight: i ? 15 : 25 }))],
@@ -57,6 +58,10 @@ describe("the marking rules of a block", () => {
       }).prompt;
     expect(promptFor({ criteria })).toContain("Marked on: Correct facts 50%, Use of examples 50%");
     expect(promptFor({ criteria })).toContain("<first fact to look for>");
+    const described = [{ key: "facts" as const, weight: 50, description: "Names both gases" }, { name: "Style", weight: 50 }];
+    expect(promptFor({ criteria: described })).toContain("Correct facts 50% (Names both gases), Style 50%");
+    expect(described.map(describeCriterion)).toEqual(["Correct facts: Names both gases", "Style"]);
+    expect(describeCriterion({ key: "terms", weight: 100 })).toContain("Key terms: it uses");
     expect(promptFor(null)).not.toContain("Marked on:");
     expect(promptFor(null)).toContain("<first thing to look for (marks)>");
   });

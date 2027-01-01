@@ -114,7 +114,7 @@ test("the results show the marks of each criterion and the correct pairs", async
               awardedScore: 1.2, maxScore: 2, feedback: "Add an example.",
               criteria: [
                 { key: "facts", criterion: "Correct facts", status: "met", marks: 1.2, maxMarks: 1.2 },
-                { criterion: "Use of examples", status: "missed", marks: 0, maxMarks: 0.8 },
+                { criterion: "Use of examples", description: "Gives one real example", status: "missed", marks: 0, maxMarks: 0.8 },
               ],
             },
           },
@@ -127,6 +127,7 @@ test("the results show the marks of each criterion and the correct pairs", async
   await page.getByRole("button", { name: "View Answers of Hina Ali" }).first().click();
   const grading = page.getByRole("region", { name: "Rubric grading" });
   await expect(grading.getByRole("listitem").filter({ hasText: "Use of examples" })).toContainText("0 / 0.8");
+  await expect(grading).toContainText("Gives one real example");
   await expect(grading).toContainText("Names the cause");
   await expect(page.getByText("1 of 2 pairs correct")).toBeVisible();
 });

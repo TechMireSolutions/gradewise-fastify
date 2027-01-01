@@ -5,6 +5,7 @@ import { roundScore } from "../../utils/scores.js";
 
 const MAX_CRITERIA = 5;
 const MAX_CRITERION_NAME = 60;
+const MAX_CRITERION_DESCRIPTION = 200;
 
 /** Criteria that every exam language has words for. The AI is told the meaning too. */
 const BUILT_IN_CRITERIA = {
@@ -15,11 +16,19 @@ const BUILT_IN_CRITERIA = {
 
 const WeightSchema = z.number().int("Weights must be whole numbers").min(1, "Each weight must be at least 1%").max(100);
 
+const DescriptionSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_CRITERION_DESCRIPTION, `A description can have at most ${MAX_CRITERION_DESCRIPTION} characters`)
+  .optional();
+
 const CriterionSchema = z.union([
-  z.strictObject({ key: z.enum(CRITERION_KEYS), weight: WeightSchema }),
+  z.strictObject({ key: z.enum(CRITERION_KEYS), weight: WeightSchema, description: DescriptionSchema }),
   z.strictObject({
     name: z.string().trim().min(1, "Name each criterion").max(MAX_CRITERION_NAME, `A name can have at most ${MAX_CRITERION_NAME} characters`),
     weight: WeightSchema,
+    description: DescriptionSchema,
   }),
 ]);
 
@@ -67,9 +76,11 @@ export const getCriteria = ({ questionType, marking }: Marked): MarkingCriterion
 export const criterionName = (criterion: MarkingCriterion): string =>
   "key" in criterion ? BUILT_IN_CRITERIA[criterion.key].name : criterion.name;
 
-/** What the AI is told about a criterion. */
-export const describeCriterion = (criterion: MarkingCriterion): string =>
-  "key" in criterion ? `${criterionName(criterion)}: ${BUILT_IN_CRITERIA[criterion.key].meaning}` : criterion.name;
+/** What the AI is told about a criterion. The teacher's own words win over the built-in meaning. */
+export function describeCriterion(criterion: MarkingCriterion): string {
+  const meaning = criterion.description ?? ("key" in criterion ? BUILT_IN_CRITERIA[criterion.key].meaning : null);
+  return meaning ? `${criterionName(criterion)}: ${meaning}` : criterionName(criterion);
+}
 
 /** Each criterion's share of the marks, to two decimals. Together they are exactly the marks of the question. */
 export function splitMarks(criteria: MarkingCriterion[], marks: number): number[] {

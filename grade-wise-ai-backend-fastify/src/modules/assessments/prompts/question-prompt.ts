@@ -128,7 +128,7 @@ function describeRequests(requests: QuestionRequest[], pages: SourcePage[]): str
           block.questionType === "short_answer" ? `, ${marks} mark${marks === 1 ? "" : "s"} each` : ""
         }`,
         criteria.length > 0 &&
-          `  Marked on: ${criteria.map((one) => `${criterionName(one)} ${one.weight}%`).join(", ")}. Give students a chance to earn each of these.`,
+          `  Marked on: ${criteria.map((one) => `${criterionName(one)} ${one.weight}%${one.description ? ` (${one.description})` : ""}`).join(", ")}. Give students a chance to earn each of these.`,
         // One question cannot be a mix.
         difficulty && !(block.difficulty === "mixed" && block.questionCount === 1) && `  Difficulty: ${difficulty}`,
         instructions && `  Instructions for these questions only: "${instructions}"`,

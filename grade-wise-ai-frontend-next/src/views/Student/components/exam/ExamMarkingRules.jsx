@@ -1,5 +1,6 @@
 import { panel } from "@/lib/ui.js";
 import { cn } from "@/lib/cn.js";
+import MarkingCriteria from "@/components/assessments/MarkingCriteria.jsx";
 import { describeMarking, getMarkingText, mergeMarkingRules } from "@/utils/markingRules.js";
 
 /** How each type of question is marked, for the start page. */
@@ -36,29 +37,11 @@ export default function ExamMarkingRules({ rules, language }) {
               {notes.map((note) => (
                 <p key={note} className="text-sm text-secondary-foreground text-pretty">{note}</p>
               ))}
-              <MarkingCriteria criteria={criteria} language={language} />
+              <MarkingCriteria criteria={criteria} intro={text.criteria} />
             </li>
           );
         })}
       </ul>
     </section>
-  );
-}
-
-/** The criteria of short answers, each with its share of the marks. */
-export function MarkingCriteria({ criteria, language }) {
-  if (criteria.length === 0) return null;
-  return (
-    <div className="text-sm text-secondary-foreground">
-      <p>{getMarkingText(language).criteria}</p>
-      <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-        {criteria.map(({ name, weight }) => (
-          <li key={name} className="flex min-w-0 gap-1.5">
-            <bdi className="min-w-0 break-words">{name}</bdi>
-            <span dir="ltr" className="font-medium text-foreground tabular-nums">{weight}%</span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

@@ -4,7 +4,13 @@ import { createUniqueId } from "./uniqueId.js";
 
 /** How the marking rules of a block are edited, checked and sent. Null means the rules from before teachers could choose. */
 
-const makeCriterion = (name = "", weight = "") => ({ id: createUniqueId("criterion"), name, weight });
+/** Without a `description` the form offers to add one. */
+const makeCriterion = (name = "", weight = "", description) => ({
+  id: createUniqueId("criterion"),
+  name,
+  weight,
+  ...(description && { description }),
+});
 
 /** What a new block of each type starts with. Types that are not here have only marks and a penalty. */
 const DEFAULT_MARKING = {
@@ -16,7 +22,7 @@ const DEFAULT_MARKING = {
 /** In the form, built-in criteria are plain names too, so that they can be renamed. */
 export const toFormMarking = (marking) =>
   marking?.criteria
-    ? { criteria: marking.criteria.map((criterion) => makeCriterion(criterion.name ?? getCriterionName(criterion), criterion.weight)) }
+    ? { criteria: marking.criteria.map((criterion) => makeCriterion(criterion.name ?? getCriterionName(criterion), criterion.weight, criterion.description)) }
     : (marking ?? null);
 
 export const getDefaultMarking = (type) => toFormMarking(DEFAULT_MARKING[type]);
@@ -24,9 +30,9 @@ export const getDefaultMarking = (type) => toFormMarking(DEFAULT_MARKING[type]);
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** A name that is still the built-in one is sent as its key, which students see in their own language. */
-function toPayloadCriterion({ name, weight }) {
+function toPayloadCriterion({ name, weight, description }) {
   const key = CRITERION_KEYS.find((candidate) => sameName(name, getCriterionName({ key: candidate })));
-  return { ...(key ? { key } : { name: name.trim() }), weight: Number(weight) };
+  return { ...(key ? { key } : { name: name.trim() }), weight: Number(weight), ...(description?.trim() && { description: description.trim() }) };
 }
 
 export const toPayloadMarking = (marking) =>
@@ -42,6 +48,9 @@ export function getCriteriaError(marking) {
   if (criteria.some(({ name }) => !name.trim())) return "Name each criterion, or remove it.";
   if (criteria.some(({ name }) => name.trim().length > LIMITS.MAX_CRITERION_NAME)) {
     return `A criterion's name can have at most ${LIMITS.MAX_CRITERION_NAME} characters.`;
+  }
+  if (criteria.some(({ description = "" }) => description.trim().length > LIMITS.MAX_CRITERION_DESCRIPTION)) {
+    return `A description can have at most ${LIMITS.MAX_CRITERION_DESCRIPTION} characters.`;
   }
   if (criteria.some(({ name }, index) => criteria.findIndex((other) => sameName(other.name, name)) < index)) {
     return "Two criteria have the same name.";
