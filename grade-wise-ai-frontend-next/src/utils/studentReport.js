@@ -57,7 +57,7 @@ function buildQuestion(question, labels, language, isTeacherCopy) {
       [isTeacherCopy ? labels.studentAnswer : labels.yourAnswer, answer.trim() ? answer : labels.notAnswered],
       [labels.correctAnswer, toPlainText(question.correctAnswer) || labels.notAvailable],
       // In a cell of their own: beside Urdu words, "1 / 2" could be read as "2 / 1".
-      [labels.correctPairs, question.correctPairs && `${question.correctPairs.right} / ${question.correctPairs.total}`],
+      [labels[question.rightParts?.label], question.rightParts?.label && question.rightParts.count],
       [labels.marks, formatScore(question.score, question.maxScore)],
       ...getCriterionRows(question, language),
       [labels.markedBy, question.teacherMark && labels.teacher],

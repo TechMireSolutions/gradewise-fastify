@@ -13,11 +13,12 @@ import MatchingRenderer from "./types/MatchingRenderer.jsx";
 import FormulaText from "@/components/assessments/FormulaText.jsx";
 import InlineBlanks from "@/components/assessments/InlineBlanks.jsx";
 import WordBank from "@/components/assessments/WordBank.jsx";
+import { SHARED_ANSWERS } from "@/components/assessments/answers/index.js";
 import QuestionMarking from "./QuestionMarking.jsx";
 import { DEFAULT_QUESTION_TYPE, findQuestionType } from "@/config/questionTypes/index.js";
 import { getQuestionType } from "@/utils/questionTypes.js";
 
-/** How each type is answered. */
+/** How each type is answered, apart from those in `SHARED_ANSWERS`. */
 const EXAM_ANSWERS = {
   multiple_choice: MultipleChoiceRenderer,
   true_false: TrueFalseRenderer,
@@ -39,6 +40,7 @@ export default function ExamQuestionCard({
   const rawText = question.question_text || question.questionText || "";
   const questionType = getQuestionType(question) || DEFAULT_QUESTION_TYPE;
   const Answer = EXAM_ANSWERS[questionType];
+  const SharedAnswer = SHARED_ANSWERS[questionType];
 
   const { runs: blankRuns, blankCount } = findQuestionType(questionType)?.hasBlanksInText
     ? splitBlankRuns(rawText)
@@ -74,6 +76,15 @@ export default function ExamQuestionCard({
       <QuestionMarking question={{ ...question, questionType }} language={language} />
 
       {Answer && blankCount === 0 && <Answer question={question} onAnswer={onAnswer} />}
+      {SharedAnswer && (
+        <SharedAnswer
+          key={question.id}
+          question={question}
+          value={String(question.answer ?? "")}
+          onChange={(answer) => onAnswer(question.id, answer)}
+          language={language}
+        />
+      )}
     </div>
   );
 }

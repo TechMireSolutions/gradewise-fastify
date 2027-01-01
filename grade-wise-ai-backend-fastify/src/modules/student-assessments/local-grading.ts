@@ -1,7 +1,7 @@
-/** Grading that needs no AI: exact matches, true/false and matching pairs. */
+/** Grading that needs no AI: everything but answers in the student's own words. */
 import type { GeneratedQuestion, MarkingCriterion, RubricBreakdown, RubricCriterionResult } from "../../db/schema.js";
 import { roundScore } from "../../utils/scores.js";
-import { criterionName, getQuestionCriteria, givesMarksPerPair, needsExactWord, splitMarks } from "../assessments/marking.js";
+import { criterionName, getQuestionCriteria, givesPartMarks, needsExactWord, splitMarks } from "../assessments/marking.js";
 import { findQuestionType } from "../assessments/question-types/index.js";
 import { toPlainWords } from "../assessments/text-compare.js";
 
@@ -11,14 +11,14 @@ import { toPlainWords } from "../assessments/text-compare.js";
  * multilingual true/false synonyms.
  */
 export function evaluateAnswer(
-  question: Pick<GeneratedQuestion, "questionType" | "correctAnswer">,
+  question: Pick<GeneratedQuestion, "questionType" | "correctAnswer"> & Partial<Pick<GeneratedQuestion, "marking">>,
   studentAnswer: string
 ): boolean {
   if (!studentAnswer || !question.correctAnswer) return false;
 
   if (toPlainWords(question.correctAnswer) === toPlainWords(studentAnswer)) return true;
 
-  return findQuestionType(question.questionType)?.isRight?.(question.correctAnswer, studentAnswer) ?? false;
+  return findQuestionType(question.questionType)?.isRight?.(question.correctAnswer, studentAnswer, question.marking) ?? false;
 }
 
 // ─── Two-pass grading ───────────────────────────────────────────────────────
@@ -93,9 +93,9 @@ export function deterministicGrade(question: GradedQuestion, answer: string): Gr
   const isCorrect = evaluateAnswer(question, answer);
   const negativeMarks = Number(question.negativeMarks ?? 0);
   const penalty = Number.isFinite(negativeMarks) ? Math.abs(negativeMarks) : 0;
-  if (givesMarksPerPair(question) && !isCorrect) {
-    const pairs = type?.countRight?.(question.correctAnswer, answer);
-    const score = !pairs ? 0 : pairs.right > 0 ? roundScore((maxPoints * pairs.right) / pairs.total) : -penalty;
+  if (givesPartMarks(question) && !isCorrect) {
+    const count = type?.countRight?.(question.correctAnswer, answer, question.options);
+    const score = !count ? 0 : count.right > 0 ? roundScore(maxPoints * (count.share ?? count.right / count.total)) : -penalty;
     return { score, isCorrect, rubricBreakdown: null };
   }
   const parts = checkParts(question, answer);
@@ -110,6 +110,7 @@ export function deterministicGrade(question: GradedQuestion, answer: string): Gr
   }
   // An unreadable key is our fault, never the student's.
   const keyIsReadable = type?.isKeyReadable?.(question.correctAnswer) ?? true;
-  const score = isCorrect ? maxPoints : answer.trim() && keyIsReadable ? -penalty : 0;
+  const isAnswered = answer.trim() !== "" && !type?.isBlank?.(answer);
+  const score = isCorrect ? maxPoints : isAnswered && keyIsReadable ? -penalty : 0;
   return { score, isCorrect, rubricBreakdown: isCorrect ? fullCriteria(question, maxPoints) : null };
 }

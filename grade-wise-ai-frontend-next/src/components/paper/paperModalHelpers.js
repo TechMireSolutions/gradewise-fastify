@@ -1,6 +1,7 @@
 import { DEFAULT_QUESTION_TYPE, findQuestionType } from "../../config/questionTypes/index.js";
+import { parseSorting, parseTextList } from "../../config/questionTypes/answerLists.js";
 import { splitBlankRuns } from "../../utils/blankSegments.js";
-import { alignMatchingRows, buildMatchingAnswerMap } from "../../utils/matchingColumns.js";
+import { alignMatchingRows, buildMatchingAnswerMap, extractMatchingColumns } from "../../utils/matchingColumns.js";
 import { getQuestionType } from "../../utils/questionTypes.js";
 
 export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
@@ -20,11 +21,11 @@ export function getTypeFields(type, question = {}, language = "en") {
     const rows = getEditableRows(question, language);
     return { options: undefined, ...rows, correctAnswer: buildMatchingAnswerMap(rows.leftItems, rows.rightItems) };
   }
-  const options = {
-    choices: question.options?.length > 2 ? question.options : ["", "", "", ""],
-    true_false: ["True", "False"],
-  }[body];
-  return { options, leftItems: undefined, rightItems: undefined, extraItems: undefined, correctAnswer: "" };
+  const noRows = { leftItems: undefined, rightItems: undefined, extraItems: undefined };
+  if (body === "groups") return { ...noRows, options: undefined, leftItems: ["", "", ""], rightItems: ["", ""], correctAnswer: "[0,0,0]" };
+  const choices = question.options?.length > 2 ? question.options : ["", "", "", ""];
+  const options = { choices, checkboxes: choices, order: choices, true_false: ["True", "False"] }[body];
+  return { ...noRows, options, correctAnswer: "" };
 }
 
 export const createBlankQuestion = (questionType = DEFAULT_QUESTION_TYPE, marks = 1) => ({
@@ -48,6 +49,30 @@ export function getEditableRows(question, language) {
     rightItems: rightItems.length > 0 ? rightItems : ["", "", ""],
     extraItems: extraItems ?? [],
   };
+}
+
+/**
+ * While items to sort are edited, `correctAnswer` is a JSON list with the place of each item's group. So an item
+ * stays in its group while either of them is renamed.
+ */
+export const getItemPlaces = ({ leftItems, correctAnswer }) => {
+  const places = parseTextList(correctAnswer) ?? [];
+  return leftItems.map((_, index) => Number(places[index]) || 0);
+};
+
+function getEditableSorting(question, language) {
+  const { leftItems, rightItems } = extractMatchingColumns(question, language);
+  const key = parseSorting(question.correct_answer ?? question.correctAnswer);
+  const places = leftItems.map((item) => Math.max(0, rightItems.indexOf(key[item])));
+  return { leftItems, rightItems, correctAnswer: JSON.stringify(places) };
+}
+
+/** The items and groups to print, and the group of each item: those that are filled in. */
+function getCompleteSorting(question) {
+  const places = getItemPlaces(question);
+  const groups = question.rightItems.map((group) => group.trim());
+  const sorted = question.leftItems.map((item, index) => [item.trim(), groups[places[index]]]).filter(([item, group]) => item && group);
+  return { leftItems: sorted.map(([item]) => item), rightItems: groups.filter(Boolean), correctAnswer: JSON.stringify(Object.fromEntries(sorted)) };
 }
 
 /** The rows to print: those filled in on both sides. */
@@ -128,9 +153,25 @@ function toStoredAnswer({ questionText, correctAnswer = "" }) {
     : correctAnswer.trim();
 }
 
-/** The answer after one of the choices it names was changed from `before` to `after`. */
-export const renameInAnswer = ({ questionType, correctAnswer = "" }, before, after) => {
+/** The right choices of a question that can have several. They are stored as a JSON list. */
+export const getChosenOptions = ({ correctAnswer }) => parseTextList(correctAnswer) ?? [];
+
+/** The stored answer with `option` added to the right choices, or taken out of them. */
+export function toggleChosenOption(question, option) {
+  const chosen = getChosenOptions(question);
+  const isChosen = chosen.includes(option.trim());
+  const next = question.options.map((text) => text.trim()).filter((text) => (text === option.trim() ? !isChosen : chosen.includes(text)));
+  return next.length > 0 ? JSON.stringify([...new Set(next)]) : "";
+}
+
+/** The answer after one of the choices it names was changed from `before` to `after`, or removed with "". */
+export const renameInAnswer = (question, before, after) => {
+  const { questionType, correctAnswer = "" } = question;
   if (!before) return correctAnswer;
+  if (getPaperBody(questionType) === "checkboxes") {
+    const renamed = getChosenOptions(question).map((text) => (text === before.trim() ? after.trim() : text)).filter(Boolean);
+    return renamed.length > 0 ? JSON.stringify(renamed) : "";
+  }
   if (getPaperBody(questionType) !== "gap") return correctAnswer === before ? after : correctAnswer;
   return correctAnswer
     .split(ANSWER_SEPARATOR)
@@ -161,7 +202,18 @@ export function normalizeLoadedQuestions(loaded, assessment, language = "en") {
       return { ...base, options: words.length > 1 ? words : undefined, correctAnswer: answer };
     }
 
-    const hasOptions = body === "choices" || body === "true_false";
+    if (body === "groups") {
+      const sorting = getEditableSorting(question, language);
+      return { ...base, ...(sorting.leftItems.length > 0 ? sorting : getTypeFields(questionType)) };
+    }
+    if (body === "order") {
+      // Edited in the right order, which is also the answer. The paper mixes them.
+      const items = parseTextList(question.correct_answer ?? question.correctAnswer) ?? getLoadedOptions(question);
+      return { ...base, options: items.length > 1 ? items : getTypeFields(questionType).options, correctAnswer: "" };
+    }
+    if (body === "number") return { ...base, options: getLoadedOptions(question).slice(0, 1), correctAnswer: getLoadedAnswer(question, []) };
+
+    const hasOptions = ["choices", "checkboxes", "true_false"].includes(body);
     const loadedOptions = hasOptions ? getLoadedOptions(question) : [];
     const options = loadedOptions.length > 1 ? loadedOptions : getTypeFields(questionType).options;
     return { ...base, options, correctAnswer: getLoadedAnswer(question, options ?? []) };
@@ -188,7 +240,13 @@ const getFilledOptions = (question) =>
 export function getQuestionProblem(question, language) {
   if (!question.questionText.trim()) return "needText";
   const body = getPaperBody(question.questionType);
-  if (body === "choices" && getFilledOptions(question).length < 2) return "needOptions";
+  const isShort = getFilledOptions(question).length < 2;
+  if ((body === "choices" || body === "checkboxes") && isShort) return "needOptions";
+  if (body === "order" && isShort) return "needItems";
+  if (body === "groups") {
+    const { leftItems, rightItems } = getCompleteSorting(question);
+    return leftItems.length < 2 || rightItems.length < 2 ? "needGroups" : null;
+  }
   if (body === "columns" && getCompleteRows(question, language).leftItems.length < 2) return "needPairs";
   return null;
 }
@@ -211,8 +269,10 @@ export function toPrintedQuestions(questions, language = "en") {
       const rows = getCompleteRows(question, language);
       return { ...base, ...rows, correctAnswer: buildMatchingAnswerMap(rows.leftItems, rows.rightItems) };
     }
+    if (body === "groups") return { ...base, ...getCompleteSorting(question) };
     const options = getFilledOptions(question);
-    const correctAnswer = body === "gap" ? toStoredAnswer(question) : question.correctAnswer?.trim();
+    const toAnswer = { gap: () => toStoredAnswer(question), order: () => JSON.stringify(options) }[body];
+    const correctAnswer = toAnswer ? toAnswer() : question.correctAnswer?.trim();
     return {
       ...base,
       ...(options.length > 0 && { options }),

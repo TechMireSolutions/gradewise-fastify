@@ -4,7 +4,7 @@ import { reorderOptions, stripOwnLetters } from "../../../utils/option-order.js"
 import { resolveChoiceKey } from "../choice-key.js";
 import { COMBINED_ORDER } from "../prompts/exam-languages.js";
 import { rawCorrectAnswer, type RawQuestion } from "../raw-question.js";
-import { asTexts, toComparable } from "../text-compare.js";
+import { areDifferent, asTexts } from "../text-compare.js";
 import { CHOICE_STYLE_DEFINITIONS } from "./choice-styles.js";
 import { areFixedChoices } from "./fixed-choices.js";
 import { exampleList, REASON, type QuestionBlockLike, type QuestionTypeDefinition, type TypePrompt } from "./types.js";
@@ -80,10 +80,8 @@ export const multipleChoice = {
   },
 
   hasAskedSize: (question, block) => {
-    const options = asTexts(question["options"]).map(toComparable);
-    // Symbols alone, such as "+" and "-", all look empty when compared.
-    const isDifferent = new Set(options).size === options.length || options.includes("");
-    return options.length === optionCount(block) && isDifferent;
+    const options = asTexts(question["options"]);
+    return options.length === optionCount(block) && areDifferent(options);
   },
 
   hasAgreedKey: (question) => resolveChoiceKey(asTexts(question["options"]), rawCorrectAnswer(question)) !== null,

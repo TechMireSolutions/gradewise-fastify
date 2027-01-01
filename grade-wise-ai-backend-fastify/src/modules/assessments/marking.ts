@@ -46,9 +46,18 @@ const CriteriaSchema = z
 const PerPairSchema = z.strictObject({ perPair: z.boolean() });
 const SameMeaningSchema = z.strictObject({ acceptsSameMeaning: z.boolean() });
 const CriteriaMarkingSchema = z.strictObject({ criteria: CriteriaSchema });
+const PartialSchema = z.strictObject({ partial: z.boolean() });
+const MarginValueSchema = z.number().positive("The margin must be more than 0");
+const MarginMarkingSchema = z.strictObject({
+  margin: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("exact") }),
+    z.strictObject({ kind: z.literal("amount"), value: MarginValueSchema.max(1_000_000) }),
+    z.strictObject({ kind: z.literal("percent"), value: MarginValueSchema.max(50, "The margin can be at most 50%") }),
+  ]),
+});
 
 /** Any type's setting. `markingFitsType` tells whether the block's type has it. */
-export const MarkingSchema = z.union([PerPairSchema, SameMeaningSchema, CriteriaMarkingSchema]);
+export const MarkingSchema = z.union([PerPairSchema, SameMeaningSchema, CriteriaMarkingSchema, PartialSchema, MarginMarkingSchema]);
 
 /** The one setting that a type has, if any. */
 const settingOf = (questionType: string) => findQuestionType(questionType)?.marking;
@@ -61,8 +70,11 @@ export function markingFitsType(marking: BlockMarking | null | undefined, questi
 type Marked = { questionType: string; marking?: BlockMarking | null };
 type MarkedQuestion = Marked & { options?: readonly string[] | null; correctAnswer: string };
 
-export const givesMarksPerPair = ({ questionType, marking }: Marked): boolean =>
-  settingOf(questionType) === "perPair" && marking?.perPair === true;
+/** Whether an answer that is partly right earns part of the marks, such as for each pair. */
+export function givesPartMarks({ questionType, marking }: Marked): boolean {
+  const setting = settingOf(questionType);
+  return (setting === "perPair" || setting === "partial") && marking?.[setting] === true;
+}
 
 /** Blanks where only the exact word counts, or words to choose from are given, so that no AI is needed. */
 export const needsExactWord = ({ questionType, marking, options, correctAnswer }: MarkedQuestion): boolean =>

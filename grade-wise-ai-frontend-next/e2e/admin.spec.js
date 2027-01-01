@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { QUESTION_TYPE_SETTINGS } from "../src/config/questionTypes/index.js";
 import { mockApi } from "./mock-api.js";
 
 const admin = { id: 3, name: "Head of School", email: "admin@example.test", role: "admin", verified: true, provider: "manual" };
@@ -185,9 +186,7 @@ test("the System page says why no email is sent", async ({ page, context, baseUR
 });
 
 const EXAM_DEFAULTS = {
-  multipleChoiceSeconds: 60, multipleChoiceMarks: 1, trueFalseSeconds: 30, trueFalseMarks: 1, fillBlankSeconds: 45, fillBlankMarks: 1,
-  matchingSeconds: 90, matchingMarks: 2, shortAnswerSeconds: 120, shortAnswerMarks: 2, wrongAnswerMarks: 0, attempts: 1,
-  passPercent: 40, weakPercent: 60, graceSeconds: 120,
+  ...QUESTION_TYPE_SETTINGS, wrongAnswerMarks: 0, attempts: 1, passPercent: 40, weakPercent: 60, graceSeconds: 120,
 };
 const numbers = (values, decimals = 0) => ({
   values,

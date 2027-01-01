@@ -5,6 +5,7 @@ import { btnSm, focusRing } from "@/lib/ui.js";
 import { Label, Select } from "@/components/ui/index.js";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { findQuestionType } from "@/config/questionTypes/index.js";
+import { MARGIN_KINDS } from "@/config/questionTypes/numerical.js";
 import { getPenalty } from "@/utils/markingRules.js";
 import BlockInputField from "./BlockInputField.jsx";
 import CriteriaEditor from "./CriteriaEditor.jsx";
@@ -32,6 +33,52 @@ function MarkingChoice({ setting, choice, block, index, onChange, disabled }) {
         {isYes ? choice.yesHint : choice.noHint}
       </p>
     </div>
+  );
+}
+
+/** How far from the right number an answer may be. */
+function MarginFields({ margin = { kind: "exact" }, index, error, onChange, onBlur, disabled }) {
+  const kindId = `margin-kind-${index}`;
+  const valueId = `margin-${index}`;
+  const { hint, inputLabel, max } = MARGIN_KINDS.find(({ value }) => value === margin.kind) ?? MARGIN_KINDS[0];
+  return (
+    <>
+      <div>
+        <Label htmlFor={kindId}>Accepted numbers</Label>
+        <Select
+          id={kindId}
+          value={margin.kind}
+          aria-describedby={`${kindId}-hint`}
+          onChange={(event) => onChange({ kind: event.target.value, ...(event.target.value !== "exact" && { value: margin.value ?? 1 }) })}
+          disabled={disabled}
+        >
+          {MARGIN_KINDS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
+        <p id={`${kindId}-hint`} className="mt-1 text-xs text-muted-foreground text-pretty">{hint} Students are told.</p>
+      </div>
+      {inputLabel && (
+        <BlockInputField
+          id={valueId}
+          label={inputLabel}
+          field="margin"
+          index={index}
+          value={margin.value}
+          error={error}
+          inputMode="decimal"
+          min={0}
+          max={max}
+          step="any"
+          onChange={(_index, _field, value) => onChange({ ...margin, value })}
+          onBlur={onBlur}
+          disabled={disabled}
+          required
+        />
+      )}
+    </>
   );
 }
 
@@ -83,6 +130,9 @@ export default function MarkingInputs({ block, index, errors, onChange, onBlur, 
           <p className="mt-1 text-xs text-muted-foreground text-pretty">{getPenaltyHint(block)}</p>
         </BlockInputField>
         {choice && applies?.(block) !== false && <MarkingChoice setting={setting} choice={choice} block={block} index={index} onChange={onChange} disabled={disabled} />}
+        {setting === "margin" && (
+          <MarginFields {...inputProps} margin={block.marking?.margin} error={errors[`margin-${index}`]} onChange={(margin) => setMarking({ margin })} />
+        )}
       </div>
 
       {setting === "criteria" &&

@@ -6,6 +6,7 @@ import { isRTLLanguage } from "@/utils/translations.js";
 import CorrectAnswerField from "./CorrectAnswerField.jsx";
 import MatchingPairsEditor from "./MatchingPairsEditor.jsx";
 import { AddRowButton, RemoveRowButton } from "./PaperRowButtons.jsx";
+import SortingEditor from "./SortingEditor.jsx";
 import { QuestionActions } from "./QuestionActions.jsx";
 import { OPTION_LETTERS, getMaxOptions, getPaperBody, getQuestionProblem } from "./paperModalHelpers.js";
 
@@ -16,10 +17,12 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
   const number = index + 1;
   const options = question.options || [];
   /** A word bank is edited like choices, under other names. */
-  const names =
-    getPaperBody(question.questionType) === "gap"
-      ? { list: t("wordBank"), one: t("word"), add: t("addWord"), remove: t("removeWord") }
-      : { list: t("options"), one: t("option"), add: t("addOption"), remove: t("removeOption") };
+  const body = getPaperBody(question.questionType);
+  const names = {
+    gap: { list: t("wordBank"), one: t("word"), add: t("addWord"), remove: t("removeWord") },
+    order: { list: t("orderedItems"), one: t("item"), add: t("addItem"), remove: t("removeItem"), hint: t("orderHint") },
+  }[body] ?? { list: t("options"), one: t("option"), add: t("addOption"), remove: t("removeOption") };
+  const getName = (optionIndex) => (body === "order" ? optionIndex + 1 : getOptionLetter(optionIndex));
 
   return (
     <div className="space-y-2 pt-1 border-t border-border/50">
@@ -27,19 +30,20 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
         <span>{names.list}</span>
         <span>{options.length}</span>
       </div>
+      {names.hint && <p className="text-xs text-muted-foreground text-pretty">{names.hint}</p>}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className={cn("grid grid-cols-1 gap-2.5", body !== "order" && "sm:grid-cols-2")}>
         {options.map((opt, optIdx) => (
           <div key={optIdx} className="flex items-center gap-2">
             <span className="w-7 h-7 rounded-md bg-surface-elevated border border-border flex items-center justify-center text-xs font-semibold text-muted-foreground shrink-0">
-              {getOptionLetter(optIdx)}
+              {getName(optIdx)}
             </span>
             <input
               type="text"
-              aria-label={`${t("question")} ${number}, ${names.one} ${getOptionLetter(optIdx)}`}
+              aria-label={`${t("question")} ${number}, ${names.one} ${getName(optIdx)}`}
               value={opt}
               onChange={(e) => editor.changeOption(index, optIdx, e.target.value)}
-              placeholder={`${names.one} ${getOptionLetter(optIdx)}`}
+              placeholder={`${names.one} ${getName(optIdx)}`}
               dir={isRtl ? "rtl" : "ltr"}
               className={cn(
                 "flex-1 min-w-0 rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-primary",
@@ -49,7 +53,7 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
             />
             {options.length > 2 && (
               <RemoveRowButton
-                label={`${names.remove} ${getOptionLetter(optIdx)}, ${t("question")} ${number}`}
+                label={`${names.remove} ${getName(optIdx)}, ${t("question")} ${number}`}
                 title={names.remove}
                 onClick={() => editor.removeOption(index, optIdx)}
               />
@@ -164,11 +168,16 @@ export default function PaperQuestionCard({ question, index, language, editor, s
         />
       )}
 
-      {(body === "choices" || (body === "gap" && question.options)) && (
+      {body === "groups" && (
+        <SortingEditor question={question} language={language} t={t} onChange={(updated) => editor.update(index, updated)} />
+      )}
+
+      {(["choices", "checkboxes", "order"].includes(body) || (body === "gap" && question.options)) && (
         <QuestionOptionsEditor question={question} index={index} language={language} editor={editor} t={t} />
       )}
 
-      {body !== "columns" && (
+      {/* The answers of the others are part of what is edited above. */}
+      {!["columns", "groups", "order"].includes(body) && (
         <CorrectAnswerField question={question} index={index} language={language} editor={editor} t={t} />
       )}
 

@@ -1,4 +1,5 @@
 import { splitBlankRuns } from "../../utils/blankSegments.js";
+import { parseTextList } from "./answerLists.js";
 
 /** Whether students choose from words given: known from the block, or from the words of a question. */
 const hasWordBank = ({ settings, options }) => settings?.wordBank ?? options?.length > 1;
@@ -6,16 +7,6 @@ const hasWordBank = ({ settings, options }) => settings?.wordBank ?? options?.le
 /** Whether a block asks for several blanks, or a question has them. */
 const hasSeveralBlanks = ({ settings, question_text: text, questionText = text }) =>
   settings ? settings.blanks > 1 : splitBlankRuns(questionText).blankCount > 1;
-
-/** Several blanks are stored as a JSON list. Null for a single blank, which is stored as its text. */
-function parseBlanks(value) {
-  try {
-    const parsed = typeof value === "string" ? JSON.parse(value) : value;
-    return Array.isArray(parsed) ? parsed.map((part) => String(part ?? "").trim()) : null;
-  } catch {
-    return null;
-  }
-}
 
 export const fillInTheBlank = {
   settingsName: "fillBlank",
@@ -91,9 +82,10 @@ export const fillInTheBlank = {
 
   /** Its options are its word bank, which the answers already show. */
   hidesOptions: true,
-  isAnswered: (answer) => parseBlanks(answer)?.some(Boolean) ?? true,
+  /** Several blanks are stored as a JSON list, and a single one as its text. */
+  isAnswered: (answer) => parseTextList(answer)?.some(Boolean) ?? true,
   toReadable: (answer) => {
-    const blanks = parseBlanks(answer);
+    const blanks = parseTextList(answer);
     return blanks && (blanks.some(Boolean) ? blanks.map((blank) => blank || "—").join(", ") : "");
   },
 };

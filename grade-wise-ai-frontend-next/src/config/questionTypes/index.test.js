@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 import { PAPER_TRANSLATIONS } from "../../utils/paperTranslations.js";
 import { getReportLabels } from "../../utils/reportLabels.js";
 import { EXAM_LANGUAGES } from "../../utils/translations.js";
+import { describeMarking, summarizeMarking } from "../../utils/markingRules.js";
+import { isQuestionAnswered } from "../../utils/questionTypes.js";
+import { getMarginError, toPayloadMargin } from "./numerical.js";
 import {
   QUESTION_TYPES,
   QUESTION_TYPE_NAMES,
@@ -87,4 +90,41 @@ test("several blanks that are all empty are no answer", () => {
   assert.equal(isAnswered('["","x"]'), true);
   assert.equal(isAnswered("x"), true);
   assert.equal(toReadable('["leaf",""]'), "leaf, —");
+});
+
+test("an answer of several parts counts only once it has one", () => {
+  const isAnswered = (questionType, answer) => isQuestionAnswered({ questionType, answer });
+  for (const type of ["multiple_select", "ordering"]) {
+    assert.equal(isAnswered(type, '["a"]'), true, type);
+    for (const empty of ["", "[]", null]) assert.equal(isAnswered(type, empty), false, type);
+  }
+  assert.equal(isAnswered("categorizing", '{"a":"x"}'), true);
+  for (const empty of ["", "{}", '{"a":""}']) assert.equal(isAnswered("categorizing", empty), false);
+  assert.equal(isAnswered("numerical", "0"), true);
+});
+
+test("students are told how each new type is marked, in every exam language", () => {
+  const PARTIAL = ["multiple_select", "ordering", "categorizing"];
+  for (const { value: language } of EXAM_LANGUAGES) {
+    for (const questionType of PARTIAL) {
+      const getNotes = (partial, negativeMarks) => describeMarking({ questionType, negativeMarks, marking: { partial } }, language).notes;
+      assert.equal(getNotes(true, 1).filter(Boolean).length, 2, `${questionType} in ${language}`);
+      assert.equal(getNotes(true, 0).length, 1);
+      assert.equal(getNotes(false, 1).filter(Boolean).length, 1);
+      assert.notEqual(getNotes(false, 0)[0], getNotes(true, 0)[0]);
+    }
+    const [note] = describeMarking({ questionType: "numerical", marking: { margin: { kind: "percent", value: 2 } } }, language).notes;
+    assert.ok(note.includes("±2%"), language);
+    assert.ok(describeMarking({ questionType: "numerical" }, language).notes[0]);
+  }
+  assert.equal(summarizeMarking({ questionType: "numerical", marking: { margin: { kind: "amount", value: 0.5 } } }), "Numbers within ±0.5 are accepted");
+});
+
+test("a margin needs a number, unless the answer must be exact", () => {
+  assert.equal(getMarginError({ kind: "exact" }), null);
+  assert.equal(getMarginError(undefined), null);
+  assert.equal(getMarginError({ kind: "percent", value: "2.5" }), null);
+  for (const value of ["", "0", "-1", "51", "x", undefined]) assert.ok(getMarginError({ kind: "percent", value }), String(value));
+  assert.deepEqual(toPayloadMargin({ kind: "amount", value: "0.5" }), { kind: "amount", value: 0.5 });
+  assert.deepEqual(toPayloadMargin({ kind: "exact", value: 3 }), { kind: "exact" });
 });

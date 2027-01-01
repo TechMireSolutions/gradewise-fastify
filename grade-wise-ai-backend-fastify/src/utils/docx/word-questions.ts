@@ -1,8 +1,17 @@
 import { ColumnBreak, LeaderType, Paragraph, Tab, TabStopType, TextRun, type FileChild } from "docx";
 import { answerKeyTitle, formatAnswerDisplay } from "../pdf/answer-key.js";
 import { optionLetter, type PrintedMatchingColumns } from "../pdf/matching-columns.js";
-import { getOptionsPerRow } from "../pdf/question-body.js";
-import { attemptText, getLineCount, marksText, questionLabel, sectionHeading, wordBankText } from "../pdf/questions.js";
+import { BOX_OF_BODY, getOptionsPerRow, getSortingLines } from "../pdf/question-body.js";
+import {
+  attemptText,
+  getLineCount,
+  listedText,
+  marksText,
+  numberLineText,
+  questionLabel,
+  sectionHeading,
+  sectionHint,
+} from "../pdf/questions.js";
 import type { PhysicalPaperOptions } from "../pdf/types.js";
 import type { PrintedQuestion, PrintedSection } from "../pdf/versions.js";
 import { LINE_BELOW } from "./word-header.js";
@@ -15,12 +24,16 @@ const KEEP = { keepNext: true, keepLines: true } as const;
 /** Word measures text only when it opens the file, so the width of a choice is judged by its length. */
 const estimateWidth = (text: string, size: number) => text.length * size * 0.58 + 14;
 
-function buildOptions(ctx: WordContext, options: string[]): Paragraph[] {
+/** Before each choice: a box to tick, or a line for a number. */
+const BEFORE_CHOICE = { tick: "☐ ", number: "_____ " } as const;
+
+function buildOptions(ctx: WordContext, options: string[], box?: keyof typeof BEFORE_CHOICE): Paragraph[] {
   const { lbl, sizes, columnWidth, runs, text } = ctx;
   const size = sizes.option;
-  const labels = options.map((option, index) => `${optionLetter(lbl, index)}. ${option}`);
+  const labels = options.map((option, index) => `${box ? BEFORE_CHOICE[box] : ""}${optionLetter(lbl, index)}. ${option}`);
   const width = columnWidth - INDENT;
-  const perRow = getOptionsPerRow(options, Math.max(...labels.map((label) => estimateWidth(label, size))), width);
+  const widest = Math.max(...labels.map((label) => estimateWidth(label, size)));
+  const perRow = box === "number" ? 1 : getOptionsPerRow(options, widest, width);
   const indent = { start: twips(INDENT) };
   if (perRow === 1) return labels.flatMap((label) => text(label, { size, paragraph: { ...KEEP, indent } }));
 
@@ -53,6 +66,16 @@ function buildMatching(ctx: WordContext, { leftItems, rightItems }: PrintedMatch
   return ctx.table([[cell(lbl.columnA, true), cell(lbl.columnB, true)], ...rows], [columnWidth * 0.4, columnWidth * 0.6]);
 }
 
+/** An empty table with a column for each group. */
+function buildSortingTable(ctx: WordContext, items: string[], groups: string[]): FileChild {
+  const room = () => Array.from({ length: getSortingLines(items.length, groups.length) }, () => ctx.line([]));
+  return ctx.table(
+    [groups.map((group) => ctx.text(group, { size: ctx.sizes.option, bold: true, align: "center", paragraph: KEEP })), groups.map(room)],
+    groups.map(() => ctx.columnWidth / groups.length),
+    { bordered: true }
+  );
+}
+
 /** Dotted lines that stay in place when the teacher adds or removes some. */
 function buildWritingLines(ctx: WordContext, count: number): Paragraph[] {
   const tabStops = [{ type: TabStopType.RIGHT, position: twips(ctx.columnWidth), leader: LeaderType.DOT }];
@@ -68,13 +91,16 @@ function buildQuestion(ctx: WordContext, question: PrintedQuestion, options: Phy
   const { showMarksPerQuestion = true, shortAnswerLines = "marks" } = options;
   const marks = showMarksPerQuestion ? ` ${marksText(ctx, question.marks)}` : "";
   const lineCount = question.body === "lines" ? getLineCount(shortAnswerLines, question.marks) : 0;
-  const body: FileChild[] = question.matching
-    ? [buildMatching(ctx, question.matching)]
-    : question.options.length > 0
-      ? buildOptions(ctx, question.options)
-      : question.wordBank
-        ? ctx.text(wordBankText(ctx, question.wordBank), { size: ctx.sizes.option, paragraph: KEEP })
-        : buildWritingLines(ctx, lineCount);
+  const small = { size: ctx.sizes.option, paragraph: KEEP };
+  const listed = listedText(ctx, question);
+  const body: FileChild[] = [
+    ...(listed ? ctx.text(listed, small) : []),
+    ...(question.matching ? [buildMatching(ctx, question.matching)] : []),
+    ...(question.sorting ? [buildSortingTable(ctx, question.sorting.items, question.sorting.groups)] : []),
+    ...(question.body === "number" ? ctx.text(numberLineText(ctx, question), small) : []),
+    ...(question.options.length > 0 ? buildOptions(ctx, question.options, question.body && BOX_OF_BODY[question.body]) : []),
+    ...buildWritingLines(ctx, lineCount),
+  ];
   return [
     ...ctx.text(`${questionLabel(ctx, question.number)} ${question.text}${marks}`, {
       bold: true,
@@ -104,6 +130,7 @@ function buildHeading(ctx: WordContext, section: PrintedSection, index: number, 
 export const buildWordQuestions = (ctx: WordContext, sections: PrintedSection[], options: PhysicalPaperOptions): FileChild[] =>
   sections.flatMap((section, index) => [
     ...buildHeading(ctx, section, index, options.sectionStart),
+    ...(sectionHint(ctx, section) ? ctx.text(sectionHint(ctx, section), { after: 4, paragraph: KEEP }) : []),
     ...section.questions.flatMap((question) => buildQuestion(ctx, question, options)),
   ]);
 

@@ -41,9 +41,9 @@ export default function StudentQuestionReview({ results = [], language }) {
                 </span>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                {question.correctPairs && (
+                {question.rightParts && (
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {question.correctPairs.right} of {question.correctPairs.total} pairs correct
+                    {question.rightParts.text}
                   </span>
                 )}
                 <span className="text-xs font-semibold text-foreground tabular-nums">

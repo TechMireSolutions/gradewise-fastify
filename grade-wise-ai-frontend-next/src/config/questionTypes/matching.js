@@ -96,6 +96,7 @@ export const matching = {
   toReadable: (answer) => parsePairs(answer).map((pair) => pair.join(" - ")).join("\n") || null,
   /** Its options are its stored columns, which the answers already show. */
   hidesOptions: true,
+  rightParts: { text: "pairs correct", label: "correctPairs" },
   countRight: (correctAnswer, studentAnswer) => {
     const correct = toComparablePairs(correctAnswer);
     const given = toComparablePairs(studentAnswer);

@@ -1,6 +1,6 @@
 import { drawLine } from "./layout.js";
 import { NO_BREAK } from "./rtl-text.js";
-import { renderMatching, renderOptions, renderWritingLines } from "./question-body.js";
+import { BOX_OF_BODY, renderMatching, renderOptions, renderSortingTable, renderWritingLines } from "./question-body.js";
 import type { PaperContext, Wording } from "./text-context.js";
 import type { PhysicalPaperOptions } from "./types.js";
 import type { PrintedQuestion, PrintedSection } from "./versions.js";
@@ -22,8 +22,20 @@ export function sectionHeading(wording: Wording, section: PrintedSection, index:
 export const attemptText = ({ lbl, digits }: Wording, { attempt, questions }: PrintedSection): string =>
   attempt ? lbl.attemptAny.replace("{count}", digits(attempt)).replace("{total}", digits(questions.length)) : "";
 
-export const wordBankText = ({ lbl, isRTL }: Wording, words: string[]): string =>
-  `${lbl.wordBank}: ${words.join(isRTL ? "، " : ", ")}`;
+/** The words or items that belong to a question, in one line. */
+export function listedText({ lbl, isRTL }: Wording, { wordBank, sorting }: PrintedQuestion): string {
+  const list = (label: string, words: string[]) => `${label}: ${words.join(isRTL ? "، " : ", ")}`;
+  if (wordBank) return list(lbl.wordBank, wordBank);
+  return sorting ? list(lbl.itemsToSort, sorting.items) : "";
+}
+
+/** What to do in the section, or nothing when its questions say it themselves. */
+export const sectionHint = ({ lbl, digits }: Wording, { questions }: PrintedSection): string =>
+  (lbl.sectionHints[questions[0]?.type ?? ""] ?? "").replace("1", String(digits(1)));
+
+/** The line to write a number on, with its unit. */
+export const numberLineText = ({ lbl }: Wording, { unit }: PrintedQuestion): string =>
+  [lbl.answer, "_".repeat(20), unit].filter(Boolean).join(" ");
 
 export const questionLabel = ({ isRTL, lbl, digits }: Wording, number: number): string =>
   isRTL ? `${lbl.question} ${digits(number)}:` : `Q${number}.`;
@@ -49,9 +61,12 @@ function drawQuestion(ctx: PaperContext, question: PrintedQuestion, options: Phy
   const marks = showMarksPerQuestion ? ` ${marksText(ctx, question.marks)}` : "";
   print(`${questionLabel(ctx, question.number)} ${question.text}${marks}`, { bold: true });
 
-  if (question.wordBank) print(wordBankText(ctx, question.wordBank), { size: ctx.sizes.option });
+  const listed = listedText(ctx, question);
+  if (listed) print(listed, { size: ctx.sizes.option });
   if (question.matching) renderMatching(ctx, question.matching);
-  else if (question.options.length > 0) renderOptions(ctx, question.options);
+  else if (question.sorting) renderSortingTable(ctx, question.sorting.items, question.sorting.groups);
+  else if (question.body === "number") print(numberLineText(ctx, question), { size: ctx.sizes.option });
+  else if (question.options.length > 0) renderOptions(ctx, question.options, question.body && BOX_OF_BODY[question.body]);
   else if (question.body === "lines") renderWritingLines(ctx, getLineCount(shortAnswerLines, question.marks));
   doc.y += 9;
 }
@@ -70,7 +85,12 @@ export function renderQuestionSections(
     section.questions.forEach((question, index) => {
       // A heading is placed together with its first question, so it never stands alone.
       const draw = (target: PaperContext) => {
-        if (index === 0) drawSectionHeading(target, section, sectionIndex);
+        if (index === 0) {
+          drawSectionHeading(target, section, sectionIndex);
+          const hint = sectionHint(target, section);
+          if (hint) target.print(hint);
+          if (hint) target.doc.y += 4;
+        }
         drawQuestion(target, question, options);
       };
       flow.ensure(measure(draw) - 9);

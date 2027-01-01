@@ -1,3 +1,4 @@
+import type { PaperBody } from "../../modules/assessments/question-types/types.js";
 import { printStudentInfo, versionLabel } from "./header.js";
 import { optionLetter } from "./matching-columns.js";
 import type { PaperContext } from "./text-context.js";
@@ -8,9 +9,10 @@ const RADIUS = 7.5;
 const STEP = 21;
 const ROW_HEIGHT = 22;
 const NUMBER_WIDTH = 30;
+const BUBBLE_BODIES: readonly PaperBody[] = ["choices", "checkboxes", "true_false"];
 
 /**
- * Adds a page with a row of circles for each multiple choice and true/false question.
+ * Adds a page with a row of circles for each question with choices.
  * `filled` makes the teacher's copy, with the correct circles filled in.
  */
 export function renderAnswerSheet(
@@ -22,7 +24,7 @@ export function renderAnswerSheet(
   const { doc, flow, isRTL, lbl, sizes, digits, setFont, print } = ctx;
   const questions = sections
     .flatMap((section) => section.questions)
-    .filter(({ body, options: choices }) => (body === "choices" || body === "true_false") && choices.length > 0);
+    .filter(({ body, options: choices }) => body !== undefined && BUBBLE_BODIES.includes(body) && choices.length > 0);
   if (questions.length === 0) return;
 
   // On a two-sided printer the sheet must not share its paper with the questions.
@@ -41,6 +43,8 @@ export function renderAnswerSheet(
     printStudentInfo(ctx);
     doc.y += 4;
     print(lbl.answerSheetHint);
+    const several = questions.filter(({ body }) => body === "checkboxes").map(({ number }) => digits(number));
+    if (several.length > 0) print(lbl.answerSheetSeveral.replace("{numbers}", several.join(isRTL ? "، " : ", ")));
   }
   doc.y += 8;
 
@@ -66,7 +70,7 @@ export function renderAnswerSheet(
     setFont(8);
     question.options.forEach((_, index) => {
       const x = start + direction * (NUMBER_WIDTH + STEP * (index + 0.5));
-      const isAnswer = filled && index === question.correctIndex;
+      const isAnswer = filled && question.correctIndexes?.includes(index);
       doc.save().lineWidth(0.8).circle(x, centerY, RADIUS);
       if (isAnswer) doc.fillAndStroke("#000000", "#000000");
       else doc.stroke();

@@ -1,6 +1,7 @@
 import { reorderOptions, stripOwnLetters } from "../option-order.js";
 import { seededRandom, shuffledOutOfOrder } from "../shuffle.js";
-import { getPrintedMatchingColumns, optionLetter, type PrintedMatchingColumns } from "./matching-columns.js";
+import { getPrintedMatchingColumns, type PrintedMatchingColumns } from "./matching-columns.js";
+import { findCorrectOption, labelChoice, PRINT_BODY } from "./print-body.js";
 import type { LangLabels, PaperQuestion } from "./types.js";
 import { areFixedChoices } from "../../modules/assessments/question-types/fixed-choices.js";
 import { findQuestionType, isKnownQuestionType, QUESTION_TYPE_NAMES, QUESTION_TYPES } from "../../modules/assessments/question-types/index.js";
@@ -20,8 +21,12 @@ export interface PrintedQuestion {
   wordBank?: string[];
   /** What the answer key shows. */
   answer?: string;
-  /** Place of the correct choice among `options`. */
-  correctIndex?: number;
+  /** Places of the correct choices among `options`. */
+  correctIndexes?: number[];
+  /** What to sort, and into which groups. */
+  sorting?: { items: string[]; groups: string[] };
+  /** Stands beside the line for a number. */
+  unit?: string;
 }
 
 export interface PrintedSection {
@@ -35,27 +40,12 @@ export interface PrintedSection {
 
 const getBody = (type: string) => findQuestionType(type)?.paper;
 
-const normalize = (value: string) => value.trim().toLowerCase();
-
 function getOptions(q: PaperQuestion, body: PaperBody | undefined, lbl: LangLabels): string[] {
   if (body === "columns" || body === "lines") return [];
   const options = stripOwnLetters((q.options ?? []).map((option) => option.trim()));
   if (body !== "true_false") return options;
   const isPlainEnglish = options.every((option) => /^(?:true|false)$/i.test(option));
   return options.length !== 2 || isPlainEnglish ? lbl.trueFalseOptions : options;
-}
-
-/** Which choice is correct, given as its text, its letter or, for true/false, in English. */
-function findCorrectOption(answer: string, options: string[], original: string[], body: PaperBody | undefined): number {
-  const wanted = normalize(answer);
-  for (const list of [options, original]) {
-    const index = list.findIndex((option) => normalize(option) === wanted);
-    if (index !== -1) return index;
-  }
-  if (body === "true_false") return wanted === "true" ? 0 : wanted === "false" ? 1 : -1;
-  const letter = /^\(?([a-h])[.):]?$/.exec(wanted)?.[1];
-  const index = letter ? letter.charCodeAt(0) - 97 : -1;
-  return index < options.length ? index : -1;
 }
 
 const DIGIT = "[\\d\\u0660-\\u0669\\u06F0-\\u06F9]";
@@ -93,6 +83,8 @@ function printQuestion(q: PaperQuestion, type: string, version: number, lbl: Lan
   }
 
   const answer = q.correctAnswer?.trim() || undefined;
+  const own = body && PRINT_BODY[body]?.(q, { version, lbl, random });
+  if (own) return { type, body, text, marks: q.marks, ...own };
   if (body === "gap") {
     const words = (q.options ?? []).map((word) => word.trim()).filter(Boolean);
     return { type, body, text, marks: q.marks, options: [], answer: answer && listBlankAnswers(answer), ...(words.length > 1 && { wordBank: words }) };
@@ -106,8 +98,7 @@ function printQuestion(q: PaperQuestion, type: string, version: number, lbl: Lan
 
   const correctText = original[correct]!;
   const correctIndex = options.indexOf(correctText);
-  const letter = optionLetter(lbl, correctIndex);
-  return { type, body, text, marks: q.marks, options, answer: `${letter}. ${correctText}`, correctIndex };
+  return { type, body, text, marks: q.marks, options, answer: labelChoice(lbl, options, correctIndex), correctIndexes: [correctIndex] };
 }
 
 function sectionTitle(type: string, lbl: LangLabels): string {

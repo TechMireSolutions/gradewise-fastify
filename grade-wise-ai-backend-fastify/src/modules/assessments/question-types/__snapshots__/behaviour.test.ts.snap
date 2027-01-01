@@ -2099,7 +2099,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "A. Paris",
           "body": "choices",
-          "correctIndex": 0,
+          "correctIndexes": [
+            0,
+          ],
           "marks": 1,
           "number": 1,
           "options": [
@@ -2114,7 +2116,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "B. Rome",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 2,
           "options": [
@@ -2136,7 +2140,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "A. True",
           "body": "true_false",
-          "correctIndex": 0,
+          "correctIndexes": [
+            0,
+          ],
           "marks": 1,
           "number": 3,
           "options": [
@@ -2219,7 +2225,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "B. Rome",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 1,
           "options": [
@@ -2234,7 +2242,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "B. Paris",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 2,
           "options": [
@@ -2256,7 +2266,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "A. True",
           "body": "true_false",
-          "correctIndex": 0,
+          "correctIndexes": [
+            0,
+          ],
           "marks": 1,
           "number": 3,
           "options": [
@@ -2339,7 +2351,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "B. Rome",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 1,
           "options": [
@@ -2354,7 +2368,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "B. Paris",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 2,
           "options": [
@@ -2376,7 +2392,9 @@ exports[`papers > prints the same in en 1`] = `
         {
           "answer": "A. True",
           "body": "true_false",
-          "correctIndex": 0,
+          "correctIndexes": [
+            0,
+          ],
           "marks": 1,
           "number": 3,
           "options": [
@@ -2464,7 +2482,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ا. Paris",
           "body": "choices",
-          "correctIndex": 0,
+          "correctIndexes": [
+            0,
+          ],
           "marks": 1,
           "number": 1,
           "options": [
@@ -2479,7 +2499,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ب. Rome",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 2,
           "options": [
@@ -2501,7 +2523,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ا. درست",
           "body": "true_false",
-          "correctIndex": 0,
+          "correctIndexes": [
+            0,
+          ],
           "marks": 1,
           "number": 3,
           "options": [
@@ -2584,7 +2608,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ب. Rome",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 1,
           "options": [
@@ -2599,7 +2625,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ب. Paris",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 2,
           "options": [
@@ -2621,7 +2649,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ا. درست",
           "body": "true_false",
-          "correctIndex": 0,
+          "correctIndexes": [
+            0,
+          ],
           "marks": 1,
           "number": 3,
           "options": [
@@ -2704,7 +2734,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ب. Rome",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 1,
           "options": [
@@ -2719,7 +2751,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ب. Paris",
           "body": "choices",
-          "correctIndex": 1,
+          "correctIndexes": [
+            1,
+          ],
           "marks": 1,
           "number": 2,
           "options": [
@@ -2741,7 +2775,9 @@ exports[`papers > prints the same in ur 1`] = `
         {
           "answer": "ا. درست",
           "body": "true_false",
-          "correctIndex": 0,
+          "correctIndexes": [
+            0,
+          ],
           "marks": 1,
           "number": 3,
           "options": [
@@ -3355,6 +3391,8 @@ Now write exactly 2 questions (Q1–Q2) in Urdu, English, Arabic and Persian.",
 exports[`starts new assessments with the same numbers 1`] = `
 {
   "attempts": 1,
+  "categorizingMarks": 3,
+  "categorizingSeconds": 120,
   "fillBlankMarks": 1,
   "fillBlankSeconds": 45,
   "graceSeconds": 120,
@@ -3362,6 +3400,12 @@ exports[`starts new assessments with the same numbers 1`] = `
   "matchingSeconds": 90,
   "multipleChoiceMarks": 1,
   "multipleChoiceSeconds": 60,
+  "multipleSelectMarks": 2,
+  "multipleSelectSeconds": 90,
+  "numericalMarks": 2,
+  "numericalSeconds": 120,
+  "orderingMarks": 2,
+  "orderingSeconds": 90,
   "passPercent": 40,
   "shortAnswerMarks": 2,
   "shortAnswerSeconds": 120,

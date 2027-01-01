@@ -88,12 +88,14 @@ export async function generatePhysicalPaperService(
       }
     }
 
-    const hasColumns = findQuestionType(qType)?.paper === "columns";
+    const body = findQuestionType(qType)?.paper;
+    const hasColumns = body === "columns";
     let leftItems = toStringList(rawLeftItems(q));
     let rightItems = toStringList(rawRightItems(q));
     let extraItems = toStringList(rawExtraItems(q));
 
-    if (hasColumns && (!leftItems || !rightItems)) {
+    // Items to sort are kept in the same two lists as the columns of a matching question.
+    if ((hasColumns || body === "groups") && (!leftItems || !rightItems)) {
       const embedded = extractMatchingFromOptions(parsedOptions);
       if (embedded) {
         leftItems = toStringList(embedded.leftItems) ?? leftItems;

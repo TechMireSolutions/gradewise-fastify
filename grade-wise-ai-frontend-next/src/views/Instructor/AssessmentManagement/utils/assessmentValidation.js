@@ -1,5 +1,6 @@
 import { ASSESSMENT_LIMITS as LIMITS, hasTwoDecimals } from "../../../../config/assessmentRules.js";
 import { findQuestionType, getFixedSize, getSize } from "../../../../config/questionTypes/index.js";
+import { getMarginError } from "../../../../config/questionTypes/numerical.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getScheduleErrors } from "./assessmentSchedule.js";
 import { getCriteriaError } from "./blockMarking.js";
@@ -31,6 +32,8 @@ export function getMarkingErrors(block) {
 
   const criteriaError = getCriteriaError(block.marking);
   if (criteriaError) errors.criteria = criteriaError;
+  const marginError = getMarginError(block.marking?.margin);
+  if (marginError) errors.margin = marginError;
   return errors;
 }
 

@@ -1,5 +1,6 @@
 import { ASSESSMENT_LIMITS as LIMITS } from "../../../../config/assessmentRules.js";
 import { findQuestionType } from "../../../../config/questionTypes/index.js";
+import { toPayloadMargin } from "../../../../config/questionTypes/numerical.js";
 import { CRITERION_KEYS, getCriterionName } from "../../../../utils/markingRules.js";
 import { createUniqueId } from "./uniqueId.js";
 
@@ -33,8 +34,10 @@ function toPayloadCriterion({ name, weight, description }) {
   return { ...(key ? { key } : { name: name.trim() }), weight: Number(weight), ...(description?.trim() && { description: description.trim() }) };
 }
 
-export const toPayloadMarking = (marking) =>
-  marking?.criteria ? { criteria: marking.criteria.map(toPayloadCriterion) } : (marking ?? null);
+export function toPayloadMarking(marking) {
+  if (marking?.criteria) return { criteria: marking.criteria.map(toPayloadCriterion) };
+  return marking?.margin ? { margin: toPayloadMargin(marking.margin) } : (marking ?? null);
+}
 
 export const getTotalWeight = (criteria) => criteria.reduce((sum, { weight }) => sum + (Number(weight) || 0), 0);
 

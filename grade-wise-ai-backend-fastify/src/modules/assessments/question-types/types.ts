@@ -82,10 +82,19 @@ export interface ListedParts {
 }
 
 /**
- * How a question is printed: with choices to pick from, with the two choices of true/false, with two
- * columns, with lines to write on, or with a gap in its text.
+ * How a question is printed: with choices to pick one or several from, with the two choices of true/false,
+ * with two columns, with lines to write on, with a gap in its text, with items to number, with a table to
+ * sort items into, or with a line for one number.
  */
-export type PaperBody = "choices" | "true_false" | "columns" | "lines" | "gap";
+export type PaperBody = "choices" | "checkboxes" | "true_false" | "columns" | "lines" | "gap" | "order" | "groups" | "number";
+
+/** How much of an answer is right. */
+export interface RightCount {
+  right: number;
+  total: number;
+  /** The part of the marks it earns, from 0 to 1, when that is not simply `right` of `total`. */
+  share?: number;
+}
 
 /** One part of an answer, such as one blank. Each part earns an equal share of the marks. */
 export interface AnswerPart {
@@ -103,6 +112,8 @@ export interface QuestionTypeDefinition {
   paper: PaperBody;
   /** The settings of a block that this type has. */
   settings?: readonly (keyof BlockSettings)[];
+  /** The fewest choices a question can have. */
+  minOptions?: number;
 
   // ─── Writing ────────────────────────────────────────────────────────────────
   /**
@@ -137,9 +148,11 @@ export interface QuestionTypeDefinition {
   /** The parts of an answer that earn marks one by one. Null when the answer is one whole. */
   checkParts?: (correctAnswer: string, answer: string) => AnswerPart[] | null;
   /** Whether an answer is right that is not the same text as the key. */
-  isRight?: (correctAnswer: string, answer: string) => boolean;
+  isRight?: (correctAnswer: string, answer: string, marking?: BlockMarking | null) => boolean;
   /** How many parts of an answer are right. Null when it has none, or the key is unreadable. */
-  countRight?: (correctAnswer: string, answer: string) => { right: number; total: number } | null;
+  countRight?: (correctAnswer: string, answer: string, options?: readonly string[] | null) => RightCount | null;
+  /** Whether an answer is empty although it has some text, such as an empty list. */
+  isBlank?: (answer: string) => boolean;
   /** An unreadable key is our fault, never the student's. */
   isKeyReadable?: (correctAnswer: string) => boolean;
 }

@@ -22,6 +22,9 @@ const BlockSettingsSchema = z.strictObject({
   extraItems: z.number().int().min(0).max(3).optional(),
   blanks: z.number().int().min(1).max(10).optional(),
   wordBank: z.boolean().optional(),
+  items: z.number().int().min(3).max(8).optional(),
+  groups: z.number().int().min(2).max(5).optional(),
+  groupItems: z.number().int().min(6).max(12).optional(),
 });
 
 function settingsFitType(settings: BlockSettings | null | undefined, questionType: string): boolean {
@@ -92,6 +95,10 @@ export const QuestionBlockSchema = z
   .refine(({ settings, questionType }) => settingsFitType(settings, questionType), {
     message: "This question type has no such setting",
     path: ["settings"],
+  })
+  .refine(({ numOptions, questionType }) => numOptions >= (findQuestionType(questionType)?.minOptions ?? 0), {
+    message: "This question type needs more options",
+    path: ["numOptions"],
   })
   .refine(({ pageFrom, pageTo }) => !pageFrom || !pageTo || pageFrom <= pageTo, {
     message: "The first page cannot come after the last page",
