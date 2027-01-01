@@ -197,6 +197,13 @@
       "when": 1798809584203,
       "tag": "0027_high_carlie_cooper",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798811145172,
+      "tag": "0028_lovely_exiles",
+      "breakpoints": true
     }
   ]
 }

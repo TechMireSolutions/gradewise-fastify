@@ -216,9 +216,31 @@ test("getReviewQuestions shows true/false answers in the exam's language", () =>
 
 test("getReviewQuestions counts the correct pairs of a matching answer", () => {
   const matching = { questionType: "matching", correctAnswer: '[["a","1"],["b","2"],["c","3"]]' };
-  const countFor = (studentAnswer, own = {}) => getReviewQuestions([{ ...matching, studentAnswer, ...own }])[0].correctPairs;
-  assert.deepEqual(countFor('[["A","1"],["b","3"]]'), { right: 1, total: 3 });
+  const countFor = (studentAnswer, own = {}) => getReviewQuestions([{ ...matching, studentAnswer, ...own }])[0].rightParts;
+  assert.deepEqual(countFor('[["A","1"],["b","3"]]'), { count: "1 / 3", text: "1 of 3 pairs correct", label: "correctPairs" });
   assert.equal(countFor("[]"), null);
   assert.equal(countFor(null), null);
   assert.equal(countFor("x", { questionType: "short_answer" }), null);
+});
+
+test("getReviewQuestions shows the answers of several parts as a person reads them", () => {
+  const review = (questionType, correctAnswer, studentAnswer, options) =>
+    getReviewQuestions([{ questionType, correctAnswer, studentAnswer, options }])[0];
+
+  const select = review("multiple_select", '["Iron","Gold"]', '["Iron","Neon"]', ["Neon", "Iron", "Gold", "Iodine"]);
+  assert.equal(select.correctAnswer, "Iron\nGold");
+  assert.equal(select.options.length, 4);
+  assert.deepEqual(select.rightParts, { count: "1 / 2", text: "1 of 2 right answers chosen, and 1 wrong", label: null });
+
+  const order = review("ordering", '["a","b","c"]', '["c","a","b"]', ["c", "b", "a"]);
+  assert.equal(order.studentAnswer, "1. c\n2. a\n3. b");
+  assert.deepEqual([order.options, order.rightParts.count], [[], "1 / 2"]);
+
+  const sorted = review("categorizing", '{"Cat":"Mammals","Hen":"Birds","Dog":"Mammals"}', '{"Cat":"Mammals","Hen":"Mammals"}', ["{}"]);
+  assert.equal(sorted.correctAnswer, "Mammals: Cat, Dog\nBirds: Hen");
+  assert.deepEqual([sorted.options, sorted.rightParts.count], [[], "1 / 3"]);
+
+  const number = review("numerical", "19.6", "20", ["m"]);
+  assert.deepEqual([number.correctAnswer, number.studentAnswer, number.options, number.rightParts], ["19.6 m", "20 m", [], null]);
+  assert.equal(review("numerical", "19.6", null, ["m"]).studentAnswer, "");
 });

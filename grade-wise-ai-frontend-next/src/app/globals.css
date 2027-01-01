@@ -35,6 +35,10 @@
   --series-3: #b98a3c;
   --series-4: #5f7f6b;
   --series-5: #8b8f96;
+  --series-6: #a8596b;
+  --series-7: #4a8f99;
+  --series-8: #94704f;
+  --series-9: #7d74a8;
   --scrollbar-thumb: rgb(91 97 106 / 0.5);
 }
 
@@ -66,6 +70,10 @@
   --series-3: #cfa55c;
   --series-4: #86a893;
   --series-5: #85888f;
+  --series-6: #cf8796;
+  --series-7: #7cbcc5;
+  --series-8: #bd9672;
+  --series-9: #a79fd0;
   --scrollbar-thumb: rgb(161 163 168 / 0.45);
 }
 
@@ -101,6 +109,10 @@
   --color-series-3: var(--series-3);
   --color-series-4: var(--series-4);
   --color-series-5: var(--series-5);
+  --color-series-6: var(--series-6);
+  --color-series-7: var(--series-7);
+  --color-series-8: var(--series-8);
+  --color-series-9: var(--series-9);
 
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;

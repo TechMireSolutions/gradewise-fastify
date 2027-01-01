@@ -6,10 +6,12 @@ import {
   getCompleteRows,
   getEditableRows,
   getQuestionProblem,
+  getTypeFields,
   normalizeLoadedQuestions,
   renameInAnswer,
   toPrintedQuestions,
   toSavedQuestions,
+  toggleChosenOption,
 } from "./paperModalHelpers.js";
 
 test("normalizeLoadedQuestions takes marks from the question, then its own block", () => {
@@ -122,4 +124,47 @@ test("extra items are printed without a match", () => {
   assert.deepEqual(question.extraItems, ["3"]);
   const [printed] = toPrintedQuestions([{ ...question, extraItems: ["3", " "] }]);
   assert.deepEqual([printed.rightItems, printed.extraItems, printed.correctAnswer], [["1", "2"], ["3"], '{"a":"1","b":"2"}']);
+});
+
+const load = (question_type, own) => normalizeLoadedQuestions([{ question_type, question_text: "Q", ...own }])[0];
+/** What is printed of a question beyond its text and marks. */
+const print = (question) => {
+  const [printed] = toPrintedQuestions([question]);
+  const own = ["options", "leftItems", "rightItems", "correctAnswer"].filter((field) => field in printed);
+  return Object.fromEntries(own.map((field) => [field, printed[field]]));
+};
+
+test("several right choices stay right after renaming or removing one", () => {
+  const question = load("multiple_select", { options: ["Iron", "Neon", "Gold"], correct_answer: ["Iron", "Gold"] });
+  assert.deepEqual(print(question), { options: ["Iron", "Neon", "Gold"], correctAnswer: '["Iron","Gold"]' });
+  assert.equal(renameInAnswer(question, "Gold", "Silver"), '["Iron","Silver"]');
+  assert.equal(renameInAnswer(question, "Gold", ""), '["Iron"]');
+  assert.equal(toggleChosenOption(question, "Neon"), '["Iron","Neon","Gold"]');
+  assert.equal(toggleChosenOption({ ...question, correctAnswer: '["Iron"]' }, "Iron"), "");
+});
+
+test("items to order are edited and printed in the right order", () => {
+  const question = load("ordering", { options: ["c", "a", "b"], correct_answer: '["a","b","c"]' });
+  assert.deepEqual(question.options, ["a", "b", "c"]);
+  assert.deepEqual(print({ ...question, options: ["a", " ", "b2", "c"] }), { options: ["a", "b2", "c"], correctAnswer: '["a","b2","c"]' });
+  assert.equal(getQuestionProblem({ ...question, options: ["a", ""] }), "needItems");
+});
+
+test("items stay in their group while either is renamed", () => {
+  const question = load("categorizing", {
+    options: ['{"leftItems":["Cat","Hen","Dog"],"rightItems":["Birds","Mammals"]}'],
+    correct_answer: '{"Cat":"Mammals","Hen":"Birds","Dog":"Mammals"}',
+  });
+  assert.deepEqual([question.leftItems, question.rightItems, question.correctAnswer], [["Cat", "Hen", "Dog"], ["Birds", "Mammals"], "[1,0,1]"]);
+  const edited = { ...question, leftItems: ["Lion", "Hen", ""], rightItems: ["Birds", "Cats"] };
+  assert.deepEqual(print(edited), { leftItems: ["Lion", "Hen"], rightItems: ["Birds", "Cats"], correctAnswer: '{"Lion":"Cats","Hen":"Birds"}' });
+  assert.equal(getQuestionProblem(question), null);
+  assert.equal(getQuestionProblem({ ...question, rightItems: ["Birds", ""] }), "needGroups");
+  assert.equal(getQuestionProblem({ ...question, questionType: "categorizing", ...getTypeFields("categorizing") }), "needGroups");
+});
+
+test("a number is printed with its unit", () => {
+  const question = load("numerical", { options: ["m/s"], correct_answer: 12.5 });
+  assert.deepEqual(print(question), { options: ["m/s"], correctAnswer: "12.5" });
+  assert.deepEqual(print({ ...question, options: [] }), { correctAnswer: "12.5" });
 });

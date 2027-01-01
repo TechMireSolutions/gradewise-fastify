@@ -5,6 +5,7 @@ import {
   MAX_QUESTIONS,
   createBlankQuestion,
   getMaxOptions,
+  getPaperBody,
   getTypeFields,
   normalizeLoadedQuestions,
   renameInAnswer,
@@ -117,11 +118,13 @@ export default function useQuestionEditor({ questions, onChange, language, asses
       if (options.length < getMaxOptions(questionType)) update(index, { options: [...options, ""] });
     },
     removeOption: (index, optionIndex) => {
-      const { options, correctAnswer } = questions[index];
+      const { options, questionType, correctAnswer } = questions[index];
       if (options.length <= 2) return;
+      // The word of a blank stays its answer after leaving the word bank.
+      const keepsAnswer = getPaperBody(questionType) === "gap";
       update(index, {
         options: options.filter((_, i) => i !== optionIndex),
-        ...(options[optionIndex] === correctAnswer && { correctAnswer: "" }),
+        correctAnswer: keepsAnswer ? correctAnswer : renameInAnswer(questions[index], options[optionIndex], ""),
       });
     },
     addQuestion: () => insert(questions.length, createBlankQuestion()),

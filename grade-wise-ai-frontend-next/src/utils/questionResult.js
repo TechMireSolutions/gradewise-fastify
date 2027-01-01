@@ -160,7 +160,16 @@ export function normalizeQuestionResult(raw = {}) {
   };
 }
 
-/** Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome`, `correctPairs` and `isTypedAnswer`. */
+/** How much of an answer is right, as `{ count, text, label }`, for the types that count it. */
+function describeRightParts(type, correctAnswer, studentAnswer) {
+  const counted = type?.countRight?.(correctAnswer, studentAnswer);
+  if (!counted) return null;
+  const { right, total, wrong = 0 } = counted;
+  const { text, label = null } = type.rightParts;
+  return { count: `${right} / ${total}`, text: `${right} of ${total} ${text}${wrong > 0 ? `, and ${wrong} wrong` : ""}`, label };
+}
+
+/** Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome`, `rightParts` and `isTypedAnswer`. */
 export function getReviewQuestions(results) {
   if (!Array.isArray(results)) return [];
   return results.map((raw, index) => {
@@ -175,7 +184,7 @@ export function getReviewQuestions(results) {
       options: type?.hidesOptions ? [] : options,
       correctAnswer: toReadable(correctAnswer),
       studentAnswer: toReadable(studentAnswer),
-      correctPairs: type?.countRight?.(correctAnswer, studentAnswer) ?? null,
+      rightParts: describeRightParts(type, correctAnswer, studentAnswer),
       isTypedAnswer: Boolean(type?.isTypedAnswer),
       outcome: getAnswerOutcome(question.isCorrect, question.score, question.isPendingGrading),
     };

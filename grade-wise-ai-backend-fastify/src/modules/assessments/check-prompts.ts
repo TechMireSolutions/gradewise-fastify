@@ -42,6 +42,10 @@ const BLOCKS: QuestionBlockLike[] = [
   { questionType: "fill_in_the_blank", questionCount: 1, settings: { blanks: 3 } },
   { questionType: "fill_in_the_blank", questionCount: 1, settings: { blanks: 2, wordBank: true } },
   { questionType: "matching", questionCount: 1, leftCount: 3, settings: { extraItems: 2 } },
+  { questionType: "multiple_select", questionCount: 1, numOptions: 5 },
+  { questionType: "ordering", questionCount: 1, settings: { items: 4 } },
+  { questionType: "categorizing", questionCount: 1, settings: { groups: 2, groupItems: 6 } },
+  { questionType: "numerical", questionCount: 1, instructions: "A calculation about magnification, diffusion distance or respiration." },
 ];
 const SLOTS = BLOCKS.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
 
@@ -62,7 +66,8 @@ for (const language of LANGUAGE_CODES) {
       const { options, left_items: left, right_items: right, extra_items: extra, rubric_points: points } = question;
       console.log(String(rawQuestionText(question)));
       for (const list of [options, left, right, extra, points]) if (Array.isArray(list)) console.log(`  ${list.join("  |  ")}`);
-      console.log(`  Answer: ${String(rawCorrectAnswer(question) ?? "the rows above")}`);
+      const answer = rawCorrectAnswer(question) ?? "the rows above";
+      console.log(`  Answer: ${typeof answer === "string" ? answer : JSON.stringify(answer)}`);
     }
     if (verdict !== "ok") hasFailed = true;
   });

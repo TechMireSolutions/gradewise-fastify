@@ -1,6 +1,10 @@
+import { categorizing } from "./categorizing.js";
 import { fillInTheBlank } from "./fillInTheBlank.js";
 import { matching } from "./matching.js";
 import { multipleChoice } from "./multipleChoice.js";
+import { multipleSelect } from "./multipleSelect.js";
+import { numerical } from "./numerical.js";
+import { ordering } from "./ordering.js";
 import { shortAnswer } from "./shortAnswer.js";
 import { trueFalse } from "./trueFalse.js";
 
@@ -10,7 +14,7 @@ import { trueFalse } from "./trueFalse.js";
  * its `question-types.cases.json`.
  *
  * To add one: its definition here, its names in `reportLabels.js` and `paperTranslations.js`, and its
- * component in `EXAM_ANSWERS` and `PREVIEW_ANSWERS`.
+ * component in `SHARED_ANSWERS`, or in `EXAM_ANSWERS` and `PREVIEW_ANSWERS` when the two differ.
  *
  * @typedef {object} QuestionTypeDefinition
  * @property {string} settingsName starts the names of its time and marks in the dashboard
@@ -18,26 +22,32 @@ import { trueFalse } from "./trueFalse.js";
  * @property {{ count: number, seconds: number, marks: number }} defaults of a new block
  * @property {object} [size] the number that a block of this type also asks for. `fields` maps its names in the form to those in the API.
  * @property {{ text: string, className: string }} [info] what the form says instead of asking for a size
- * @property {object} [marking] its one setting, as `{ [setting]: value }`. `choice` is a yes or no.
+ * @property {object} [marking] its one setting, as `{ [setting]: value }`. `choice` is a yes or no, and `summarize` takes the value.
  * @property {object[]} [settings] choices that only this type has, as `{ name, label, default, options }`. The first of
  *   the `options`, each `{ value, label, hint?, note?, fixedSize? }`, is what older blocks without settings have.
  * @property {(rule?: object) => boolean} [isMarkedByAi] such answers never lose marks. `rule` is a block or a question.
  * @property {(rule, penalty: number, text: object) => string[]} [getNotes] what makes an answer right, for students
  * @property {(block: object) => number} [countGuesses] how many answers a guess chooses from
- * @property {"choices" | "true_false" | "columns" | "lines" | "gap"} paper what is printed under the question
+ * @property {"choices" | "checkboxes" | "true_false" | "columns" | "lines" | "gap" | "order" | "groups" | "number"} paper what is printed under the question
  * @property {boolean} [isTypedAnswer] answered in the student's own words
  * @property {boolean} [hasBlanksInText] answered inside the question's text
  * @property {(answer: string) => boolean} [isAnswered] when not every stored text is an answer
  * @property {(answer, options: any[]) => string | null} [toReadable] null when it can be shown as it is
+ * @property {(correctAnswer, answer) => { right: number, total: number, wrong?: number } | null} [countRight] the parts of
+ *   an answer that are right. `rightParts` has the words for it: `text` on screen, and `label` as its name in reports.
  */
 
 /** @type {Record<string, QuestionTypeDefinition>} */
 export const QUESTION_TYPES = {
   multiple_choice: multipleChoice,
+  multiple_select: multipleSelect,
   short_answer: shortAnswer,
   true_false: trueFalse,
   fill_in_the_blank: fillInTheBlank,
   matching,
+  ordering,
+  categorizing,
+  numerical,
 };
 
 export const QUESTION_TYPE_NAMES = Object.keys(QUESTION_TYPES);

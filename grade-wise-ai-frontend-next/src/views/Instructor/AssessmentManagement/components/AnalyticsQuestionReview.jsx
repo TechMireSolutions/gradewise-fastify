@@ -158,9 +158,9 @@ export default function AnalyticsQuestionReview({
                     <p className="font-semibold text-base text-foreground tabular-nums">
                       {formatScore(question.score, question.maxScore)} pts
                     </p>
-                    {question.correctPairs && (
+                    {question.rightParts && (
                       <p className="text-xs text-muted-foreground tabular-nums">
-                        {question.correctPairs.right} of {question.correctPairs.total} pairs correct
+                        {question.rightParts.text}
                       </p>
                     )}
                     {answers.canChangeMarks && (

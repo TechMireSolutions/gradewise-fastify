@@ -3,5 +3,9 @@
   { "type": "true_false", "settingsName": "trueFalse", "seconds": 30, "marks": 1, "marking": null, "isTyped": false, "paper": "true_false", "settings": [], "size": null },
   { "type": "fill_in_the_blank", "settingsName": "fillBlank", "seconds": 45, "marks": 1, "marking": "acceptsSameMeaning", "isTyped": true, "paper": "gap", "settings": ["blanks", "wordBank"], "size": null },
   { "type": "short_answer", "settingsName": "shortAnswer", "seconds": 120, "marks": 2, "marking": "criteria", "isTyped": true, "paper": "lines", "settings": [], "size": null },
-  { "type": "matching", "settingsName": "matching", "seconds": 90, "marks": 2, "marking": "perPair", "isTyped": false, "paper": "columns", "settings": ["extraItems"], "size": { "fields": ["leftCount", "rightCount"], "min": 2, "max": 10 } }
+  { "type": "matching", "settingsName": "matching", "seconds": 90, "marks": 2, "marking": "perPair", "isTyped": false, "paper": "columns", "settings": ["extraItems"], "size": { "fields": ["leftCount", "rightCount"], "min": 2, "max": 10 } },
+  { "type": "multiple_select", "settingsName": "multipleSelect", "seconds": 90, "marks": 2, "marking": "partial", "isTyped": false, "paper": "checkboxes", "settings": [], "size": { "fields": ["numOptions"], "min": 4, "max": 6 } },
+  { "type": "ordering", "settingsName": "ordering", "seconds": 90, "marks": 2, "marking": "partial", "isTyped": false, "paper": "order", "settings": ["items"], "size": null },
+  { "type": "categorizing", "settingsName": "categorizing", "seconds": 120, "marks": 3, "marking": "partial", "isTyped": false, "paper": "groups", "settings": ["groups", "groupItems"], "size": null },
+  { "type": "numerical", "settingsName": "numerical", "seconds": 120, "marks": 2, "marking": "margin", "isTyped": false, "paper": "number", "settings": [], "size": null }
 ]

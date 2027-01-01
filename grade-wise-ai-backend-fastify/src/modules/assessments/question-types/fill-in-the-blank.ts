@@ -2,7 +2,7 @@ import { isRecord } from "../../../ai/parse-json.js";
 import { shuffled } from "../../../utils/shuffle.js";
 import { reorderLists } from "../list-order.js";
 import { rawCorrectAnswer, rawQuestionText, type RawQuestion } from "../raw-question.js";
-import { asTexts, toComparable, toPlainWords } from "../text-compare.js";
+import { asTexts, readTextList, toComparable, toPlainWords } from "../text-compare.js";
 import {
   exampleList,
   REASON,
@@ -28,12 +28,8 @@ function countAskedGaps(question: RawQuestion): number {
 
 /** The answers of several blanks, which are stored and sent as a JSON list. Null for a single one. */
 function readList(value: unknown): string[] | null {
-  try {
-    const list: unknown = typeof value === "string" ? JSON.parse(value) : value;
-    return Array.isArray(list) && list.length > 1 ? list.map((item) => String(item ?? "").trim()) : null;
-  } catch {
-    return null;
-  }
+  const list = readTextList(value);
+  return list && list.length > 1 ? list : null;
 }
 
 /** The answers of an AI reply, one for each blank. */

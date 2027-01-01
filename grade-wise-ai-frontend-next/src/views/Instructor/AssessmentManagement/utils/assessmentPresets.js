@@ -43,7 +43,7 @@ export const ASSESSMENT_PRESETS = [
   {
     id: "comprehensive_exam",
     label: "Comprehensive Exam",
-    description: "All 5 question formats",
+    description: "Five question formats",
     maxAttempts: 1,
     starterPrompt:
       "Design a comprehensive exam spanning all difficulty tiers with conceptual, analytical, and terminology questions.",

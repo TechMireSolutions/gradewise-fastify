@@ -4,7 +4,7 @@ import { toFormMarking, toPayloadMarking } from "./blockMarking.js";
 
 /** The marking as text, equal for two that mark alike. A block and a set both have these fields. */
 export function getMarkingKey({ questionType, positiveMarks, negativeMarks, marking }) {
-  const { perPair, acceptsSameMeaning, criteria } = toPayloadMarking(marking) ?? {};
+  const { perPair, acceptsSameMeaning, criteria, partial, margin } = toPayloadMarking(marking) ?? {};
   return JSON.stringify([
     questionType,
     Math.abs(Number(positiveMarks) || 0),
@@ -12,6 +12,8 @@ export function getMarkingKey({ questionType, positiveMarks, negativeMarks, mark
     perPair ?? null,
     acceptsSameMeaning ?? null,
     criteria?.map(({ key, name, description, weight }) => [key ?? name, description ?? "", weight]) ?? null,
+    partial ?? null,
+    margin ? [margin.kind, margin.value ?? null] : null,
   ]);
 }
 

@@ -30,7 +30,7 @@ describe("the question types agree with the frontend", () => {
     expect(definition).toMatchObject({ settingsName, defaults: { seconds, marks }, paper });
     expect(definition?.marking ?? null).toBe(marking);
     expect(Boolean(definition?.isWritten)).toBe(isTyped);
-    const values = { style: "scenario", extraItems: 2, blanks: 3, wordBank: true };
+    const values = { style: "scenario", extraItems: 2, blanks: 3, wordBank: true, items: 5, groups: 3, groupItems: 8 };
     const taken = Object.entries(values).filter(
       ([key, value]) => QuestionBlockSchema.safeParse({ questionType: type, settings: { [key]: value } }).success
     );

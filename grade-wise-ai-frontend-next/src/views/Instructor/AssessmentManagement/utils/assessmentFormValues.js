@@ -8,7 +8,7 @@ import {
   toPayloadSettings,
   toSizeFields,
 } from "../../../../config/questionTypes/index.js";
-import { SIZE_FIELDS, findSizeByField, getTypeMeta } from "./questionBlockTypes.js";
+import { SIZE_FIELDS, findSizeByField, getDefaultSizes, getTypeMeta } from "./questionBlockTypes.js";
 import { createUniqueId } from "./uniqueId.js";
 
 /** How the raw values of a block or link are read, corrected and sent. No React here. */
@@ -57,9 +57,9 @@ export function makeBlockEntry(raw = {}) {
           ? Number(raw.duration_per_question) || meta.defaultDuration
           : meta.defaultDuration,
     ...Object.fromEntries(
-      SIZE_FIELDS.map(({ field, apiField, fallback }) => [
+      SIZE_FIELDS.map(([field, apiField]) => [
         field,
-        raw[field] !== undefined ? raw[field] : Number(raw[apiField]) || fallback,
+        raw[field] !== undefined ? raw[field] : Number(raw[apiField]) || getDefaultSizes(meta)[field],
       ])
     ),
     // As with the marking below: null is a plain block, and nothing at all starts like a new one.
@@ -111,12 +111,19 @@ export function changeBlockField(block, field, value) {
   return isMarking ? { ...changed, markingSetId: null } : changed;
 }
 
+/** The size for another type that counts the same thing, such as options, but needs more of them. */
+function fitSize(size, block) {
+  const count = size && getSize(size, block);
+  return count && Number(count) < size.min ? toSizeFields(size, size.default) : {};
+}
+
 function changeField(block, field, value) {
   if (field === "questionType") {
     const usesDefaultDuration =
       Number(block.durationPerQuestion) === getTypeMeta(block.questionType).defaultDuration;
     return {
       ...block,
+      ...fitSize(getTypeMeta(value).size, block),
       questionType: value,
       marking: value === block.questionType ? block.marking : getDefaultMarking(value),
       settings: value === block.questionType ? block.settings : getDefaultSettings(value),
@@ -140,7 +147,7 @@ function changeField(block, field, value) {
 export function settleBlockField(block, field) {
   const meta = getTypeMeta(block.questionType);
   const size = findSizeByField(field);
-  if (size) return { ...block, ...toSizeFields(size, settleNumber(block[field], size.default)) };
+  if (size) return { ...block, ...toSizeFields(size, settleNumber(block[field], getDefaultSizes(meta)[field])) };
   switch (field) {
     case "questionCount":
       return { ...block, questionCount: settleNumber(block.questionCount, meta.defaultCount) };

@@ -18,6 +18,16 @@ export function shuffledOutOfOrder<T>(
   return isUnchanged ? [...result.slice(1), ...result.slice(0, 1)] : result;
 }
 
+/** A shuffled copy in which nothing is directly followed by what followed it before, for three or more different items. */
+export function shuffledApart<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const places = items.map((_, index) => index);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const order = shuffled(places, random);
+    if (order.every((place, index) => order[index + 1] !== place + 1)) return order.map((place) => items[place]!);
+  }
+  return [...items].reverse();
+}
+
 /** A random source that gives the same numbers every time for the same `seed` text. */
 export function seededRandom(seed: string): () => number {
   // FNV-1a turns the text into a number; mulberry32 turns that into a sequence.

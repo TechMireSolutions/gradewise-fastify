@@ -8,6 +8,7 @@ import { findQuestionType } from "@/config/questionTypes/index.js";
 import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
 import { toDisplayText } from "@/utils/displayText.js";
 import { getExamTranslation } from "@/utils/translations.js";
+import { SHARED_ANSWERS } from "./answers/index.js";
 import FormulaText from "./FormulaText.jsx";
 import MatchingPreview from "./MatchingPreview.jsx";
 
@@ -111,6 +112,16 @@ function FillInBlankPreview({ index, lang, dir }) {
   );
 }
 
+function SharedPreview({ type, question, options, selectedLanguage, lang, dir }) {
+  const [answer, setAnswer] = useState("");
+  const Answer = SHARED_ANSWERS[type];
+  return (
+    <div dir={dir}>
+      <Answer question={{ ...question, options }} value={answer} onChange={setAnswer} language={lang} contentLanguage={selectedLanguage} />
+    </div>
+  );
+}
+
 const PREVIEW_ANSWERS = {
   multiple_choice: ChoicesPreview,
   true_false: TrueFalsePreview,
@@ -121,6 +132,7 @@ const PREVIEW_ANSWERS = {
 
 /** Where a teacher can try out a question of any type. One without a known type shows the choices it has. */
 export default function PreviewAnswer({ type, ...props }) {
+  if (SHARED_ANSWERS[type]) return <SharedPreview type={type} {...props} />;
   const Preview = findQuestionType(type) ? PREVIEW_ANSWERS[type] : ChoicesPreview;
   return <Preview {...props} />;
 }

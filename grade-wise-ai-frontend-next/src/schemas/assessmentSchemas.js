@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CRITERION_KEYS } from "../utils/markingRules.js";
 import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, THINKING_LEVELS, hasTwoDecimals } from "../config/assessmentRules.js";
+import { MARGIN_KINDS, getMarginError } from "../config/questionTypes/numerical.js";
 import { QUESTION_TYPE_NAMES, findQuestionType, getSize } from "../config/questionTypes/index.js";
 import { EXAM_LANGUAGES } from "../utils/translations.js";
 
@@ -57,6 +58,12 @@ export const assessmentSchema = z
               .union([
                 z.strictObject({ perPair: z.boolean() }),
                 z.strictObject({ acceptsSameMeaning: z.boolean() }),
+                z.strictObject({ partial: z.boolean() }),
+                z.strictObject({
+                  margin: z
+                    .strictObject({ kind: z.enum(MARGIN_KINDS.map(({ value }) => value)), value: z.number().optional() })
+                    .refine((margin) => getMarginError(margin) === null, "Enter how far from the right number an answer may be"),
+                }),
                 z.strictObject({
                   criteria: z
                     .array(
@@ -97,6 +104,9 @@ export const assessmentSchema = z
             const { size } = findQuestionType(block.questionType);
             if (size?.missing && getSize(size, block) === undefined) {
               ctx.addIssue({ code: "custom", path: [Object.keys(size.fields)[0]], message: size.missing });
+            }
+            if (size && getSize(size, block) < size.min) {
+              ctx.addIssue({ code: "custom", path: [Object.keys(size.fields)[0]], message: `Enter at least ${size.min}` });
             }
           })
       )

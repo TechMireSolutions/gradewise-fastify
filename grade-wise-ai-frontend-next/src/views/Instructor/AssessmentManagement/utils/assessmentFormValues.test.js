@@ -6,7 +6,8 @@ import {
   settleBlockField,
   toBlockPayload,
 } from "./assessmentFormValues.js";
-import { getTypeMeta } from "./questionBlockTypes.js";
+import { QUESTION_TYPE_NAMES } from "../../../../config/questionTypes/index.js";
+import { createBlockForType, getTypeMeta } from "./questionBlockTypes.js";
 
 const meta = getTypeMeta("multiple_choice");
 
@@ -92,4 +93,36 @@ test("an assertion with a reason is sent with four options, whatever was typed b
 test("the thinking level goes to the API and back", () => {
   assert.equal(toBlockPayload(makeBlockEntry({ question_type: "true_false", thinking_level: "analysis" })).thinkingLevel, "analysis");
   assert.equal(toBlockPayload(makeBlockEntry({})).thinkingLevel, null);
+});
+
+test("types that share the number of options each keep their own limits", () => {
+  const { numOptions } = createBlockForType("multiple_choice");
+  assert.equal(numOptions, 4);
+  assert.equal(createBlockForType("multiple_select").numOptions, 5);
+  assert.equal(makeBlockEntry({ questionType: "multiple_select" }).numOptions, 5);
+  const change = (from) => changeBlockField({ ...createBlockForType("multiple_choice"), numOptions: from }, "questionType", "multiple_select").numOptions;
+  assert.deepEqual([change(2), change(4), change("6")], [5, 4, "6"]);
+});
+
+test("the new types are sent with their settings and marking", () => {
+  const send = (type, own) => {
+    const { settings, marking } = toBlockPayload({ ...createBlockForType(type), ...own });
+    return { settings, marking };
+  };
+  assert.deepEqual(send("multiple_select"), { settings: null, marking: { partial: true } });
+  assert.deepEqual(send("ordering"), { settings: { items: 5 }, marking: { partial: true } });
+  assert.deepEqual(send("categorizing"), { settings: { groups: 3, groupItems: 8 }, marking: { partial: true } });
+  assert.deepEqual(send("numerical", { marking: { margin: { kind: "amount", value: "0.25" } } }), {
+    settings: null,
+    marking: { margin: { kind: "amount", value: 0.25 } },
+  });
+});
+
+test("a new block of any type is the same text after it was stored and read again", () => {
+  // The ids are new each time, and drafts are compared without those of the blocks.
+  const toText = (block) => JSON.stringify(block, (key, value) => (key === "id" ? undefined : value));
+  for (const type of QUESTION_TYPE_NAMES) {
+    const text = toText(createBlockForType(type));
+    assert.equal(toText(makeBlockEntry(JSON.parse(text))), text, type);
+  }
 });

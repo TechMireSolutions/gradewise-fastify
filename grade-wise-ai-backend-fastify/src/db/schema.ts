@@ -44,6 +44,11 @@ export interface BlockSettings {
   blanks?: number;
   /** Blanks: students choose from the words given. */
   wordBank?: boolean;
+  /** Ordering: how many items each question has. */
+  items?: number;
+  /** Categorizing: how many groups, and how many items in all of them together. */
+  groups?: number;
+  groupItems?: number;
 }
 
 /** What short answers can be marked on, beside criteria that a teacher names. */
@@ -51,6 +56,8 @@ export const CRITERION_KEYS = ["facts", "explanation", "terms"] as const;
 export type CriterionKey = (typeof CRITERION_KEYS)[number];
 /** `weight` is a percentage of the question's marks. `description` says what earns them: the AI follows it and students see it. */
 export type MarkingCriterion = { weight: number; description?: string } & ({ key: CriterionKey } | { name: string });
+/** How far a number may be from the right one. */
+export type NumberMargin = { kind: "exact" } | { kind: "amount" | "percent"; value: number };
 /** The marking setting of a block: at most one, the one its question type has (`assessments/marking.ts`). */
 export interface BlockMarking {
   /** Matching: marks for each correct pair, rather than all or nothing. */
@@ -59,6 +66,10 @@ export interface BlockMarking {
   acceptsSameMeaning?: boolean;
   /** Short answers. */
   criteria?: MarkingCriterion[];
+  /** Multiple select, ordering and categorizing: marks for what is right, rather than all or nothing. */
+  partial?: boolean;
+  /** Numbers. */
+  margin?: NumberMargin;
 }
 
 export const questionTypeEnum = pgEnum("question_type", [
@@ -67,6 +78,10 @@ export const questionTypeEnum = pgEnum("question_type", [
   "true_false",
   "matching",
   "fill_in_the_blank",
+  "multiple_select",
+  "ordering",
+  "categorizing",
+  "numerical",
 ]);
 
 export const attemptStatusEnum = pgEnum("attempt_status", [

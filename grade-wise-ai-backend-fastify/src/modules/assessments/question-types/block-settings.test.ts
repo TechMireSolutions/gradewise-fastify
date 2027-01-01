@@ -1,37 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { BlockSettings } from "../../../db/schema.js";
-import { seededRandom } from "../../../utils/shuffle.js";
 import { studentSafeOptions } from "../../student-assessments/generation.js";
-import { toQuestionContent } from "../../student-assessments/question-content.js";
-import { combineTranslations } from "../combined-question.js";
-import type { PromptLanguage } from "../prompts/exam-languages.js";
 import { buildQuestionPrompt } from "../prompts/question-prompt.js";
-import { completeQuestion, finishQuestion, isAsAsked, isUsable } from "../question-checks.js";
 import type { RawQuestion } from "../raw-question.js";
+import { blockOf, contentOf, inAll, LANGUAGES, receive } from "./receive.fixture.js";
 import type { QuestionBlockLike } from "./types.js";
-
-const blockOf = (questionType: string, settings: BlockSettings, extra: Partial<QuestionBlockLike> = {}): QuestionBlockLike => ({
-  questionType,
-  questionCount: 1,
-  settings,
-  ...extra,
-});
-
-/** What happens to one AI question, as in `writeQuestions`. */
-function receive(question: RawQuestion, block: QuestionBlockLike, language: PromptLanguage = "en", seed = "a") {
-  const type = block.questionType;
-  const complete = combineTranslations(completeQuestion(question, block, language, seededRandom(seed)), type);
-  return {
-    isUsable: isUsable(complete, type, language),
-    isAsAsked: isAsAsked(complete, block, language),
-    question: finishQuestion(complete, type, language, seededRandom(seed)),
-  };
-}
-const contentOf = (question: RawQuestion, block: QuestionBlockLike, language: PromptLanguage = "en", seed = "a") =>
-  toQuestionContent(receive(question, block, language, seed).question, block.questionType);
-
-const LANGUAGES = ["en", "ur", "ar", "fa"] as const;
-const inAll = (own: RawQuestion) => Object.fromEntries(LANGUAGES.map((code) => [code, own]));
 
 describe("assertion and reason", () => {
   const block = blockOf("multiple_choice", { style: "assertion_reason" }, { numOptions: 6 });

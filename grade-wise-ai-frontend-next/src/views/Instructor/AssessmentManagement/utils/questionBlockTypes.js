@@ -1,4 +1,4 @@
-import { DEFAULT_QUESTION_TYPE, QUESTION_TYPES, getDefaultSettings, toSizeFields } from "../../../../config/questionTypes/index.js";
+import { DEFAULT_QUESTION_TYPE, QUESTION_TYPES, getDefaultSettings } from "../../../../config/questionTypes/index.js";
 import { getLoadedSettings } from "../../../../lib/publicSettings.js";
 import { getPenalty } from "../../../../utils/markingRules.js";
 import { getDefaultMarking } from "./blockMarking.js";
@@ -7,16 +7,20 @@ import { createUniqueId } from "./uniqueId.js";
 /** The question types as the form offers them: `[{ value, label, ... }]`. */
 export const QUESTION_TYPE_LIST = Object.entries(QUESTION_TYPES).map(([value, definition]) => ({ value, ...definition }));
 
-/** Every block has the sizes of all types, so that one is still there after changing the type and back. */
-const DEFAULT_SIZES = Object.assign({}, ...QUESTION_TYPE_LIST.map(({ size }) => size && toSizeFields(size, size.default)));
+const SIZES = QUESTION_TYPE_LIST.map(({ size }) => size).filter(Boolean);
+
+/** Each size field's name in the form and in the API. */
+export const SIZE_FIELDS = Object.entries(Object.assign({}, ...SIZES.map(({ fields }) => fields)));
 
 /** The size that a field of a block belongs to, or undefined for any other field. */
-export const findSizeByField = (field) => QUESTION_TYPE_LIST.find(({ size }) => size && field in size.fields)?.size;
+export const findSizeByField = (field) => SIZES.find(({ fields }) => field in fields);
 
-/** Each size field's name in the API, with what it starts with. */
-export const SIZE_FIELDS = QUESTION_TYPE_LIST.flatMap(({ size }) =>
-  Object.entries(size?.fields ?? {}).map(([field, apiField]) => ({ field, apiField, fallback: size.default }))
-);
+/**
+ * What the size fields of a new block of a type hold. It has those of all types, so that one is still there after
+ * changing the type and back. Always in the order of `SIZE_FIELDS`, because drafts are compared as text.
+ */
+export const getDefaultSizes = ({ size }) =>
+  Object.fromEntries(SIZE_FIELDS.map(([field]) => [field, (size && field in size.fields ? size : findSizeByField(field)).default]));
 
 export const DURATION_PRESETS = [
   { seconds: 30, label: "30s" },
@@ -51,7 +55,7 @@ export function createBlockForType(type = DEFAULT_QUESTION_TYPE) {
     questionType: meta.value,
     questionCount: meta.defaultCount,
     durationPerQuestion: meta.defaultDuration,
-    ...DEFAULT_SIZES,
+    ...getDefaultSizes(meta),
     settings: getDefaultSettings(meta.value),
     positiveMarks: meta.defaultPositiveMarks,
     negativeMarks: meta.defaultNegativeMarks,
