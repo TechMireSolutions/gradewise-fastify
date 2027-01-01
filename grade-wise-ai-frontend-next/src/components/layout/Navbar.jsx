@@ -85,7 +85,7 @@ function Navbar() {
   const brandHref = getBrandHref(user);
   const { institutes } = useMyInstitutes();
   const navLinks = getNavItems(user, pathname, institutes);
-  // The menu of the admins: tighter, and with icons only from xl upward, so that it fits beside the logo.
+  // The menu of the admins has no room for icons beside the logo. Text is wider on Linux than on a Mac.
   const isLongMenu = navLinks.length > 6;
   const activeRole = user && getActiveDashboardRole(user.role, pathname);
   const canSwitch = getDashboardRoles(user?.role).length > 1;
@@ -138,18 +138,14 @@ function Navbar() {
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-1.5 px-2 py-2 rounded-lg text-[13px] font-medium transition duration-200 whitespace-nowrap min-h-11",
-                      !isLongMenu && "xl:px-3 xl:text-sm",
+                      "flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg text-[13px] xl:text-sm font-medium transition duration-200 whitespace-nowrap min-h-11",
                       focusRing,
                       isActive
                         ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
                     )}
                   >
-                    <NavIcon
-                      iconKey={link.iconKey}
-                      className={cn("w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0", isLongMenu && "hidden xl:block")}
-                    />
+                    {!isLongMenu && <NavIcon iconKey={link.iconKey} className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />}
                     <span>{link.name}</span>
                   </Link>
                 );
