@@ -14,7 +14,7 @@ trigger: glob
 - `src/modules/<domain>/`: `index.ts` (routes only), `<domain>.schema.ts` (Zod), `<domain>.service.ts` (logic, or a facade re-exporting `<domain>-*.service.ts`).
 - Routes never contain business logic or SQL. Services never touch `request`/`reply`. Services over ~300 lines are split behind the facade so route imports stay unchanged.
 - Shared code: `utils/`, `ai/`, `queue/`, `constants/`, `config/env.ts`, `schemas/common.ts`, `modules/analytics/shared.ts`.
-- One source for each fact: roles and question types come from the enums in `db/schema.ts`, block defaults from `constants/question-blocks.ts`, languages from `constants/languages.ts`, AI models from `ai/constants.ts`, the version from `package.json`. Accounts are created and read through `modules/auth/user-accounts.ts`, settings written with `saveConfigs()`, which also logs the change. User management lives only under `/api/admin/users`.
+- One source for each fact: roles come from the enum in `db/schema.ts`, question types from `modules/assessments/question-types/`, block defaults from `constants/question-blocks.ts`, languages from `constants/languages.ts`, AI models from `ai/constants.ts`, the version from `package.json`. Accounts are created and read through `modules/auth/user-accounts.ts`, settings written with `saveConfigs()`, which also logs the change. User management lives only under `/api/admin/users`.
 - Read fields of AI-written questions through `assessments/raw-question.ts`, and the text of a caught error with `errorMessage()`. `noUnusedLocals` is on: delete dead code, and export only what another file uses.
 - Plugin order in `app.ts`: helmet, cors, cookie, rate-limit, jwt.
 
@@ -47,7 +47,7 @@ trigger: glob
 
 ## Settings
 
-- What the super admin changes in the dashboard is listed once, in `config/site-settings.ts` (`NUMBER_GROUPS`: limits and times, sign-in protection, exams; then name and contact, reCAPTCHA, Google sign-in), and read through it: `getLimits()`, `getProtection()`, `getExamSettings()`, `getSiteName()`, `getRecaptchaSecret()`, `getGoogleProjectId()`. A saved value in `system_configs` wins over the environment, then comes the default. Never read those variables or repeat those numbers elsewhere. Keys count only as a complete group. A new number needs its line in `NUMBER_GROUPS` and in the frontend `numberCards.js`.
+- What the super admin changes in the dashboard is listed once, in `config/site-settings.ts` (`NUMBER_GROUPS`: limits and times, sign-in protection, exams; then name and contact, reCAPTCHA, Google sign-in), and read through it: `getLimits()`, `getProtection()`, `getExamSettings()`, `getSiteName()`, `getRecaptchaSecret()`, `getGoogleProjectId()`. A saved value in `system_configs` wins over the environment, then comes the default. Never read those variables or repeat those numbers elsewhere. Keys count only as a complete group. A new number needs its line in `NUMBER_GROUPS` and in the frontend `numberCards.js`. The time and marks of a question type are added to both by its definition.
 - Keys that could lock people out are saved only after they have worked once. `npm run settings:reset -- <group>` on the server is the way back.
 - `GET /api/public-settings` is open to everyone: never add a secret. `isAiSetting` is the allowlist of what admins read and change through the general `/api/config` routes.
 - Secrets that protect the database, addresses and safety switches (`SKIP_CAPTCHA`, `TRUSTED_PROXIES`, `FRONTEND_URL`) stay in the environment.

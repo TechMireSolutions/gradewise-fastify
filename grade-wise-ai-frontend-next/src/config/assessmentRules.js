@@ -1,12 +1,3 @@
-/** Question types the backend accepts. */
-export const QUESTION_TYPES = [
-  "multiple_choice",
-  "short_answer",
-  "true_false",
-  "matching",
-  "fill_in_the_blank",
-];
-
 /** How hard a block's questions should be. The values match the backend's `BLOCK_DIFFICULTIES`. */
 export const BLOCK_DIFFICULTIES = [
   { value: "easy", label: "Easy" },

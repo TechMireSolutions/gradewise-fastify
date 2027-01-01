@@ -6,6 +6,7 @@ import { tableHead, tableHeadCell, accentPanel, card, iconBadge, tableRowHover }
 import { FaQuestionCircle } from "react-icons/fa";
 import BlockNotes from "./BlockNotes.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { findQuestionType } from "@/config/questionTypes/index.js";
 import { describeBlockFocus } from "../utils/assessmentSummary.js";
 import { summarizeMarking } from "@/utils/markingRules.js";
 import { formatQuestionType } from "@/utils/questionResult.js";
@@ -13,15 +14,13 @@ import { formatQuestionType } from "@/utils/questionResult.js";
 /** One block as the table row and the mobile card both show it. */
 function toRow(block) {
   const type = block.question_type || block.questionType;
-  const optionLabels = {
-    multiple_choice: block.num_options || block.numOptions || 4,
-    matching: `${block.num_first_side || block.leftCount || 3}/${block.num_second_side || block.rightCount || 4}`,
-  };
+  const size = findQuestionType(type)?.size;
+  const sizes = Object.entries(size?.fields ?? {}).map(([field, apiField]) => block[apiField] || block[field] || size.default);
   return {
     type,
     count: block.question_count || block.questionCount,
     duration: block.duration_per_question || block.durationPerQuestion,
-    options: optionLabels[type] ?? "N/A",
+    options: sizes.join("/") || "N/A",
     positiveMarks: block.positive_marks ?? block.positiveMarks ?? 1,
     negativeMarks: Math.abs(Number(block.negative_marks ?? block.negativeMarks ?? 0)),
     focus: describeBlockFocus({ difficulty: block.difficulty, pageFrom: block.page_from, pageTo: block.page_to }),

@@ -1,6 +1,7 @@
 import { getDefaultMarking, toFormMarking, toPayloadMarking } from "./blockMarking.js";
 import { applyMarkingSet, getMarkingKey } from "./markingSets.js";
-import { getTypeMeta } from "./questionBlockTypes.js";
+import { DEFAULT_QUESTION_TYPE, getSize, toSizeFields } from "../../../../config/questionTypes/index.js";
+import { SIZE_FIELDS, findSizeByField, getTypeMeta } from "./questionBlockTypes.js";
 import { createUniqueId } from "./uniqueId.js";
 
 /** How the raw values of a block or link are read, corrected and sent. No React here. */
@@ -31,7 +32,7 @@ export function makeLinkEntry(url = "") {
 
 /** A form block from a saved draft, a preset (camelCase) or the API (snake_case). */
 export function makeBlockEntry(raw = {}) {
-  const type = raw.questionType || raw.question_type || "multiple_choice";
+  const type = raw.questionType || raw.question_type || DEFAULT_QUESTION_TYPE;
   const meta = getTypeMeta(type);
   const block = {
     id: raw.id || createUniqueId("block"),
@@ -48,24 +49,12 @@ export function makeBlockEntry(raw = {}) {
         : raw.duration_per_question !== undefined
           ? Number(raw.duration_per_question) || meta.defaultDuration
           : meta.defaultDuration,
-    numOptions:
-      raw.numOptions !== undefined
-        ? raw.numOptions
-        : raw.num_options !== undefined
-          ? Number(raw.num_options) || meta.numOptions
-          : meta.numOptions,
-    leftCount:
-      raw.leftCount !== undefined
-        ? raw.leftCount
-        : raw.num_first_side !== undefined
-          ? Number(raw.num_first_side) || meta.leftCount
-          : meta.leftCount,
-    rightCount:
-      raw.rightCount !== undefined
-        ? raw.rightCount
-        : raw.num_second_side !== undefined
-          ? Number(raw.num_second_side) || meta.rightCount
-          : meta.rightCount,
+    ...Object.fromEntries(
+      SIZE_FIELDS.map(({ field, apiField, fallback }) => [
+        field,
+        raw[field] !== undefined ? raw[field] : Number(raw[apiField]) || fallback,
+      ])
+    ),
     positiveMarks:
       raw.positive_marks !== undefined && raw.positive_marks !== null
         ? Number(raw.positive_marks)
@@ -125,8 +114,8 @@ function changeField(block, field, value) {
         : block.durationPerQuestion,
     };
   }
-  // Matching blocks always have as many right items as left items.
-  if (field === "leftCount") return { ...block, leftCount: value, rightCount: value };
+  const size = findSizeByField(field);
+  if (size) return { ...block, ...toSizeFields(size, value) };
   if (field === "positiveMarks") {
     if (value === "" || value === null) return { ...block, positiveMarks: "" };
     const isReadable = value === "-" || !Number.isNaN(Number(value));
@@ -139,17 +128,13 @@ function changeField(block, field, value) {
 /** The block after leaving one of its fields: a blank one gets its usual value. */
 export function settleBlockField(block, field) {
   const meta = getTypeMeta(block.questionType);
+  const size = findSizeByField(field);
+  if (size) return { ...block, ...toSizeFields(size, settleNumber(block[field], size.default)) };
   switch (field) {
     case "questionCount":
       return { ...block, questionCount: settleNumber(block.questionCount, meta.defaultCount) };
     case "durationPerQuestion":
       return { ...block, durationPerQuestion: settleNumber(block.durationPerQuestion, meta.defaultDuration) };
-    case "numOptions":
-      return { ...block, numOptions: settleNumber(block.numOptions, meta.numOptions) };
-    case "leftCount": {
-      const pairs = settleNumber(block.leftCount, meta.leftCount);
-      return { ...block, leftCount: pairs, rightCount: pairs };
-    }
     case "positiveMarks":
       return { ...block, positiveMarks: settlePositiveMarks(block.positiveMarks, meta) };
     case "negativeMarks":
@@ -165,14 +150,12 @@ export function settleBlockField(block, field) {
 /** The block as the API expects it. A saved block keeps its id, so that editing does not replace it. */
 export function toBlockPayload(block) {
   const meta = getTypeMeta(block.questionType);
-  const pairs = settleNumber(block.leftCount ?? block.rightCount, meta.leftCount);
   return {
     ...(typeof block.id === "number" && { id: block.id }),
     questionType: block.questionType,
     questionCount: settleNumber(block.questionCount, meta.defaultCount),
     durationPerQuestion: settleNumber(block.durationPerQuestion, meta.defaultDuration),
-    ...(block.questionType === "multiple_choice" && { numOptions: settleNumber(block.numOptions, meta.numOptions) }),
-    ...(block.questionType === "matching" && { leftCount: pairs, rightCount: pairs }),
+    ...(meta.size && toSizeFields(meta.size, settleNumber(getSize(meta.size, block), meta.size.default))),
     positiveMarks: settlePositiveMarks(block.positiveMarks, meta),
     negativeMarks: settleNegativeMarks(block.negativeMarks),
     marking: toPayloadMarking(block.marking),

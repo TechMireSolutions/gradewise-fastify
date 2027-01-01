@@ -8,7 +8,6 @@ const RADIUS = 7.5;
 const STEP = 21;
 const ROW_HEIGHT = 22;
 const NUMBER_WIDTH = 30;
-const BUBBLE_TYPES = new Set(["multiple_choice", "true_false"]);
 
 /**
  * Adds a page with a row of circles for each multiple choice and true/false question.
@@ -23,7 +22,7 @@ export function renderAnswerSheet(
   const { doc, flow, isRTL, lbl, sizes, digits, setFont, print } = ctx;
   const questions = sections
     .flatMap((section) => section.questions)
-    .filter((question) => BUBBLE_TYPES.has(question.type) && question.options.length > 0);
+    .filter(({ body, options: choices }) => (body === "choices" || body === "true_false") && choices.length > 0);
   if (questions.length === 0) return;
 
   // On a two-sided printer the sheet must not share its paper with the questions.

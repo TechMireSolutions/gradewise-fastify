@@ -1,4 +1,5 @@
 import { ASSESSMENT_LIMITS as LIMITS } from "../../../../config/assessmentRules.js";
+import { findQuestionType } from "../../../../config/questionTypes/index.js";
 import { CRITERION_KEYS, getCriterionName } from "../../../../utils/markingRules.js";
 import { createUniqueId } from "./uniqueId.js";
 
@@ -12,20 +13,17 @@ const makeCriterion = (name = "", weight = "", description) => ({
   ...(description && { description }),
 });
 
-/** What a new block of each type starts with. Types that are not here have only marks and a penalty. */
-const DEFAULT_MARKING = {
-  matching: { perPair: true },
-  fill_in_the_blank: { acceptsSameMeaning: true },
-  short_answer: { criteria: [{ key: "facts", weight: 50 }, { key: "explanation", weight: 30 }, { key: "terms", weight: 20 }] },
-};
-
 /** In the form, built-in criteria are plain names too, so that they can be renamed. */
 export const toFormMarking = (marking) =>
   marking?.criteria
     ? { criteria: marking.criteria.map((criterion) => makeCriterion(criterion.name ?? getCriterionName(criterion), criterion.weight, criterion.description)) }
     : (marking ?? null);
 
-export const getDefaultMarking = (type) => toFormMarking(DEFAULT_MARKING[type]);
+/** What a new block starts with. Types without a marking setting have only marks and a penalty. */
+export function getDefaultMarking(type) {
+  const marking = findQuestionType(type)?.marking;
+  return toFormMarking(marking && { [marking.setting]: marking.default });
+}
 
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -73,8 +71,8 @@ export function shareEqually(criteria) {
 export const addCriterion = (criteria) => [...criteria, makeCriterion("", Math.max(0, 100 - getTotalWeight(criteria)) || "")];
 
 /** The penalty at which guessing gains nothing on average, or null where guessing hardly helps. */
-export function getFairPenalty({ questionType, numOptions, positiveMarks }) {
-  const choices = { true_false: 2, multiple_choice: Number(numOptions) }[questionType];
-  const marks = Number(positiveMarks);
+export function getFairPenalty(block) {
+  const choices = findQuestionType(block.questionType)?.countGuesses?.(block);
+  const marks = Number(block.positiveMarks);
   return choices >= 2 && marks > 0 ? Math.round((marks / (choices - 1)) * 100) / 100 : null;
 }

@@ -1,6 +1,7 @@
 /** The settings the super admin changes in the dashboard. A saved one wins over the server's environment. */
 import { decryptSecret } from "../../utils/crypto.js";
 import { errorMessage } from "../../utils/errors.js";
+import { QUESTION_TYPES, type QuestionType } from "../assessments/question-types/index.js";
 import { getConfigs } from "./config-cache.js";
 
 // ─── Numbers ──────────────────────────────────────────────────────────────────
@@ -32,6 +33,22 @@ interface NumberSetting {
 const seconds = (key: string, usual: number): NumberSetting => ({ key, min: 30, max: 600, default: usual });
 const marks = (key: string, usual: number): NumberSetting => ({ key, min: 0.25, max: 100, default: usual, decimals: 2 });
 
+type QuestionTypeNumber = {
+  [Type in QuestionType]: `${(typeof QUESTION_TYPES)[Type]["settingsName"]}${"Seconds" | "Marks"}`;
+}[QuestionType];
+
+/** The time and marks of every question type, such as "trueFalseSeconds", saved as EXAM_TRUE_FALSE_SECONDS. */
+function questionTypeNumbers(): Record<QuestionTypeNumber, NumberSetting> {
+  const numbers = Object.values(QUESTION_TYPES).flatMap(({ settingsName, defaults }): [string, NumberSetting][] => {
+    const key = `EXAM_${settingsName.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}`;
+    return [
+      [`${settingsName}Seconds`, seconds(`${key}_SECONDS`, defaults.seconds)],
+      [`${settingsName}Marks`, marks(`${key}_MARKS`, defaults.marks)],
+    ];
+  });
+  return Object.fromEntries(numbers) as Record<QuestionTypeNumber, NumberSetting>;
+}
+
 /** The one list of the numbers that can be chosen, by the card that shows them. */
 export const NUMBER_GROUPS = {
   limits: {
@@ -55,16 +72,7 @@ export const NUMBER_GROUPS = {
   },
   /** What the form of a new exam starts with, and how results are judged. */
   exams: {
-    multipleChoiceSeconds: seconds("EXAM_MULTIPLE_CHOICE_SECONDS", 60),
-    multipleChoiceMarks: marks("EXAM_MULTIPLE_CHOICE_MARKS", 1),
-    trueFalseSeconds: seconds("EXAM_TRUE_FALSE_SECONDS", 30),
-    trueFalseMarks: marks("EXAM_TRUE_FALSE_MARKS", 1),
-    fillBlankSeconds: seconds("EXAM_FILL_BLANK_SECONDS", 45),
-    fillBlankMarks: marks("EXAM_FILL_BLANK_MARKS", 1),
-    matchingSeconds: seconds("EXAM_MATCHING_SECONDS", 90),
-    matchingMarks: marks("EXAM_MATCHING_MARKS", 2),
-    shortAnswerSeconds: seconds("EXAM_SHORT_ANSWER_SECONDS", 120),
-    shortAnswerMarks: marks("EXAM_SHORT_ANSWER_MARKS", 2),
+    ...questionTypeNumbers(),
     wrongAnswerMarks: { key: "EXAM_WRONG_ANSWER_MARKS", min: 0, max: 100, default: 0, decimals: 2 },
     attempts: { key: "EXAM_ATTEMPTS", min: 1, max: 20, default: 1 },
     passPercent: { key: "EXAM_PASS_PERCENT", min: 0, max: 100, default: 40 },

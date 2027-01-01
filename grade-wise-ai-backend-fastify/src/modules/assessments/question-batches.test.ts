@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BookIdentityCard } from "./book-identity-card.js";
-import type { QuestionBlockLike } from "./prompts/question-types.js";
+import type { QuestionBlockLike } from "./question-types/types.js";
 import { asksForConnections, planQuestions } from "./question-batches.js";
 import type { SourcePage } from "./source-pages.js";
 

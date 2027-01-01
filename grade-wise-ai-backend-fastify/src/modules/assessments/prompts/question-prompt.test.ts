@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SourcePage } from "../source-pages.js";
 import { COMBINED_ORDER, normalizeLang, trueFalseOptions } from "./exam-languages.js";
 import { buildQuestionPrompt, formatQuestionIds, type QuestionPromptInput } from "./question-prompt.js";
-import type { QuestionBlockLike } from "./question-types.js";
+import type { QuestionBlockLike } from "../question-types/types.js";
 
 const LANGUAGES = ["en", "ur", "ar", "fa", "all"];
 const TYPES = ["multiple_choice", "true_false", "matching", "short_answer", "fill_in_the_blank"];

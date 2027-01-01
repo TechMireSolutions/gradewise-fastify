@@ -2,12 +2,12 @@ import AnalyticsTable from "@/components/analytics/AnalyticsTable.jsx";
 import { CLASS_COLUMNS, STUDENT_CLASS_COLUMN, STUDENT_COLUMN, TITLE_COLUMN } from "@/components/analytics/assessmentColumns.jsx";
 import { FIGURE_COLUMNS, formatPercent, STUDENT_COUNT_COLUMN } from "@/utils/analytics.js";
 import usePublicSettings from "@/hooks/usePublicSettings.js";
-import { QUESTION_TYPE_META } from "@/views/Instructor/AssessmentManagement/utils/questionBlockTypes.js";
+import { findQuestionType } from "@/config/questionTypes/index.js";
 
 const WHOSE_COLUMN = { header: "For", value: ({ instituteName }) => instituteName ?? "Private" };
 const WEAKEST_COLUMNS = [
   { ...TITLE_COLUMN, render: ({ assessmentId, title }) => TITLE_COLUMN.render({ id: assessmentId, title }) },
-  { header: "Question type", value: ({ questionType }) => QUESTION_TYPE_META[questionType]?.label ?? questionType },
+  { header: "Question type", value: ({ questionType }) => findQuestionType(questionType)?.label ?? questionType },
   { header: "Questions answered", value: ({ questions }) => questions, isNumber: true },
   { header: "Marks earned", value: ({ percentage }) => percentage, render: ({ percentage }) => formatPercent(percentage), isNumber: true },
 ];

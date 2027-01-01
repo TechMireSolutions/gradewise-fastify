@@ -1,7 +1,7 @@
 /** Plans an exam's questions: the page each is written from, and which are asked for together. */
 import { questionsPerReply } from "./generation-limits.js";
 import type { QuestionRequest } from "./prompts/question-prompt.js";
-import type { QuestionBlockLike } from "./prompts/question-types.js";
+import type { QuestionBlockLike } from "./question-types/types.js";
 import { type SourcePage, hasPageRange, isInPageRange } from "./source-pages.js";
 
 /** Fewer when there are pages, so that each page's text can stay long. */

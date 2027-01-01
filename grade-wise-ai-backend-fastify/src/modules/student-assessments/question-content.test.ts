@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resolveChoiceKey, toQuestionContent } from "./question-content.js";
+import { toQuestionContent } from "./question-content.js";
+import { resolveChoiceKey } from "../assessments/choice-key.js";
 import { deterministicGrade } from "./local-grading.js";
 import { normalizeQuestionsForBlocks } from "../assessments/question-parsing.js";
 

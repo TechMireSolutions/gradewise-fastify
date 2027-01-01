@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { CRITERION_KEYS, type BlockMarking, type CriterionKey, type MarkingCriterion } from "../../db/schema.js";
 import { roundScore } from "../../utils/scores.js";
+import { findQuestionType } from "./question-types/index.js";
 
 const MAX_CRITERIA = 5;
 const MAX_CRITERION_NAME = 60;
@@ -49,29 +50,25 @@ const CriteriaMarkingSchema = z.strictObject({ criteria: CriteriaSchema });
 /** Any type's setting. `markingFitsType` tells whether the block's type has it. */
 export const MarkingSchema = z.union([PerPairSchema, SameMeaningSchema, CriteriaMarkingSchema]);
 
-/** The one setting that a type has. Types that are not here have none. */
-const SETTING_OF_TYPE: Record<string, keyof BlockMarking> = {
-  matching: "perPair",
-  fill_in_the_blank: "acceptsSameMeaning",
-  short_answer: "criteria",
-};
+/** The one setting that a type has, if any. */
+const settingOf = (questionType: string) => findQuestionType(questionType)?.marking;
 
 export function markingFitsType(marking: BlockMarking | null | undefined, questionType: string): boolean {
-  const setting = SETTING_OF_TYPE[questionType];
+  const setting = settingOf(questionType);
   return !marking || (setting !== undefined && setting in marking);
 }
 
 type Marked = { questionType: string; marking?: BlockMarking | null };
 
 export const givesMarksPerPair = ({ questionType, marking }: Marked): boolean =>
-  questionType === "matching" && marking?.perPair === true;
+  settingOf(questionType) === "perPair" && marking?.perPair === true;
 
 /** Blanks where only the exact word counts, so that no AI is needed. */
 export const needsExactWord = ({ questionType, marking }: Marked): boolean =>
-  questionType === "fill_in_the_blank" && marking?.acceptsSameMeaning === false;
+  settingOf(questionType) === "acceptsSameMeaning" && marking?.acceptsSameMeaning === false;
 
 export const getCriteria = ({ questionType, marking }: Marked): MarkingCriterion[] =>
-  (questionType === "short_answer" && marking?.criteria) || [];
+  (settingOf(questionType) === "criteria" && marking?.criteria) || [];
 
 export const criterionName = (criterion: MarkingCriterion): string =>
   "key" in criterion ? BUILT_IN_CRITERIA[criterion.key].name : criterion.name;

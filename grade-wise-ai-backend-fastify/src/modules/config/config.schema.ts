@@ -2,6 +2,8 @@ import { z } from "zod";
 import { isAiSetting, ProviderEnum, PurposeEnum } from "../../ai/constants.js";
 import { normalizeEmail } from "../../utils/credentials.js";
 import { hasTwoDecimals } from "../../schemas/common.js";
+import { QUESTION_TYPES } from "../assessments/question-types/index.js";
+import type { QuestionTypeDefinition } from "../assessments/question-types/types.js";
 import { type NumberGroup, type NumbersOf, numberSettings, SETTING_GROUPS, type SettingGroup } from "./site-settings.js";
 
 export const BulkUpdateConfigsSchema = z.object({
@@ -81,11 +83,16 @@ const numbersSchema = <Group extends NumberGroup>(group: Group) =>
     ) as unknown as Record<keyof NumbersOf<Group>, z.ZodNumber>
   );
 
+/** The marks of the types whose wrong answers can cost marks. Written answers never do. */
+const PENALTY_MARKS = Object.values<QuestionTypeDefinition>(QUESTION_TYPES)
+  .filter(({ isWritten }) => !isWritten)
+  .map(({ settingsName }) => `${settingsName}Marks` as keyof NumbersOf<"exams">);
+
 export const NumbersSchemas = {
   limits: numbersSchema("limits"),
   protection: numbersSchema("protection"),
   exams: numbersSchema("exams").refine(
-    (exams) => exams.wrongAnswerMarks <= Math.min(exams.multipleChoiceMarks, exams.trueFalseMarks, exams.matchingMarks),
+    (exams) => PENALTY_MARKS.every((name) => exams.wrongAnswerMarks <= exams[name]),
     { path: ["wrongAnswerMarks"], message: "A wrong answer cannot cost more than a right one gives" }
   ),
 };

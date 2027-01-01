@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { deterministicGrade, evaluateAnswer, normalizeMatchPairs } from "./local-grading.js";
+import { deterministicGrade, evaluateAnswer } from "./local-grading.js";
+import { normalizeMatchPairs } from "../assessments/matching-pairs.js";
 import type { GeneratedQuestion } from "../../db/schema.js";
 
 function mockQuestion(partial: Partial<GeneratedQuestion>): GeneratedQuestion {

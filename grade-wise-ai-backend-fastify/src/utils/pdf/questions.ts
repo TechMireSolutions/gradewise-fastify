@@ -48,7 +48,7 @@ function drawQuestion(ctx: PaperContext, question: PrintedQuestion, options: Phy
 
   if (question.matching) renderMatching(ctx, question.matching);
   else if (question.options.length > 0) renderOptions(ctx, question.options);
-  else if (question.type === "short_answer") renderWritingLines(ctx, getLineCount(shortAnswerLines, question.marks));
+  else if (question.body === "lines") renderWritingLines(ctx, getLineCount(shortAnswerLines, question.marks));
   doc.y += 9;
 }
 

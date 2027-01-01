@@ -1,24 +1,14 @@
 /** What the app checks and corrects in the AI's questions, because a prompt cannot guarantee it. */
-import { reorderOptions, stripOwnLetters } from "../../utils/option-order.js";
 import { isRecord } from "../../ai/parse-json.js";
-import { resolveChoiceKey, toQuestionContent } from "../student-assessments/question-content.js";
-import { COMBINED_ORDER, LANGUAGE_GUIDES, trueFalseOptions, type PromptLanguage } from "./prompts/exam-languages.js";
+import { toQuestionContent } from "../student-assessments/question-content.js";
+import { COMBINED_ORDER, LANGUAGE_GUIDES, type PromptLanguage } from "./prompts/exam-languages.js";
 import type { QuestionRequest } from "./prompts/question-prompt.js";
-import { needsExactWord } from "./marking.js";
-import { isKnownQuestionType, optionCount, pairCount, type QuestionBlockLike } from "./prompts/question-types.js";
-import {
-  rawCorrectAnswer,
-  rawLeftItems,
-  rawQuestionId,
-  rawQuestionText,
-  rawRightItems,
-  type RawQuestion,
-} from "./raw-question.js";
+import { findQuestionType, isKnownQuestionType } from "./question-types/index.js";
+import type { QuestionBlockLike } from "./question-types/types.js";
+import { rawCorrectAnswer, rawQuestionId, rawQuestionText, type RawQuestion } from "./raw-question.js";
+import { asTexts } from "./text-compare.js";
 
 const textOf = (question: RawQuestion): string => String(rawQuestionText(question) ?? "").trim();
-
-export const toComparable = (text: unknown): string =>
-  String(text ?? "").toLowerCase().replace(/[\s\p{P}]+/gu, " ").trim();
 
 /** The type an AI question says it has, or null when it does not say. */
 function statedType(question: RawQuestion): string | null {
@@ -74,70 +64,22 @@ const MIN_SCRIPT_SHARE = 0.3;
 /** Shorter texts may be a name, a formula or a term. */
 const SENTENCE_WORDS = 4;
 
-const asTexts = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
-
 function isInLanguage(question: RawQuestion, questionType: string, language: PromptLanguage): boolean {
   if (language === "all") {
     const translations = question["translations"];
     if (!isRecord(translations) || !COMBINED_ORDER.every((code) => isRecord(translations[code]))) return false;
     // Without a clear key, the languages did not agree on the answer.
-    return questionType !== "multiple_choice" || resolveChoiceKey(asTexts(question["options"]), rawCorrectAnswer(question)) !== null;
+    return findQuestionType(questionType)?.hasAgreedKey?.(question) ?? true;
   }
   if (scriptShare(textOf(question), language) < MIN_SCRIPT_SHARE) return false;
   const answers = [...asTexts(question["options"]), String(rawCorrectAnswer(question) ?? "")];
   return !answers.some((text) => text.trim().split(/\s+/).length >= SENTENCE_WORDS && scriptShare(text, language) === 0);
 }
 
-function hasAskedSize(question: RawQuestion, block: QuestionBlockLike): boolean {
-  if (block.questionType === "multiple_choice") {
-    const options = asTexts(question["options"]).map(toComparable);
-    // Symbols alone, such as "+" and "-", all look empty when compared.
-    const isDifferent = new Set(options).size === options.length || options.includes("");
-    return options.length === optionCount(block) && isDifferent;
-  }
-  if (block.questionType === "matching") {
-    return [rawLeftItems(question), rawRightItems(question)].every(
-      (items) => new Set(asTexts(items)).size === pairCount(block)
-    );
-  }
-  if (block.questionType === "fill_in_the_blank") {
-    const blanks = textOf(question).match(/_{2,}/g)?.length ?? 0;
-    // Several blanks have several answers, which only the AI could compare with the key.
-    return needsExactWord(block) ? blanks === 1 : blanks > 0;
-  }
-  return true;
-}
-
 /** Whether the question is also what was asked for. If not, it is worth asking again. */
 export const isAsAsked = (question: RawQuestion, block: QuestionBlockLike, language: PromptLanguage): boolean =>
-  hasAskedSize(question, block) && isInLanguage(question, block.questionType, language);
-
-/** Mixes the choices, since models tend to put the correct one first. */
-function mixChoices(question: RawQuestion, random: () => number): RawQuestion {
-  const given = question["options"];
-  if (!Array.isArray(given) || !given.every((option) => typeof option === "string")) return question;
-  const correct = given.findIndex((option) => option.trim() === resolveChoiceKey(given, rawCorrectAnswer(question)));
-  const options = stripOwnLetters(given.map((option) => option.trim()));
-  if (correct < 0 || new Set(options).size < options.length) return question;
-
-  const order = reorderOptions(options, random).map((option) => options.indexOf(option));
-  const inOrder = (list: readonly string[]) => order.map((index) => String(list[index]));
-  const { translations } = question;
-  return {
-    ...question,
-    options: inOrder(options),
-    correct_answer: options[correct],
-    ...(isRecord(translations) && {
-      translations: Object.fromEntries(
-        Object.entries(translations).map(([code, own]) => {
-          const list = isRecord(own) ? stripOwnLetters(asTexts(own["options"])) : [];
-          if (!isRecord(own) || list.length !== options.length) return [code, own];
-          return [code, { ...own, options: inOrder(list), correct_answer: list[correct] }];
-        })
-      ),
-    }),
-  };
-}
+  (findQuestionType(block.questionType)?.hasAskedSize?.(question, block) ?? true) &&
+  isInLanguage(question, block.questionType, language);
 
 /** The question as it is kept: without the AI's reasoning, and with its choices in a fair order. */
 export function finishQuestion(
@@ -147,7 +89,5 @@ export function finishQuestion(
   random: () => number = Math.random
 ): RawQuestion {
   const { reason: _reason, ...kept } = question;
-  if (questionType === "multiple_choice") return mixChoices(kept, random);
-  if (questionType === "true_false") return { ...kept, options: trueFalseOptions(language) };
-  return kept;
+  return findQuestionType(questionType)?.finish?.(kept, language, random) ?? kept;
 }

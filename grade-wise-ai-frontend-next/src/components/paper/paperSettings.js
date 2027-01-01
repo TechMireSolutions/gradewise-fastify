@@ -1,4 +1,5 @@
 import { getQuestionType } from "../../utils/questionTypes.js";
+import { getPaperBody } from "./paperModalHelpers.js";
 
 /** Choices of text across the page. "custom" prints `watermarkText`. */
 export const WATERMARKS = ["none", "confidential", "sample", "custom"];
@@ -162,16 +163,17 @@ export function getPaperFacts(assessment, questions, language, attempts = {}) {
     blocks.length > 0
       ? sum(sections.map(({ type, count }) => count * (secondsByType[type] ?? 60) * (shares[type] ?? 1)))
       : 0;
-  const types = new Set(sections.map(({ type }) => type));
+  const bodies = new Set(sections.map(({ type }) => getPaperBody(type)));
   return {
     sections,
-    types,
+    /** Whether any question is answered on empty lines. */
+    hasAnswerLines: bodies.has("lines"),
     /** The attempts that still fit the questions. */
     attempts: Object.fromEntries(chosen.map(({ type }) => [type, attempts[type]])),
     totalMarks: Number(sum(sections.map(({ type, marks }) => marks * (shares[type] ?? 1))).toFixed(2)),
     duration: seconds > 0 ? formatPaperDuration(seconds, language) : "",
     /** Whether an answer sheet would have any circles to fill in. */
-    hasBubbles: types.has("multiple_choice") || types.has("true_false"),
+    hasBubbles: bodies.has("choices") || bodies.has("true_false"),
   };
 }
 

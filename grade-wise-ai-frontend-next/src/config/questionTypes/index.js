@@ -1,0 +1,62 @@
+import { fillInTheBlank } from "./fillInTheBlank.js";
+import { matching } from "./matching.js";
+import { multipleChoice } from "./multipleChoice.js";
+import { shortAnswer } from "./shortAnswer.js";
+import { trueFalse } from "./trueFalse.js";
+
+/**
+ * The question types, in the order that forms and settings list them. No React here.
+ * The backend has its half in `src/modules/assessments/question-types/`; both are tested with
+ * its `question-types.cases.json`.
+ *
+ * To add one: its definition here, its names in `reportLabels.js` and `paperTranslations.js`, and its
+ * component in `EXAM_ANSWERS` and `PREVIEW_ANSWERS`.
+ *
+ * @typedef {object} QuestionTypeDefinition
+ * @property {string} settingsName starts the names of its time and marks in the dashboard
+ * @property {string[]} [aliases] other names that stored questions may have
+ * @property {{ count: number, seconds: number, marks: number }} defaults of a new block
+ * @property {object} [size] the number that a block of this type also asks for. `fields` maps its names in the form to those in the API.
+ * @property {{ text: string, className: string }} [info] what the form says instead of asking for a size
+ * @property {object} [marking] its one setting, as `{ [setting]: value }`. `choice` is a yes or no.
+ * @property {(marking?: object) => boolean} [isMarkedByAi] such answers never lose marks
+ * @property {(marking, penalty: number, text: object) => string[]} [getNotes] what makes an answer right, for students
+ * @property {(block: object) => number} [countGuesses] how many answers a guess chooses from
+ * @property {"choices" | "true_false" | "columns" | "lines" | "gap"} paper what is printed under the question
+ * @property {boolean} [isTypedAnswer] answered in the student's own words
+ * @property {boolean} [hasBlanksInText] answered inside the question's text
+ * @property {(answer: string) => boolean} [isAnswered] when not every stored text is an answer
+ * @property {(answer, options: any[]) => string | null} [toReadable] null when it can be shown as it is
+ */
+
+/** @type {Record<string, QuestionTypeDefinition>} */
+export const QUESTION_TYPES = {
+  multiple_choice: multipleChoice,
+  short_answer: shortAnswer,
+  true_false: trueFalse,
+  fill_in_the_blank: fillInTheBlank,
+  matching,
+};
+
+export const QUESTION_TYPE_NAMES = Object.keys(QUESTION_TYPES);
+
+/** What a new block or question is, and what stands in where a stored one names no type. */
+export const DEFAULT_QUESTION_TYPE = "multiple_choice";
+
+/** Undefined for a name that is not a type, as old results may have. */
+export const findQuestionType = (type) => (Object.hasOwn(QUESTION_TYPES, type) ? QUESTION_TYPES[type] : undefined);
+
+/** `count` as the block fields that hold the size of this type. */
+export const toSizeFields = ({ fields }, count) => Object.fromEntries(Object.keys(fields).map((field) => [field, count]));
+
+/** The size that a block has: in its first field, or in the other one in old drafts. */
+export const getSize = ({ fields }, block) =>
+  Object.keys(fields).map((field) => block[field]).find((value) => value !== null && value !== undefined);
+
+/** The dashboard's defaults of every type, by the names they are saved under. */
+export const QUESTION_TYPE_SETTINGS = Object.fromEntries(
+  Object.values(QUESTION_TYPES).flatMap(({ settingsName, defaults }) => [
+    [`${settingsName}Seconds`, defaults.seconds],
+    [`${settingsName}Marks`, defaults.marks],
+  ])
+);

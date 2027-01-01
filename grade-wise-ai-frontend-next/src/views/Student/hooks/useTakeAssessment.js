@@ -20,7 +20,7 @@ import {
   validateByok,
 } from "@/utils/gradingProviders.js";
 import { getResultsPath } from "@/utils/studentAssessments.js";
-import { getQuestionType } from "@/utils/questionTypes.js";
+import { isQuestionAnswered } from "@/utils/questionTypes.js";
 
 const AUTO_SUBMIT_READY = { failedTries: 0, stopped: false };
 const AUTO_SUBMIT_TOAST = { id: "exam-auto-submit" };
@@ -222,24 +222,6 @@ export default function useTakeAssessment() {
     },
     [assessmentQuestions.length]
   );
-
-  const isQuestionAnswered = useCallback((question) => {
-    if (!question) return false;
-    const raw = question.answer;
-    if (raw === null || raw === undefined) return false;
-    const str = String(raw).trim();
-    if (!str) return false;
-    if (getQuestionType(question) === "matching") {
-      try {
-        const parsed = JSON.parse(str);
-        if (Array.isArray(parsed)) return parsed.length > 0;
-        if (parsed && typeof parsed === "object") return Object.keys(parsed).length > 0;
-      } catch {
-        return true;
-      }
-    }
-    return true;
-  }, []);
 
   const answeredCount = assessmentQuestions.reduce(
     (count, q) => count + (isQuestionAnswered(q) ? 1 : 0),

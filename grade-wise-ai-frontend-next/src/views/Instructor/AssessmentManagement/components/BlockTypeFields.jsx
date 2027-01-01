@@ -1,9 +1,12 @@
 "use client";
 
+import { cn } from "@/lib/cn.js";
 import { Input, Label } from "@/components/ui/index.js";
 import FormFieldError from "@/components/ui/FormFieldError.jsx";
-import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { getSize } from "@/config/questionTypes/index.js";
+import { getTypeMeta } from "../utils/questionBlockTypes.js";
 
+/** How large each question is, for the types that have a size, or a few words about the type. */
 export default function BlockTypeFields({
   block,
   index,
@@ -12,92 +15,36 @@ export default function BlockTypeFields({
   onBlur,
   disabled = false,
 }) {
-  const { questionType, numOptions, leftCount, rightCount } = block;
+  const { size, info } = getTypeMeta(block.questionType);
 
-  if (questionType === "multiple_choice") {
-    const fieldId = `options-${index}`;
-    return (
-      <div>
-        <Label htmlFor={fieldId}>Options per Question</Label>
-        <Input
-          type="number"
-          inputMode="numeric"
-          id={fieldId}
-          name={`numOptions-${index}`}
-          hasIcon={false}
-          min={ASSESSMENT_LIMITS.MIN_OPTIONS}
-          max={ASSESSMENT_LIMITS.MAX_OPTIONS}
-          step="1"
-          value={numOptions ?? ""}
-          error={Boolean(errors[fieldId])}
-          aria-describedby={errors[fieldId] ? `${fieldId}-error` : undefined}
-          onChange={(e) => onChange(index, "numOptions", e.target.value)}
-          onBlur={() => onBlur?.(index, "numOptions")}
-          disabled={disabled}
-          required
-        />
-        <p className="mt-1 text-xs text-muted-foreground">
-          Standard is 4 choices (A, B, C, D). Range: {ASSESSMENT_LIMITS.MIN_OPTIONS}–{ASSESSMENT_LIMITS.MAX_OPTIONS}.
-        </p>
-        <FormFieldError id={`${fieldId}-error`} message={errors[fieldId]} />
-      </div>
-    );
+  if (!size) {
+    return info ? <div className={cn("rounded-lg border p-3.5 text-xs text-pretty", info.className)}>{info.text}</div> : null;
   }
 
-  if (questionType === "matching") {
-    const fieldId = `left-count-${index}`;
-    const pairCount = leftCount ?? rightCount ?? 4;
-    return (
-      <div>
-        <Label htmlFor={fieldId}>Matching Pairs (Left ↔ Right)</Label>
-        <Input
-          type="number"
-          inputMode="numeric"
-          id={fieldId}
-          name={`leftCount-${index}`}
-          hasIcon={false}
-          min={ASSESSMENT_LIMITS.MIN_PAIRS}
-          max={ASSESSMENT_LIMITS.MAX_PAIRS}
-          step="1"
-          value={pairCount}
-          error={Boolean(errors[fieldId])}
-          aria-describedby={errors[fieldId] ? `${fieldId}-error` : undefined}
-          onChange={(e) => onChange(index, "leftCount", e.target.value)}
-          onBlur={() => onBlur?.(index, "leftCount")}
-          disabled={disabled}
-          required
-        />
-        <p className="mt-1 text-xs text-muted-foreground text-pretty">
-          Equal items on both sides (1-to-1 pairs) — each left item matches one right item.
-        </p>
-        <FormFieldError id={`${fieldId}-error`} message={errors[fieldId]} />
-      </div>
-    );
-  }
-
-  if (questionType === "short_answer") {
-    return (
-      <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs text-emerald-700 dark:text-emerald-300 text-pretty">
-        Questions answered in 1 to 3 sentences, which the AI marks.
-      </div>
-    );
-  }
-
-  if (questionType === "true_false") {
-    return (
-      <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 p-3.5 text-xs text-amber-700 dark:text-amber-300 text-pretty">
-        AI will generate factual statements requiring True or False evaluation.
-      </div>
-    );
-  }
-
-  if (questionType === "fill_in_the_blank") {
-    return (
-      <div className="rounded-lg border border-primary/25 bg-primary/5 p-3.5 text-xs text-primary text-pretty">
-        Sentences with one missing word or short phrase.
-      </div>
-    );
-  }
-
-  return null;
+  const [field] = Object.keys(size.fields);
+  const fieldId = `${size.inputId}-${index}`;
+  return (
+    <div>
+      <Label htmlFor={fieldId}>{size.label}</Label>
+      <Input
+        type="number"
+        inputMode="numeric"
+        id={fieldId}
+        name={`${field}-${index}`}
+        hasIcon={false}
+        min={size.min}
+        max={size.max}
+        step="1"
+        value={getSize(size, block) ?? ""}
+        error={Boolean(errors[fieldId])}
+        aria-describedby={errors[fieldId] ? `${fieldId}-error` : undefined}
+        onChange={(e) => onChange(index, field, e.target.value)}
+        onBlur={() => onBlur?.(index, field)}
+        disabled={disabled}
+        required
+      />
+      <p className="mt-1 text-xs text-muted-foreground text-pretty">{size.hint}</p>
+      <FormFieldError id={`${fieldId}-error`} message={errors[fieldId]} />
+    </div>
+  );
 }

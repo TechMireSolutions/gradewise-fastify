@@ -13,7 +13,17 @@ import MatchingRenderer from "./types/MatchingRenderer.jsx";
 import FormulaText from "@/components/assessments/FormulaText.jsx";
 import InlineBlanks from "@/components/assessments/InlineBlanks.jsx";
 import QuestionMarking from "./QuestionMarking.jsx";
+import { DEFAULT_QUESTION_TYPE, findQuestionType } from "@/config/questionTypes/index.js";
 import { getQuestionType } from "@/utils/questionTypes.js";
+
+/** How each type is answered. */
+const EXAM_ANSWERS = {
+  multiple_choice: MultipleChoiceRenderer,
+  true_false: TrueFalseRenderer,
+  short_answer: ShortAnswerRenderer,
+  fill_in_the_blank: FillInBlankRenderer,
+  matching: MatchingRenderer,
+};
 
 export default function ExamQuestionCard({
   question,
@@ -26,13 +36,13 @@ export default function ExamQuestionCard({
   const missingWordLabel = getExamTranslation(language, "missingWord");
 
   const rawText = question.question_text || question.questionText || "";
-  const questionType = getQuestionType(question) || "multiple_choice";
-  const isFillInBlank = questionType === "fill_in_the_blank";
+  const questionType = getQuestionType(question) || DEFAULT_QUESTION_TYPE;
+  const Answer = EXAM_ANSWERS[questionType];
 
-  const { runs: blankRuns, blankCount } = isFillInBlank
+  const { runs: blankRuns, blankCount } = findQuestionType(questionType)?.hasBlanksInText
     ? splitBlankRuns(rawText)
     : { runs: [], blankCount: 0 };
-  const blankValues = isFillInBlank && blankCount > 0 ? parseBlankValues(question.answer, blankCount) : [];
+  const blankValues = blankCount > 0 ? parseBlankValues(question.answer, blankCount) : [];
 
   const handleInlineBlankChange = (blankIdx, val) => {
     if (blankCount <= 1) {
@@ -47,7 +57,7 @@ export default function ExamQuestionCard({
   return (
     <div dir={isRTL ? "rtl" : "ltr"} className={cn(card, "@container p-4 sm:p-8 space-y-5 sm:space-y-6")}>
       <div className={cn(panel, "text-center px-3 py-5 sm:px-5 sm:py-6")}>
-        {isFillInBlank && blankCount > 0 ? (
+        {blankCount > 0 ? (
           <div className={cn("text-lg sm:text-xl font-semibold text-foreground leading-loose text-balance", examText)}>
             <InlineBlanks
               runs={blankRuns}
@@ -66,25 +76,7 @@ export default function ExamQuestionCard({
 
       <QuestionMarking question={{ ...question, questionType }} language={language} />
 
-      {questionType === "multiple_choice" && (
-        <MultipleChoiceRenderer question={question} onAnswer={onAnswer} />
-      )}
-
-      {questionType === "true_false" && (
-        <TrueFalseRenderer question={question} onAnswer={onAnswer} />
-      )}
-
-      {questionType === "short_answer" && (
-        <ShortAnswerRenderer question={question} onAnswer={onAnswer} />
-      )}
-
-      {isFillInBlank && blankCount === 0 && (
-        <FillInBlankRenderer question={question} onAnswer={onAnswer} />
-      )}
-
-      {questionType === "matching" && (
-        <MatchingRenderer question={question} onAnswer={onAnswer} />
-      )}
+      {Answer && blankCount === 0 && <Answer question={question} onAnswer={onAnswer} />}
     </div>
   );
 }

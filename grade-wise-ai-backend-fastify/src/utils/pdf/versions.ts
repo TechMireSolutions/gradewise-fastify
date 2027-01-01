@@ -2,11 +2,15 @@ import { reorderOptions, stripOwnLetters } from "../option-order.js";
 import { seededRandom, shuffledOutOfOrder } from "../shuffle.js";
 import { getPrintedMatchingColumns, optionLetter, type PrintedMatchingColumns } from "./matching-columns.js";
 import type { LangLabels, PaperQuestion } from "./types.js";
+import { findQuestionType, isKnownQuestionType, QUESTION_TYPE_NAMES } from "../../modules/assessments/question-types/index.js";
+import type { PaperBody } from "../../modules/assessments/question-types/types.js";
 
 /** A question exactly as one version of the paper prints it. */
 export interface PrintedQuestion {
   number: number;
   type: string;
+  /** Undefined for a type the app does not know. */
+  body: PaperBody | undefined;
   text: string;
   marks: number;
   options: string[];
@@ -26,27 +30,26 @@ export interface PrintedSection {
   questions: PrintedQuestion[];
 }
 
-const SECTION_TYPE_ORDER = ["multiple_choice", "true_false", "fill_in_the_blank", "short_answer", "matching"];
-const TYPES_WITHOUT_OPTIONS = new Set(["fill_in_the_blank", "short_answer", "matching"]);
+const getBody = (type: string) => findQuestionType(type)?.paper;
 
 const normalize = (value: string) => value.trim().toLowerCase();
 
-function getOptions(q: PaperQuestion, type: string, lbl: LangLabels): string[] {
-  if (TYPES_WITHOUT_OPTIONS.has(type)) return [];
+function getOptions(q: PaperQuestion, body: PaperBody | undefined, lbl: LangLabels): string[] {
+  if (body === "columns" || body === "lines" || body === "gap") return [];
   const options = stripOwnLetters((q.options ?? []).map((option) => option.trim()));
-  if (type !== "true_false") return options;
+  if (body !== "true_false") return options;
   const isPlainEnglish = options.every((option) => /^(?:true|false)$/i.test(option));
   return options.length !== 2 || isPlainEnglish ? lbl.trueFalseOptions : options;
 }
 
 /** Which choice is correct, given as its text, its letter or, for true/false, in English. */
-function findCorrectOption(answer: string, options: string[], original: string[], type: string): number {
+function findCorrectOption(answer: string, options: string[], original: string[], body: PaperBody | undefined): number {
   const wanted = normalize(answer);
   for (const list of [options, original]) {
     const index = list.findIndex((option) => normalize(option) === wanted);
     if (index !== -1) return index;
   }
-  if (type === "true_false") return wanted === "true" ? 0 : wanted === "false" ? 1 : -1;
+  if (body === "true_false") return wanted === "true" ? 0 : wanted === "false" ? 1 : -1;
   const letter = /^\(?([a-h])[.):]?$/.exec(wanted)?.[1];
   const index = letter ? letter.charCodeAt(0) - 97 : -1;
   return index < options.length ? index : -1;
@@ -72,24 +75,25 @@ function printQuestion(q: PaperQuestion, type: string, version: number, lbl: Lan
   // The same question and version always give the same order, so the paper, its
   // preview and its answer key agree.
   const random = seededRandom(`${version}|${q.questionText}`);
+  const body = getBody(type);
   const cleaned = cleanQuestionText(q.questionText || "");
-  const text = type === "fill_in_the_blank" ? addMissingBlank(cleaned) : cleaned;
-  if (type === "matching") {
+  const text = body === "gap" ? addMissingBlank(cleaned) : cleaned;
+  if (body === "columns") {
     const matching = getPrintedMatchingColumns(q, lbl, random);
-    return { type, text, marks: q.marks, options: [], matching, answer: matching.answer };
+    return { type, body, text, marks: q.marks, options: [], matching, answer: matching.answer };
   }
 
-  const original = getOptions(q, type, lbl);
+  const original = getOptions(q, body, lbl);
   const answer = q.correctAnswer?.trim() || undefined;
-  const correct = answer ? findCorrectOption(answer, original, q.options ?? [], type) : -1;
+  const correct = answer ? findCorrectOption(answer, original, q.options ?? [], body) : -1;
   const options =
-    version > 0 && type === "multiple_choice" ? reorderOptions(original, random) : original;
-  if (correct === -1) return { type, text, marks: q.marks, options, answer };
+    version > 0 && body === "choices" ? reorderOptions(original, random) : original;
+  if (correct === -1) return { type, body, text, marks: q.marks, options, answer };
 
   const correctText = original[correct]!;
   const correctIndex = options.indexOf(correctText);
   const letter = optionLetter(lbl, correctIndex);
-  return { type, text, marks: q.marks, options, answer: `${letter}. ${correctText}`, correctIndex };
+  return { type, body, text, marks: q.marks, options, answer: `${letter}. ${correctText}`, correctIndex };
 }
 
 function sectionTitle(type: string, lbl: LangLabels): string {
@@ -128,9 +132,9 @@ export function buildPaperVersion(
     const type = (question.questionType || "multiple_choice").toLowerCase();
     byType.set(type, [...(byType.get(type) ?? []), question]);
   }
-  const types = [
-    ...SECTION_TYPE_ORDER.filter((type) => byType.has(type)),
-    ...[...byType.keys()].filter((type) => !SECTION_TYPE_ORDER.includes(type)),
+  const types: string[] = [
+    ...QUESTION_TYPE_NAMES.filter((type) => byType.has(type)),
+    ...[...byType.keys()].filter((type) => !isKnownQuestionType(type)),
   ];
 
   let number = 1;

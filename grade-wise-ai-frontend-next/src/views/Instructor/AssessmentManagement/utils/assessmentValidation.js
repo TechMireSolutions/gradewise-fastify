@@ -1,4 +1,5 @@
 import { ASSESSMENT_LIMITS as LIMITS, hasTwoDecimals } from "../../../../config/assessmentRules.js";
+import { findQuestionType, getSize } from "../../../../config/questionTypes/index.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getScheduleErrors } from "./assessmentSchedule.js";
 import { getCriteriaError } from "./blockMarking.js";
@@ -48,12 +49,8 @@ function getBlockErrors(block) {
     LIMITS.MAX_DURATION,
     `Enter ${LIMITS.MIN_DURATION} to ${LIMITS.MAX_DURATION} seconds, as a whole number.`
   );
-  if (block.questionType === "multiple_choice") {
-    checkWhole("options", block.numOptions, LIMITS.MIN_OPTIONS, LIMITS.MAX_OPTIONS);
-  }
-  if (block.questionType === "matching") {
-    checkWhole("left-count", block.leftCount ?? block.rightCount, LIMITS.MIN_PAIRS, LIMITS.MAX_PAIRS);
-  }
+  const size = findQuestionType(block.questionType)?.size;
+  if (size) checkWhole(size.inputId, getSize(size, block), size.min, size.max);
 
   Object.assign(errors, getMarkingErrors(block));
 

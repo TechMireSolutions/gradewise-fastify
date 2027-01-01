@@ -8,12 +8,8 @@ import { formatBookIdentityCard, uniqueBookIdentities } from "../book-identity-c
 import { criterionName, getCriteria } from "../marking.js";
 import { type SourcePage, formatPageLabel } from "../source-pages.js";
 import { describeLanguage, languageName, normalizeLang } from "./exam-languages.js";
-import {
-  type QuestionBlockLike,
-  describeQuestionType,
-  exampleQuestion,
-  questionTypeRule,
-} from "./question-types.js";
+import type { QuestionBlockLike } from "../question-types/types.js";
+import { describeQuestionType, exampleQuestion, questionTypeRule, showsMarks } from "./question-types.js";
 
 /** One question to write. */
 export interface QuestionRequest {
@@ -125,7 +121,7 @@ function describeRequests(requests: QuestionRequest[], pages: SourcePage[]): str
       });
       return [
         `- ${formatQuestionIds(own.map(({ index }) => index))}: ${describeQuestionType(block)}${
-          block.questionType === "short_answer" ? `, ${marks} mark${marks === 1 ? "" : "s"} each` : ""
+          showsMarks(block.questionType) ? `, ${marks} mark${marks === 1 ? "" : "s"} each` : ""
         }`,
         criteria.length > 0 &&
           `  Marked on: ${criteria.map((one) => `${criterionName(one)} ${one.weight}%${one.description ? ` (${one.description})` : ""}`).join(", ")}. Give students a chance to earn each of these.`,

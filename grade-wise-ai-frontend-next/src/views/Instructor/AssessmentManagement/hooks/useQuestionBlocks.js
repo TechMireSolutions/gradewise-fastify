@@ -2,20 +2,18 @@ import { useCallback, useState } from "react";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { changeBlockField, settleBlockField } from "../utils/assessmentFormValues.js";
 import { focusBlock, focusField } from "../utils/focusField.js";
-import { createBlockForType, getTypeMeta } from "../utils/questionBlockTypes.js";
+import { createBlockForType, findSizeByField, getTypeMeta } from "../utils/questionBlockTypes.js";
 import { createUniqueId } from "../utils/uniqueId.js";
 
 /** The id of each block field's input, which is also its key in the validation errors. */
 const FIELD_ID_PREFIX = {
   durationPerQuestion: "duration",
-  numOptions: "options",
-  leftCount: "left-count",
   marking: "criteria",
 };
 
 /** The question blocks of the assessment form. `onEdit` runs when they no longer match a template. */
 export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
-  const [questionBlocks, setQuestionBlocks] = useState(() => [createBlockForType("multiple_choice")]);
+  const [questionBlocks, setQuestionBlocks] = useState(() => [createBlockForType()]);
   const canAdd = questionBlocks.length < ASSESSMENT_LIMITS.MAX_BLOCKS;
 
   const editBlocks = useCallback(
@@ -34,7 +32,7 @@ export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
 
   const settleBlock = useCallback(
     (index, field) => {
-      markTouched(`${FIELD_ID_PREFIX[field] ?? field}-${index}`);
+      markTouched(`${FIELD_ID_PREFIX[field] ?? findSizeByField(field)?.inputId ?? field}-${index}`);
       setQuestionBlocks((prev) => prev.map((block, i) => (i === index ? settleBlockField(block, field) : block)));
     },
     [markTouched]
