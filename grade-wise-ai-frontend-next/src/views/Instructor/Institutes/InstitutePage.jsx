@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FaChalkboardTeacher, FaClipboardList, FaCog, FaLayerGroup, FaUserGraduate, FaUserTie } from "react-icons/fa";
+import { FaChalkboardTeacher, FaChartLine, FaClipboardList, FaCog, FaLayerGroup, FaUserGraduate, FaUserTie } from "react-icons/fa";
 import { useQueryClient } from "@tanstack/react-query";
 import { INSTITUTES_KEY, useInstitute } from "@/hooks/useInstitutes.js";
 import useStudentImport from "@/components/student-import/hooks/useStudentImport.js";
@@ -17,12 +17,14 @@ import AssessmentsPanel from "./components/AssessmentsPanel.jsx";
 import ClassesPanel from "./components/ClassesPanel.jsx";
 import ExamList from "../Exams/components/ExamList.jsx";
 import SettingsPanel from "./components/SettingsPanel.jsx";
+import AnalyticsPanel from "./components/AnalyticsPanel.jsx";
 import StaffPanel from "./components/StaffPanel.jsx";
 import StudentsPanel from "./components/StudentsPanel.jsx";
 
 const TABS = [
   { value: "assessments", label: "Assessments", icon: FaClipboardList },
   { value: "exams", label: "Exams", icon: FaLayerGroup },
+  { value: "analytics", label: "Analytics", icon: FaChartLine, isForManagers: true },
   { value: "classes", label: "Classes", icon: FaChalkboardTeacher },
   { value: "students", label: "Students", icon: FaUserGraduate },
   { value: "staff", label: "Staff", icon: FaUserTie, isForManagers: true },
@@ -86,6 +88,7 @@ export default function InstitutePage() {
               }
             />
           )}
+          {tab === "analytics" && <AnalyticsPanel institute={institute} />}
           {tab === "classes" && <ClassesPanel institute={institute} onOpenClass={(value) => open("students", String(value))} />}
           {tab === "students" && (
             <StudentsPanel

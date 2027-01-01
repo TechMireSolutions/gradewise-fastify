@@ -16,13 +16,13 @@ export default function StudentRecommendations({ items = [] }) {
       <ul className="space-y-3">
         {items.map((item) => (
           <li
-            key={item.assessmentTitle}
+            key={item.assessmentId}
             className="flex items-center justify-between gap-3 rounded-lg border border-border bg-input p-4"
           >
             <span className="min-w-0 break-words text-sm font-medium text-foreground" dir="auto">
-              {item.assessmentTitle}
+              {item.title}
             </span>
-            <StatusBadge variant="warning">{item.scorePercentage}%</StatusBadge>
+            <StatusBadge variant="warning">{item.percentage}%</StatusBadge>
           </li>
         ))}
       </ul>

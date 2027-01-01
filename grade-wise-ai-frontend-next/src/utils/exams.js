@@ -80,6 +80,16 @@ export const SUBJECT_STATES = {
 export const describeSubjectResult = ({ state, score, totalMarks }) =>
   state === "done" || state === "grading" ? `${score} / ${totalMarks}` : SUBJECT_STATES[state];
 
+/** The same for the student's own list, with the verdict. Nothing about marks before the release. */
+export function describeOwnSubject({ isReleased }, subject) {
+  if (!isReleased) return SUBJECT_STATES[subject.state];
+  return [
+    describeSubjectResult(subject),
+    subject.state === "grading" && "still being graded",
+    subject.isPassed != null && (subject.isPassed ? "passed" : `failed (pass mark ${subject.passPercent}%)`),
+  ].filter(Boolean).join(", ");
+}
+
 export const describeVerdict = ({ isPassed, isFinal }) =>
   isPassed == null ? (isFinal ? "—" : "So far") : isPassed ? "Passed" : "Failed";
 

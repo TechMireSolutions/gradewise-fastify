@@ -44,6 +44,7 @@ export function getNavItems(user, pathname, institutes = []) {
       return [
         { id: "dashboard", name: "Dashboard", shortName: "Dashboard", href: "/admin/dashboard", iconKey: "dashboard" },
         { id: "institutes", name: "Institutes", shortName: "Institutes", href: "/admin/institutes", iconKey: "institutes" },
+        { id: "analytics", name: "Analytics", shortName: "Analytics", href: "/admin/analytics", iconKey: "chart" },
         profileLink,
       ];
     case "instructor":

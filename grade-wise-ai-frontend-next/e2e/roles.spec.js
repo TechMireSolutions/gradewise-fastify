@@ -16,8 +16,10 @@ const PAGES = [
   ["/instructor/students", "instructor"],
   ["/instructor/assessments/analytics", "instructor"],
   ["/instructor/institutes", "instructor"],
+  ["/instructor/analytics", "instructor"],
   ["/admin/dashboard", "admin"],
   ["/admin/institutes", "admin"],
+  ["/admin/analytics", "admin"],
   ["/super-admin/dashboard", "super_admin"],
   ["/super-admin/users", "super_admin"],
   ["/super-admin/api-config", "super_admin"],
@@ -39,7 +41,8 @@ const emptyApi = (url) => {
     return { users: { total: 0 }, assessments: { total: 0, executed: 0 }, attempts: { total: 0, completed: 0, averageScore: 0 } };
   }
   if (url.endsWith("/byok-policy")) return { instructor: "optional", student: "optional" };
-  if (/\/(assessments|recommendations|students)(\?|$)/.test(url)) return [];
+  if (url.includes("/admin/analytics")) return { completed: 0, progress: [], institutes: [], teachers: [] };
+  if (/\/(assessments|students)(\?|$)/.test(url)) return [];
   return undefined;
 };
 

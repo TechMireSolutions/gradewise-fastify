@@ -3,7 +3,11 @@
 import { page, pageInner } from "@/lib/ui.js";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import ErrorState from "@/components/ui/ErrorState.jsx";
+import { MONTHLY_CHART } from "@/components/analytics/AnalyticsContent.jsx";
+import ResultsSnapshot from "@/components/analytics/ResultsSnapshot.jsx";
+import { useTeacherSummary } from "@/hooks/useAnalytics.js";
 import { useMyInstitutes } from "@/hooks/useInstitutes.js";
+import { toMonthPoints } from "@/utils/analytics.js";
 import InstituteKeyNotice from "./Institutes/components/InstituteKeyNotice.jsx";
 import useInstructorDashboard from "./hooks/useInstructorDashboard.js";
 import AssignedWork from "./components/AssignedWork.jsx";
@@ -31,6 +35,7 @@ function InstructorDashboard() {
     dialogs,
   } = useInstructorDashboard();
   const { institutes } = useMyInstitutes();
+  const { data: summary } = useTeacherSummary();
 
   return (
     <div className={page}>
@@ -53,6 +58,13 @@ function InstructorDashboard() {
         )}
 
         <AssignedWork assessments={assessments} />
+        <ResultsSnapshot
+          title="Results of your students"
+          figures={summary}
+          points={toMonthPoints(summary?.progress)}
+          chart={MONTHLY_CHART}
+          href="/instructor/analytics"
+        />
         <InstructorQuickActions />
 
         <InstructorRecentAssessments

@@ -17,11 +17,11 @@ export function countAssessments(assessments = []) {
   return { total: assessments.length, completed, pending: assessments.length - completed };
 }
 
-/** Whose exam it is, for the student: an institute's, or a private teacher's. */
-export const getSource = ({ instituteId, instituteName, instructorName }) =>
+/** Whose exam it is, for the student: an institute's, or a private teacher's. The server understands `key` as `source`. */
+export const getSource = ({ instituteId, instituteName, instructorId, instructorName }) =>
   instituteId
     ? { key: `institute-${instituteId}`, label: instituteName }
-    : { key: `teacher-${instructorName}`, label: instructorName };
+    : { key: `teacher-${instructorId}`, label: instructorName };
 
 /** Every source in the list, each once, by name. */
 export function listSources(assessments = []) {

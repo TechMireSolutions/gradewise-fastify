@@ -220,20 +220,22 @@ describe("Admin Service Logic", () => {
   it("getAdminOverviewService aggregates metrics", async () => {
     const mockUserCounts = { total: 10, admins: 2, instructors: 3, students: 5, superAdmins: 1, verified: 8, unverified: 2 };
     const mockAssessmentCounts = { total: 4, executed: 2 };
-    const mockAttemptCounts = { total: 20, completed: 18, avgScore: "78.4" };
+    const mockAttemptCounts = { total: 20, completed: 18 };
 
     const where = vi.fn().mockReturnValue([mockUserCounts]);
     const attemptsWhere = vi.fn().mockReturnValue([mockAttemptCounts]);
     let callCount = 0;
     vi.spyOn(db, "select").mockImplementation(() => {
-      callCount = (callCount % 3) + 1;
+      callCount = (callCount % 4) + 1;
       return {
         from: vi.fn().mockReturnValue(
           callCount === 1
             ? { where }
             : callCount === 2
             ? [mockAssessmentCounts]
-            : { where: attemptsWhere }
+            : callCount === 3
+            ? { where: attemptsWhere }
+            : [{ average: 78.4 }]
         ),
       } as never;
     });

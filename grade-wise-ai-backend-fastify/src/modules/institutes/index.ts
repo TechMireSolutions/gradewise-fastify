@@ -3,8 +3,10 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireAdmin, requireInstructor } from "../../hooks/guards.js";
 import { perIpRateLimit, perUserRateLimit } from "../../plugins/rate-limit.js";
 import { IdParamSchema, SaveGeminiKeySchema } from "../../schemas/common.js";
+import { InstituteAnalyticsQuerySchema } from "../analytics/analytics.schema.js";
 import { requireInstituteOwner } from "./institute-access.js";
 import { removeInstituteKey, saveInstituteKey, testInstituteKey } from "./institute-ai-key.service.js";
+import { getInstituteAnalyticsService, getInstituteStudentReportService } from "./institute-analytics.service.js";
 import {
   addClassMembersService,
   copyClassService,
@@ -70,6 +72,22 @@ export default async function institutesModule(app: FastifyInstance) {
     schema: { body: AcceptInvitationSchema },
   }, async ({ body }, reply) =>
     reply.send({ success: true, data: await acceptInvitationService(body) })
+  );
+
+  // ─── Results, for the owner and admins ──────────────────────────────────────
+
+  f.get("/:id/analytics", {
+    preHandler: requireInstructor(),
+    schema: { params: IdParamSchema, querystring: InstituteAnalyticsQuerySchema },
+  }, async ({ params, query, user }, reply) =>
+    reply.send({ success: true, data: await getInstituteAnalyticsService(params.id, query, user) })
+  );
+
+  f.get("/:id/analytics/students/:userId", {
+    preHandler: requireInstructor(),
+    schema: { params: UserParamsSchema },
+  }, async ({ params, user }, reply) =>
+    reply.send({ success: true, data: await getInstituteStudentReportService(params.id, params.userId, user) })
   );
 
   // ─── Institutes ─────────────────────────────────────────────────────────────

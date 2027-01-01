@@ -91,4 +91,5 @@ The look is an exam paper: plain paper surfaces, fountain-pen ink (`primary`) fo
 
 - Unit: `node --test`, `src/**/*.test.js`. E2E: Playwright in `e2e/`.
 - After a build under local PM2, run `npx pm2 restart all`, or stale chunks are served.
+- Analytics pages are built from `components/analytics/`: `AnalyticsContent` (loading, errors, figures, monthly line), `AnalyticsTable` (search, pages, CSV) and `ProgressChart` (SVG line with arrow keys and a table). PDF reports start with `createReport` (`utils/reportPage.js`).
 - Do not reintroduce `chart.js`, `recharts`, `lodash`, `html2canvas` or `@react-oauth/google`.

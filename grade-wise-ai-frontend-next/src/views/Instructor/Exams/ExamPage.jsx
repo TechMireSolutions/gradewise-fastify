@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { FaArrowLeft, FaChartBar, FaClipboardList, FaEdit, FaTrash, FaUserGraduate } from "react-icons/fa";
 import { btn, page, pageInner } from "@/lib/ui.js";
 import { deleteExamApi, updateExamApi } from "@/features/exams/api.js";
@@ -33,7 +33,8 @@ export default function ExamPage() {
   const { id } = useParams();
   const router = useRouter();
   const { data: exam, isError, error, isFetching, refetch } = useExam(id);
-  const [tab, setTab] = useState("subjects");
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState(() => TABS.find(({ value }) => value === searchParams.get("tab"))?.value ?? "subjects");
   /** "edit", "release", "hide" or "delete". */
   const [dialog, setDialog] = useState(null);
   const close = () => setDialog(null);

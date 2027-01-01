@@ -12,7 +12,6 @@ test("a finished assessment links to its results", async ({ page, context, baseU
     if (url.endsWith("/student-analytics/assessments")) {
       return [{ id: 5, title: "Physics midterm", attemptId: 77, completedAt: "2026-12-30T10:00:00Z", status: "completed", isLocked: true, maxAttempts: 1, attemptsUsed: 1, score: 8, totalMarks: 10 }];
     }
-    if (url.endsWith("/student-analytics/recommendations")) return [];
   });
 
   await page.goto("/student/dashboard");

@@ -6,6 +6,3 @@ export const fetchAssessmentsAPI = () =>
 /** The exams with several subjects this student takes, each with their own result once it is released. */
 export const fetchExamResultsAPI = () =>
   apiClient.get("/student-analytics/exams");
-
-export const fetchRecommendationsAPI = () =>
-  apiClient.get("/student-analytics/recommendations");
