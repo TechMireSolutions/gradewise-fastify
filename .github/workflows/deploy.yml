@@ -135,13 +135,16 @@ jobs:
             [ -f .env.production ] || [ -f .env.local ] || { echo "❌ ERROR: frontend .env.production/.env.local missing on server."; exit 1; }
 
             npm install --ignore-engines
-            rm -rf .next
-            npm run build
+            # Built beside the live site, which goes on serving its own .next
+            # meanwhile. A failed build stops here and leaves the live pages alone.
+            rm -rf .next-build
+            NEXT_DIST_DIR=.next-build npm run build
 
+            run_pm2 delete gradewise-frontend 2>/dev/null || true
             # Kill orphaned next-server holding port 3000 (pm2 delete can't kill it)
             fuser -k 3000/tcp 2>/dev/null || true
             sleep 1
-            run_pm2 delete gradewise-frontend 2>/dev/null || true
+            bash ../scripts/swap-frontend-build.sh
             run_pm2 start node_modules/next/dist/bin/next --name "gradewise-frontend" --interpreter "$NODE_DIR/bin/node" -- start -p 3000
             cd ..
 
