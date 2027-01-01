@@ -5,6 +5,7 @@
  */
 import { QUESTION_BLOCK_DEFAULTS } from "../../../constants/question-blocks.js";
 import { formatBookIdentityCard, uniqueBookIdentities } from "../book-identity-card.js";
+import { criterionName, getCriteria } from "../marking.js";
 import { type SourcePage, formatPageLabel } from "../source-pages.js";
 import { describeLanguage, languageName, normalizeLang } from "./exam-languages.js";
 import {
@@ -115,6 +116,7 @@ function describeRequests(requests: QuestionRequest[], pages: SourcePage[]): str
       const difficulty = DIFFICULTY_GUIDANCE[block.difficulty ?? ""];
       const instructions = block.instructions?.trim();
       const marks = Number(block.positiveMarks ?? QUESTION_BLOCK_DEFAULTS.positiveMarks);
+      const criteria = getCriteria(block);
       const connected = own.flatMap(({ index, page, connectWith }) => {
         if (!page || !connectWith) return [];
         const other =
@@ -125,6 +127,8 @@ function describeRequests(requests: QuestionRequest[], pages: SourcePage[]): str
         `- ${formatQuestionIds(own.map(({ index }) => index))}: ${describeQuestionType(block)}${
           block.questionType === "short_answer" ? `, ${marks} mark${marks === 1 ? "" : "s"} each` : ""
         }`,
+        criteria.length > 0 &&
+          `  Marked on: ${criteria.map((one) => `${criterionName(one)} ${one.weight}%`).join(", ")}. Give students a chance to earn each of these.`,
         // One question cannot be a mix.
         difficulty && !(block.difficulty === "mixed" && block.questionCount === 1) && `  Difficulty: ${difficulty}`,
         instructions && `  Instructions for these questions only: "${instructions}"`,

@@ -9,6 +9,9 @@ it("changes with the content, but not with a date, a revision or a block's id", 
   const before = getExamFingerprint(exam, [block]);
   const moved = { ...exam, closesAt: new Date(), revision: 9 };
   expect(getExamFingerprint(moved, [{ ...block, id: 2, createdAt: new Date() }])).toBe(before);
+  // Exams prepared before blocks had marking rules stay valid.
+  expect(getExamFingerprint(exam, [{ ...block, marking: null }])).toBe(before);
+  expect(getExamFingerprint(exam, [{ ...block, marking: { perPair: true } }])).not.toBe(before);
   expect(getExamFingerprint({ ...exam, prompt: "Osmosis" }, [block])).not.toBe(before);
   expect(getExamFingerprint(exam, [{ ...block, durationPerQuestion: 90 }])).not.toBe(before);
   expect(getExamFingerprint(exam, [{ ...block, instructions: "Hard" }])).not.toBe(before);

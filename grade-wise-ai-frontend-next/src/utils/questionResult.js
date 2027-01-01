@@ -76,6 +76,9 @@ export function normalizeRubricBreakdown(value) {
         typeof criterion.comment === "string" && criterion.comment.trim()
           ? criterion.comment.trim()
           : "",
+      key: criterion.key ?? null,
+      marks: Number.isFinite(criterion.marks) ? criterion.marks : null,
+      maxMarks: Number.isFinite(criterion.maxMarks) ? criterion.maxMarks : null,
     }))
     .filter((criterion) => criterion.criterion.length > 0);
 
@@ -175,6 +178,16 @@ function parseMatchingPairs(value) {
   }
 }
 
+/** How many pairs of a matching answer are right, or null for other types and empty answers. */
+function countCorrectPairs({ questionType, correctAnswer, studentAnswer }) {
+  if (questionType !== "matching") return null;
+  const clean = (pairs) => new Map(pairs.map((pair) => pair.map((text) => String(text).trim().toLowerCase())));
+  const correct = clean(parseMatchingPairs(correctAnswer));
+  const given = clean(parseMatchingPairs(studentAnswer));
+  if (correct.size === 0 || given.size === 0) return null;
+  return { right: [...correct].filter(([left, match]) => given.get(left) === match).length, total: correct.size };
+}
+
 /** The answers to a question with several blanks, which are stored as a JSON list, or null. */
 function parseBlanks(value) {
   try {
@@ -216,7 +229,7 @@ function getReadableAnswer({ questionType, options }, answer) {
 /** Questions that students answer in their own words. */
 const TYPED_ANSWER_TYPES = new Set(["short_answer", "fill_in_the_blank"]);
 
-/** Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome` and `isTypedAnswer`. */
+/** Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome`, `correctPairs` and `isTypedAnswer`. */
 export function getReviewQuestions(results) {
   if (!Array.isArray(results)) return [];
   return results.map((raw, index) => {
@@ -228,6 +241,7 @@ export function getReviewQuestions(results) {
       options: getReadableOptions(question),
       correctAnswer: getReadableAnswer(question, question.correctAnswer),
       studentAnswer: getReadableAnswer(question, question.studentAnswer),
+      correctPairs: countCorrectPairs(question),
       isTypedAnswer: TYPED_ANSWER_TYPES.has(question.questionType),
       outcome: getAnswerOutcome(question.isCorrect, question.score, question.isPendingGrading),
     };

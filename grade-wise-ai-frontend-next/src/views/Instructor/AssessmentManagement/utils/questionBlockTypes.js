@@ -1,4 +1,6 @@
 import { getLoadedSettings } from "../../../../lib/publicSettings.js";
+import { getDefaultMarking } from "./blockMarking.js";
+import { createUniqueId } from "./uniqueId.js";
 
 /** The question types an assessment can have. `settings` starts the names of its defaults in the dashboard. */
 
@@ -117,17 +119,6 @@ export function getTypeMeta(type) {
   };
 }
 
-let fallbackCounter = 0;
-
-/** Generates a stable unique key for dynamic form rows (blocks / links). */
-export function createUniqueId(prefix = "item") {
-  if (typeof globalThis !== "undefined" && typeof globalThis.crypto?.randomUUID === "function") {
-    return `${prefix}-${globalThis.crypto.randomUUID()}`;
-  }
-  fallbackCounter += 1;
-  return `${prefix}-${Date.now()}-${fallbackCounter}`;
-}
-
 /** Builds a new question block populated with recommended defaults for its type. */
 export function createBlockForType(type = "multiple_choice") {
   const meta = getTypeMeta(type);
@@ -141,6 +132,7 @@ export function createBlockForType(type = "multiple_choice") {
     rightCount: meta.rightCount,
     positiveMarks: meta.defaultPositiveMarks,
     negativeMarks: meta.defaultNegativeMarks,
+    marking: getDefaultMarking(meta.value),
     instructions: "",
     difficulty: "",
     pageFrom: "",

@@ -6,6 +6,7 @@ import { card, focusRing } from "@/lib/ui.js";
 import { Label, Select } from "@/components/ui/index.js";
 import BlockTypeFields from "./BlockTypeFields.jsx";
 import BlockAiOptions from "./BlockAiOptions.jsx";
+import BlockMarkingFields from "./BlockMarkingFields.jsx";
 import BlockInputField from "./BlockInputField.jsx";
 import DurationPresets from "./DurationPresets.jsx";
 import QuestionBlockHeader from "./QuestionBlockHeader.jsx";
@@ -14,7 +15,7 @@ import { describeBlock, formatDuration, getBlockTotals } from "../utils/assessme
 import { QUESTION_TYPE_LIST, getTypeMeta } from "../utils/questionBlockTypes.js";
 
 /** The first part of the id of every field that can have an error. */
-const ERROR_FIELDS = ["questionCount", "duration", "options", "left-count", "positiveMarks", "negativeMarks", "pageFrom", "pageTo", "instructions"];
+const ERROR_FIELDS = ["questionCount", "duration", "options", "left-count", "positiveMarks", "negativeMarks", "criteria", "pageFrom", "pageTo", "instructions"];
 
 export default function QuestionBlockCard({
   block,
@@ -36,8 +37,6 @@ export default function QuestionBlockCard({
   const typeMeta = getTypeMeta(block.questionType);
   const countId = `questionCount-${index}`;
   const durationId = `duration-${index}`;
-  const posId = `positiveMarks-${index}`;
-  const negId = `negativeMarks-${index}`;
   const hasBlockError = ERROR_FIELDS.some((field) => errors[`${field}-${index}`]);
 
   // A block with an error stays open, so links to the field have somewhere to go.
@@ -149,37 +148,14 @@ export default function QuestionBlockCard({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4 pt-3 border-t border-border/50">
-            <BlockInputField
-              {...inputProps}
-              id={posId}
-              label="Positive Marks (Per Correct)"
-              field="positiveMarks"
-              value={block.positiveMarks}
-              error={errors[posId]}
-              inputMode="decimal"
-              min={ASSESSMENT_LIMITS.MIN_MARKS}
-              max={ASSESSMENT_LIMITS.MAX_MARKS}
-              step="any"
-              required
-            />
-
-            <BlockInputField
-              {...inputProps}
-              id={negId}
-              label="Negative Marks (Deduction)"
-              field="negativeMarks"
-              value={block.negativeMarks ?? 0}
-              error={errors[negId]}
-              type="text"
-              inputMode="decimal"
-              placeholder="-0.25 (or 0)"
-            >
-              <p className="mt-1 text-xs text-muted-foreground">
-                Deduction on incorrect answer (e.g. -0.25). Use 0 for no penalty.
-              </p>
-            </BlockInputField>
-          </div>
+          <BlockMarkingFields
+            block={block}
+            index={index}
+            errors={errors}
+            onChange={onChange}
+            onBlur={onBlur}
+            disabled={disabled}
+          />
 
           <BlockAiOptions
             block={block}

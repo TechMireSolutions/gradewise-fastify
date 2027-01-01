@@ -3,6 +3,7 @@ import { LANGUAGE_CODES } from "../../constants/languages.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 import { BLOCK_DIFFICULTIES, questionTypeEnum } from "../../db/schema.js";
 import { hasTwoDecimals } from "../../schemas/common.js";
+import { MarkingSchema, markingFitsType } from "./marking.js";
 
 const MAX_BLOCK_INSTRUCTIONS = 1000;
 const PageNumberSchema = z.number().int().min(1).max(10_000).nullish();
@@ -29,6 +30,7 @@ export const QuestionBlockSchema = z
       .refine((val) => Math.abs(val) <= 100, "Negative marks deduction cannot exceed 100")
       .refine(hasTwoDecimals, "Negative marks can have at most two decimals")
       .default(QUESTION_BLOCK_DEFAULTS.negativeMarks),
+    marking: MarkingSchema.nullish(),
     instructions: z
       .string()
       .trim()
@@ -46,6 +48,10 @@ export const QuestionBlockSchema = z
       path: ["negativeMarks"],
     }
   )
+  .refine(({ marking, questionType }) => markingFitsType(marking, questionType), {
+    message: "This question type has no such marking rule",
+    path: ["marking"],
+  })
   .refine(({ pageFrom, pageTo }) => !pageFrom || !pageTo || pageFrom <= pageTo, {
     message: "The first page cannot come after the last page",
     path: ["pageTo"],

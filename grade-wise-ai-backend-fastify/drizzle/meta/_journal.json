@@ -169,6 +169,13 @@
       "when": 1798775482874,
       "tag": "0023_unique_payback",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798790699865,
+      "tag": "0024_lame_lifeguard",
+      "breakpoints": true
     }
   ]
 }

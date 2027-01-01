@@ -1,6 +1,8 @@
 /** What the AI is told about each question type: how many of what, the rules, and the reply fields. */
 import { LANGUAGE_NAMES, type LanguageCode } from "../../../constants/languages.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../../constants/question-blocks.js";
+import type { BlockMarking } from "../../../db/schema.js";
+import { getCriteria } from "../marking.js";
 import {
   COMBINED_ORDER,
   trueFalseOptions,
@@ -18,6 +20,7 @@ export interface QuestionBlockLike {
   positiveMarks?: string | number | null;
   negativeMarks?: string | number | null;
   instructions?: string | null;
+  marking?: BlockMarking | null;
   difficulty?: string | null;
   pageFrom?: number | null;
   pageTo?: number | null;
@@ -74,10 +77,10 @@ const QUESTION_TYPES: Record<string, QuestionType> = {
     }),
   },
   short_answer: {
-    rule: 'Answered in 1 to 3 sentences. "correct_answer" is a complete model answer. "rubric_points" are 2 to 5 separate things to look for, each with its marks, which add up to the marks of the question.',
-    fields: (_block, write) => ({
+    rule: 'Answered in 1 to 3 sentences. "correct_answer" is a complete model answer. "rubric_points" are 2 to 5 separate things to look for, each with its marks, which add up to the marks of the question. Where "Marked on" is given, they are only the facts to look for, without marks.',
+    fields: (block, write) => ({
       correct_answer: write("model answer of 1 to 3 sentences"),
-      rubric_points: [write("first thing to look for (marks)"), write("second thing to look for (marks)")],
+      rubric_points: [...["first", "second"].map((nth) => write(`${nth} ${getCriteria(block).length > 0 ? "fact to look for" : "thing to look for (marks)"}`))],
     }),
   },
   fill_in_the_blank: {

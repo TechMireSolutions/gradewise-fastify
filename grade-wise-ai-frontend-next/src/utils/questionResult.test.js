@@ -124,7 +124,7 @@ test("normalizeRubricBreakdown handles valid and malformed values", () => {
   assert.equal(breakdown.awardedScore, 1.5);
   assert.equal(breakdown.maxScore, 3);
   assert.deepEqual(breakdown.criteria, [
-    { criterion: "Mentions X", status: "met", comment: "Good" },
+    { criterion: "Mentions X", status: "met", comment: "Good", key: null, marks: null, maxMarks: null },
   ]);
   assert.equal(breakdown.feedback, "Keep going.");
 
@@ -212,4 +212,13 @@ test("getReviewQuestions shows true/false answers in the exam's language", () =>
   assert.deepEqual(read(["درست", "غلط"], "True", "false"), ["درست", "غلط"]);
   assert.deepEqual(read(null, false, "true"), ["False", "True"]);
   assert.deepEqual(read(["True", "False"], "True", null), ["True", ""]);
+});
+
+test("getReviewQuestions counts the correct pairs of a matching answer", () => {
+  const matching = { questionType: "matching", correctAnswer: '[["a","1"],["b","2"],["c","3"]]' };
+  const countFor = (studentAnswer, own = {}) => getReviewQuestions([{ ...matching, studentAnswer, ...own }])[0].correctPairs;
+  assert.deepEqual(countFor('[["A","1"],["b","3"]]'), { right: 1, total: 3 });
+  assert.equal(countFor("[]"), null);
+  assert.equal(countFor(null), null);
+  assert.equal(countFor("x", { questionType: "short_answer" }), null);
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CRITERION_KEYS } from "../utils/markingRules.js";
 import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, QUESTION_TYPES, hasTwoDecimals } from "../config/assessmentRules.js";
 import { EXAM_LANGUAGES } from "../utils/translations.js";
 
@@ -51,6 +52,18 @@ export const assessmentSchema = z
               .refine((v) => Math.abs(v) <= LIMITS.MAX_MARKS, `Negative marks deduction cannot exceed ${LIMITS.MAX_MARKS}`)
               .refine(hasTwoDecimals, "Negative marks can have at most two decimals")
               .default(0.25),
+            marking: z
+              .union([
+                z.strictObject({ perPair: z.boolean() }),
+                z.strictObject({ acceptsSameMeaning: z.boolean() }),
+                z.strictObject({
+                  criteria: z
+                    .array(z.object({ key: z.enum(CRITERION_KEYS).optional(), name: z.string().max(LIMITS.MAX_CRITERION_NAME).optional(), weight: z.number().int().min(1).max(100) }))
+                    .min(1)
+                    .max(LIMITS.MAX_CRITERIA),
+                }),
+              ])
+              .nullish(),
             instructions: z
               .string()
               .max(LIMITS.MAX_BLOCK_INSTRUCTIONS, `A block's instructions cannot exceed ${LIMITS.MAX_BLOCK_INSTRUCTIONS} characters`)

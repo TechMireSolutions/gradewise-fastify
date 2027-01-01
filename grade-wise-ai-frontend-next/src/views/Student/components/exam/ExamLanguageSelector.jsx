@@ -8,6 +8,7 @@ import { Button, Label, Select } from "@/components/ui";
 import useNow from "@/hooks/useNow.js";
 import { getWindowState } from "@/utils/examWindow.js";
 import ExamFacts from "./ExamFacts.jsx";
+import ExamMarkingRules from "./ExamMarkingRules.jsx";
 import { EXAM_LANGUAGES, getExamTranslation, isRTLLanguage, translations } from "@/utils/translations.js";
 
 export default function ExamLanguageSelector({
@@ -58,6 +59,8 @@ export default function ExamLanguageSelector({
         </div>
 
         <ExamFacts assessment={assessment} language={selectedLanguage} now={now} />
+        {/* An exam that was begun keeps its own rules, which each of its questions shows. */}
+        {!assessment?.hasPendingAttempt && <ExamMarkingRules rules={assessment?.markingRules} language={selectedLanguage} />}
 
         <div>
           <Label htmlFor="exam-language">{selectLangLabel}</Label>

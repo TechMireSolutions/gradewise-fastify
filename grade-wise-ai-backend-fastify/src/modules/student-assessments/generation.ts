@@ -62,6 +62,7 @@ export function sanitizeQuestion(q: GeneratedQuestion) {
     durationPerQuestion: q.durationPerQuestion,
     positiveMarks: q.positiveMarks,
     negativeMarks: q.negativeMarks,
+    marking: q.marking,
   };
 }
 
@@ -145,6 +146,7 @@ export async function writeExam(
           ...content,
           positiveMarks: block.positiveMarks,
           negativeMarks: block.negativeMarks,
+          marking: block.marking,
           durationPerQuestion: block.durationPerQuestion,
         }]
       : [];

@@ -57,3 +57,21 @@ test("each question says how it was marked", () => {
   assert.equal(written.head[1], "Partly correct");
   assert.equal(valueOf(written.body, en.feedback), "Partly met - Reason - Too short\nSay more.");
 });
+
+test("each criterion has its marks, and built-in ones are in the exam's language", () => {
+  const graded = {
+    ...questions[2],
+    rubricBreakdown: {
+      feedback: "Say more.",
+      criteria: [
+        { key: "facts", criterion: "Correct facts", status: "met", marks: 1, maxMarks: 1 },
+        { criterion: "Style", status: "missed", marks: 0, maxMarks: 1 },
+      ],
+    },
+  };
+  const bodyIn = (language) => buildStudentReport({ report, questions: [graded], language }).questions[0].body;
+  assert.equal(valueOf(bodyIn("en"), "Correct facts"), "1 / 1");
+  assert.equal(valueOf(bodyIn("ur"), "درست معلومات"), "1 / 1");
+  assert.equal(valueOf(bodyIn("ur"), "Style"), "0 / 1");
+  assert.equal(valueOf(bodyIn("en"), en.feedback), "Say more.");
+});

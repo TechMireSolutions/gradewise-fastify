@@ -12,6 +12,7 @@ import FillInBlankRenderer from "./types/FillInBlankRenderer.jsx";
 import MatchingRenderer from "./types/MatchingRenderer.jsx";
 import FormulaText from "@/components/assessments/FormulaText.jsx";
 import InlineBlanks from "@/components/assessments/InlineBlanks.jsx";
+import QuestionMarking from "./QuestionMarking.jsx";
 import { getQuestionType } from "@/utils/questionTypes.js";
 
 export default function ExamQuestionCard({
@@ -62,6 +63,8 @@ export default function ExamQuestionCard({
           </p>
         )}
       </div>
+
+      <QuestionMarking question={{ ...question, questionType }} language={language} />
 
       {questionType === "multiple_choice" && (
         <MultipleChoiceRenderer question={question} onAnswer={onAnswer} />
