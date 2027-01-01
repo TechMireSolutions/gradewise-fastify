@@ -77,7 +77,7 @@ The look is an exam paper: plain paper surfaces, fountain-pen ink (`primary`) fo
 - Contrast at least 4.5:1 in both themes. Touch targets at least 44px (`min-h-11`). Visible `focusRing` on interactive elements. `aria-label` on icon-only buttons.
 - Every page has one `MainLandmark`.
 - Logical properties only: `text-start`/`text-end`, `ms-*`/`me-*`, `ps-*`/`pe-*`; never `text-left`/`text-right`. Set `dir` from the assessment language. Exam strings come from `utils/translations.js`.
-- Exam timers: `role="timer"`, `aria-live="off"`, `font-mono tabular-nums`. `ExamTimerAnnouncer` tells screen readers the time only at the marks in `utils/examSession.js`.
+- Exam timer: `role="timer"`, `aria-live="off"`, `font-mono tabular-nums`. `ExamTimerAnnouncer` tells the time only at the marks in `utils/examSession.js`: `VISIBLE_TIME_MARKS` as a toast for everyone, the others to screen readers only.
 - Dialogs contain scrolling with `overscroll-behavior: contain`; never change `overflow` on `body`. Give each modal its own state, or use `{ type, data }`.
 - Never set `user-select: none` on readable text.
 

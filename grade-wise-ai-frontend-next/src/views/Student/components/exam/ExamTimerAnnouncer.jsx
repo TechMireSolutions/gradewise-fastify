@@ -1,23 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { crossedTimeMark, EXAM_TIME_MARKS, QUESTION_TIME_MARKS } from "@/utils/examSession.js";
+import { crossedTimeMark, EXAM_TIME_MARKS, VISIBLE_TIME_MARKS } from "@/utils/examSession.js";
+import { examToast } from "@/utils/examToast.js";
 import { getExamTranslation } from "@/utils/translations.js";
 
-/** Tells screen reader users when time runs low. The visible timers stay silent. */
-export default function ExamTimerAnnouncer({ timeRemaining, questionTimeLeft, language }) {
+/** Tells students when time runs low. The visible timer stays silent for screen readers. */
+export default function ExamTimerAnnouncer({ timeRemaining, language }) {
   const [message, setMessage] = useState("");
-  const previous = useRef({ timeRemaining, questionTimeLeft });
+  const previous = useRef(timeRemaining);
 
   useEffect(() => {
     const before = previous.current;
-    previous.current = { timeRemaining, questionTimeLeft };
+    previous.current = timeRemaining;
 
-    const examMark = crossedTimeMark(before.timeRemaining, timeRemaining, EXAM_TIME_MARKS);
-    const questionMark = crossedTimeMark(before.questionTimeLeft, questionTimeLeft, QUESTION_TIME_MARKS);
-    if (examMark) setMessage(getExamTranslation(language, `timeLeft${examMark}`));
-    else if (questionMark) setMessage(getExamTranslation(language, `questionTimeLeft${questionMark}`));
-  }, [timeRemaining, questionTimeLeft, language]);
+    const mark = crossedTimeMark(before, timeRemaining, EXAM_TIME_MARKS);
+    if (!mark) return;
+    // Screen readers read toasts too, so a mark never gets both.
+    if (VISIBLE_TIME_MARKS.includes(mark)) examToast("notice", language, `timeLeft${mark}`);
+    else setMessage(getExamTranslation(language, `timeLeft${mark}`));
+  }, [timeRemaining, language]);
 
   return (
     <p className="sr-only" role="status" aria-live="polite">

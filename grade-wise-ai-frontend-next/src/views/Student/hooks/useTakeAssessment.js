@@ -192,7 +192,7 @@ export default function useTakeAssessment() {
     router,
   ]);
 
-  // Overall Exam Timer — counts down to the server deadline
+  // The only exam clock: questions have no limit of their own. Counts down to the server deadline
   useEffect(() => {
     if (!hasStarted || isSubmitted) return;
     const timer = setInterval(tickTimer, 1000);
@@ -213,43 +213,6 @@ export default function useTakeAssessment() {
   }, [hasStarted, isSubmitted, isSubmitting, timeRemaining, autoSubmit, handleSubmit]);
 
   const currentQuestion = assessmentQuestions[currentQuestionIndex];
-  const perQuestionTime =
-    currentQuestion?.duration_per_question || currentQuestion?.durationPerQuestion || 30;
-  const [questionTimeLeft, setQuestionTimeLeft] = useState(perQuestionTime);
-
-  useEffect(() => {
-    setQuestionTimeLeft(perQuestionTime);
-  }, [currentQuestionIndex, perQuestionTime]);
-
-  // Question Timer — single interval per active question, pure state updater
-  useEffect(() => {
-    if (!hasStarted || isSubmitted) return;
-    const timer = setInterval(() => {
-      setQuestionTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [hasStarted, isSubmitted, currentQuestionIndex]);
-
-  // Auto-advance when the active question timer reaches 0
-  useEffect(() => {
-    if (
-      !hasStarted ||
-      isSubmitted ||
-      questionTimeLeft !== 0 ||
-      currentQuestionIndex >= assessmentQuestions.length - 1
-    ) {
-      return;
-    }
-    setCurrentQuestionIndex(currentQuestionIndex + 1);
-    examToast("notice", selectedLanguage, "questionTimeUp", { number: currentQuestionIndex + 2 });
-  }, [
-    selectedLanguage,
-    hasStarted,
-    isSubmitted,
-    questionTimeLeft,
-    currentQuestionIndex,
-    assessmentQuestions.length,
-  ]);
 
   const goToQuestion = useCallback(
     (index) => {
@@ -313,7 +276,6 @@ export default function useTakeAssessment() {
     currentQuestion,
     currentQuestionIndex,
     timeRemaining,
-    questionTimeLeft,
     loading,
     isSubmitting,
     isSubmitted,

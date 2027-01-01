@@ -134,6 +134,9 @@ export default function QuestionBlockCard({
               <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                 {formatDuration(block.durationPerQuestion)} per question · {formatDuration(getBlockTotals(block).seconds)} for this block
               </p>
+              <p className="mt-1 text-xs text-muted-foreground text-pretty">
+                Used to work out the exam&apos;s total time. Students can spend it on any question.
+              </p>
             </BlockInputField>
 
             <div>
