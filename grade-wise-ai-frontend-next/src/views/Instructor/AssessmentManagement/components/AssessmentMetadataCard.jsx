@@ -18,6 +18,8 @@ export default function AssessmentMetadataCard({
   onBlur,
   onToggleDirective,
   disabled = false,
+  /** Someone else decides the title and the attempts. */
+  isAssigned = false,
   titlePlaceholder = "e.g., Computer Systems Final Exam",
 }) {
   const titleLength = String(title || "").length;
@@ -75,7 +77,7 @@ export default function AssessmentMetadataCard({
               onBlur={() => onBlur?.("title")}
               placeholder={titlePlaceholder}
               required
-              disabled={disabled}
+              disabled={disabled || isAssigned}
             />
             <FormFieldError id="title-error" message={errors.title} />
           </div>
@@ -98,7 +100,7 @@ export default function AssessmentMetadataCard({
               onChange={onChange}
               onBlur={() => onBlur?.("maxAttempts")}
               required
-              disabled={disabled}
+              disabled={disabled || isAssigned}
             />
             <div className="mt-2 flex flex-wrap gap-1.5">
               {ATTEMPT_PRESETS.map((preset) => {
@@ -109,7 +111,7 @@ export default function AssessmentMetadataCard({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setAttempts(preset)}
-                    disabled={disabled}
+                    disabled={disabled || isAssigned}
                     className={cn(
                       "min-h-11 sm:min-h-8 min-w-11 sm:min-w-8 rounded-md border px-2.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50",
                       active

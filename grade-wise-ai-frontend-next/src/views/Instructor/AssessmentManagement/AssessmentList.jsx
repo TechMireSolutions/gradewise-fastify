@@ -1,6 +1,8 @@
 "use client";
 
-import { page, pageInner } from "@/lib/ui.js";
+import Link from "next/link";
+import { FaLayerGroup } from "react-icons/fa";
+import { btn, page, pageInner } from "@/lib/ui.js";
 import useAssessmentScope from "@/features/assessments/scopeStore.js";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
@@ -23,6 +25,10 @@ export default function AssessmentList() {
           title="Assessments"
           description="Create assessments, enroll students and follow their progress."
         >
+          <Link href="/instructor/exams" className={btn.secondary}>
+            <FaLayerGroup aria-hidden="true" />
+            Exams with several subjects
+          </Link>
           <CreateAssessmentLink />
         </PageHeader>
 

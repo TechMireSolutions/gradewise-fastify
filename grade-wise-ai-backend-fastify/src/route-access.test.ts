@@ -34,6 +34,7 @@ const STUDENT_ROUTES = [
   "GET /api/student-analytics/assessment/:id",
   "GET /api/student-analytics/assessment/:id/questions",
   "GET /api/student-analytics/assessments",
+  "GET /api/student-analytics/exams",
   "GET /api/student-analytics/overview",
   "GET /api/student-analytics/performance",
   "GET /api/student-analytics/recommendations",

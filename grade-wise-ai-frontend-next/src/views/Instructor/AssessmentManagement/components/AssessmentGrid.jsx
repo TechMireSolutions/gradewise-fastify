@@ -3,6 +3,7 @@
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { getAssessmentStatus } from "@/utils/assessmentStatus.js";
 import { describeWindow, formatDate } from "@/utils/formatDate.js";
 import { FaClipboardList, FaCalendarAlt } from "react-icons/fa";
 import AssessmentActionButtons from "./AssessmentActionButtons.jsx";
@@ -37,12 +38,7 @@ export default function AssessmentGrid({
                   {assessment.title}
                 </h2>
               </div>
-              <StatusBadge
-                variant={assessment.is_executed ? "success" : "warning"}
-                className="shrink-0"
-              >
-                {assessment.is_executed ? "In use" : "Draft"}
-              </StatusBadge>
+              <StatusBadge {...getAssessmentStatus(assessment)} className="shrink-0" />
             </div>
             {showOwner && (
               <p className="mt-2 ps-1 text-xs text-secondary-foreground">Instructor: {assessment.instructor_name}</p>
@@ -50,6 +46,11 @@ export default function AssessmentGrid({
             {showInstitute && assessment.institute_name && (
               <p className="mt-2 ps-1 text-xs text-secondary-foreground">
                 Institute: <bdi>{assessment.institute_name}</bdi>
+              </p>
+            )}
+            {assessment.exam_title && (
+              <p className="mt-2 ps-1 text-xs text-secondary-foreground">
+                Exam: <bdi>{assessment.exam_title}</bdi>
               </p>
             )}
             {describeWindow(assessment) && (

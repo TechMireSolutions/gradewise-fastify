@@ -107,6 +107,7 @@ describe("getSubmissionDetailsService — student visibility", () => {
       .mockReturnValueOnce(
         attemptChain({ id: 99, assessmentId: 7, studentId: 1, status: "completed", score: "2.00" })
       )
+      .mockReturnValueOnce(attemptChain({ isVisible: true }))
       .mockReturnValueOnce(questionChain([question]))
       .mockReturnValueOnce(answerChain([answer]));
 
@@ -116,6 +117,13 @@ describe("getSubmissionDetailsService — student visibility", () => {
     expect(reviewed["correctAnswer"]).toBe("A consistent snapshot per transaction.");
     expect(reviewed["rubricPoints"]).toEqual(question.rubricPoints);
     expect(reviewed["rubricBreakdown"]).toEqual(answer.rubricBreakdown);
+  });
+
+  it("shows nothing of a completed attempt while the exam keeps its results back", async () => {
+    mocks.select
+      .mockReturnValueOnce(attemptChain({ id: 99, assessmentId: 7, studentId: 1, status: "completed", score: "2.00" }))
+      .mockReturnValueOnce(attemptChain({ isVisible: false }));
+    await expect(getSubmissionDetailsService(1, 99, "student")).rejects.toMatchObject({ statusCode: 403 });
   });
 });
 

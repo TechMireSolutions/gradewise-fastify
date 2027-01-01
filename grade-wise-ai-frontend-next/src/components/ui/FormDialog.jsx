@@ -11,7 +11,7 @@ import Label from "./Label.jsx";
 import Select from "./Select.jsx";
 
 function Field({ field, value, error, onChange }) {
-  const { name, label, hint, options, ...props } = field;
+  const { name, label, hint, options, isHalf, ...props } = field;
   const id = `dialog-${name}`;
   const shared = {
     id,
@@ -22,7 +22,7 @@ function Field({ field, value, error, onChange }) {
     "aria-describedby": [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined,
   };
   return (
-    <div>
+    <div className={isHalf ? undefined : "sm:col-span-2"}>
       <Label htmlFor={id}>{label}</Label>
       {options ? (
         <Select {...shared}>
@@ -47,7 +47,7 @@ function Field({ field, value, error, onChange }) {
 
 /**
  * A dialog with a small form. `fields` is `[{ name, label, hint, options, ...input props }]`;
- * with `options` a field is a list to choose from. `onSubmit(values)` saves and closes, and what
+ * with `options` a field is a list to choose from, and two fields with `isHalf` share a line. `onSubmit(values)` saves and closes, and what
  * it rejects with is shown in the dialog. Show it only while it is open.
  */
 export default function FormDialog({ title, subtitle, icon, fields, schema, initialValues, submitLabel, onSubmit, onClose, children }) {
@@ -72,9 +72,11 @@ export default function FormDialog({ title, subtitle, icon, fields, schema, init
   return (
     <DialogShell isOpen onClose={onClose} title={title} subtitle={subtitle} icon={icon} preventClose={isSaving}>
       <form onSubmit={handleSubmit} noValidate className="space-y-5 p-4 sm:p-6">
-        {fields.map((field) => (
-          <Field key={field.name} field={field} value={formData[field.name]} error={errors[field.name]} onChange={handleChange} />
-        ))}
+        <div className="grid gap-5 sm:grid-cols-2">
+          {fields.map((field) => (
+            <Field key={field.name} field={field} value={formData[field.name]} error={errors[field.name]} onChange={handleChange} />
+          ))}
+        </div>
         {children}
         <FormFieldError message={failure} />
         <DialogActions onCancel={onClose} loading={isSaving} loadingLabel="Saving...">

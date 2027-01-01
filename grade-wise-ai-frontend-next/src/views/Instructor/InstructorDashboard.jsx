@@ -6,6 +6,7 @@ import ErrorState from "@/components/ui/ErrorState.jsx";
 import { useMyInstitutes } from "@/hooks/useInstitutes.js";
 import InstituteKeyNotice from "./Institutes/components/InstituteKeyNotice.jsx";
 import useInstructorDashboard from "./hooks/useInstructorDashboard.js";
+import AssignedWork from "./components/AssignedWork.jsx";
 import InstructorHeader from "./components/InstructorHeader.jsx";
 import InstructorStats from "./components/InstructorStats.jsx";
 import InstructorQuickActions from "./components/InstructorQuickActions.jsx";
@@ -51,6 +52,7 @@ function InstructorDashboard() {
           <InstructorStats overview={overview} loading={isInitialLoading} />
         )}
 
+        <AssignedWork assessments={assessments} />
         <InstructorQuickActions />
 
         <InstructorRecentAssessments

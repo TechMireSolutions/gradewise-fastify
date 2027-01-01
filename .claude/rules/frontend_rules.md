@@ -39,6 +39,7 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 - `@/components/student-import`: `StudentImport` with `useStudentImport` (keep the hook above any tabs), `ReissueDialog`, `TemporaryPasswords`. Files are read in the browser by `utils/readStudentList.js` and never uploaded.
 - `toCsv` and `downloadCsv` in `utils/exportCsv.js` for every CSV: they guard against formulas and keep Urdu readable in Excel.
 - Institutes: `useMyInstitutes` and the other hooks in `hooks/useInstitutes.js` read, `useInstituteActions` saves, reports and refreshes. `InstituteKeyNotice` warns about the AI key. Ask `canManage`, `isOwner` and `canCreateAssessments` from the server, never a role name.
+- Exams with several subjects: the hooks in `hooks/useExams.js` read, `useExamActions` saves (both action hooks are `useSaveActions` with their query keys), and `utils/exams.js` holds the wording. Ask `can_manage` and `can_edit` of an assessment before offering an action, and `canSeeResults` before linking a student to a result.
 - Opening and closing times: `utils/examWindow.js` with `useNow` for students (it counts from the seconds the server sends, because the device clock may be wrong) and `utils/assessmentSchedule.js` for the form.
 - `useDebouncedCallback` for searching while typing.
 - Auth: `GoogleAuthButton`, `useLoginForm`, `useSignupForm`, `NewPasswordField`, `ConfirmPasswordField`, `AuthCardHeader`, `BackToLoginLink`.

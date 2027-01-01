@@ -12,7 +12,7 @@ import {
   planExamCalls,
   writeQuestions,
 } from "./question-writer.js";
-import { loadAssessmentForManagement, requireQuestionBlocks } from "./assessments-common.js";
+import { loadAssessmentForWriting, requireQuestionBlocks } from "./assessments-common.js";
 import { buildPreviewCacheKey, TtlPromiseCache } from "./preview-cache.js";
 import { resolveAssessmentAiKey } from "../config/assessment-ai-key.js";
 
@@ -86,7 +86,7 @@ export async function previewQuestionsService(
   userId?: number,
   role?: string
 ): Promise<PreviewQuestionsResult> {
-  const assessment = await loadAssessmentForManagement(assessmentId, userId ?? -1, role ?? "instructor");
+  const assessment = await loadAssessmentForWriting(assessmentId, userId ?? -1, role ?? "instructor");
   return generatePreviewQuestionsWithCoverage(assessment, language);
 }
 
@@ -104,7 +104,7 @@ export async function getAssessmentAIPromptService(
   pageCoverage: PageCoverage;
   failedLinks: FailedLink[];
 }> {
-  const assessment = await loadAssessmentForManagement(assessmentId, userId, role);
+  const assessment = await loadAssessmentForWriting(assessmentId, userId, role);
 
   const blocks = await requireQuestionBlocks(assessmentId);
 

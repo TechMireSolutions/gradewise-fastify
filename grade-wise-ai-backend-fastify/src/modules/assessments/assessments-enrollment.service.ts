@@ -14,7 +14,7 @@ import { isUsedAttempt } from "../analytics/shared.js";
 import { signInNameColumn } from "../auth/sign-in-name.js";
 import type { Transaction } from "../auth/user-accounts.js";
 import type { Requester } from "../institutes/institute-access.js";
-import { loadAssessmentForManagement, loadAssessmentForViewing } from "./assessments-common.js";
+import { loadAssessmentForManagement, loadAssessmentForViewing, loadAssessmentForWriting } from "./assessments-common.js";
 import { enrollableByEmail, enrollableStudents } from "./enrollable-students.js";
 
 /** Enrolls one student named by exact email address. */
@@ -126,7 +126,7 @@ export async function enrollOwner(trx: Transaction, assessmentId: number, ownerI
 
 /** Lets staff take an exam they manage. Doing it again changes nothing. */
 export async function enrollMyselfService(assessmentId: number, userId: number, role: string): Promise<void> {
-  await loadAssessmentForManagement(assessmentId, userId, role);
+  await loadAssessmentForWriting(assessmentId, userId, role);
   await db.insert(enrollments).values({ assessmentId, studentId: userId }).onConflictDoNothing();
 }
 

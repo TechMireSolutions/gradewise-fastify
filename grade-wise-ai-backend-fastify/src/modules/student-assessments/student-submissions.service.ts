@@ -8,7 +8,17 @@ import { NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import { hasRole } from "../../constants/roles.js";
 import { computeAttemptPercentage } from "../../utils/scores.js";
 import { loadAssessmentForViewing } from "../assessments/assessments-common.js";
+import { hasVisibleResult, RESULTS_HIDDEN_MESSAGE } from "../analytics/shared.js";
 import { loadAttemptQuestions, studentSafeOptions } from "./generation.js";
+
+async function assertResultIsVisible(attemptId: number): Promise<void> {
+  const [attempt] = await db
+    .select({ isVisible: hasVisibleResult })
+    .from(assessmentAttempts)
+    .where(eq(assessmentAttempts.id, attemptId))
+    .limit(1);
+  if (attempt?.isVisible === false) throw new ForbiddenError(RESULTS_HIDDEN_MESSAGE);
+}
 
 // ─── Get Submission Details ──────────────────────────────────────────────────
 
@@ -32,6 +42,7 @@ export async function getSubmissionDetailsService(
     throw new ForbiddenError("Access denied to this submission");
   }
   if (!isOwnAttempt) await loadAssessmentForViewing(attempt[0].assessmentId, userId, role);
+  else if (attempt[0].status === "completed") await assertResultIsVisible(submissionId);
 
   const questions = await loadAttemptQuestions(submissionId);
 

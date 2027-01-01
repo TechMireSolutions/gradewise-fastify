@@ -8,6 +8,9 @@ export const getResultsPath = (attemptId) =>
  */
 export const hasResults = (assessment) => Boolean(assessment?.completedAt && assessment?.attemptId);
 
+/** True once the student may see the result. Some exams release all results together, later. */
+export const canSeeResults = (assessment) => hasResults(assessment) && !assessment.isResultHidden;
+
 /** Dashboard totals for a list of enrolled assessments. */
 export function countAssessments(assessments = []) {
   const completed = assessments.filter(hasResults).length;

@@ -39,6 +39,7 @@ export default function useTakeAssessment() {
     tickTimer,
     submitAssessment,
     isSubmitted,
+    submission,
     hasStarted,
     clearError,
     reset,
@@ -154,12 +155,17 @@ export default function useTakeAssessment() {
       toast.dismiss(AUTO_SUBMIT_TOAST.id);
       setGradingByokState((prev) => ({ ...prev, apiKey: "" }));
       setByokError(null);
-      const pendingCount =
-        useStudentAssessmentStore.getState().submission?.pendingGradingCount ?? 0;
+      const { submission: reply, attemptId } = useStudentAssessmentStore.getState();
+      if (reply?.isResultHidden) {
+        examToast("success", selectedLanguage, "submittedHidden");
+        router.replace("/student/dashboard");
+        return;
+      }
+      const pendingCount = reply?.pendingGradingCount ?? 0;
       examToast("success", selectedLanguage, pendingCount > 0 ? "submittedPending" : "submitted", {
         count: pendingCount,
       });
-      router.replace(getResultsPath(useStudentAssessmentStore.getState().attemptId));
+      router.replace(getResultsPath(attemptId));
     } catch (err) {
       const willRetry = isAutoSubmit && canRetrySubmit(err);
       if (isAutoSubmit) {
@@ -311,6 +317,7 @@ export default function useTakeAssessment() {
     loading,
     isSubmitting,
     isSubmitted,
+    isResultHidden: Boolean(submission?.isResultHidden),
     hasStarted,
     selectedLanguage,
     setSelectedLanguage,

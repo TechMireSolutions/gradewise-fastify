@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn.js";
 import { btn, focusRing } from "@/lib/ui.js";
 import Link from "next/link";
 import PageHeader from "@/components/layout/PageHeader.jsx";
+import { getAssessmentStatus } from "@/utils/assessmentStatus.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import {
   FaArrowLeft,
@@ -18,6 +19,7 @@ import {
   FaChartBar,
   FaTrash,
   FaUniversity,
+  FaLayerGroup,
 } from "react-icons/fa";
 
 export default function AssessmentDetailHeader({
@@ -31,6 +33,10 @@ export default function AssessmentDetailHeader({
   if (!assessment) return null;
   // An institute may let its admins only look at what teachers made.
   const canEdit = assessment.can_edit !== false;
+  const canManage = canEdit && assessment.can_manage !== false;
+  const isReady = assessment.is_ready !== false;
+  const status = getAssessmentStatus(assessment);
+  const StatusIcon = assessment.is_executed ? FaCheckCircle : FaEdit;
 
   return (
     <>
@@ -58,31 +64,31 @@ export default function AssessmentDetailHeader({
               <bdi lang={detectUrdu(assessment.title)}>{assessment.title}</bdi>
             </h2>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge variant={assessment.is_executed ? "success" : "warning"}>
-                {assessment.is_executed ? (
-                  <>
-                    <FaCheckCircle className="text-xs" aria-hidden="true" />
-                    <span>In use</span>
-                  </>
-                ) : (
-                  <>
-                    <FaEdit className="text-xs" aria-hidden="true" />
-                    <span>Draft</span>
-                  </>
-                )}
+              <StatusBadge variant={status.variant}>
+                <StatusIcon className="text-xs" aria-hidden="true" />
+                <span>{status.label}</span>
               </StatusBadge>
+              {assessment.exam_title && (
+                <StatusBadge>
+                  <FaLayerGroup className="text-xs" aria-hidden="true" />
+                  <bdi>{assessment.exam_title}</bdi>
+                </StatusBadge>
+              )}
               {assessment.institute_name && (
                 <StatusBadge>
                   <FaUniversity className="text-xs" aria-hidden="true" />
                   <bdi>{assessment.institute_name}</bdi>
                 </StatusBadge>
               )}
+              {canEdit && !canManage && (
+                <p className="text-sm text-muted-foreground">You write the questions. The institute sets the times and the students.</p>
+              )}
               {!canEdit && <p className="text-sm text-muted-foreground">You can see this assessment, but not change it.</p>}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {canEdit && (
+            {canEdit && isReady && (
               <>
                 <Link
                   href={`/instructor/assessments/${assessment.id}/preview`}
@@ -131,29 +137,35 @@ export default function AssessmentDetailHeader({
                   <FaEdit aria-hidden="true" />
                   <span>Edit</span>
                 </Link>
-                <Link
-                  href={`/instructor/assessments/${assessment.id}/enroll`}
-                  className={cn(btn.secondary, focusRing)}
-                >
-                  <FaUsers aria-hidden="true" />
-                  <span>Enroll</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => onDelete(assessment)}
-                  className={cn(btn.danger, focusRing)}
-                >
-                  <FaTrash aria-hidden="true" />
-                  <span>Delete</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenPaper(assessment)}
-                  className={cn(btn.primary, focusRing)}
-                >
-                  <FaPrint aria-hidden="true" />
-                  <span>Print PDF</span>
-                </button>
+                {canManage && (
+                  <>
+                    <Link
+                      href={`/instructor/assessments/${assessment.id}/enroll`}
+                      className={cn(btn.secondary, focusRing)}
+                    >
+                      <FaUsers aria-hidden="true" />
+                      <span>Enroll</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(assessment)}
+                      className={cn(btn.danger, focusRing)}
+                    >
+                      <FaTrash aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                  </>
+                )}
+                {isReady && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPaper(assessment)}
+                    className={cn(btn.primary, focusRing)}
+                  >
+                    <FaPrint aria-hidden="true" />
+                    <span>Print PDF</span>
+                  </button>
+                )}
               </>
             )}
           </div>

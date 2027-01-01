@@ -1,7 +1,7 @@
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 import { AppError } from "../../utils/errors.js";
 import { resolveAssessmentAiKey } from "../config/assessment-ai-key.js";
-import { loadAssessmentForManagement, loadQuestionBlocks } from "./assessments-common.js";
+import { loadAssessmentForWriting, loadQuestionBlocks } from "./assessments-common.js";
 import type { ReplaceQuestionInput } from "./assessments.schema.js";
 import { explainNothingToWriteFrom, hasSomethingToWriteFrom, writeQuestions } from "./question-writer.js";
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
@@ -14,7 +14,7 @@ export async function replaceQuestionService(
   { questionType, blockId, language, existing }: ReplaceQuestionInput,
   user: { id: number; role: string }
 ): Promise<object> {
-  const assessment = await loadAssessmentForManagement(assessmentId, user.id, user.role);
+  const assessment = await loadAssessmentForWriting(assessmentId, user.id, user.role);
   const provider = await resolveAssessmentAiKey(assessment);
   const blocks = await loadQuestionBlocks(assessmentId);
   const block: QuestionBlockLike = {

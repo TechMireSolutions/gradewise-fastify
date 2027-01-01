@@ -14,10 +14,13 @@ import {
   type Requester,
 } from "../institutes/institute-access.js";
 
-/** `view` shows everything, the results included, and changes nothing. */
-export type AssessmentAccess = "manage" | "view" | "none";
+/**
+ * `content` is for the teacher of an assigned subject: the questions, papers and results, but not
+ * the students, dates or name. `view` shows everything, the results included, and changes nothing.
+ */
+export type AssessmentAccess = "manage" | "content" | "view" | "none";
 
-type OwnedAssessment = Pick<Assessment, "instructorId" | "instituteId">;
+type OwnedAssessment = Pick<Assessment, "instructorId" | "instituteId" | "isAssigned">;
 
 /**
  * Who may do what with an assessment. `access` is the requester's place in the institute that
@@ -33,9 +36,11 @@ export function decideAssessmentAccess(
   if (!assessment.instituteId) return isInstructor ? "manage" : "none";
   // Someone who left keeps nothing here, not even what they wrote.
   if (!access || !isStaffRole(access.role)) return "none";
-  if (isInstructor || access.role === "owner") return "manage";
-  if (access.role !== "admin") return "none";
-  return access.institute.adminAssessmentAccess === "edit" ? "manage" : "view";
+  if (access.role === "owner" || (isInstructor && !assessment.isAssigned)) return "manage";
+  const isAdmin = access.role === "admin";
+  if (isAdmin && access.institute.adminAssessmentAccess === "edit") return "manage";
+  if (isInstructor) return "content";
+  return isAdmin ? "view" : "none";
 }
 
 export async function getAssessmentAccess(
@@ -48,6 +53,8 @@ export async function getAssessmentAccess(
     : null;
   return decideAssessmentAccess(assessment, requester, access);
 }
+
+export const ASSIGNED_MESSAGE = "In a shared exam, the institute's managers choose the name, dates, attempts and students.";
 
 /** The condition for a list of assessments. Throws when the requester may not see that list. */
 export async function assessmentsInScope(
@@ -67,6 +74,11 @@ export async function assessmentsInScope(
   return undefined;
 }
 
+function assertMayChange(access: AssessmentAccess): void {
+  if (access === "view") throw new ForbiddenError("Your institute lets admins see this assessment, but not change it.");
+  if (access === "none") throw new ForbiddenError("Access denied to this assessment");
+}
+
 export async function assertCanManageAssessment(
   assessment: OwnedAssessment,
   userId: number,
@@ -74,8 +86,19 @@ export async function assertCanManageAssessment(
   reader: Reader = db
 ): Promise<void> {
   const access = await getAssessmentAccess(assessment, { id: userId, role }, reader);
-  if (access === "view") throw new ForbiddenError("Your institute lets admins see this assessment, but not change it.");
-  if (access === "none") throw new ForbiddenError("Access denied to this assessment");
+  assertMayChange(access);
+  if (access === "content") throw new ForbiddenError(ASSIGNED_MESSAGE);
+}
+
+/** For changes to the questions. Returns whether the requester may change the rest as well. */
+export async function assertCanWriteAssessment(
+  assessment: OwnedAssessment,
+  requester: Requester,
+  reader: Reader = db
+): Promise<{ isManager: boolean }> {
+  const access = await getAssessmentAccess(assessment, requester, reader);
+  assertMayChange(access);
+  return { isManager: access === "manage" };
 }
 
 async function findAssessment(assessmentId: number): Promise<Assessment> {
@@ -88,7 +111,18 @@ async function findAssessment(assessmentId: number): Promise<Assessment> {
   return assessment;
 }
 
-/** For everything that changes the assessment, its students or its papers, or that calls the AI. */
+/** For its questions and papers, and for everything that calls the AI. */
+export async function loadAssessmentForWriting(
+  assessmentId: number,
+  userId: number,
+  role: string
+): Promise<Assessment> {
+  const assessment = await findAssessment(assessmentId);
+  await assertCanWriteAssessment(assessment, { id: userId, role });
+  return assessment;
+}
+
+/** For everything about its students, and for deleting it. */
 export async function loadAssessmentForManagement(
   assessmentId: number,
   userId: number,

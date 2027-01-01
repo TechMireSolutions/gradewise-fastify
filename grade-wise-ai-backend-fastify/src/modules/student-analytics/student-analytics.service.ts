@@ -3,6 +3,7 @@ import {
   assessments,
   assessmentAttempts,
   enrollments,
+  exams,
   generatedQuestions,
   institutes,
   questionBlocks,
@@ -17,6 +18,8 @@ import {
   completedAttemptsOf,
   getAttemptQuestionsWithAnswers,
   getCompletedAttempt,
+  hasVisibleResult,
+  visibleAttemptsOf,
   timeRangeCutoff,
 } from "../analytics/shared.js";
 
@@ -28,11 +31,12 @@ export async function getStudentOverview(studentId: number) {
 
   const [attemptStats] = await db
     .select({
-      completed: sql<number>`count(*)`,
       avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessmentAttempts)
-    .where(completedAttemptsOf(studentId));
+    .where(visibleAttemptsOf(studentId));
+
+  const completed = await db.$count(assessmentAttempts, completedAttemptsOf(studentId));
 
   const recentAttempts = await db
     .select({
@@ -44,13 +48,13 @@ export async function getStudentOverview(studentId: number) {
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(completedAttemptsOf(studentId))
+    .where(visibleAttemptsOf(studentId))
     .orderBy(desc(assessmentAttempts.completedAt))
     .limit(5);
 
   return {
     totalEnrolled: Number(enrolled?.count ?? 0),
-    completedAssessments: Number(attemptStats?.completed ?? 0),
+    completedAssessments: completed,
     averageScore: roundScore(attemptStats?.avgScore),
     recentAttempts,
   };
@@ -62,6 +66,7 @@ export function summarizeAssessmentAttempts(
     status: string;
     score: string | null;
     completedAt: Date | null;
+    isVisible?: boolean;
   }>,
   maxAttempts: number,
   expiredAbandonedIds: Set<number>
@@ -81,7 +86,9 @@ export function summarizeAssessmentAttempts(
     hasPendingAttempt,
     isLocked,
     status: hasPendingAttempt ? "pending" : (latestCompleted?.status ?? null),
-    score: latestCompleted?.score ?? null,
+    score: latestCompleted?.isVisible === false ? null : (latestCompleted?.score ?? null),
+    /** Handed in, but the results are not released yet. */
+    isResultHidden: latestCompleted?.isVisible === false,
     completedAt: latestCompleted?.completedAt ?? null,
     attemptId: latestCompleted?.id ?? pending?.id ?? null,
   };
@@ -112,6 +119,8 @@ export async function getStudentAssessments(studentId: number) {
       instructorName: users.name,
       instituteId: assessments.instituteId,
       instituteName: institutes.name,
+      examTitle: exams.title,
+      isReady: assessments.isReady,
       ...examWindowColumns,
       ...examLengthColumns(),
     })
@@ -119,6 +128,7 @@ export async function getStudentAssessments(studentId: number) {
     .innerJoin(assessments, eq(enrollments.assessmentId, assessments.id))
     .innerJoin(users, eq(users.id, assessments.instructorId))
     .leftJoin(institutes, eq(institutes.id, assessments.instituteId))
+    .leftJoin(exams, eq(exams.id, assessments.examId))
     .where(eq(enrollments.studentId, studentId))
     .orderBy(desc(enrollments.enrolledAt));
 
@@ -132,6 +142,7 @@ export async function getStudentAssessments(studentId: number) {
       score: assessmentAttempts.score,
       completedAt: assessmentAttempts.completedAt,
       startedAt: assessmentAttempts.startedAt,
+      isVisible: hasVisibleResult,
     })
     .from(assessmentAttempts)
     .where(eq(assessmentAttempts.studentId, studentId))
@@ -170,6 +181,8 @@ export async function getStudentAssessments(studentId: number) {
       instructorName: row.instructorName,
       instituteId: row.instituteId,
       instituteName: row.instituteName,
+      examTitle: row.examTitle,
+      isReady: row.isReady,
       enrolledAt: row.enrolledAt,
       maxAttempts,
       questionCount: Number(row.questionCount ?? 0),
@@ -187,7 +200,7 @@ export async function getStudentAssessments(studentId: number) {
 
 export async function getStudentPerformance(studentId: number, timeRange = "30d") {
   const cutoff = timeRangeCutoff(timeRange);
-  const completed = completedAttemptsOf(studentId);
+  const completed = visibleAttemptsOf(studentId);
 
   return db
     .select({
@@ -203,7 +216,7 @@ export async function getStudentPerformance(studentId: number, timeRange = "30d"
 }
 
 export async function getStudentAssessmentDetail(studentId: number, assessmentId: number) {
-  const attempt = await getCompletedAttempt(assessmentId, studentId);
+  const attempt = await getCompletedAttempt(assessmentId, studentId, visibleAttemptsOf(studentId));
   // Only these columns: the prompt and source links reveal what the next
   // attempt will ask.
   const [assessment] = await db
@@ -221,7 +234,7 @@ export async function getStudentAssessmentDetail(studentId: number, assessmentId
 }
 
 export async function getStudentAssessmentQuestions(studentId: number, assessmentId: number) {
-  const attempt = await getCompletedAttempt(assessmentId, studentId);
+  const attempt = await getCompletedAttempt(assessmentId, studentId, visibleAttemptsOf(studentId));
   return getAttemptQuestionsWithAnswers(attempt.id);
 }
 
@@ -234,7 +247,7 @@ export async function getStudentReport(studentId: number) {
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(completedAttemptsOf(studentId))
+    .where(visibleAttemptsOf(studentId))
     .orderBy(desc(assessmentAttempts.completedAt));
 
   const totalScore = attempts.reduce((sum, a) => sum + Number(a.score ?? 0), 0);
@@ -273,7 +286,7 @@ export async function getStudentRecommendations(studentId: number) {
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
     .innerJoin(generatedQuestions, eq(generatedQuestions.attemptId, assessmentAttempts.id))
-    .where(completedAttemptsOf(studentId))
+    .where(visibleAttemptsOf(studentId))
     .groupBy(assessmentAttempts.id, assessments.title, assessmentAttempts.score)
     .orderBy(desc(assessmentAttempts.completedAt), desc(assessmentAttempts.id));
 

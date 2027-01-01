@@ -44,7 +44,7 @@ trigger: glob
 - `users.role` is the site-wide role. What someone is inside an institute is `institute_members.role` (`owner`, `admin`, `teacher`, `student`), one per person and institute, and it never changes `users.role`, except that a `student` who accepts a staff invitation becomes `instructor`. Someone may teach in one institute and study in another, so inside an institute check the membership, never `users.role`.
 - Site admins create an institute, name its owner, and can do everything an owner can. Only an owner adds or removes owners and admins; the last owner cannot leave. The short `code` never changes.
 - `institute-access.ts` holds every institute check. An institute the requester does not belong to answers 404, as if it did not exist.
-- `assessments.institute_id` is null for private assessments and is set only on creation. Access is decided only in `decideAssessmentAccess` (`assessments-common.ts`): `manage`, `view` or `none`. Institute owners and admins get nothing on private assessments, not even on those of their own teachers. Use `loadAssessmentForViewing` for reading results and `loadAssessmentForManagement` for everything else.
+- `assessments.institute_id` is null for private assessments and is set only on creation. Access is decided only in `decideAssessmentAccess` (`assessments-common.ts`): `manage`, `content` (see "Shared exams"), `view` or `none`. Institute owners and admins get nothing on private assessments, not even on those of their own teachers. Use `loadAssessmentForViewing` for reading results, `loadAssessmentForWriting` for questions and papers, and `loadAssessmentForManagement` for everything else.
 - Which students someone may find and enroll is decided only in `enrollableStudents`. The search and every write use it, because hiding a student from a search does not protect them.
 - Switches, on `institutes`: `teacher_student_access` (whole institute or own classes), `teachers_can_create`, `admin_assessment_access` (edit or view, changed only by an owner), `allows_private_use` (whether teachers may use the institute's students privately) and `ends_at_close`.
 - People leave through `left_at`; the row stays for the history. When a teacher leaves, a manager picks who takes over their assessments (`mayHandOverTo`: admins who may only view cannot pick an admin, themselves included) and the teacher gets private copies without students or results. A student who leaves loses only enrollments they have not started.
@@ -78,6 +78,16 @@ trigger: glob
 - `prepared_exams` holds exams the worker writes in the two hours before opening, so that a class can start in the same minute. They contain answers: never send them. `getExamFingerprint` tells whether one is still valid; it covers what the questions are written from, never dates or `revision`. Without a prepared exam (no worker, an edit, another language) the exam is written at the start as before.
 - Cloning (`POST /api/assessments/:id/clone`) copies details and blocks, without dates, in one transaction, prefixes the title with "Clone of " and resets `is_executed`.
 
+## Shared exams
+
+- An exam (`exams`, `modules/exams/`) combines up to 20 assessments, its subjects, through `assessments.exam_id`. `owner_id` is null when an institute's managers run it and give each subject to a teacher. Otherwise it is the teacher whose own assessments it combines, and then every subject must be theirs. Access is decided only in `decideExamAccess`.
+- `is_assigned` marks a subject of an institute-run exam. Its teacher gets `content`: questions, papers and results, but not the title, attempts, dates, students or deletion. Teachers never see a colleague's subject, nor the exam as a whole.
+- A new subject has `is_ready = false` until its question blocks are saved. Until then nobody can start it, it is not prepared, and nobody is absent from it.
+- The ticks of students and subjects are the normal `enrollments`, so an optional subject is simply one without enrollment. A new subject takes everyone in the exam; an existing assessment keeps its own students. One exam compares each student in one class only.
+- `exam-result.ts` calculates every result, without the database. Only the student's own subjects count, by the latest completed attempt. A closed subject that was missed counts 0. The result is "so far" while a subject is open, running or ungraded, and has no verdict until then. Rank and class average are within the class, equal results share a rank, and staff are left out.
+- `release_mode` is `manual` (hidden until `released_at` is set) or `at_once`. `hasVisibleResult` (`analytics/shared.ts`) is the one rule for it: everything that shows students their own results must use it (`visibleAttemptsOf`), the reply to submitting included. Students never get other students' names or marks.
+- A subject that students have taken leaves its exam only after the results are released, because nothing would hold them back any more. Unwritten subjects are deleted with their exam, written ones stay as single assessments.
+
 ## Taking an exam
 
 - Each attempt gets its own generated questions. Students must be enrolled and within `maxAttempts`. Reopening resumes the open attempt.
@@ -97,7 +107,7 @@ trigger: glob
 
 ## After submission
 
-Students see their score, each question with their answer, the correct answer and any grading feedback, plus rule-based (not AI) study recommendations.
+Once the results may be shown (see "Shared exams"), students see their score, each question with their answer, the correct answer and any grading feedback, plus rule-based (not AI) study recommendations.
 
 Not built, so do not assume them: on-demand AI explanations, source passages in feedback.
 
@@ -114,5 +124,5 @@ Not built, so do not assume them: on-demand AI explanations, source passages in 
 - `POST /api/assessments/:id/preview-questions/replace` writes one new question with AI. It fails rather than repeat a question or return a placeholder.
 - RTL text needs the bundled fonts. PDFKit does not order right-to-left words, so `rtl-text.ts` does.
 - The dialog loads the questions once and sends them with every print request, so previews never call the AI again.
-- Saved papers (`physical_papers`, `/api/assessments/:id/papers`) hold answers, so reading goes through `loadAssessmentForViewing` and changing through `loadAssessmentForManagement`. The dialog saves by itself after each change. An update must name the current `revision`; an older one gets 409. A downloaded paper is locked in the dialog and changed only as a copy, because its key is already printed.
+- Saved papers (`physical_papers`, `/api/assessments/:id/papers`) hold answers, so reading goes through `loadAssessmentForViewing` and changing through `loadAssessmentForWriting`. The dialog saves by itself after each change. An update must name the current `revision`; an older one gets 409. A downloaded paper is locked in the dialog and changed only as a copy, because its key is already printed.
 - Defaults for the next paper persist in `localStorage` under `gradewise_paper_settings`. The logo is kept only there and never saved with a paper. The browser turns the logo into a small JPEG, which is the only format the endpoint takes.

@@ -3,12 +3,12 @@ import { btnSm } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { getWindowState } from "@/utils/examWindow.js";
 import { formatDateTime } from "@/utils/formatDate.js";
-import { getResultsPath, getSource, hasResults } from "@/utils/studentAssessments.js";
+import { canSeeResults, getResultsPath, getSource, hasResults } from "@/utils/studentAssessments.js";
 
-function getBadge({ hasPending, isDone, isLocked, windowState }) {
+function getBadge({ hasPending, isDone, isLocked, isReady, windowState }) {
   if (hasPending) return { variant: "warning", label: "In progress" };
   if (isDone) return { variant: "success", label: "Completed" };
-  if (windowState === "upcoming") return { variant: "neutral", label: "Not open yet" };
+  if (windowState === "upcoming" || (!isReady && windowState === "open")) return { variant: "neutral", label: "Not open yet" };
   // It closed before they took it, or every attempt ran out of time without being submitted.
   if (isLocked || windowState === "closed") return { variant: "neutral", label: "Closed" };
   return { variant: "info", label: "Available" };
@@ -32,8 +32,10 @@ export default function StudentAssessmentCard({ assessment, now }) {
   const hasPending = Boolean(assessment.hasPendingAttempt) || assessment.status === "pending";
   const isLocked = assessment.isLocked ?? (!hasPending && attemptsUsed >= maxAttempts);
   const windowState = getWindowState(assessment, now);
-  const badge = getBadge({ hasPending, isDone, isLocked, windowState });
-  const canOpen = hasPending || (!isLocked && windowState === "open");
+  // Its teacher may still be writing it.
+  const isReady = assessment.isReady !== false;
+  const badge = getBadge({ hasPending, isDone, isLocked, isReady, windowState });
+  const canOpen = hasPending || (isReady && !isLocked && windowState === "open");
 
   const nextAttempt = `Attempt ${attemptsUsed + 1}/${maxAttempts}`;
   const actionLabel = hasPending
@@ -48,7 +50,11 @@ export default function StudentAssessmentCard({ assessment, now }) {
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-base text-secondary-foreground break-words">{title}</h3>
-          {source && <bdi className="mt-0.5 block truncate text-sm text-muted-foreground">{source}</bdi>}
+          {(assessment.examTitle || source) && (
+            <bdi className="mt-0.5 block truncate text-sm text-muted-foreground">
+              {[assessment.examTitle, source].filter(Boolean).join(", ")}
+            </bdi>
+          )}
         </div>
         <span className="shrink-0 rounded-md border border-border bg-background/60 px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
           Attempts: {attemptsUsed}/{maxAttempts}
@@ -57,11 +63,12 @@ export default function StudentAssessmentCard({ assessment, now }) {
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge variant={badge.variant}>{badge.label}</StatusBadge>
+          {isDone && assessment.isResultHidden && <span className="text-xs text-muted-foreground">Results not released yet</span>}
           {isLocked && <span className="text-xs text-muted-foreground">No attempts left</span>}
           {!isLocked && !hasPending && <ExamTimes assessment={assessment} windowState={windowState} />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isDone && (
+          {canSeeResults(assessment) && (
             <Link
               href={getResultsPath(assessment.attemptId)}
               className={canOpen ? btnSm.secondary : btnSm.primary}

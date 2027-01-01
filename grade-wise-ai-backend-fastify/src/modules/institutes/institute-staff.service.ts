@@ -1,7 +1,7 @@
 /** The owners, admins and teachers of an institute. */
 import { and, asc, count, eq, ne, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
-import { assessments, instituteInvitations, instituteMembers, institutes, users } from "../../db/schema.js";
+import { assessments, exams, instituteInvitations, instituteMembers, institutes, users } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
 import { copyAssessment } from "../assessments/assessments-crud.service.js";
 import { enrollOwner } from "../assessments/assessments-enrollment.service.js";
@@ -163,10 +163,15 @@ export async function removeStaffService(
           "Admins of this institute may only view assessments. Choose a teacher or an owner to take over."
         );
       }
-      for (const assessment of written) {
+      for (const assessment of written.filter(({ isReady }) => isReady)) {
         await copyAssessment(trx, assessment, { title: assessment.title, ownerId: userId, instituteId: null });
       }
       await trx.update(assessments).set({ instructorId: successor.userId }).where(isTheirs);
+      // An exam of their own holds only assessments of theirs, so it goes to the same person.
+      await trx
+        .update(exams)
+        .set({ ownerId: successor.userId })
+        .where(and(eq(exams.instituteId, instituteId), eq(exams.ownerId, userId)));
       for (const { id } of written) await enrollOwner(trx, id, successor.userId);
     }
     await endMembership(trx, member);

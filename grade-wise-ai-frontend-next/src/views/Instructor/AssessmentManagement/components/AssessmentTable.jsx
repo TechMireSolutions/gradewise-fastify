@@ -4,6 +4,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { getAssessmentStatus } from "@/utils/assessmentStatus.js";
 import { describeWindow, formatDate } from "@/utils/formatDate.js";
 import { FaClipboardList, FaCalendarAlt } from "react-icons/fa";
 import AssessmentActionButtons from "./AssessmentActionButtons.jsx";
@@ -61,6 +62,11 @@ export default function AssessmentTable({
                       {showInstitute && assessment.institute_name && (
                         <bdi className="block max-w-sm truncate text-xs font-normal text-muted-foreground">{assessment.institute_name}</bdi>
                       )}
+                      {assessment.exam_title && (
+                        <p className="max-w-sm truncate text-xs font-normal text-muted-foreground">
+                          Exam: <bdi>{assessment.exam_title}</bdi>
+                        </p>
+                      )}
                       {describeWindow(assessment) && (
                         <p className="text-xs font-normal text-muted-foreground">{describeWindow(assessment)}</p>
                       )}
@@ -77,9 +83,7 @@ export default function AssessmentTable({
                   </div>
                 </td>
                 <td className="px-6 py-4 text-sm whitespace-nowrap">
-                  <StatusBadge variant={assessment.is_executed ? "success" : "warning"}>
-                    {assessment.is_executed ? "In use" : "Draft"}
-                  </StatusBadge>
+                  <StatusBadge {...getAssessmentStatus(assessment)} />
                 </td>
                 <td className="px-6 py-4">
                   <AssessmentActionButtons

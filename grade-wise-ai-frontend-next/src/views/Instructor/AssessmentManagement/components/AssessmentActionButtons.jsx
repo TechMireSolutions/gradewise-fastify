@@ -159,8 +159,11 @@ export default function AssessmentActionButtons({
     );
   }
 
-  const canDelete = Boolean(onRequestDelete);
-  const canPaper = Boolean(onOpenPaper);
+  // The teacher of an assigned subject writes it; a manager sets the students and times.
+  const canManage = assessment.can_manage !== false;
+  const isReady = assessment.is_ready !== false;
+  const canDelete = canManage && Boolean(onRequestDelete);
+  const canPaper = isReady && Boolean(onOpenPaper);
   const canClone = Boolean(onClone);
   const isCloning = cloningId === assessment.id;
 
@@ -175,9 +178,9 @@ export default function AssessmentActionButtons({
       <div className={cn("space-y-2 pt-2 border-t border-border/60 text-sm", className)}>
         <div className="grid grid-cols-2 gap-2">
           <ActionChip action="view" assessment={assessment} className="min-h-11 justify-center" />
-          <ActionChip action="enroll" assessment={assessment} className="min-h-11 justify-center" />
+          {canManage && <ActionChip action="enroll" assessment={assessment} className="min-h-11 justify-center" />}
           <ActionChip action="edit" assessment={assessment} className="min-h-11 justify-center" />
-          <ActionChip action="preview" assessment={assessment} className="min-h-11 justify-center" />
+          {isReady && <ActionChip action="preview" assessment={assessment} className="min-h-11 justify-center" />}
 
           {assessment.is_executed && (
             <ActionChip
@@ -227,8 +230,8 @@ export default function AssessmentActionButtons({
   return (
     <div className={cn("flex items-center gap-1.5 whitespace-nowrap", className)}>
       <ActionChip action="view" assessment={assessment} />
-      <ActionChip action="enroll" assessment={assessment} />
-      <ActionChip action={assessment.is_executed ? "analytics" : "preview"} assessment={assessment} />
+      {canManage && <ActionChip action="enroll" assessment={assessment} />}
+      {isReady && <ActionChip action={assessment.is_executed ? "analytics" : "preview"} assessment={assessment} />}
 
       <button
         ref={triggerRef}

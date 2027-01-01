@@ -8,7 +8,7 @@ import { fetchRecommendationsAPI } from "@/features/student-analytics/api.js";
 import { getSubmissionDetailsApi } from "@/features/student-assessment/api.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import { scrollToElement } from "@/utils/scrollToElement.js";
-import { getResultsPath, hasResults } from "@/utils/studentAssessments.js";
+import { canSeeResults, getResultsPath } from "@/utils/studentAssessments.js";
 
 const GRADING_POLL_MS = 10_000;
 
@@ -44,7 +44,7 @@ export default function useStudentAnalytics() {
   const title = assessments.find((item) => item.attemptId === attemptId)?.title;
 
   return {
-    completed: assessments.filter(hasResults),
+    completed: assessments.filter(canSeeResults),
     listLoading: !hasLoaded && !error,
     listError: hasLoaded ? null : error,
     listRetrying: loading,

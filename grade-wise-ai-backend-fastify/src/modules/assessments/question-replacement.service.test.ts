@@ -3,7 +3,7 @@ import { ForbiddenError } from "../../utils/errors.js";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), generate: vi.fn(), provider: vi.fn() }));
 vi.mock("./assessments-common.js", () => ({
-  loadAssessmentForManagement: mocks.load,
+  loadAssessmentForWriting: mocks.load,
   loadQuestionBlocks: async () => [
     { id: 1, questionType: "multiple_choice", questionCount: 5, numOptions: 3 },
     { id: 2, questionType: "multiple_choice", questionCount: 5, numOptions: 5, instructions: "Use case studies" },

@@ -29,6 +29,7 @@ export default function TakeAssessment() {
     loading,
     isSubmitting,
     isSubmitted,
+    isResultHidden,
     hasStarted,
     selectedLanguage,
     setSelectedLanguage,
@@ -145,7 +146,7 @@ export default function TakeAssessment() {
               {t("submittedTitle")}
             </h1>
             <p className="text-muted-foreground text-pretty">
-              {t("submittedMsg")}
+              {t(isResultHidden ? "submittedHidden" : "submittedMsg")}
             </p>
           </div>
         </div>

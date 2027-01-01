@@ -39,6 +39,7 @@ export async function findExamsToPrepare(now = new Date()): Promise<PreparationJ
     .from(assessments)
     .where(
       and(
+        assessments.isReady,
         gt(assessments.opensAt, now),
         lte(assessments.opensAt, at(PREPARE_AHEAD_MS)),
         or(lte(assessments.updatedAt, at(-SETTLE_MS)), lte(assessments.opensAt, at(LAST_CALL_MS)))

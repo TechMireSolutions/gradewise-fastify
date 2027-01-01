@@ -20,7 +20,7 @@ import useUnsavedChanges from "@/hooks/useUnsavedChanges.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
-import { fromAssessment } from "./utils/assessmentFormData.js";
+import { fromAssessment, toAssignedSubmission } from "./utils/assessmentFormData.js";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 import EditConflictModal from "./components/EditConflictModal.jsx";
 import SaveTemplateButton from "./components/SaveTemplateButton.jsx";
@@ -53,6 +53,8 @@ export default function EditAssessment() {
   const changes = useUnsavedChanges(form.isDirty && !isProcessing);
   const goToList = () => changes.guard(() => router.push("/instructor/assessments"));
   const isLoaded = Boolean(currentAssessment) && currentAssessment.id === Number(id);
+  /** A subject of an institute's exam: this teacher writes only the questions. */
+  const isAssigned = isLoaded && currentAssessment.can_manage === false;
 
   const loadAssessment = useCallback(async () => {
     setIsFetching(true);
@@ -95,7 +97,7 @@ export default function EditAssessment() {
     setIsProcessing(true);
 
     try {
-      await updateAssessment(parseInt(id, 10), submission);
+      await updateAssessment(parseInt(id, 10), isAssigned ? toAssignedSubmission(submission) : submission);
       toast.success("Assessment updated.");
       router.push("/instructor/assessments");
     } catch (err) {
@@ -145,7 +147,7 @@ export default function EditAssessment() {
         <PageHeader
           eyebrow="Instructor Portal"
           title="Edit Assessment"
-          description="Change the title, instructions, links and question blocks."
+          description={isAssigned ? "Write the instructions, links and question blocks." : "Change the title, instructions, links and question blocks."}
         >
           <Button
             type="button"
@@ -166,7 +168,16 @@ export default function EditAssessment() {
           </Button>
         </PageHeader>
 
-        {currentAssessment.institute_name && (
+        {isAssigned && (
+          <p className={cn("mb-6 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm text-pretty", statusTone.info)}>
+            <FaInfoCircle className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              This is your subject in <bdi className="font-medium">{currentAssessment.exam_title}</bdi>. You write the questions. The
+              institute sets the title, attempts, times and students.
+            </span>
+          </p>
+        )}
+        {currentAssessment.institute_name && !isAssigned && (
           <p className="mb-6 text-sm text-muted-foreground">
             For <bdi className="font-medium text-foreground">{currentAssessment.institute_name}</bdi>. An assessment stays where it
             was created.
@@ -183,6 +194,7 @@ export default function EditAssessment() {
         <AssessmentFormSections
           {...form.sectionProps}
           isProcessing={isProcessing}
+          isAssigned={isAssigned}
           onCancel={goToList}
           onSubmit={handleSubmit}
           institute={
