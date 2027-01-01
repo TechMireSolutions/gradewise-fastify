@@ -13,6 +13,7 @@ export default function QuestionBlockList({
   questionBlocks = [],
   hasPdfLink = false,
   pdfs = [],
+  markingChoices,
   errors = {},
   onChange,
   onBlur,
@@ -75,6 +76,7 @@ export default function QuestionBlockList({
               canDuplicate={canAddMore}
               hasPdfLink={hasPdfLink}
               pdfs={pdfs}
+              markingChoices={markingChoices}
               errors={errors}
               onChange={onChange}
               onBlur={onBlur}

@@ -6,6 +6,7 @@ import { db } from "../../db/index.js";
 import {
   assessmentDrafts,
   assessmentTemplates,
+  markingSets,
   assessments,
   classMembers,
   enrollments,
@@ -93,6 +94,7 @@ export async function eraseUserService(userId: number, requester: Requester): Pr
     await trx.delete(classMembers).where(eq(classMembers.userId, userId));
     await trx.delete(userAiKeys).where(eq(userAiKeys.userId, userId));
     await trx.delete(assessmentTemplates).where(eq(assessmentTemplates.ownerId, userId));
+    await trx.delete(markingSets).where(eq(markingSets.ownerId, userId));
     await trx.delete(assessmentDrafts).where(eq(assessmentDrafts.ownerId, userId));
     await trx.delete(preparedExams).where(eq(preparedExams.studentId, userId));
     if (target.email) await trx.delete(instituteInvitations).where(eq(instituteInvitations.email, target.email));

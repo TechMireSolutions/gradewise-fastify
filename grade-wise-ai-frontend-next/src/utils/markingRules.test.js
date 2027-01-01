@@ -35,10 +35,10 @@ test("each type says what makes an answer right, also for blocks without a setti
 });
 
 test("built-in criteria are translated, and a teacher's own are not", () => {
-  const marking = { criteria: [{ key: "facts", weight: 60 }, { name: "Use of examples", weight: 40 }] };
+  const marking = { criteria: [{ key: "facts", weight: 60 }, { name: "Use of examples", weight: 40, description: "Gives one" }] };
   assert.deepEqual(describeMarking({ questionType: "short_answer", marking }, "fa").criteria, [
-    { name: "درستی اطلاعات", weight: 60 },
-    { name: "Use of examples", weight: 40 },
+    { name: "درستی اطلاعات", description: "", weight: 60 },
+    { name: "Use of examples", description: "Gives one", weight: 40 },
   ]);
   assert.equal(summarizeMarking({ questionType: "short_answer", marking }), "Marked on Correct facts 60%, Use of examples 40%");
   assert.equal(summarizeMarking({ questionType: "matching", marking: null }), null);

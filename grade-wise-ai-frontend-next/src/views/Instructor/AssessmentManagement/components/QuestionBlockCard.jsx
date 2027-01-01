@@ -11,6 +11,7 @@ import BlockInputField from "./BlockInputField.jsx";
 import DurationPresets from "./DurationPresets.jsx";
 import QuestionBlockHeader from "./QuestionBlockHeader.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { getMarkingChoice } from "../utils/markingSets.js";
 import { describeBlock, formatDuration, getBlockTotals } from "../utils/assessmentSummary.js";
 import { QUESTION_TYPE_LIST, getTypeMeta } from "../utils/questionBlockTypes.js";
 
@@ -24,6 +25,8 @@ export default function QuestionBlockCard({
   canDuplicate = true,
   hasPdfLink = false,
   pdfs = [],
+  /** The marking sets to choose from, as `useMarkingChoices` gives them. */
+  markingChoices,
   errors = {},
   onChange,
   onBlur,
@@ -37,7 +40,8 @@ export default function QuestionBlockCard({
   const typeMeta = getTypeMeta(block.questionType);
   const countId = `questionCount-${index}`;
   const durationId = `duration-${index}`;
-  const hasBlockError = ERROR_FIELDS.some((field) => errors[`${field}-${index}`]);
+  const hasBlockError =
+    ERROR_FIELDS.some((field) => errors[`${field}-${index}`]) || !getMarkingChoice(block, markingChoices).isAllowed;
 
   // A block with an error stays open, so links to the field have somewhere to go.
   if (collapsed && hasBlockError) setCollapsed(false);
@@ -154,6 +158,7 @@ export default function QuestionBlockCard({
           <BlockMarkingFields
             block={block}
             index={index}
+            choices={markingChoices}
             errors={errors}
             onChange={onChange}
             onBlur={onBlur}

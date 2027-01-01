@@ -40,8 +40,8 @@ function getFeedback({ rubricBreakdown }, labels) {
 const getCriterionRows = ({ rubricBreakdown }, language) =>
   (rubricBreakdown?.criteria ?? [])
     .filter(({ maxMarks }) => maxMarks !== null)
-    .map(({ key, criterion, marks, maxMarks }) => [
-      toPlainText(getCriterionName({ key, name: criterion }, language)),
+    .map(({ key, criterion, description, marks, maxMarks }) => [
+      toPlainText([getCriterionName({ key, name: criterion }, language), description].filter(Boolean).join("\n")),
       formatScore(marks, maxMarks),
     ]);
 

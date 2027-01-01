@@ -133,6 +133,7 @@ export function createBlockForType(type = "multiple_choice") {
     positiveMarks: meta.defaultPositiveMarks,
     negativeMarks: meta.defaultNegativeMarks,
     marking: getDefaultMarking(meta.value),
+    markingSetId: null,
     instructions: "",
     difficulty: "",
     pageFrom: "",

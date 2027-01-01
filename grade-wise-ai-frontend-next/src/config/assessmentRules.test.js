@@ -26,6 +26,8 @@ test("assessment rules match the backend limits", () => {
     MAX_MARKS: 100,
     MAX_CRITERIA: 5,
     MAX_CRITERION_NAME: 60,
+    MAX_CRITERION_DESCRIPTION: 200,
+    MAX_SET_NAME: 60,
   });
   assert.deepStrictEqual(QUESTION_TYPES, [
     "multiple_choice",

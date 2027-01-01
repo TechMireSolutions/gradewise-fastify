@@ -32,8 +32,8 @@ export const BLOCK_DIFFICULTIES = ["easy", "medium", "hard", "mixed"] as const;
 /** What short answers can be marked on, beside criteria that a teacher names. */
 export const CRITERION_KEYS = ["facts", "explanation", "terms"] as const;
 export type CriterionKey = (typeof CRITERION_KEYS)[number];
-/** `weight` is a percentage of the question's marks. */
-export type MarkingCriterion = { weight: number } & ({ key: CriterionKey } | { name: string });
+/** `weight` is a percentage of the question's marks. `description` says what earns them: the AI follows it and students see it. */
+export type MarkingCriterion = { weight: number; description?: string } & ({ key: CriterionKey } | { name: string });
 /** The marking setting of a block: at most one, the one its question type has (`assessments/marking.ts`). */
 export interface BlockMarking {
   /** Matching: marks for each correct pair, rather than all or nothing. */
@@ -206,6 +206,8 @@ export const institutes = pgTable(
     allowsPrivateUse: boolean("allows_private_use").notNull().default(false),
     /** Whether an exam still running at its closing time ends there. If not, whoever started keeps the full time. */
     endsAtClose: boolean("ends_at_close").notNull().default(true),
+    /** Whether teachers may mark differently from the institute's marking sets. */
+    teachersCanChangeMarking: boolean("teachers_can_change_marking").notNull().default(true),
     createdBy: integer("created_by").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -373,6 +375,28 @@ export const assessments = pgTable(
   ]
 );
 
+/** Marking rules saved under a name, of one person or of one institute. Blocks keep their own copy of what they use. */
+export const markingSets = pgTable(
+  "marking_sets",
+  {
+    id: serial("id").primaryKey(),
+    ownerId: integer("owner_id").references(() => users.id, { onDelete: "cascade" }),
+    instituteId: integer("institute_id").references(() => institutes.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    questionType: questionTypeEnum("question_type").notNull(),
+    positiveMarks: numeric("positive_marks", { precision: 5, scale: 2 }).notNull(),
+    negativeMarks: numeric("negative_marks", { precision: 5, scale: 2 }).notNull(),
+    marking: jsonb("marking").$type<BlockMarking>(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("marking_sets_owner_name_idx").on(t.ownerId, t.questionType, t.name),
+    uniqueIndex("marking_sets_institute_name_idx").on(t.instituteId, t.questionType, t.name),
+    check("marking_sets_one_owner", sql`num_nonnulls(${t.ownerId}, ${t.instituteId}) = 1`),
+  ]
+);
+
 export const questionBlocks = pgTable(
   "question_blocks",
   {
@@ -396,6 +420,8 @@ export const questionBlocks = pgTable(
       .default("0.25"),
     /** Null means the rules from before teachers could choose. */
     marking: jsonb("marking").$type<BlockMarking>(),
+    /** The set the marking was taken from. The set may have changed since. */
+    markingSetId: integer("marking_set_id").references(() => markingSets.id, { onDelete: "set null" }),
     /** What the AI is told for this block only. Never shown to students. */
     instructions: text("instructions"),
     difficulty: text("difficulty", { enum: BLOCK_DIFFICULTIES }),
@@ -533,6 +559,8 @@ export interface RubricCriterionResult {
   comment?: string;
   /** Set for a built-in criterion, so that it can be shown in any language. */
   key?: CriterionKey;
+  /** What the teacher wrote about the criterion. */
+  description?: string;
   marks?: number;
   maxMarks?: number;
 }
@@ -684,6 +712,7 @@ export type InstituteRole = InstituteMember["role"];
 export type Exam = typeof exams.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;
 export type NewAssessment = typeof assessments.$inferInsert;
+export type MarkingSet = typeof markingSets.$inferSelect;
 export type QuestionBlock = typeof questionBlocks.$inferSelect;
 export type NewQuestionBlock = typeof questionBlocks.$inferInsert;
 export type Enrollment = typeof enrollments.$inferSelect;

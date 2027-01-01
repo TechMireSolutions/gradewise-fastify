@@ -10,6 +10,29 @@ const isBlank = (value) => value === "" || value === null || value === undefined
 const isWholeNumber = (value, min, max) =>
   !isBlank(value) && Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max;
 
+/** What is wrong with the marking of a block or a marking set, by the first part of the field's id. */
+export function getMarkingErrors(block) {
+  const errors = {};
+  const marks = isBlank(block.positiveMarks) ? Number.NaN : Math.abs(Number(block.positiveMarks));
+  const penalty = Math.abs(Number(String(block.negativeMarks ?? "").replace(/^-?\.?$/, "0")));
+  if (!(marks >= LIMITS.MIN_MARKS && marks <= LIMITS.MAX_MARKS)) {
+    errors.positiveMarks = `Enter ${LIMITS.MIN_MARKS} to ${LIMITS.MAX_MARKS} marks.`;
+  } else if (!hasTwoDecimals(marks)) {
+    errors.positiveMarks = "Use at most two decimals.";
+  }
+  if (!(penalty <= LIMITS.MAX_MARKS)) {
+    errors.negativeMarks = `The deduction cannot be more than ${LIMITS.MAX_MARKS}.`;
+  } else if (!hasTwoDecimals(penalty)) {
+    errors.negativeMarks = "Use at most two decimals.";
+  } else if (!errors.positiveMarks && penalty > marks) {
+    errors.negativeMarks = "The deduction cannot be more than the marks for a correct answer.";
+  }
+
+  const criteriaError = getCriteriaError(block.marking);
+  if (criteriaError) errors.criteria = criteriaError;
+  return errors;
+}
+
 /** What is wrong with one block, by the first part of the field's id. */
 function getBlockErrors(block) {
   const errors = {};
@@ -32,23 +55,7 @@ function getBlockErrors(block) {
     checkWhole("left-count", block.leftCount ?? block.rightCount, LIMITS.MIN_PAIRS, LIMITS.MAX_PAIRS);
   }
 
-  const marks = isBlank(block.positiveMarks) ? Number.NaN : Math.abs(Number(block.positiveMarks));
-  const penalty = Math.abs(Number(String(block.negativeMarks ?? "").replace(/^-?\.?$/, "0")));
-  if (!(marks >= LIMITS.MIN_MARKS && marks <= LIMITS.MAX_MARKS)) {
-    errors.positiveMarks = `Enter ${LIMITS.MIN_MARKS} to ${LIMITS.MAX_MARKS} marks.`;
-  } else if (!hasTwoDecimals(marks)) {
-    errors.positiveMarks = "Use at most two decimals.";
-  }
-  if (!(penalty <= LIMITS.MAX_MARKS)) {
-    errors.negativeMarks = `The deduction cannot be more than ${LIMITS.MAX_MARKS}.`;
-  } else if (!hasTwoDecimals(penalty)) {
-    errors.negativeMarks = "Use at most two decimals.";
-  } else if (!errors.positiveMarks && penalty > marks) {
-    errors.negativeMarks = "The deduction cannot be more than the marks for a correct answer.";
-  }
-
-  const criteriaError = getCriteriaError(block.marking);
-  if (criteriaError) errors.criteria = criteriaError;
+  Object.assign(errors, getMarkingErrors(block));
 
   for (const field of ["pageFrom", "pageTo"]) {
     if (!isBlank(block[field])) checkWhole(field, block[field], 1, LIMITS.MAX_PAGE);

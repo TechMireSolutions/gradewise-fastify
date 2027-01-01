@@ -1,12 +1,46 @@
 import { z } from "zod";
 import { LANGUAGE_CODES } from "../../constants/languages.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
-import { BLOCK_DIFFICULTIES, questionTypeEnum } from "../../db/schema.js";
+import { BLOCK_DIFFICULTIES, questionTypeEnum, type BlockMarking } from "../../db/schema.js";
 import { hasTwoDecimals } from "../../schemas/common.js";
 import { MarkingSchema, markingFitsType } from "./marking.js";
 
 const MAX_BLOCK_INSTRUCTIONS = 1000;
 const PageNumberSchema = z.number().int().min(1).max(10_000).nullish();
+
+/** The marking of a block, which a marking set keeps too. */
+export const markingFields = {
+  positiveMarks: z.coerce
+    .number()
+    .transform((val) => Math.abs(val))
+    .refine((val) => val >= 0.01, "Marks must be at least 0.01")
+    .refine(hasTwoDecimals, "Marks can have at most two decimals")
+    .refine((val) => val <= 100, "Positive marks cannot exceed 100")
+    .default(QUESTION_BLOCK_DEFAULTS.positiveMarks),
+  negativeMarks: z.coerce
+    .number()
+    .refine((val) => Math.abs(val) <= 100, "Negative marks deduction cannot exceed 100")
+    .refine(hasTwoDecimals, "Negative marks can have at most two decimals")
+    .default(QUESTION_BLOCK_DEFAULTS.negativeMarks),
+  marking: MarkingSchema.nullish(),
+};
+
+/** What the marking fields must be together. */
+export function checkMarking(
+  data: { questionType: string; positiveMarks: number; negativeMarks: number; marking?: BlockMarking | null },
+  ctx: z.RefinementCtx
+): void {
+  if (Math.abs(data.negativeMarks) > data.positiveMarks) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Negative marks deduction cannot exceed positive marks per question (total number)",
+      path: ["negativeMarks"],
+    });
+  }
+  if (!markingFitsType(data.marking, data.questionType)) {
+    ctx.addIssue({ code: "custom", message: "This question type has no such marking rule", path: ["marking"] });
+  }
+}
 
 export const QuestionBlockSchema = z
   .object({
@@ -18,19 +52,9 @@ export const QuestionBlockSchema = z
     rightCount: z.coerce.number().int().min(2).max(10).optional().default(QUESTION_BLOCK_DEFAULTS.rightCount),
     /** The block this one replaces, when editing. */
     id: z.number().int().positive().optional(),
-    positiveMarks: z.coerce
-      .number()
-      .transform((val) => Math.abs(val))
-      .refine((val) => val >= 0.01, "Marks must be at least 0.01")
-      .refine(hasTwoDecimals, "Marks can have at most two decimals")
-      .refine((val) => val <= 100, "Positive marks cannot exceed 100")
-      .default(QUESTION_BLOCK_DEFAULTS.positiveMarks),
-    negativeMarks: z.coerce
-      .number()
-      .refine((val) => Math.abs(val) <= 100, "Negative marks deduction cannot exceed 100")
-      .refine(hasTwoDecimals, "Negative marks can have at most two decimals")
-      .default(QUESTION_BLOCK_DEFAULTS.negativeMarks),
-    marking: MarkingSchema.nullish(),
+    ...markingFields,
+    /** The set the marking was taken from. Saved only if it is one they may use. */
+    markingSetId: z.number().int().positive().nullish(),
     instructions: z
       .string()
       .trim()
@@ -41,17 +65,7 @@ export const QuestionBlockSchema = z
     pageFrom: PageNumberSchema,
     pageTo: PageNumberSchema,
   })
-  .refine(
-    (data) => Math.abs(Number(data.negativeMarks ?? 0)) <= Number(data.positiveMarks ?? 1),
-    {
-      message: "Negative marks deduction cannot exceed positive marks per question (total number)",
-      path: ["negativeMarks"],
-    }
-  )
-  .refine(({ marking, questionType }) => markingFitsType(marking, questionType), {
-    message: "This question type has no such marking rule",
-    path: ["marking"],
-  })
+  .superRefine(checkMarking)
   .refine(({ pageFrom, pageTo }) => !pageFrom || !pageTo || pageFrom <= pageTo, {
     message: "The first page cannot come after the last page",
     path: ["pageTo"],

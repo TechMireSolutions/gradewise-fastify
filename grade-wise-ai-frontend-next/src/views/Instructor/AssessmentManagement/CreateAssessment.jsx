@@ -13,6 +13,8 @@ import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import useAssessmentAudience from "./hooks/useAssessmentAudience.js";
 import useAssessmentDraft from "./hooks/useAssessmentDraft.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
+import { useMarkingChoices } from "@/hooks/useMarkingSets.js";
+import { focusBlockWithoutSet } from "./utils/focusField.js";
 import { createEmptyValues, isWorthKeeping } from "./utils/assessmentFormData.js";
 import AssessmentAudienceCard from "./components/AssessmentAudienceCard.jsx";
 import AssessmentCreatedModal from "./components/AssessmentCreatedModal.jsx";
@@ -31,11 +33,13 @@ export default function CreateAssessment() {
 
   const form = useAssessmentForm();
   const audience = useAssessmentAudience(form.values.formState.audience);
+  const markingChoices = useMarkingChoices(audience.institute?.id);
   const draft = useAssessmentDraft({ values: form.values, onRestore: form.loadValues });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.validateForSubmit()) return;
+    if (focusBlockWithoutSet(form.values.questionBlocks, markingChoices)) return;
 
     const submission = form.getSubmission();
     const validation = assessmentSchema.safeParse(submission);
@@ -96,6 +100,7 @@ export default function CreateAssessment() {
           onCancel={() => router.push("/instructor/assessments")}
           onSubmit={handleSubmit}
           institute={audience.institute}
+          markingChoices={markingChoices}
           extraAction={<SaveTemplateButton form={form} disabled={isProcessing} />}
           topSlot={
             <>

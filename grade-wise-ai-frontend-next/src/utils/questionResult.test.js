@@ -124,7 +124,7 @@ test("normalizeRubricBreakdown handles valid and malformed values", () => {
   assert.equal(breakdown.awardedScore, 1.5);
   assert.equal(breakdown.maxScore, 3);
   assert.deepEqual(breakdown.criteria, [
-    { criterion: "Mentions X", status: "met", comment: "Good", key: null, marks: null, maxMarks: null },
+    { criterion: "Mentions X", status: "met", comment: "Good", key: null, description: "", marks: null, maxMarks: null },
   ]);
   assert.equal(breakdown.feedback, "Keep going.");
 

@@ -8,6 +8,7 @@ import AssessmentExternalLinks from "./AssessmentExternalLinks.jsx";
 import QuestionBlockList from "./QuestionBlockList.jsx";
 import UndoNotice from "./UndoNotice.jsx";
 import SuggestedQuestions from "./SuggestedQuestions.jsx";
+import useOnlyMarkingSet from "../hooks/useOnlyMarkingSet.js";
 import { computeAssessmentSummary, hasInstructions } from "../utils/assessmentSummary.js";
 import { combineAnalyses } from "../utils/questionSuggestion.js";
 import { getLinkError, looksLikePdf } from "@/utils/sourceLinks.js";
@@ -53,6 +54,8 @@ export default function AssessmentFormSections({
   onCancel,
   onSubmit,
   topSlot,
+  /** From `useMarkingChoices`. */
+  markingChoices,
   /** `{ name, endsAtClose }` of the institute it is for, or null when it is private. */
   institute = null,
   /** Whether a manager decides the title, attempts and times, and this teacher only the questions. */
@@ -66,6 +69,7 @@ export default function AssessmentFormSections({
 }) {
   const { analysis, isChecking, unchecked, pdfs, hasPdf, allFailed } = readLinkChecks(formData.externalLinks, linkChecks);
   const summary = computeAssessmentSummary({}, questionBlocks);
+  useOnlyMarkingSet({ questionBlocks, choices: markingChoices, onChange: onBlockChange });
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       {topSlot}
@@ -126,6 +130,7 @@ export default function AssessmentFormSections({
         questionBlocks={questionBlocks}
         hasPdfLink={hasPdf}
         pdfs={pdfs}
+        markingChoices={markingChoices}
         errors={errors}
         onChange={onBlockChange}
         onBlur={onBlockBlur}
