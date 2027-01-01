@@ -72,7 +72,7 @@ export function pickStratifiedDistinct<T>(
     .map((index) => items[index] as T);
 }
 
-interface PageRange {
+export interface PageRange {
   pageFrom?: number | null;
   pageTo?: number | null;
 }
@@ -82,7 +82,7 @@ export const hasPageRange = ({ pageFrom, pageTo }: PageRange): boolean => Boolea
 export const isInPageRange = (page: SourcePage, { pageFrom, pageTo }: PageRange): boolean =>
   !page.isWebPage && page.pageNumber >= (pageFrom || 1) && page.pageNumber <= (pageTo || Infinity);
 
-function describePageRange({ pageFrom, pageTo }: PageRange): string {
+export function describePageRange({ pageFrom, pageTo }: PageRange): string {
   if (!pageTo) return `page ${pageFrom || 1} onwards`;
   return pageFrom === pageTo ? `page ${pageTo}` : `pages ${pageFrom || 1}-${pageTo}`;
 }

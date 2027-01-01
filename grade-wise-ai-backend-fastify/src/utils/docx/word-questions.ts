@@ -8,6 +8,7 @@ import {
   listedText,
   marksText,
   numberLineText,
+  questionHint,
   questionLabel,
   sectionHeading,
   sectionHint,
@@ -87,14 +88,14 @@ function buildWritingLines(ctx: WordContext, count: number): Paragraph[] {
   );
 }
 
-function buildQuestion(ctx: WordContext, question: PrintedQuestion, options: PhysicalPaperOptions): FileChild[] {
+function buildQuestion(ctx: WordContext, section: PrintedSection, question: PrintedQuestion, options: PhysicalPaperOptions): FileChild[] {
   const { showMarksPerQuestion = true, shortAnswerLines = "marks" } = options;
   const marks = showMarksPerQuestion ? ` ${marksText(ctx, question.marks)}` : "";
   const lineCount = question.body === "lines" ? getLineCount(shortAnswerLines, question) : 0;
   const small = { size: ctx.sizes.option, paragraph: KEEP };
-  const listed = listedText(ctx, question);
+  const notes = [questionHint(ctx, section, question), listedText(ctx, question)].filter(Boolean);
   const body: FileChild[] = [
-    ...(listed ? ctx.text(listed, small) : []),
+    ...notes.flatMap((note) => ctx.text(note, small)),
     ...(question.matching ? [buildMatching(ctx, question.matching)] : []),
     ...(question.sorting ? [buildSortingTable(ctx, question.sorting.items, question.sorting.groups)] : []),
     ...(question.body === "number" ? ctx.text(numberLineText(ctx, question), small) : []),
@@ -127,11 +128,22 @@ function buildHeading(ctx: WordContext, section: PrintedSection, index: number, 
   ];
 }
 
+/** Unlike a question it may go on in the next column or page. */
+const buildPassage = (ctx: WordContext, { passage }: PrintedSection): Paragraph[] =>
+  passage
+    ? [
+        ...(passage.title ? ctx.text(passage.title, { bold: true, align: "center", after: 3, paragraph: KEEP }) : []),
+        ...passage.text.split("\n").filter((line) => line.trim()).flatMap((paragraph) => ctx.text(paragraph, { after: 4 })),
+        ctx.line([], { paragraph: { spacing: { line: twips(8), lineRule: "exact" } } }),
+      ]
+    : [];
+
 export const buildWordQuestions = (ctx: WordContext, sections: PrintedSection[], options: PhysicalPaperOptions): FileChild[] =>
   sections.flatMap((section, index) => [
     ...buildHeading(ctx, section, index, options.sectionStart),
     ...(sectionHint(ctx, section) ? ctx.text(sectionHint(ctx, section), { after: 4, paragraph: KEEP }) : []),
-    ...section.questions.flatMap((question) => buildQuestion(ctx, question, options)),
+    ...buildPassage(ctx, section),
+    ...section.questions.flatMap((question) => buildQuestion(ctx, section, question, options)),
   ]);
 
 /** The answers to one version, on a page of their own. */

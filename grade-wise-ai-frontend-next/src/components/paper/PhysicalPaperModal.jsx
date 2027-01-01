@@ -82,9 +82,11 @@ export default function PhysicalPaperModal({ onClose, assessmentId, assessmentTi
       <PaperQuestionsEditor
         assessmentId={assessmentId}
         questions={source.questions}
+        passages={source.passages}
         isLocked={saving.isLocked}
         totalMarks={paper.facts.totalMarks}
         onChange={source.setQuestions}
+        onPassageChange={source.changePassage}
         language={language}
         showProblems={steps.showProblems}
         isRTL={isRTL}

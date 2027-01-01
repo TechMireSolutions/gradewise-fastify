@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader } from "@/lib/ui.js";
 import { Button } from "@/components/ui";
 import AttemptReportSummary from "@/components/analytics/AttemptReportSummary.jsx";
+import PassageDetails from "@/components/assessments/PassageDetails.jsx";
 import PdfDownloadButton from "@/components/analytics/PdfDownloadButton.jsx";
 import { getReviewQuestions } from "@/utils/questionResult.js";
 import { downloadStudentReport } from "@/utils/studentReport.js";
@@ -20,7 +21,7 @@ export default function AnalyticsQuestionReview({
   onChangeMark,
 }) {
   const [questionToMark, setQuestionToMark] = useState(null);
-  const questions = getReviewQuestions(answers.questions);
+  const questions = getReviewQuestions(answers.questions, answers.passages);
   if (questions.length === 0) return null;
   const { report } = answers;
   const lang = detectUrdu(...questions.map((question) => question.questionText));
@@ -58,25 +59,27 @@ export default function AnalyticsQuestionReview({
 
         <div className="p-6 sm:p-8 space-y-6">
           {questions.map((question) => (
-            <AnalyticsQuestionCard
-              key={question.key}
-              question={question}
-              lang={lang}
-              actions={
-                answers.canChangeMarks && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    aria-label={`Change the mark of question ${question.number}`}
-                    onClick={() => setQuestionToMark(question)}
-                  >
-                    <FaPen className="h-3 w-3" aria-hidden="true" />
-                    <span>Change mark</span>
-                  </Button>
-                )
-              }
-            />
+            <Fragment key={question.key}>
+              <PassageDetails passage={question.newPassage} lang={lang} />
+              <AnalyticsQuestionCard
+                question={question}
+                lang={lang}
+                actions={
+                  answers.canChangeMarks && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      aria-label={`Change the mark of question ${question.number}`}
+                      onClick={() => setQuestionToMark(question)}
+                    >
+                      <FaPen className="h-3 w-3" aria-hidden="true" />
+                      <span>Change mark</span>
+                    </Button>
+                  )
+                }
+              />
+            </Fragment>
           ))}
         </div>
       </div>

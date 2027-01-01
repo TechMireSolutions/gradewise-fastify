@@ -13,11 +13,11 @@ import {
 import { hasTwoDecimals } from "../../schemas/common.js";
 import { MarkingSchema, markingFitsType } from "./marking.js";
 import { findQuestionType, maxSecondsOf } from "./question-types/index.js";
+import { checkPassages, MAX_BLOCKS, PageNumberSchema, PaperPassagesSchema, PassagePositionSchema, PassagesSchema, PassageTextSchema } from "./passages.schema.js";
 
 const MAX_BLOCK_INSTRUCTIONS = 1000;
 const MIN_WORD_LIMIT = 50;
 export const MAX_WORD_LIMIT = 3000;
-const PageNumberSchema = z.number().int().min(1).max(10_000).nullish();
 
 /** Every type's settings. `settingsFitType` tells which of them a block may have. */
 const BlockSettingsSchema = z.strictObject({
@@ -92,6 +92,8 @@ export const QuestionBlockSchema = z
     difficulty: z.enum(BLOCK_DIFFICULTIES).nullish(),
     thinkingLevel: z.enum(THINKING_LEVELS).nullish(),
     settings: BlockSettingsSchema.nullish(),
+    /** The place of the passage it is about among `passages`. */
+    passage: PassagePositionSchema,
     pageFrom: PageNumberSchema,
     pageTo: PageNumberSchema,
   })
@@ -152,31 +154,42 @@ const examWindowFields = {
 /** When students see the marks of long answers. */
 const LongAnswerReleaseSchema = z.enum(LONG_ANSWER_RELEASES).optional();
 
-export const CreateAssessmentSchema = z.object({
+const QuestionBlocksSchema = z.array(QuestionBlockSchema).min(1).max(MAX_BLOCKS, `An assessment can have at most ${MAX_BLOCKS} question blocks`);
+
+export const assessmentFields = {
   title: TitleSchema,
   prompt: z.string().max(5000).optional(),
   externalLinks: SourceLinksSchema.optional().default([]),
-  questionBlocks: z.array(QuestionBlockSchema).min(1).max(10),
+  questionBlocks: QuestionBlocksSchema,
+  passages: PassagesSchema.optional().default([]),
   language: AssessmentLanguageSchema,
   maxAttempts: MaxAttemptsSchema.default(1),
   ...examWindowFields,
   longAnswerRelease: LongAnswerReleaseSchema,
-  /** The institute it is for. Without one it is private. It cannot be changed later. */
-  instituteId: z.number().int().positive().nullish(),
-});
+};
+
+export const CreateAssessmentSchema = z
+  .object({
+    ...assessmentFields,
+    /** The institute it is for. Without one it is private. It cannot be changed later. */
+    instituteId: z.number().int().positive().nullish(),
+  })
+  .superRefine(checkPassages);
 
 export const UpdateAssessmentSchema = z.object({
   title: TitleSchema.optional(),
   prompt: z.string().max(5000).optional().nullable(),
   externalLinks: SourceLinksSchema.optional(),
-  questionBlocks: z.array(QuestionBlockSchema).min(1).max(10).optional(),
+  questionBlocks: QuestionBlocksSchema.optional(),
+  /** Sent with the blocks. Blocks without passages remove the passages there were. */
+  passages: PassagesSchema.optional(),
   language: AssessmentLanguageSchema.optional(),
   maxAttempts: MaxAttemptsSchema.optional(),
   ...examWindowFields,
   longAnswerRelease: LongAnswerReleaseSchema,
   /** The revision that was edited. Without it, the newest one is replaced. */
   revision: z.number().int().positive().optional(),
-});
+}).superRefine(checkPassages);
 
 export const EnrollStudentSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -221,6 +234,8 @@ export const ReplaceQuestionSchema = z.object({
   language: z.enum(["en", "ur", "ar", "fa", "all"]),
   /** The text of every question on the paper, the replaced one included. */
   existing: z.array(z.string().max(10_000)).max(MAX_PAPER_QUESTIONS).default([]),
+  /** The passage it is about, as it stands on the paper. */
+  passage: PassageTextSchema.optional(),
 });
 export type ReplaceQuestionInput = z.infer<typeof ReplaceQuestionSchema>;
 
@@ -238,6 +253,7 @@ const PhysicalPaperQuestionSchema = z.object({
   correctAnswer: z.string().optional(),
   marks: z.number().optional(),
   wordLimit: z.number().int().min(1).max(MAX_WORD_LIMIT).optional(),
+  passage: PassagePositionSchema,
 });
 
 export const PhysicalPaperSchema = z.object({
@@ -265,6 +281,7 @@ export const PhysicalPaperSchema = z.object({
     .optional(),
   language: z.string().default("en"),
   questions: z.array(PhysicalPaperQuestionSchema).max(MAX_PAPER_QUESTIONS).optional(),
+  passages: PaperPassagesSchema.default([]),
   includeStudentInfo: z.boolean().default(true),
   includeAnswerSheet: z.boolean().default(false),
   showMarksPerQuestion: z.boolean().default(true),

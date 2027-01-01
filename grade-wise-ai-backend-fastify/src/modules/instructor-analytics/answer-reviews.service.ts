@@ -1,7 +1,7 @@
 /** The long answers that wait for a teacher, and confirming a mark of the AI. */
 import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/index.js";
-import { assessmentAttempts, assessments, generatedQuestions, studentAnswers, users } from "../../db/schema.js";
+import { assessmentAttempts, assessments, generatedPassages, generatedQuestions, studentAnswers, users } from "../../db/schema.js";
 import { ConflictError } from "../../utils/errors.js";
 import { isToReview } from "../analytics/long-answer-review.js";
 import { findMarkRefusal, loadAssessmentForViewing } from "../assessments/assessments-common.js";
@@ -25,6 +25,7 @@ export async function getAnswersToReview(assessmentId: number, requester: Reques
         completedAt: assessmentAttempts.completedAt,
         language: assessmentAttempts.language,
         question: generatedQuestions,
+        passage: generatedPassages,
         studentAnswer: studentAnswers.studentAnswer,
         isCorrect: studentAnswers.isCorrect,
         score: studentAnswers.score,
@@ -34,6 +35,10 @@ export async function getAnswersToReview(assessmentId: number, requester: Reques
       })
       .from(studentAnswers)
       .innerJoin(generatedQuestions, eq(generatedQuestions.id, studentAnswers.questionId))
+      .leftJoin(
+        generatedPassages,
+        and(eq(generatedPassages.attemptId, generatedQuestions.attemptId), eq(generatedPassages.position, generatedQuestions.passage))
+      )
       .innerJoin(assessmentAttempts, eq(assessmentAttempts.id, studentAnswers.attemptId))
       .innerJoin(assessments, eq(assessments.id, assessmentAttempts.assessmentId))
       .innerJoin(users, eq(users.id, assessmentAttempts.studentId))
@@ -49,7 +54,7 @@ export async function getAnswersToReview(assessmentId: number, requester: Reques
     isHolding: assessment.longAnswerRelease === "after_review",
     /** Why this person may only read the list, or null. */
     refusal,
-    answers: rows.map(({ question, total: _total, studentId, isStaff, ...row }) => ({
+    answers: rows.map(({ question, passage, total: _total, studentId, isStaff, ...row }) => ({
       ...row,
       studentId,
       isOwn: isOwnResult({ studentId, isStaff }, requester),
@@ -57,6 +62,7 @@ export async function getAnswersToReview(assessmentId: number, requester: Reques
       questionOrder: question.questionOrder,
       questionType: question.questionType,
       questionText: question.questionText,
+      passage: passage && { title: passage.title, text: passage.text },
       correctAnswer: question.correctAnswer,
       rubricPoints: question.rubricPoints,
       positiveMarks: question.positiveMarks,

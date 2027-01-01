@@ -21,6 +21,8 @@ export interface QuestionBlockLike {
   settings?: BlockSettings | null;
   pageFrom?: number | null;
   pageTo?: number | null;
+  /** The place of the passage it is about. */
+  passage?: number | null;
 }
 
 type Fields = Record<string, unknown>;

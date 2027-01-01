@@ -19,6 +19,7 @@ const TILE = "rounded-lg border border-border bg-btn-secondary p-4";
 export default function AssessmentBlueprintSummary({
   formData,
   questionBlocks,
+  passages = [],
   errors = {},
   hasSubmitted = false,
 }) {
@@ -81,6 +82,7 @@ export default function AssessmentBlueprintSummary({
           </p>
           <p className="text-xs text-muted-foreground">
             {summary.blockCount} / {ASSESSMENT_LIMITS.MAX_BLOCKS} blocks
+            {passages.length > 0 && ` · ${passages.length} ${passages.length === 1 ? "passage" : "passages"}`}
           </p>
         </div>
 

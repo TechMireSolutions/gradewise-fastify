@@ -9,7 +9,7 @@ import {
 } from "@/components/dashboard/shared/index.js";
 
 export default function StudentAnalyticsSummary({ liveDetails }) {
-  const { report, results, language } = liveDetails;
+  const { report, results, passages, language } = liveDetails;
   const { title, scorePercentage, correctCount, questionCount, pendingCount, timeTaken } = getAttemptSummary(liveDetails);
 
   return (
@@ -20,7 +20,7 @@ export default function StudentAnalyticsSummary({ liveDetails }) {
         icon={FaChartBar}
         actions={
           report && (
-            <PdfDownloadButton size="sm" onDownload={() => downloadStudentReport({ report, questions: results, language })}>
+            <PdfDownloadButton size="sm" onDownload={() => downloadStudentReport({ report, questions: results, passages, language })}>
               Download Report
             </PdfDownloadButton>
           )

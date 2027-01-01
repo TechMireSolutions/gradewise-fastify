@@ -11,6 +11,8 @@ import {
   index,
   check,
   pgEnum,
+  foreignKey,
+  primaryKey,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
@@ -77,6 +79,14 @@ export interface BlockMarking {
 /** When students see the marks of long answers. */
 export const LONG_ANSWER_RELEASES = ["at_once", "after_review"] as const;
 
+/** Where the text of a passage comes from: the teacher, the linked content word for word, or the AI. */
+export const PASSAGE_SOURCES = ["pasted", "excerpt", "ai"] as const;
+/** A passage as students read it. */
+export interface PassageText {
+  title: string | null;
+  text: string;
+}
+
 export const questionTypeEnum = pgEnum("question_type", [
   "multiple_choice",
   "short_answer",
@@ -114,6 +124,8 @@ export interface SavedPaperQuestion {
   rightItems?: string[];
   correctAnswer?: string;
   wordLimit?: number;
+  /** The position of the passage it is about. */
+  passage?: number;
 }
 
 // ─── Tables ───────────────────────────────────────────────────────────────────
@@ -440,6 +452,33 @@ export const markingSets = pgTable(
   ]
 );
 
+/**
+ * Texts that several question blocks are about. A passage is known by its place among those of its
+ * assessment, so that copies, templates, prepared exams and papers can carry it without any ids.
+ */
+export const passages = pgTable(
+  "passages",
+  {
+    assessmentId: integer("assessment_id")
+      .notNull()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    /** From 0. */
+    position: integer("position").notNull(),
+    source: text("source", { enum: PASSAGE_SOURCES }).notNull(),
+    title: text("title"),
+    /** Only a pasted one has its text here. The others are chosen or written for each exam. */
+    text: text("text"),
+    /** What the AI is asked to write. Never shown to students. */
+    instructions: text("instructions"),
+    /** The PDF pages it is taken from. Either end may be open. */
+    pageFrom: integer("page_from"),
+    pageTo: integer("page_to"),
+    /** About how many words it should have, unless it is pasted. */
+    length: integer("length"),
+  },
+  (t) => [primaryKey({ columns: [t.assessmentId, t.position] })]
+);
+
 export const questionBlocks = pgTable(
   "question_blocks",
   {
@@ -449,6 +488,8 @@ export const questionBlocks = pgTable(
       .references(() => assessments.id, { onDelete: "cascade" }),
     /** The instructor's order. Blocks saved before this column existed all have 0 and follow their ids. */
     position: integer("position").notNull().default(0),
+    /** The position of the passage its questions are about. Null for a block of its own. */
+    passage: integer("passage"),
     questionType: questionTypeEnum("question_type").notNull(),
     questionCount: integer("question_count").notNull().default(5),
     durationPerQuestion: integer("duration_per_question").notNull().default(60),
@@ -479,7 +520,14 @@ export const questionBlocks = pgTable(
     }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("question_blocks_assessment_idx").on(t.assessmentId)]
+  (t) => [
+    index("question_blocks_assessment_idx").on(t.assessmentId),
+    foreignKey({
+      name: "question_blocks_passage_fk",
+      columns: [t.assessmentId, t.passage],
+      foreignColumns: [passages.assessmentId, passages.position],
+    }).onDelete("cascade"),
+  ]
 );
 
 export const enrollments = pgTable(
@@ -537,7 +585,7 @@ export const assessmentAttempts = pgTable(
 export type WrittenQuestion = Pick<
   NewGeneratedQuestion,
   | "questionOrder" | "questionType" | "questionText" | "options" | "correctAnswer" | "rubricPoints"
-  | "positiveMarks" | "negativeMarks" | "marking" | "durationPerQuestion" | "wordLimit"
+  | "positiveMarks" | "negativeMarks" | "marking" | "durationPerQuestion" | "wordLimit" | "passage"
 >;
 
 /** Exams written before they open, one per student, so that a whole class can start in the same minute. */
@@ -556,12 +604,28 @@ export const preparedExams = pgTable(
     language: text("language").notNull(),
     /** Holds the answers too, so it is never sent anywhere. */
     questions: jsonb("questions").$type<WrittenQuestion[]>().notNull(),
+    /** What its questions are about, by position. */
+    passages: jsonb("passages").$type<PassageText[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("prepared_exams_assessment_student_idx").on(t.assessmentId, t.studentId),
     index("prepared_exams_student_idx").on(t.studentId),
   ]
+);
+
+/** The passages of one student's exam, kept so that they can be read again with the results. */
+export const generatedPassages = pgTable(
+  "generated_passages",
+  {
+    attemptId: integer("attempt_id")
+      .notNull()
+      .references(() => assessmentAttempts.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    title: text("title"),
+    text: text("text").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.attemptId, t.position] })]
 );
 
 export const generatedQuestions = pgTable(
@@ -591,11 +655,18 @@ export const generatedQuestions = pgTable(
       .default(60),
     /** How many words of the answer are marked. Only long answers have a limit. */
     wordLimit: integer("word_limit"),
+    /** The position of the passage it is about, in the same attempt. */
+    passage: integer("passage"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [
     index("gen_questions_attempt_idx").on(t.attemptId),
     index("gen_questions_order_idx").on(t.attemptId, t.questionOrder),
+    foreignKey({
+      name: "generated_questions_passage_fk",
+      columns: [t.attemptId, t.passage],
+      foreignColumns: [generatedPassages.attemptId, generatedPassages.position],
+    }).onDelete("cascade"),
   ]
 );
 
@@ -721,6 +792,8 @@ export const physicalPapers = pgTable(
     language: text("language").notNull(),
     settings: jsonb("settings").$type<Record<string, unknown>>().notNull(),
     questions: jsonb("questions").$type<SavedPaperQuestion[]>().notNull(),
+    /** What some of its questions are about, by position. */
+    passages: jsonb("passages").$type<PassageText[]>().notNull().default([]),
     /** Goes up with every change, so that an older copy cannot replace a newer one. */
     revision: integer("revision").notNull().default(1),
     downloadedAt: timestamp("downloaded_at"),
@@ -787,6 +860,8 @@ export type Exam = typeof exams.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;
 export type NewAssessment = typeof assessments.$inferInsert;
 export type MarkingSet = typeof markingSets.$inferSelect;
+export type Passage = typeof passages.$inferSelect;
+export type NewPassage = typeof passages.$inferInsert;
 export type QuestionBlock = typeof questionBlocks.$inferSelect;
 export type NewQuestionBlock = typeof questionBlocks.$inferInsert;
 export type Enrollment = typeof enrollments.$inferSelect;

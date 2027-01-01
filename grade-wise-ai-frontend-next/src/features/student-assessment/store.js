@@ -24,6 +24,8 @@ let examSessionId = 0;
 /** The state before an exam starts and after leaving one. */
 const NO_EXAM = {
   assessmentQuestions: [],
+  /** `[{ position, title, text }]`: the texts that questions are about. Each question has the `passage` position. */
+  passages: [],
   timeRemaining: 0,
   deadlineAt: null,
   loading: false,
@@ -91,6 +93,7 @@ const useStudentAssessmentStore = create((set, get) => ({
 
       set({
         assessmentQuestions: parsedQuestions,
+        passages: session.passages ?? [],
         timeRemaining: remainingSeconds,
         deadlineAt: Date.now() + remainingSeconds * 1000,
         isSubmitted: false,

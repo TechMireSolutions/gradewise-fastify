@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto";
-import type { Assessment, NewQuestionBlock, QuestionBlock } from "../../db/schema.js";
+import type { Assessment, NewQuestionBlock, Passage, QuestionBlock } from "../../db/schema.js";
+import { toPassageRows } from "../assessments/passages.service.js";
 import { toBlockRows } from "../assessments/question-blocks.service.js";
 
 /** Leaves out what is not set, so that exams prepared before blocks had these stay valid. */
-const withoutUnset = ({ marking, thinkingLevel, settings, ...row }: NewQuestionBlock) => ({
+const withoutUnset = ({ marking, thinkingLevel, settings, passage, ...row }: NewQuestionBlock) => ({
   ...row,
   ...(marking && { marking }),
   ...(thinkingLevel && { thinkingLevel }),
   ...(settings && { settings }),
+  ...(typeof passage === "number" && { passage }),
 });
 
 /**
@@ -16,8 +18,9 @@ const withoutUnset = ({ marking, thinkingLevel, settings, ...row }: NewQuestionB
  */
 export function getExamFingerprint(
   { title, prompt, externalLinks }: Pick<Assessment, "title" | "prompt" | "externalLinks">,
-  blocks: QuestionBlock[]
+  blocks: QuestionBlock[],
+  passages: Passage[]
 ): string {
-  const content = [title, prompt, externalLinks, toBlockRows(blocks, 0, 0).map(withoutUnset)];
+  const content = [title, prompt, externalLinks, toBlockRows(blocks, 0, 0).map(withoutUnset), ...(passages.length > 0 ? [toPassageRows(passages, 0)] : [])];
   return createHash("sha256").update(JSON.stringify(content)).digest("hex");
 }

@@ -12,6 +12,10 @@ vi.mock("./assessments-common.js", () => ({
 vi.mock("./source-context.js", () => ({
   gatherAssessmentContext: async () => ({ assignments: [], failedLinks: [], coverage: {} }),
 }));
+vi.mock("./passages.service.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./passages.service.js")>()),
+  loadPassages: async () => [],
+}));
 
 import { generatePreviewQuestionsWithCoverage } from "./assessments-preview.service.js";
 

@@ -2,6 +2,7 @@ import { db } from "../../db/index.js";
 import { type AssessmentAttempt, assessmentAttempts, studentAnswers } from "../../db/schema.js";
 import { and, eq } from "drizzle-orm";
 import { AppError } from "../../utils/errors.js";
+import { loadAttemptPassages } from "./attempt-passages.js";
 import { loadAttemptQuestions, abandonAttempt } from "./generation.js";
 import { gradeAnswers } from "./student-evaluation.service.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
@@ -77,7 +78,7 @@ export async function submitAssessmentService(
   // batched LLM call. Answers the AI could not grade are stored as ungraded
   // (isCorrect = null, no marks) and picked up by the regrade sweep.
   const gradingKey = await resolveGradingKey(rules, studentId, byok);
-  const grades = await gradeAnswers(questions, dedupedAnswers, gradingKey);
+  const grades = await gradeAnswers(questions, dedupedAnswers, gradingKey, await loadAttemptPassages(attemptId, questions));
 
   return db.transaction(async (trx) => {
     // Row lock makes submission idempotent under concurrent requests.

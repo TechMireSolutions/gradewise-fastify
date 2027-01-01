@@ -91,6 +91,9 @@ const MIN_SCRIPT_SHARE = 0.3;
 /** Shorter texts may be a name, a formula or a term. */
 const SENTENCE_WORDS = 4;
 
+/** Whether a longer text is in the script of the language, though some terms may not be. */
+export const isInScript = (text: string, language: keyof typeof LANGUAGE_GUIDES): boolean => scriptShare(text, language) >= MIN_SCRIPT_SHARE;
+
 function isInLanguage(question: RawQuestion, questionType: string, language: PromptLanguage): boolean {
   if (language === "all") {
     const translations = question["translations"];
@@ -98,7 +101,7 @@ function isInLanguage(question: RawQuestion, questionType: string, language: Pro
     // Without a clear key, the languages did not agree on the answer.
     return findQuestionType(questionType)?.hasAgreedKey?.(question) ?? true;
   }
-  if (scriptShare(textOf(question), language) < MIN_SCRIPT_SHARE) return false;
+  if (!isInScript(textOf(question), language)) return false;
   const answers = [...asTexts(question["options"]), String(rawCorrectAnswer(question) ?? "")];
   return !answers.some((text) => text.trim().split(/\s+/).length >= SENTENCE_WORDS && scriptShare(text, language) === 0);
 }

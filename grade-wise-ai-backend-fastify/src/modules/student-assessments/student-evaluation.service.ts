@@ -7,6 +7,7 @@ import {
   type GradingItem,
   type GradingResult,
 } from "./ai-grading.js";
+import type { AttemptPassage } from "./attempt-passages.js";
 import { gradeLongAnswers } from "./long-answer-grading.js";
 import {
   type GradedAnswer,
@@ -37,16 +38,17 @@ export async function gradeWithAi(
  * Pass 1 (0 LLM tokens): objective questions (MCQ, true/false, matching) and
  * any exact-match answer are scored locally via evaluateAnswer().
  * Pass 2: only the remaining non-empty open-ended answers are sent to the LLM,
- * as minified JSON with compact rubrics. Answers the LLM did not grade stay ungraded (isCorrect: null) instead of being penalized. The LLM never receives source PDF pages or chunk text.
+ * as minified JSON with compact rubrics. Answers the LLM did not grade stay ungraded (isCorrect: null) instead of being penalized. The LLM never receives source PDF pages or chunk text, only the passage that a question is about.
  */
 export async function gradeAnswers(
   questions: GeneratedQuestion[],
   answers: Map<number, string>,
-  options: GradeOpenEndedOptions = {}
+  options: GradeOpenEndedOptions = {},
+  passages: readonly AttemptPassage[] = []
 ): Promise<Map<number, GradedAnswer>> {
   const grades = new Map<number, GradedAnswer>();
   const byId = new Map(questions.map((question) => [question.id, question]));
-  const items = collectUngradedOpenEndedItems(questions, answers);
+  const items = collectUngradedOpenEndedItems(questions, answers, passages);
   const llmResults = await gradeWithAi(items, options, START_WITHIN_MS);
 
   for (const [questionId, answer] of answers) {

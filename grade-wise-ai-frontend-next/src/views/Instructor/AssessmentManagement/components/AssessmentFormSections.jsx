@@ -34,6 +34,7 @@ export default function AssessmentFormSections({
   formData,
   linkEntries,
   questionBlocks,
+  passages,
   linkChecks,
   undo,
   errors,
@@ -51,6 +52,11 @@ export default function AssessmentFormSections({
   onDuplicateBlock,
   onMoveBlock,
   onRemoveBlock,
+  onAddPassage,
+  onPassageChange,
+  onPassageBlur,
+  onMovePassage,
+  onRemovePassage,
   onUseSuggestion,
   onCancel,
   onSubmit,
@@ -78,6 +84,7 @@ export default function AssessmentFormSections({
       <AssessmentBlueprintSummary
         formData={formData}
         questionBlocks={questionBlocks}
+        passages={passages}
         errors={errors}
         hasSubmitted={hasSubmitted}
       />
@@ -129,6 +136,7 @@ export default function AssessmentFormSections({
 
       <QuestionBlockList
         questionBlocks={questionBlocks}
+        passages={passages}
         hasPdfLink={hasPdf}
         pdfs={pdfs}
         markingChoices={markingChoices}
@@ -139,6 +147,11 @@ export default function AssessmentFormSections({
         onDuplicateBlock={onDuplicateBlock}
         onMoveBlock={onMoveBlock}
         onRemoveBlock={onRemoveBlock}
+        onAddPassage={onAddPassage}
+        onPassageChange={onPassageChange}
+        onPassageBlur={onPassageBlur}
+        onMovePassage={onMovePassage}
+        onRemovePassage={onRemovePassage}
         disabled={isProcessing}
       />
 

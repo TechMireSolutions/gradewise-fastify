@@ -103,7 +103,7 @@ const GRADED: Record<Type, [string, string[]]> = {
 
 const question = (questionType: Type, marking: BlockMarking | null) => ({
   id: 1, attemptId: 1, questionOrder: 0, questionType, questionText: "Question?", options: null, rubricPoints: ["a point"],
-  correctAnswer: GRADED[questionType][0], positiveMarks: "3", negativeMarks: "0.5", marking, durationPerQuestion: 60, wordLimit: null, createdAt: new Date(0),
+  correctAnswer: GRADED[questionType][0], positiveMarks: "3", negativeMarks: "0.5", marking, durationPerQuestion: 60, wordLimit: null, passage: null, createdAt: new Date(0),
 });
 
 const PAPER: PaperQuestion[] = [

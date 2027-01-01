@@ -1,8 +1,8 @@
 import PaperSelectField from "./PaperSelectField.jsx";
 
-/** Lets students leave out some questions of a section, as in "Attempt any 5 of 8". */
+/** Lets students leave out some questions of a section, as in "Attempt any 5 of 8". Those about a passage are all answered. */
 export default function SectionAttempts({ facts, onChange, t }) {
-  const sections = facts.sections.filter(({ count }) => count > 1);
+  const sections = facts.sections.filter(({ type, count }) => type !== null && count > 1);
   if (sections.length === 0) return null;
 
   const change = (type, value) => {

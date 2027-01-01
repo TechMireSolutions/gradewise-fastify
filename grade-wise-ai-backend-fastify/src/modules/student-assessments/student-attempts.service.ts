@@ -30,6 +30,7 @@ import {
   type ExamWindow,
 } from "./attempt-timing.js";
 import { assertExamIsOpen, EXAM_CLOSED_MESSAGE, loadExamRules } from "../assessments/exam-window.js";
+import { type AttemptPassage, loadAttemptPassages } from "./attempt-passages.js";
 import { takePreparedExam } from "./prepared-exams.js";
 import { isUsedAttempt } from "../analytics/shared.js";
 import type { Transaction } from "../auth/user-accounts.js";
@@ -41,13 +42,19 @@ const useAsyncJobs = () =>
 
 type AttemptTimes = Pick<AssessmentAttempt, "startedAt" | "closesAt">;
 
-/** Questions plus the authoritative timing the client needs to run the exam. */
-function buildExamSession(attempt: AttemptTimes, questions: GeneratedQuestion[], window: ExamWindow) {
+/** Questions and passages, plus the authoritative timing the client needs to run the exam. */
+async function buildExamSession(
+  attempt: AttemptTimes & Pick<AssessmentAttempt, "id">,
+  questions: GeneratedQuestion[],
+  window: ExamWindow
+) {
+  const passages: AttemptPassage[] = await loadAttemptPassages(attempt.id, questions);
   const durationSeconds = computeTotalDurationSeconds(questions);
   const effectiveStart = resolveEffectiveStartTime(attempt.startedAt, questions);
   const forcedEnd = resolveForcedEnd(attempt.closesAt, window);
   return {
     questions: questions.map(sanitizeQuestion),
+    passages,
     durationSeconds,
     duration: Math.max(1, Math.ceil(durationSeconds / 60)),
     remainingSeconds: computeRemainingSeconds(effectiveStart, durationSeconds, undefined, forcedEnd),
@@ -55,7 +62,7 @@ function buildExamSession(attempt: AttemptTimes, questions: GeneratedQuestion[],
 }
 
 type ExamStart = { attemptId: number; status: string; language: string } & (
-  | ReturnType<typeof buildExamSession>
+  | Awaited<ReturnType<typeof buildExamSession>>
   | { questions: [] }
 );
 
@@ -207,7 +214,7 @@ export async function startAssessmentService(
     }
     return {
       attemptId,
-      ...buildExamSession(attempt, existingQuestions, rules),
+      ...(await buildExamSession(attempt, existingQuestions, rules)),
       status: "pending",
       language: attempt.language,
     };
@@ -238,7 +245,7 @@ async function prepareExam(
   const { studentId } = attempt;
   const openExam = async (examLanguage: string): Promise<ExamStart> => ({
     attemptId,
-    ...buildExamSession(attempt, await loadAttemptQuestions(attemptId), rules),
+    ...(await buildExamSession(attempt, await loadAttemptQuestions(attemptId), rules)),
     status: "pending",
     language: examLanguage,
   });
@@ -294,7 +301,7 @@ export async function getAssessmentGenerationStatusService(
   return {
     attemptId,
     status: "ready",
-    ...buildExamSession(attempt[0], questions, await loadExamRules(assessmentId)),
+    ...(await buildExamSession(attempt[0], questions, await loadExamRules(assessmentId))),
     language: attempt[0].language,
   };
 }

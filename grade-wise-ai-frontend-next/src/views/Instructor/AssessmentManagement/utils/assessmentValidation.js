@@ -5,6 +5,7 @@ import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getScheduleErrors } from "./assessmentSchedule.js";
 import { getCriteriaError } from "./blockMarking.js";
 import { hasUsableSource } from "./assessmentSummary.js";
+import { getPassageErrors, groupBlocks } from "./passages.js";
 
 /** Checks the assessment form. The limits are the backend's. No React here. */
 
@@ -89,7 +90,7 @@ function getLinkErrors(links) {
 }
 
 /** Errors by input id, in the order of the page, so that the first one can get the focus. */
-export function validateAssessmentBuilder(formData, questionBlocks = []) {
+export function validateAssessmentBuilder(formData, questionBlocks = [], passages = []) {
   const errors = {};
   const title = String(formData?.title || "").trim();
   const prompt = String(formData?.prompt || "");
@@ -114,8 +115,16 @@ export function validateAssessmentBuilder(formData, questionBlocks = []) {
   else if (questionBlocks.length > LIMITS.MAX_BLOCKS) {
     errors.questionBlocks = `Maximum ${LIMITS.MAX_BLOCKS} question blocks allowed.`;
   }
-  questionBlocks.forEach((block, index) => {
-    for (const [field, message] of Object.entries(getBlockErrors(block))) errors[`${field}-${index}`] = message;
+  const addErrors = (found, index) => {
+    for (const [field, message] of Object.entries(found)) errors[`${field}-${index}`] = message;
+  };
+  const addBlockErrors = (blocks) => blocks.forEach(({ block, index }) => addErrors(getBlockErrors(block), index));
+  const { plain, groups } = groupBlocks(questionBlocks, passages);
+  addBlockErrors(plain);
+  groups.forEach(({ passage, blocks }, index) => {
+    addErrors(getPassageErrors(passage, formData), index);
+    if (blocks.length === 0) errors[`passage-${index}`] = "Add at least one question block about this passage.";
+    addBlockErrors(blocks);
   });
 
   const [firstErrorId = null] = Object.keys(errors);
@@ -123,13 +132,14 @@ export function validateAssessmentBuilder(formData, questionBlocks = []) {
 }
 
 /**
- * A name for a field that stays the same when its block or link moves.
+ * A name for a field that stays the same when its block, passage or link moves.
  * Input ids end in the position, so they pass to another block after a move.
  */
-export function getFieldKey(inputId, { questionBlocks, linkEntries }) {
+export function getFieldKey(inputId, { questionBlocks, passages, linkEntries }) {
   const [, field, position] = /^(.+)-(\d+)$/.exec(inputId) ?? [];
   if (!field) return inputId;
-  const row = (field === "external-link" ? linkEntries : questionBlocks)[Number(position)];
+  const rows = field === "external-link" ? linkEntries : field.startsWith("passage") ? passages : questionBlocks;
+  const row = rows[Number(position)];
   return `${field}@${row?.id}`;
 }
 

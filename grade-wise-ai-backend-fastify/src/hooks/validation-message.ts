@@ -6,7 +6,7 @@ interface Issue {
   params?: Record<string, unknown>;
 }
 
-const ITEM_NAMES: Record<string, string> = { questionBlocks: "Question block", externalLinks: "Link" };
+const ITEM_NAMES: Record<string, string> = { questionBlocks: "Question block", passages: "Passage", externalLinks: "Link" };
 const MAX_ISSUES = 3;
 
 const toWords = (key: string) => {

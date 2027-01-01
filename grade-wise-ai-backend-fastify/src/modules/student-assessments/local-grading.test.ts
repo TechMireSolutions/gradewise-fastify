@@ -16,7 +16,7 @@ function mockQuestion(partial: Partial<GeneratedQuestion>): GeneratedQuestion {
     negativeMarks: "0.25",
     marking: null,
     durationPerQuestion: 60,
-    wordLimit: null,
+    wordLimit: null, passage: null,
     questionOrder: 1,
     createdAt: new Date(),
     ...partial,

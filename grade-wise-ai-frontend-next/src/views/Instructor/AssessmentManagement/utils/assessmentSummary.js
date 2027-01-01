@@ -60,9 +60,9 @@ export function describeBlock(block) {
 
 const hasText = (value) => Boolean(String(value ?? "").trim());
 
-/** Whether the AI is told what to ask about without reading any link. */
+/** Whether the AI is told what to ask about without reading any link. Questions about a passage have their text in it. */
 export const hasInstructions = (prompt, blocks) =>
-  hasText(prompt) || (blocks.length > 0 && blocks.every((block) => hasText(block.instructions)));
+  hasText(prompt) || (blocks.length > 0 && blocks.every((block) => block.passage || hasText(block.instructions)));
 
 /** Whether the AI would have anything to write questions from. */
 export const hasUsableSource = (formData, blocks) =>

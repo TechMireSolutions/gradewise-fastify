@@ -3,7 +3,9 @@ import { db } from "../../db/index.js";
 import { assessments } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
 import { annotateSourcePages } from "./page-headings.js";
-import { type PageCoverage, type SourcePage, assignPagesToBlocks } from "./source-pages.js";
+import { type PageCoverage, type PageRange, type SourcePage, assignPagesToBlocks, describePageRange, hasPageRange } from "./source-pages.js";
+import { toParagraphs } from "./passage-excerpts.js";
+import type { Passage } from "../../db/schema.js";
 import { splitWebPage } from "./content-chunks.js";
 import { getExternalBookIdentity } from "./book-identity.service.js";
 import { runWithConcurrency } from "../../utils/concurrency.js";
@@ -18,6 +20,8 @@ export interface AssessmentContext {
   coverage: PageCoverage;
   /** The part of a page each question is written from, in question order. Empty without readable links. */
   assignments: SourcePage[];
+  /** For each passage, the texts it may be taken from. */
+  passageTexts: string[][];
   /** Links that could not be read, for the instructor. */
   failedLinks: FailedLink[];
 }
@@ -35,6 +39,27 @@ async function toSourcePages(content: SourceContent, ephemeralProvider?: Ephemer
   }));
 }
 
+/** The text of a link for a passage. A page range leaves only its own pages of a PDF, and no web page. */
+function readForPassage(content: SourceContent, range: PageRange): string {
+  if (content.type === "text") return hasPageRange(range) ? "" : content.text;
+  const pages = content.cleanPages.slice((range.pageFrom || 1) - 1, range.pageTo || undefined);
+  return toParagraphs(pages.join("\n"));
+}
+
+/** A range without readable pages falls back to all content, as it does for question blocks. */
+function findPassageTexts(contents: SourceContent[], passages: ReadonlyArray<PageRange & Pick<Passage, "source">>) {
+  const warnings: string[] = [];
+  const passageTexts = passages.map((passage, index) => {
+    if (passage.source === "pasted") return [];
+    const read = (range: PageRange) => contents.map((content) => readForPassage(content, range)).filter(Boolean);
+    const inRange = read(passage);
+    if (inRange.length > 0 || contents.length === 0 || !hasPageRange(passage)) return inRange;
+    warnings.push(`Passage ${index + 1}: there is no readable PDF text on ${describePageRange(passage)}, so all of the content is used instead.`);
+    return read({});
+  });
+  return { passageTexts, warnings };
+}
+
 /**
  * Collects reference material for an assessment. The pages of every linked PDF
  * and the parts of every web page join one pool, and distinct ones are drawn
@@ -42,9 +67,12 @@ async function toSourcePages(content: SourceContent, ephemeralProvider?: Ephemer
  */
 export async function gatherAssessmentContext(
   assessmentId: number,
-  blocks: Array<{ questionCount: number; pageFrom?: number | null; pageTo?: number | null }>,
-  ephemeralProvider?: EphemeralProviderConfig
+  allBlocks: Array<PageRange & { questionCount: number; passage?: number | null }>,
+  ephemeralProvider?: EphemeralProviderConfig,
+  passages: ReadonlyArray<PageRange & Pick<Passage, "source">> = []
 ): Promise<AssessmentContext> {
+  const blocks = allBlocks.filter(({ passage }) => passage == null);
+  const needsLinks = blocks.length > 0 || passages.some(({ source }) => source !== "pasted");
   // External links stored on the assessment: Drive PDFs join the page pool.
   const [assessmentData] = await db
     .select({ externalLinks: assessments.externalLinks })
@@ -52,7 +80,7 @@ export async function gatherAssessmentContext(
     .where(eq(assessments.id, assessmentId))
     .limit(1);
 
-  const links = assessmentData?.externalLinks ?? [];
+  const links = needsLinks ? (assessmentData?.externalLinks ?? []) : [];
   const contents: Array<SourceContent | null> = links.map(() => null);
   const failures: Array<FailedLink | null> = links.map(() => null);
   await runWithConcurrency(links, LINKS_READ_AT_ONCE, async (url, index) => {
@@ -65,11 +93,15 @@ export async function gatherAssessmentContext(
   });
   const failedLinks = failures.filter((failure) => failure !== null);
 
-  const sources = await Promise.all(contents.map((content) => (content ? toSourcePages(content, ephemeralProvider) : [])));
+  const readable = contents.filter((content) => content !== null);
+  // Learning about a book costs an AI call, and only questions of their own need it.
+  const sources = blocks.length > 0 ? await Promise.all(readable.map((content) => toSourcePages(content, ephemeralProvider))) : [];
   const { assignments, coverage } = assignPagesToBlocks(sources.flat(), blocks);
+  const { passageTexts, warnings } = findPassageTexts(readable, passages);
+  if (warnings.length > 0) coverage.warning = [coverage.warning, ...warnings].filter(Boolean).join(" ");
   if (coverage.warning) {
     console.warn(`[PageSelection] Assessment ${assessmentId}: ${coverage.warning}`);
   }
 
-  return { coverage, assignments, failedLinks };
+  return { coverage, assignments, passageTexts, failedLinks };
 }

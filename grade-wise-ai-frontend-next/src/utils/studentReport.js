@@ -50,6 +50,10 @@ function buildQuestion(question, labels, language, isTeacherCopy) {
   const answer = question.isTypedAnswer ? question.studentAnswer : toPlainText(question.studentAnswer);
   const choices = question.options.map((option, index) => `${index + 1}. ${toPlainText(String(option))}`).join("\n");
   return {
+    passage: question.newPassage && {
+      head: [[labels.passage, question.newPassage.title].filter(Boolean).join(": ")],
+      body: question.newPassage.text.split("\n").filter((line) => line.trim()).map((line) => [line]),
+    },
     head: [`${question.number}. ${labels[question.questionType] ?? labels.question}`, getOutcome(question, labels)],
     body: known([
       [labels.question, toPlainText(question.questionText) || labels.missingQuestion],
@@ -71,7 +75,7 @@ function buildQuestion(question, labels, language, isTeacherCopy) {
  * Everything the report says, as plain text. `report` as the server sends it: only staff get a
  * `comparison` with the class, and the student's own copy has no place for remarks.
  */
-export function buildStudentReport({ report, questions, language, isTeacherCopy = false }) {
+export function buildStudentReport({ report, questions, passages, language, isTeacherCopy = false }) {
   const labels = getReportLabels(language);
   const { assessment, student, result, comparison } = report;
   return {
@@ -111,7 +115,7 @@ export function buildStudentReport({ report, questions, language, isTeacherCopy 
             [labels.highest, percent(comparison.highest)],
           ])
         : [],
-    questions: getReviewQuestions(questions).map((question) => buildQuestion(question, labels, language, isTeacherCopy)),
+    questions: getReviewQuestions(questions, passages).map((question) => buildQuestion(question, labels, language, isTeacherCopy)),
   };
 }
 
@@ -140,10 +144,10 @@ function addRemarks({ doc, write, writeLine }, labels, isRtl, top) {
  * Saves the result report of one student as a PDF, in the exam's language. The first page holds the
  * details and the result, so that it can be printed alone.
  */
-export async function downloadStudentReport({ report, questions, language, isTeacherCopy = false }) {
+export async function downloadStudentReport({ report, questions, passages, language, isTeacherCopy = false }) {
   const labels = getReportLabels(language);
   const isRtl = isRTLLanguage(language);
-  const content = buildStudentReport({ report, questions, language, isTeacherCopy });
+  const content = buildStudentReport({ report, questions, passages, language, isTeacherCopy });
   const pdf = await createReport({ text: JSON.stringify(content), isRtl, heading: labels.heading });
   const { doc, writeLine, addTable, finish } = pdf;
 
@@ -176,7 +180,8 @@ export async function downloadStudentReport({ report, questions, language, isTea
     doc.addPage();
     writeLine(labels.review, 20, 14, BRAND);
     y = 20;
-    for (const question of content.questions) {
+    for (const { passage, ...question } of content.questions) {
+      if (passage) y = addTable({ startY: y + 6, margin: MARGIN, styles: { overflow: "linebreak", fontSize: 10 }, theme: "grid", ...passage });
       y = addTable({
         startY: y + 6,
         margin: MARGIN,

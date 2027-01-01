@@ -3,14 +3,16 @@ import useAssessmentStore from "@/features/assessments/store.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import { withIds } from "../questionOrder.js";
 import { buildBlankQuestions, normalizeLoadedQuestions } from "../paperModalHelpers.js";
+import { normalizePassages } from "../paperPassages.js";
 
 /**
- * The questions to print. They are generated once and then shared by the editor
+ * The questions to print, and the passages that some are about. They are generated once and then shared by the editor
  * and every PDF, so changing the layout never asks the AI again.
  */
 export default function usePaperQuestions({ assessmentId, assessment }) {
   const fetchPreviewQuestions = useAssessmentStore((state) => state.fetchPreviewQuestions);
   const [questions, setQuestions] = useState(null);
+  const [passages, setPassages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
@@ -19,15 +21,15 @@ export default function usePaperQuestions({ assessmentId, assessment }) {
 
   useEffect(() => () => { requestRef.current += 1; }, []);
 
-  /** Returns the questions, or null when they could not be loaded or are no longer wanted. */
+  /** Returns `{ questions, passages }`, or null when they could not be loaded or are no longer wanted. */
   const load = async (language) => {
-    if (questions) return questions;
+    if (questions) return { questions, passages };
     const request = ++requestRef.current;
     const isCurrent = () => request === requestRef.current;
     setLoading(true);
     setError("");
     try {
-      const { questions: loaded, pageCoverage, failedLinks = [] } = await fetchPreviewQuestions(assessmentId, language);
+      const { questions: loaded, passages: texts, pageCoverage, failedLinks = [] } = await fetchPreviewQuestions(assessmentId, language);
       if (!isCurrent()) return null;
       if (!loaded?.length) throw new Error("No questions were generated.");
       const normalized = withIds(normalizeLoadedQuestions(loaded, assessment, language));
@@ -36,8 +38,10 @@ export default function usePaperQuestions({ assessmentId, assessment }) {
           .filter(Boolean)
           .join(" ")
       );
+      const normalizedPassages = normalizePassages(texts);
       setQuestions(normalized);
-      return normalized;
+      setPassages(normalizedPassages);
+      return { questions: normalized, passages: normalizedPassages };
     } catch (err) {
       if (isCurrent()) setError(getErrorMessage(err, "The questions could not be loaded."));
       return null;
@@ -49,21 +53,27 @@ export default function usePaperQuestions({ assessmentId, assessment }) {
   const startBlank = () => {
     setError("");
     setQuestions(withIds(buildBlankQuestions(assessment)));
+    setPassages(normalizePassages(assessment?.passages));
   };
 
   const reset = () => {
     requestRef.current += 1;
     setQuestions(null);
+    setPassages([]);
     setLoading(false);
     setError("");
     setWarning("");
   };
 
-  /** Shows the questions of a saved paper instead of asking the AI. */
+  /** Shows a saved paper instead of asking the AI. */
   const restore = (saved) => {
     reset();
-    setQuestions(withIds(saved));
+    setQuestions(withIds(saved.questions));
+    setPassages(normalizePassages(saved.passages));
   };
 
-  return { questions, setQuestions, restore, loading, error, warning, load, startBlank, reset, dismissError: () => setError("") };
+  const changePassage = (place, patch) =>
+    setPassages((current) => current.map((passage, index) => (index === place ? { ...passage, ...patch } : passage)));
+
+  return { questions, setQuestions, passages, changePassage, restore, loading, error, warning, load, startBlank, reset, dismissError: () => setError("") };
 }

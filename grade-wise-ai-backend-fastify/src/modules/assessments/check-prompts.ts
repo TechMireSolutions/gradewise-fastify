@@ -1,9 +1,10 @@
 import "../../lib/load-env.js";
 import { LANGUAGE_CODES, LANGUAGE_NAMES } from "../../constants/languages.js";
 import { errorMessage } from "../../utils/errors.js";
+import type { Passage } from "../../db/schema.js";
 import type { QuestionBlockLike } from "./question-types/types.js";
 import { isAsAsked } from "./question-checks.js";
-import { writeQuestions } from "./question-writer.js";
+import { writePassagesAndQuestions } from "./exam-writer.js";
 import { rawCorrectAnswer, rawQuestionText } from "./raw-question.js";
 
 /**
@@ -54,18 +55,29 @@ const BLOCKS: QuestionBlockLike[] = [
     thinkingLevel: "analysis",
     marking: { criteria: [{ key: "facts", weight: 50 }, { key: "explanation", weight: 30 }, { key: "terms", weight: 20 }] },
   },
+  { questionType: "short_answer", questionCount: 1, passage: 0 },
+  { questionType: "multiple_choice", questionCount: 2, passage: 0, thinkingLevel: "understanding" },
+];
+const PASSAGES: Passage[] = [
+  {
+    assessmentId: 0, position: 0, source: "ai", title: null, text: null, pageFrom: null, pageTo: null, length: 200,
+    instructions: "A diary entry of a student who watches a plant cell under a microscope for the first time.",
+  },
 ];
 const SLOTS = BLOCKS.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
 
 let hasFailed = false;
 for (const language of LANGUAGE_CODES) {
-  const { questions, error } = await writeQuestions({
+  const { questions, passages, error } = await writePassagesAndQuestions({
     assessment: { title: "Cell biology", prompt: "For 16-year-old students. Ask about processes, not definitions." },
     blocks: BLOCKS,
-    context: { assignments: PAGES },
+    passages: PASSAGES,
+    context: { assignments: PAGES, passageTexts: [PAGES.map(({ text }) => text)] },
     language,
   });
   console.log(`\n===== ${LANGUAGE_NAMES[language]} =====`);
+  passages.forEach((passage) => console.log(`\nPassage: ${passage ? `${passage.title}\n${passage.text}` : "NOT WRITTEN"}`));
+  if (passages.includes(null)) hasFailed = true;
   questions.forEach((question, i) => {
     const block = SLOTS[i] as QuestionBlockLike;
     const verdict = !question ? "NOT WRITTEN" : isAsAsked(question, block, language) ? "ok" : "NOT AS ASKED";

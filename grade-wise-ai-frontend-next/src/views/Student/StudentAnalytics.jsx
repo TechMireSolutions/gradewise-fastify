@@ -76,7 +76,7 @@ export default function StudentAnalytics() {
             ) : details ? (
               <>
                 <StudentAnalyticsSummary liveDetails={details} />
-                <StudentQuestionReview results={details.results} language={details.language} />
+                <StudentQuestionReview results={details.results} passages={details.passages} language={details.language} />
               </>
             ) : (
               <CardListSkeleton count={2} className="mt-10 max-w-5xl mx-auto" />

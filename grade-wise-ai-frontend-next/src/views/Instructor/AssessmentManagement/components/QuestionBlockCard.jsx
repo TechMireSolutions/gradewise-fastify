@@ -23,7 +23,9 @@ const ERROR_FIELDS = ["questionCount", "duration", "options", "left-count", "pos
 export default function QuestionBlockCard({
   block,
   index,
-  totalBlocks,
+  isFirst,
+  isLast,
+  canRemove,
   canDuplicate = true,
   hasPdfLink = false,
   pdfs = [],
@@ -67,7 +69,9 @@ export default function QuestionBlockCard({
     >
       <QuestionBlockHeader
         index={index}
-        totalBlocks={totalBlocks}
+        isFirst={isFirst}
+        isLast={isLast}
+        canRemove={canRemove}
         typeLabel={typeMeta.label}
         summary={describeBlock(block)}
         hasError={hasBlockError}

@@ -164,7 +164,7 @@ test("assessmentSchema", async (t) => {
     assert.match(result.error.issues[0].message, /cannot exceed 100/);
   });
 
-  await t.test("enforces backend-aligned max question count (50) and max blocks (10)", () => {
+  await t.test("enforces backend-aligned max question count (50) and max blocks (20)", () => {
     const tooManyQuestions = assessmentSchema.safeParse({
       title: "Large Block Exam",
       prompt: "Valid prompt text",
@@ -175,7 +175,7 @@ test("assessmentSchema", async (t) => {
     const tooManyBlocks = assessmentSchema.safeParse({
       title: "Too Many Blocks Exam",
       prompt: "Valid prompt text",
-      questionBlocks: Array.from({ length: 11 }, () => validBaseBlock),
+      questionBlocks: Array.from({ length: 21 }, () => validBaseBlock),
     });
     assert.strictEqual(tooManyBlocks.success, false);
   });

@@ -1,17 +1,13 @@
-import type { Assessment, QuestionBlock } from "../../db/schema.js";
+import type { Assessment, Passage, PassageText, QuestionBlock } from "../../db/schema.js";
 import { mapLanguageCode, type EphemeralProviderConfig } from "../../ai/generate.js";
 import { gatherAssessmentContext } from "./source-context.js";
 import type { FailedLink } from "./source-links.js";
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
 import { type PageCoverage } from "./source-pages.js";
-import {
-  describeExamCalls,
-  estimateTokens,
-  explainNothingToWriteFrom,
-  hasSomethingToWriteFrom,
-  planExamCalls,
-  writeQuestions,
-} from "./question-writer.js";
+import { explainNothingToWriteFrom, hasSomethingToWriteFrom } from "./exam-sources.js";
+import { planWholeExam, writePassagesAndQuestions } from "./exam-writer.js";
+import { loadPassages } from "./passages.service.js";
+import { describeExamCalls, estimateTokens } from "./question-writer.js";
 import { loadAssessmentForWriting, requireQuestionBlocks } from "./assessments-common.js";
 import { buildPreviewCacheKey, TtlPromiseCache } from "./preview-cache.js";
 import { resolveAssessmentAiKey } from "../config/assessment-ai-key.js";
@@ -25,6 +21,8 @@ const previewCache = new TtlPromiseCache<PreviewQuestionsResult>({
 
 interface PreviewQuestionsResult {
   questions: object[];
+  /** What a question's `passage` refers to. Null when its text could not be found or written. */
+  passages: Array<PassageText | null>;
   /** Questions the AI did not write. They are marked `is_placeholder`. */
   unwrittenCount: number;
   pageCoverage: PageCoverage;
@@ -36,6 +34,7 @@ export async function generatePreviewQuestionsWithCoverage(
   language: string
 ): Promise<PreviewQuestionsResult> {
   const blocks = await requireQuestionBlocks(assessment.id);
+  const passages = await loadPassages(assessment.id);
 
   const ephemeralProvider = await resolveAssessmentAiKey(assessment);
   // A sample written with someone's own key is kept apart from the platform's.
@@ -48,7 +47,7 @@ export async function generatePreviewQuestionsWithCoverage(
   // instead of paying for a whole new paper of AI calls.
   return previewCache.getOrCreate(
     `${owner}#${buildPreviewCacheKey(assessment, language, blocks)}`,
-    () => generateFreshPreview(assessment, language, blocks, ephemeralProvider),
+    () => generateFreshPreview(assessment, language, { blocks, passages }, ephemeralProvider),
     // "Try again" must be able to fix these.
     ({ unwrittenCount, failedLinks }) => unwrittenCount === 0 && failedLinks.length === 0
   );
@@ -57,15 +56,16 @@ export async function generatePreviewQuestionsWithCoverage(
 async function generateFreshPreview(
   assessment: Assessment,
   language: string,
-  blocks: QuestionBlock[],
+  { blocks, passages }: { blocks: QuestionBlock[]; passages: Passage[] },
   ephemeralProvider: EphemeralProviderConfig | undefined
 ): Promise<PreviewQuestionsResult> {
-  const context = await gatherAssessmentContext(assessment.id, blocks, ephemeralProvider);
-  if (!hasSomethingToWriteFrom(assessment, blocks, context)) throw explainNothingToWriteFrom(context);
+  const context = await gatherAssessmentContext(assessment.id, blocks, ephemeralProvider, passages);
+  if (!hasSomethingToWriteFrom(assessment, blocks, context, passages)) throw explainNothingToWriteFrom(context);
 
-  const { questions, error } = await writeQuestions({
+  const { questions, passages: texts, error } = await writePassagesAndQuestions({
     assessment,
     blocks,
+    passages,
     context,
     language,
     ephemeralProvider,
@@ -74,6 +74,7 @@ async function generateFreshPreview(
 
   return {
     questions: normalizeQuestionsForBlocks(questions, blocks),
+    passages: texts,
     unwrittenCount: questions.filter((question) => !question).length,
     pageCoverage: context.coverage,
     failedLinks: context.failedLinks,
@@ -107,10 +108,11 @@ export async function getAssessmentAIPromptService(
   const assessment = await loadAssessmentForWriting(assessmentId, userId, role);
 
   const blocks = await requireQuestionBlocks(assessmentId);
+  const passages = await loadPassages(assessmentId);
 
   const effectiveLang = (targetLanguage || "all").toLowerCase();
-  const context = await gatherAssessmentContext(assessment.id, blocks, await resolveAssessmentAiKey(assessment));
-  const calls = planExamCalls({ assessment, blocks, context, language: effectiveLang });
+  const context = await gatherAssessmentContext(assessment.id, blocks, await resolveAssessmentAiKey(assessment), passages);
+  const calls = planWholeExam({ assessment, blocks, passages, context, language: effectiveLang });
   return {
     language: effectiveLang,
     languageLabel: mapLanguageCode(effectiveLang),

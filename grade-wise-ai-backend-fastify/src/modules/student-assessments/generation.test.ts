@@ -21,6 +21,10 @@ vi.mock("../assessments/source-context.js", async (importOriginal) => ({
     failedLinks: mocks.failedLinks,
   }),
 }));
+vi.mock("../assessments/passages.service.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../assessments/passages.service.js")>()),
+  loadPassages: async () => [],
+}));
 
 import { generateQuestionsForAttempt, sanitizeQuestion, studentSafeOptions } from "./generation.js";
 import type { GeneratedQuestion } from "../../db/schema.js";
@@ -38,7 +42,7 @@ describe("Student Assessment Generation Helpers", () => {
         correctAnswer: "Paris",
         rubricPoints: ["Names the city"],
         durationPerQuestion: 60,
-        wordLimit: null,
+        wordLimit: null, passage: null,
         positiveMarks: "1.00",
         negativeMarks: "0.25",
         marking: { criteria: [{ key: "facts", weight: 100 }] },

@@ -37,8 +37,9 @@ export default function useAssessmentForm() {
   });
 
   const { linkEntries, setLinkEntries } = links;
-  const { questionBlocks, setQuestionBlocks } = blocks;
-  const values = { formState, linkEntries, questionBlocks, appliedTemplate };
+  const { content, setContent } = blocks;
+  const { questionBlocks, passages } = content;
+  const values = { formState, linkEntries, questionBlocks, passages, appliedTemplate };
   const formData = { ...formState, externalLinks: linkEntries.map((entry) => entry.url) };
 
   function markTouched(inputId) {
@@ -48,11 +49,11 @@ export default function useAssessmentForm() {
   const loadValues = useCallback((next) => {
     setFormState(next.formState);
     setLinkEntries(next.linkEntries);
-    setQuestionBlocks(next.questionBlocks);
+    setContent({ questionBlocks: next.questionBlocks, passages: next.passages });
     setAppliedTemplate(next.appliedTemplate);
     setTouched({});
     setHasSubmitted(false);
-  }, [setLinkEntries, setQuestionBlocks]);
+  }, [setLinkEntries, setContent]);
 
   /** Loads what the server has. From then on, `isDirty` tells whether it was changed. */
   const loadSaved = useCallback((next) => {
@@ -82,7 +83,7 @@ export default function useAssessmentForm() {
     focusField("title");
   };
 
-  const { errors } = validateAssessmentBuilder(formData, questionBlocks);
+  const { errors } = validateAssessmentBuilder(formData, questionBlocks, passages);
   const visibleErrors = Object.fromEntries(
     Object.entries(errors).filter(([inputId]) => hasSubmitted || touched[getFieldKey(inputId, values)])
   );
@@ -90,15 +91,15 @@ export default function useAssessmentForm() {
   /** Shows every error and goes to the first. Resolves to whether there was none. */
   const validateForSubmit = () => {
     setHasSubmitted(true);
-    const { valid, firstErrorId } = validateAssessmentBuilder(formData, questionBlocks);
+    const { valid, firstErrorId } = validateAssessmentBuilder(formData, questionBlocks, passages);
     if (!valid) focusField(firstErrorId);
     return valid;
   };
 
-  /** Checks only what a template keeps: the attempts, the instructions and the blocks. */
+  /** Checks only what a template keeps: the attempts, the instructions, the blocks and the passages. */
   const validateForTemplate = () => {
     const wrong = Object.keys(errors).filter(
-      (inputId) => /^(questionBlocks|maxAttempts)$/.test(inputId) || (/-\d+$/.test(inputId) && !inputId.startsWith("external-link"))
+      (inputId) => /^(questionBlocks|maxAttempts)$/.test(inputId) || (/-\d+$/.test(inputId) && !/^(external-link|passageSource)/.test(inputId))
     );
     wrong.forEach(markTouched);
     if (wrong.length > 0) focusField(wrong[0]);
@@ -131,6 +132,7 @@ export default function useAssessmentForm() {
       formData,
       linkEntries,
       questionBlocks,
+      passages,
       linkChecks,
       undo,
       errors: visibleErrors,
@@ -150,8 +152,13 @@ export default function useAssessmentForm() {
       onDuplicateBlock: blocks.duplicateBlock,
       onMoveBlock: blocks.moveBlock,
       onRemoveBlock: blocks.removeBlock,
+      onAddPassage: blocks.addPassage,
+      onPassageChange: blocks.changePassage,
+      onPassageBlur: blocks.settlePassage,
+      onMovePassage: blocks.movePassage,
+      onRemovePassage: blocks.removePassage,
       onUseSuggestion: (counts) =>
-        blocks.replaceBlocks(buildSuggestedBlocks(counts), "Your question blocks were replaced with the suggested questions."),
+        blocks.replacePlainBlocks(buildSuggestedBlocks(counts), "Your question blocks were replaced with the suggested questions."),
     },
   };
 }

@@ -1,8 +1,10 @@
+import { Fragment } from "react";
 import { cn } from "@/lib/cn.js";
 import EmptyState from "@/components/ui/EmptyState.jsx";
 import ErrorState from "@/components/ui/ErrorState.jsx";
 import BusyNotice from "@/components/ui/BusyNotice.jsx";
 import LanguagePicker from "./LanguagePicker.jsx";
+import PreviewPassage from "./PreviewPassage.jsx";
 import QuestionCard from "./QuestionCard.jsx";
 import FailedLinksNotice from "./FailedLinksNotice.jsx";
 import PageCoverageNotice from "./PageCoverageNotice.jsx";
@@ -10,8 +12,10 @@ import { Button } from "@/components/ui/index.js";
 import { statusTone } from "@/lib/ui.js";
 import { FiList } from "react-icons/fi";
 
+const isAboutPassage = ({ passage }) => passage !== null && passage !== undefined;
+
 function SampleQuestionsTab({ preview, questionError, loading, selectedLanguage, onLanguageChange, onRetry }) {
-  const { questions = [], unwrittenCount = 0, pageCoverage, failedLinks } = preview ?? {};
+  const { questions = [], passages = [], unwrittenCount = 0, pageCoverage, failedLinks } = preview ?? {};
   return (
     <div className="animate-fade-in">
       <div className="mb-6">
@@ -47,7 +51,12 @@ function SampleQuestionsTab({ preview, questionError, loading, selectedLanguage,
             </div>
           )}
           {questions.map((question, index) => (
-            <QuestionCard key={index} question={question} index={index} selectedLanguage={selectedLanguage} />
+            <Fragment key={index}>
+              {isAboutPassage(question) && question.passage !== questions[index - 1]?.passage && (
+                <PreviewPassage passage={passages[question.passage]} number={question.passage + 1} selectedLanguage={selectedLanguage} />
+              )}
+              <QuestionCard question={question} index={index} selectedLanguage={selectedLanguage} />
+            </Fragment>
           ))}
         </div>
       ) : (

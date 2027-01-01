@@ -31,6 +31,7 @@ export default function useTakeAssessment() {
 
   const {
     assessmentQuestions,
+    passages,
     timeRemaining,
     loading,
     error,
@@ -213,6 +214,7 @@ export default function useTakeAssessment() {
   }, [hasStarted, isSubmitted, isSubmitting, timeRemaining, autoSubmit, handleSubmit]);
 
   const currentQuestion = assessmentQuestions[currentQuestionIndex];
+  const currentPassage = passages.find(({ position }) => position === currentQuestion?.passage);
 
   const goToQuestion = useCallback(
     (index) => {
@@ -256,6 +258,7 @@ export default function useTakeAssessment() {
     assessment,
     assessmentQuestions,
     currentQuestion,
+    currentPassage,
     currentQuestionIndex,
     timeRemaining,
     loading,

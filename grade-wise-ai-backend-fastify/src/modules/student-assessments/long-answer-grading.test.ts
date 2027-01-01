@@ -8,7 +8,7 @@ import { gradeAnswers } from "./student-evaluation.service.js";
 
 const question = (partial: Partial<GeneratedQuestion> = {}): GeneratedQuestion => ({
   id: 1, attemptId: 1, questionText: "Discuss.", questionType: "long_answer", options: null, correctAnswer: "An outline.", rubricPoints: ["a fact"],
-  positiveMarks: "10.00", negativeMarks: "0.00", durationPerQuestion: 1800, wordLimit: 50, questionOrder: 1, createdAt: new Date(),
+  positiveMarks: "10.00", negativeMarks: "0.00", durationPerQuestion: 1800, wordLimit: 50, passage: null, questionOrder: 1, createdAt: new Date(),
   marking: { criteria: [{ key: "facts", weight: 60 }, { name: "Style", weight: 40 }] },
   ...partial,
 });
@@ -71,7 +71,7 @@ describe("long answers", () => {
   });
 
   it("stays out of the call for the other answers", async () => {
-    const short = question({ id: 2, questionType: "short_answer", wordLimit: null, marking: null, positiveMarks: "2.00" });
+    const short = question({ id: 2, questionType: "short_answer", wordLimit: null, passage: null, marking: null, positiveMarks: "2.00" });
     generateContent.mockImplementation(async (prompt) =>
       prompt.includes('"id":2') ? '{"results":[{"id":2,"score":1,"feedback":"Half."}]}' : reply([6, 4])
     );

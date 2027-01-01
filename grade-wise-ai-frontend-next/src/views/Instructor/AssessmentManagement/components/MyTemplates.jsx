@@ -70,6 +70,7 @@ export default function MyTemplates({ activeId, onApply, disabled }) {
                     prompt: content.prompt ?? "",
                     maxAttempts: content.maxAttempts,
                     blocks: content.questionBlocks,
+                    passages: content.passages,
                   })
                 }
                 disabled={disabled}

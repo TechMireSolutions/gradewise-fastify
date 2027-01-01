@@ -251,3 +251,10 @@ test("getReviewQuestions says how long a long answer is", () => {
   assert.equal(review("one two three", 2).lengthNote, "3 words. Only the first 2 are marked.");
   assert.deepEqual([review("one", 50).isLongText, review("one", null).lengthNote], [true, null]);
 });
+
+test("the first question about each passage brings its text", () => {
+  const passages = [{ position: 0, title: "A", text: "First" }, { position: 1, title: null, text: "Second" }];
+  const results = [{ passage: null }, { passage: 0 }, { passage: 0 }, { passage: 1 }].map((own) => ({ questionType: "true_false", ...own }));
+  assert.deepEqual(getReviewQuestions(results, passages).map(({ newPassage }) => newPassage?.text ?? null), [null, "First", null, "Second"]);
+  assert.deepEqual(getReviewQuestions(results).map(({ newPassage }) => newPassage), [null, null, null, null]);
+});

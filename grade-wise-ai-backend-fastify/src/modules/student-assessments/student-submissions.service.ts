@@ -11,6 +11,7 @@ import { loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import { getAttemptReport } from "../analytics/attempt-report.service.js";
 import { loadMarkChanges, toTeacherMark } from "../analytics/mark-changes.js";
 import { hasVisibleResult, RESULTS_HIDDEN_MESSAGE } from "../analytics/shared.js";
+import { loadAttemptPassages } from "./attempt-passages.js";
 import { loadAttemptQuestions, studentSafeOptions } from "./generation.js";
 
 async function assertResultIsVisible(attemptId: number): Promise<void> {
@@ -47,6 +48,7 @@ export async function getSubmissionDetailsService(
   else if (attempt[0].status === "completed") await assertResultIsVisible(submissionId);
 
   const questions = await loadAttemptQuestions(submissionId);
+  const passages = await loadAttemptPassages(submissionId, questions);
 
   const answers = await db
     .select()
@@ -78,6 +80,7 @@ export async function getSubmissionDetailsService(
       options: canRevealAnswerMaterial ? q.options : studentSafeOptions(q),
       maxScore: Number(q.positiveMarks ?? 1),
       wordLimit: q.wordLimit,
+      passage: q.passage,
       studentAnswer: answer?.studentAnswer ?? null,
       isCorrect,
       score: answer?.score ?? "0",
@@ -121,6 +124,7 @@ export async function getSubmissionDetailsService(
     completedAt: attempt[0].completedAt,
     language: attempt[0].language,
     report,
+    passages,
     results,
   };
 }

@@ -4,10 +4,10 @@
  * The preview, real exams and replacing one question share it, so a preview
  * shows what students would get.
  */
-import type { Assessment, QuestionBlock } from "../../db/schema.js";
+import type { Assessment, PassageText } from "../../db/schema.js";
 import { type EphemeralProviderConfig, generateContent } from "../../ai/generate.js";
 import { runWithConcurrency } from "../../utils/concurrency.js";
-import { AppError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
+import { ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
 import { readAiQuestions } from "./ai-questions.js";
 import { combineTranslations } from "./combined-question.js";
 import { GENERATION_CONCURRENCY, MAX_REPLY_TOKENS } from "./generation-limits.js";
@@ -19,7 +19,7 @@ import {
   formatQuestionIds,
 } from "./prompts/question-prompt.js";
 import type { QuestionBlockLike } from "./question-types/types.js";
-import { inGroups, planQuestions } from "./question-batches.js";
+import { groupByPassage, inGroups, planQuestions } from "./question-batches.js";
 import { completeQuestion, finishQuestion, isAsAsked, isUsable, matchReplies } from "./question-checks.js";
 import { rawQuestionText, type RawQuestion } from "./raw-question.js";
 import type { AssessmentContext } from "./source-context.js";
@@ -34,46 +34,29 @@ const MAX_AVOIDED_LENGTH = 200;
 
 type ExamDetails = Pick<Assessment, "title" | "prompt">;
 
-export const NOTHING_TO_WRITE_FROM = "NOTHING_TO_WRITE_FROM";
-
-/** Without instructions or readable sources the AI would make questions up from the title. */
-export function hasSomethingToWriteFrom(
-  assessment: Pick<Assessment, "prompt">,
-  blocks: ReadonlyArray<Pick<QuestionBlock, "instructions">>,
-  context: Pick<AssessmentContext, "assignments">
-): boolean {
-  return Boolean(
-    context.assignments.length > 0 ||
-      assessment.prompt?.trim() ||
-      blocks.some((block) => block.instructions?.trim())
-  );
-}
-
-/** For the instructor, so it names each link and what is wrong with it. */
-export function explainNothingToWriteFrom({ failedLinks }: Pick<AssessmentContext, "failedLinks">): AppError {
-  const reasons = failedLinks.map(({ url, message }) => `${url}: ${message}`).join(" ");
-  return new AppError(
-    NOTHING_TO_WRITE_FROM,
-    `There is nothing to write questions from. ${reasons || "Add AI instructions or a link."}`,
-    422
-  );
-}
-
 interface ExamInput {
   assessment: ExamDetails;
   blocks: QuestionBlockLike[];
   context: Pick<AssessmentContext, "assignments">;
   language: string;
+  /** The text of each passage that blocks refer to. Questions about a missing one are not written. */
+  passages?: ReadonlyArray<PassageText | null>;
 }
 
-interface ExamCall extends QuestionPrompt {
+/** An AI call as the instructor sees it. */
+export interface PlannedCall extends QuestionPrompt {
+  /** What it writes, and from where. */
+  label: string;
+}
+
+interface ExamCall extends PlannedCall {
   requests: QuestionRequest[];
 }
 
 /** The AI calls that write an exam, before anything is asked again. */
 export function planExamCalls(exam: ExamInput, existing: string[] = []): ExamCall[] {
-  const { assessment, blocks, context, language } = exam;
-  const groups = planQuestions({ ...context, blocks, instructions: assessment.prompt, language });
+  const { assessment, blocks, context, language, passages } = exam;
+  const groups = planQuestions({ ...context, blocks, instructions: assessment.prompt, language, passages });
   const totalQuestions = groups.reduce((sum, group) => sum + group.length, 0);
   return groups.map((requests) => buildCall(exam, requests, existing, totalQuestions));
 }
@@ -92,26 +75,34 @@ function buildCall(
     existing: existing.slice(-MAX_AVOIDED).map((text) => text.trim().slice(0, MAX_AVOIDED_LENGTH)),
     totalQuestions,
   });
-  return { ...prompt, requests };
+  return { ...prompt, requests, label: describeRequests(requests) };
+}
+
+/** "Q1-Q4 from p. 3, p. 7". */
+function describeRequests(requests: QuestionRequest[]): string {
+  const pages = requests.flatMap(({ page }) => page ?? []);
+  const showName = new Set(pages.map((page) => page.sourceName)).size > 1;
+  const from = pages.length > 0 ? ` from ${pages.map((page) => formatPageLabel(page, showName)).join(", ")}` : "";
+  return `${formatQuestionIds(requests.map(({ index }) => index))}${from}`;
 }
 
 /** Roughly: a token is about four Latin characters, or two of the Arabic script. */
-export function estimateTokens(calls: ExamCall[]): number {
+export function estimateTokens(calls: QuestionPrompt[]): number {
   const text = calls.map(({ system, prompt }) => system + prompt).join("");
   const arabic = text.match(/\p{Script=Arabic}/gu)?.length ?? 0;
   return Math.ceil((text.length - arabic) / 4 + arabic / 2);
 }
 
 /** All calls as one text, for the instructor's AI Prompt tab. */
-export function describeExamCalls(calls: ExamCall[]): string {
-  const rules = `===== Rules sent with every AI call =====\n${calls[0]?.system ?? ""}`;
-  const parts = calls.map(({ requests, prompt }, i) => {
-    const pages = requests.flatMap(({ page }) => page ?? []);
-    const showName = new Set(pages.map((page) => page.sourceName)).size > 1;
-    const from = pages.length > 0 ? ` from ${pages.map((page) => formatPageLabel(page, showName)).join(", ")}` : "";
-    return `===== AI call ${i + 1} of ${calls.length}: ${formatQuestionIds(requests.map(({ index }) => index))}${from} =====\n${prompt}`;
+export function describeExamCalls(calls: PlannedCall[]): string {
+  // Passages, and the questions about them, have rules of their own.
+  const systems = [...new Set(calls.map(({ system }) => system))];
+  const rules = systems.map((system) => {
+    const users = calls.flatMap((call, index) => (call.system === system ? [index + 1] : []));
+    return `===== Rules sent with ${systems.length > 1 ? `AI call ${users.join(", ")}` : "every AI call"} =====\n${system}`;
   });
-  return [rules, ...parts].join("\n\n");
+  const parts = calls.map(({ label, prompt }, i) => `===== AI call ${i + 1} of ${calls.length}: ${label} =====\n${prompt}`);
+  return [...rules, ...parts].join("\n\n");
 }
 
 interface WriteInput extends ExamInput {
@@ -132,9 +123,11 @@ export async function writeQuestions(input: WriteInput): Promise<WrittenQuestion
   const language = normalizeLang(input.language);
   const firstCalls = planExamCalls(input, existing);
   const requests = firstCalls.flatMap((call) => call.requests);
-  const questions: Array<RawQuestion | null> = requests.map(() => null);
+  // Longer than the requests when a passage is missing.
+  const slots = input.blocks.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
+  const questions: Array<RawQuestion | null> = slots.map(() => null);
   /** Repeated questions and those not quite as asked, used after all when no better one could be written. */
-  const spares: Array<RawQuestion | null> = requests.map(() => null);
+  const spares: Array<RawQuestion | null> = slots.map(() => null);
   const known = new Set(existing.map(toComparable));
   let error: unknown = null;
 
@@ -180,12 +173,12 @@ export async function writeQuestions(input: WriteInput): Promise<WrittenQuestion
       ...existing,
       ...questions.flatMap((question) => (question ? [String(rawQuestionText(question))] : [])),
     ];
-    await run(inGroups(missing, callSize).map((group) => buildCall(input, group, written)));
+    await run(groupByPassage(missing).flatMap((group) => inGroups(group, callSize)).map((group) => buildCall(input, group, written)));
     if (missing.every(({ index }) => !questions[index] && !spares[index])) break;
   }
 
   return {
-    questions: requests.map(({ index, block }) => {
+    questions: slots.map((block, index) => {
       const question = questions[index] ?? spares[index];
       return question ? finishQuestion(question, block.questionType, language) : null;
     }),

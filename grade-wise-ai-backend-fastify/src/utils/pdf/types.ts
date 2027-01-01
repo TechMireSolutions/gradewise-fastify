@@ -1,3 +1,5 @@
+import type { PassageText } from "../../db/schema.js";
+
 export type PaperTextSize = "small" | "normal" | "large";
 /** Where a section after the first one begins. */
 export type SectionStart = "continue" | "column" | "page";
@@ -24,6 +26,8 @@ export interface PhysicalPaperOptions {
   /** By question type, how many of a section's questions students answer, when not all. */
   sectionAttempts?: Record<string, number>;
   questions: PaperQuestion[];
+  /** What some questions are about, by position. Each one gets a section of its own. */
+  passages?: PassageText[];
   language?: string;
   includeStudentInfo?: boolean;
   includeAnswerSheet?: boolean;
@@ -52,6 +56,8 @@ export interface PaperQuestion {
   marks: number;
   /** How many words an answer may have. Only long answers have a limit. */
   wordLimit?: number;
+  /** The position of the passage it is about. */
+  passage?: number | null;
 }
 
 export interface PdfValidationResult {
@@ -81,6 +87,11 @@ export interface LangLabels {
   columnB: string;
   /** Before the words that fit the blanks. */
   wordBank: string;
+  /** The title of a section about a passage. */
+  passage: string;
+  /** Above a passage. `{from}` and `{to}` are the numbers of its questions. */
+  passageHint: string;
+  passageHintOne: string;
   /** What to do in a section, by question type, where the questions alone do not say it. */
   sectionHints: Record<string, string>;
   /** Before the items to sort into groups. */
@@ -141,6 +152,9 @@ export const LABELS: Record<string, LangLabels> = {
     columnA: "العمود أ",
     columnB: "العمود ب",
     wordBank: "اختر من الكلمات",
+    passage: "نص القراءة",
+    passageHint: "اقرأ النص، ثم أجب عن الأسئلة من {from} إلى {to}.",
+    passageHintOne: "اقرأ النص، ثم أجب عن السؤال {from}.",
     sectionHints: {
       multiple_select: "اختر كل الإجابات الصحيحة.",
       ordering: "اكتب في كل مربع رقم ترتيب العنصر، بدءًا من 1.",
@@ -194,6 +208,9 @@ export const LABELS: Record<string, LangLabels> = {
     columnA: "ستون الف",
     columnB: "ستون ب",
     wordBank: "از این واژه‌ها انتخاب کنید",
+    passage: "متن خواندنی",
+    passageHint: "متن را بخوانید و سپس به سوال‌های {from} تا {to} پاسخ دهید.",
+    passageHintOne: "متن را بخوانید و سپس به سوال {from} پاسخ دهید.",
     sectionHints: {
       multiple_select: "همه گزینه‌های درست را انتخاب کنید.",
       ordering: "در هر خانه شماره ترتیب آن مورد را از 1 بنویسید.",
@@ -247,6 +264,9 @@ export const LABELS: Record<string, LangLabels> = {
     columnA: "کالم الف",
     columnB: "کالم ب",
     wordBank: "ان الفاظ میں سے چنیں",
+    passage: "عبارت",
+    passageHint: "عبارت پڑھیں، پھر سوال {from} سے {to} کے جواب دیں۔",
+    passageHintOne: "عبارت پڑھیں، پھر سوال {from} کا جواب دیں۔",
     sectionHints: {
       multiple_select: "تمام درست جوابات منتخب کریں۔",
       ordering: "ہر خانے میں اس چیز کا ترتیب نمبر لکھیں، 1 سے شروع کریں۔",
@@ -300,6 +320,9 @@ export const LABELS: Record<string, LangLabels> = {
     columnA: "Column A",
     columnB: "Column B",
     wordBank: "Choose from these words",
+    passage: "Reading Passage",
+    passageHint: "Read the passage, then answer questions {from} to {to}.",
+    passageHintOne: "Read the passage, then answer question {from}.",
     sectionHints: {
       multiple_select: "Choose every right answer.",
       ordering: "Number the items in the right order, starting with 1.",

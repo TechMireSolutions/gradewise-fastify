@@ -30,9 +30,21 @@ export function listedText({ lbl, isRTL, digits }: Wording, { wordBank, sorting,
   return sorting ? list(lbl.itemsToSort, sorting.items) : "";
 }
 
+const typeHint = ({ lbl, digits }: Wording, type = ""): string => (lbl.sectionHints[type] ?? "").replace("1", String(digits(1)));
+
 /** What to do in the section, or nothing when its questions say it themselves. */
-export const sectionHint = ({ lbl, digits }: Wording, { questions }: PrintedSection): string =>
-  (lbl.sectionHints[questions[0]?.type ?? ""] ?? "").replace("1", String(digits(1)));
+export function sectionHint(wording: Wording, { questions, passage }: PrintedSection): string {
+  const { lbl, digits } = wording;
+  const [first, last] = [questions[0], questions.at(-1)];
+  if (!passage) return typeHint(wording, first?.type);
+  return (questions.length > 1 ? lbl.passageHint : lbl.passageHintOne)
+    .replace("{from}", String(digits(first?.number ?? 1)))
+    .replace("{to}", String(digits(last?.number ?? 1)));
+}
+
+/** What to do in a question whose section has other types too. */
+export const questionHint = (wording: Wording, section: PrintedSection, question: PrintedQuestion): string =>
+  section.passage ? typeHint(wording, question.type) : "";
 
 /** The line to write a number on, with its unit. */
 export const numberLineText = ({ lbl }: Wording, { unit }: PrintedQuestion): string =>
@@ -66,20 +78,50 @@ export function getLineCount(setting: number | "marks", { marks, wordLimit }: Pi
   return setting === "marks" ? Math.min(15, Math.max(2, Math.ceil(marks))) : setting;
 }
 
-function drawQuestion(ctx: PaperContext, question: PrintedQuestion, options: PhysicalPaperOptions): void {
+function drawQuestion(ctx: PaperContext, section: PrintedSection, question: PrintedQuestion, options: PhysicalPaperOptions): void {
   const { doc, print } = ctx;
   const { showMarksPerQuestion = true, shortAnswerLines = "marks" } = options;
   const marks = showMarksPerQuestion ? ` ${marksText(ctx, question.marks)}` : "";
   print(`${questionLabel(ctx, question.number)} ${question.text}${marks}`, { bold: true });
 
-  const listed = listedText(ctx, question);
-  if (listed) print(listed, { size: ctx.sizes.option });
+  for (const line of [questionHint(ctx, section, question), listedText(ctx, question)]) {
+    if (line) print(line, { size: ctx.sizes.option });
+  }
   if (question.matching) renderMatching(ctx, question.matching);
   else if (question.sorting) renderSortingTable(ctx, question.sorting.items, question.sorting.groups);
   else if (question.body === "number") print(numberLineText(ctx, question), { size: ctx.sizes.option });
   else if (question.options.length > 0) renderOptions(ctx, question.options, question.body && BOX_OF_BODY[question.body]);
   else if (question.body === "lines") renderWritingLines(ctx, getLineCount(shortAnswerLines, question));
   doc.y += 9;
+}
+
+/** Lines of a passage that stand under its heading, so that it does not begin with one line at the foot of a page. */
+const FIRST_PASSAGE_LINES = 4;
+
+/** The heading and the passage. A long passage goes on in the next column or page, line by line. */
+function drawPassage(ctx: PaperContext, measure: Measure, section: PrintedSection, index: number): void {
+  const { passage } = section;
+  if (!passage) return;
+  const drawTop = (target: PaperContext) => {
+    drawSectionHeading(target, section, index);
+    target.print(sectionHint(target, section));
+    target.doc.y += 5;
+    if (passage.title) target.print(passage.title, { bold: true, align: "center" });
+  };
+  const drawText = (target: PaperContext) => {
+    for (const paragraph of passage.text.split("\n").filter((line) => line.trim())) {
+      target.print(paragraph);
+      target.doc.y += 3;
+    }
+  };
+  const top = measure((target) => {
+    drawTop(target);
+    target.space(FIRST_PASSAGE_LINES);
+  });
+  ctx.flow.ensure(Math.min(top, measure((target) => { drawTop(target); drawText(target); })));
+  drawTop(ctx);
+  drawText(ctx);
+  ctx.doc.y += 8;
 }
 
 /** Prints every section. A question moves whole to the next column or page when it does not fit. */
@@ -93,16 +135,17 @@ export function renderQuestionSections(
   sections.forEach((section, sectionIndex) => {
     if (sectionIndex > 0) flow.startSection(options.sectionStart ?? "continue");
 
+    drawPassage(ctx, measure, section, sectionIndex);
     section.questions.forEach((question, index) => {
       // A heading is placed together with its first question, so it never stands alone.
       const draw = (target: PaperContext) => {
-        if (index === 0) {
+        if (index === 0 && !section.passage) {
           drawSectionHeading(target, section, sectionIndex);
           const hint = sectionHint(target, section);
           if (hint) target.print(hint);
           if (hint) target.doc.y += 4;
         }
-        drawQuestion(target, question, options);
+        drawQuestion(target, section, question, options);
       };
       flow.ensure(measure(draw) - 9);
       draw(ctx);

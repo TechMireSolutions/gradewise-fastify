@@ -9,7 +9,7 @@ import { gradeAnswers } from "./student-evaluation.service.js";
 
 const question = (partial: Partial<GeneratedQuestion>): GeneratedQuestion => ({
   id: 1, attemptId: 1, questionText: "Q", questionType: "matching", options: null, correctAnswer: "", rubricPoints: null,
-  positiveMarks: "2.00", negativeMarks: "0.50", marking: null, durationPerQuestion: 60, wordLimit: null, questionOrder: 1, createdAt: new Date(),
+  positiveMarks: "2.00", negativeMarks: "0.50", marking: null, durationPerQuestion: 60, wordLimit: null, passage: null, questionOrder: 1, createdAt: new Date(),
   ...partial,
 });
 

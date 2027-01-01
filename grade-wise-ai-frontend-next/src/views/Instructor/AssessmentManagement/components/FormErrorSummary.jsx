@@ -14,10 +14,23 @@ const FIELD_LABELS = {
   questionBlocks: "Question Blocks",
 };
 
+const PASSAGE_FIELDS = {
+  passage: "Questions",
+  passageSource: "Source",
+  passageTitle: "Title",
+  passageText: "Text",
+  passageInstructions: "AI Instructions",
+  passageLength: "Length",
+  passagePageFrom: "First PDF Page",
+  passagePageTo: "Last PDF Page",
+};
+
 function formatErrorLabel(fieldId) {
   if (FIELD_LABELS[fieldId]) return FIELD_LABELS[fieldId];
   const linkMatch = /^external-link-(\d+)$/.exec(fieldId);
   if (linkMatch) return `Resource Link ${Number(linkMatch[1]) + 1}`;
+  const passageMatch = /^(passage\w*)-(\d+)$/.exec(fieldId);
+  if (passageMatch) return `Passage ${Number(passageMatch[2]) + 1} · ${PASSAGE_FIELDS[passageMatch[1]]}`;
   const blockMatch = /^(questionCount|duration|options|left-count|positiveMarks|negativeMarks|criteria|margin|wordLimit|instructions|pageFrom|pageTo)-(\d+)$/.exec(fieldId);
   if (blockMatch) {
     const names = {
