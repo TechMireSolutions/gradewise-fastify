@@ -162,7 +162,7 @@ export async function callWithRotation<T>(
   const providers =
     purpose === "grading" ? await getGradingProviders() : await buildProviders(purpose);
   if (providers.length === 0) {
-    throw new Error("No AI providers configured. Add API keys in Super Admin → API Config.");
+    throw new Error("No AI providers configured. Add API keys in Admin → AI Keys.");
   }
 
   const startedAt = Date.now();

@@ -3,7 +3,7 @@ import {
   fetchAdminOverviewAPI,
   fetchAdminUsersAPI,
   changeUserRoleAPI,
-  deleteAdminUserAPI,
+  changeAccountAPI,
   createAdminUserAPI,
 } from "./api.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
@@ -12,7 +12,7 @@ const useAdminStore = create((set, get) => {
   /** Runs a change to the user list, then refreshes the overview counts in the background. */
   const changeUsers = async (fallbackMessage, work) => {
     try {
-      const data = await work();
+      const { data } = await work();
       get().getAdminOverview().catch(() => {});
       return data;
     } catch (err) {
@@ -23,11 +23,6 @@ const useAdminStore = create((set, get) => {
   return {
     /** Platform-wide counts. Null until they load, so a failure never reads as zero. */
     overview: null,
-    users: [],
-    totalUsers: 0,
-    page: 1,
-    limit: 50,
-    loading: false,
     error: null,
 
     getAdminOverview: async () => {
@@ -44,60 +39,15 @@ const useAdminStore = create((set, get) => {
       }
     },
 
-    getAdminUsers: async (params = {}) => {
-      try {
-        set({ loading: true, error: null });
-        const res = await fetchAdminUsersAPI(params);
-        const data = res.data || {};
-        const userList = Array.isArray(data.users) ? data.users : [];
-        const total = typeof data.total === "number" ? data.total : userList.length;
-
-        set({
-          users: userList,
-          totalUsers: total,
-          page: params.page || 1,
-          limit: params.limit || 50,
-          loading: false,
-        });
-        return data;
-      } catch (err) {
-        const msg = getErrorMessage(err, "Failed to fetch admin users");
-        set({ error: msg, loading: false });
-        throw err;
-      }
-    },
+    getAdminUsers: async (params = {}) => (await fetchAdminUsersAPI(params)).data ?? {},
 
     changeUserRole: (userId, newRole) =>
-      changeUsers("Failed to change user role", async () => {
-        const { data } = await changeUserRoleAPI(userId, newRole);
-        set((state) => ({
-          users: state.users.map((u) => (u.id === userId ? { ...u, role: newRole } : u)),
-        }));
-        return data;
-      }),
+      changeUsers("Failed to change user role", () => changeUserRoleAPI(userId, newRole)),
 
-    deleteUser: (userId) =>
-      changeUsers("Failed to delete user", async () => {
-        const { data } = await deleteAdminUserAPI(userId);
-        set((state) => ({
-          users: state.users.filter((u) => u.id !== userId),
-          totalUsers: Math.max(0, state.totalUsers - 1),
-        }));
-        return data;
-      }),
+    changeAccount: (userId, action) =>
+      changeUsers("The account could not be changed.", () => changeAccountAPI(userId, action)),
 
-    createAdminUser: (payload) =>
-      changeUsers("Failed to create user", async () => {
-        const { data } = await createAdminUserAPI(payload);
-        const newUser = data?.user || data?.data;
-        if (newUser) {
-          set((state) => ({
-            users: [newUser, ...state.users],
-            totalUsers: state.totalUsers + 1,
-          }));
-        }
-        return data;
-      }),
+    createAdminUser: (payload) => changeUsers("Failed to create user", () => createAdminUserAPI(payload)),
   };
 });
 

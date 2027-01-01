@@ -14,7 +14,7 @@ trigger: glob
 - `src/modules/<domain>/`: `index.ts` (routes only), `<domain>.schema.ts` (Zod), `<domain>.service.ts` (logic, or a facade re-exporting `<domain>-*.service.ts`).
 - Routes never contain business logic or SQL. Services never touch `request`/`reply`. Services over ~300 lines are split behind the facade so route imports stay unchanged.
 - Shared code: `utils/`, `ai/`, `queue/`, `constants/`, `config/env.ts`, `schemas/common.ts`, `modules/analytics/shared.ts`.
-- One source for each fact: roles and question types come from the enums in `db/schema.ts`, block defaults from `constants/question-blocks.ts`, languages from `constants/languages.ts`, AI models from `ai/constants.ts`, the version from `package.json`. Accounts are created and read through `modules/auth/user-accounts.ts`, settings written with `upsertConfig()`. User management lives only under `/api/admin/users`.
+- One source for each fact: roles and question types come from the enums in `db/schema.ts`, block defaults from `constants/question-blocks.ts`, languages from `constants/languages.ts`, AI models from `ai/constants.ts`, the version from `package.json`. Accounts are created and read through `modules/auth/user-accounts.ts`, settings written with `saveConfigs()`, which also logs the change. User management lives only under `/api/admin/users`.
 - Read fields of AI-written questions through `assessments/raw-question.ts`, and the text of a caught error with `errorMessage()`. `noUnusedLocals` is on: delete dead code, and export only what another file uses.
 - Plugin order in `app.ts`: helmet, cors, cookie, rate-limit, jwt.
 
@@ -39,7 +39,8 @@ trigger: glob
 - One-click sign-in needs the httpOnly `gradewise_remember_<userId>` cookie (`utils/remember-token.ts`). Knowing an email or id is never enough.
 - `users.email` can be null (students without email). Show people by `signInName` (`signInNameColumn` in lists, `getSignInName()` for one account), and never use an email address as the key of an account.
 - Google sign-in: the client sends `{ idToken }`; verify with `verifyGoogleIdToken()`. Needs `FIREBASE_PROJECT_ID`.
-- The first super admin is seeded from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` by `npm run db:seed`, only when none exists.
+- `authenticate` and every way of signing in refuse stopped accounts (`assertNotStopped`, code `ACCOUNT_STOPPED`), and only after the password was right. Call it in any new way of signing in.
+- The super admin is seeded from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` by `npm run db:seed`, only when none exists.
 - Passwords: `PasswordSchema` in `schemas/common.ts` (8+ characters, upper and lower case, a number, a symbol). Keep it matching the frontend `schemas/fields.js`.
 - Never set `trustProxy: true`; only `TRUSTED_PROXIES` (default loopback) may report client IPs.
 - CORS uses the `FRONTEND_URL` allowlist. Production fails closed without `RECAPTCHA_SECRET_KEY`; never set `SKIP_CAPTCHA=true` there.
@@ -47,7 +48,7 @@ trigger: glob
 ## Database
 
 - After changing `src/db/schema.ts`, run `npm run db:generate` and commit the SQL and `drizzle/meta/`. Never hand-write migrations or patch the schema any other way. `db:push` is for local experiments only; production uses `db:migrate`.
-- Multi-table writes use `db.transaction()`.
+- Multi-table writes use `db.transaction()`. Changes to accounts, AI keys and institutes call `logActivity(trx, …)` in the same transaction.
 - `numeric` columns come back as strings: wrap in `Number()` before math.
 - Combine dashboard counts and averages with conditional aggregation (`count(case when … then 1 end)`) instead of sequential queries.
 - No pgvector, embeddings or file storage. Source links live in `assessments.external_links` and are fetched at generation time.

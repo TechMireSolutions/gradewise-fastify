@@ -11,7 +11,7 @@ import { FIGURE_COLUMNS, STUDENT_COUNT_COLUMN } from "@/utils/analytics.js";
 const ASSESSMENTS_COLUMN = { header: "Assessments", value: ({ assessments }) => assessments, isNumber: true };
 const COLUMNS = [ASSESSMENTS_COLUMN, STUDENT_COUNT_COLUMN, ...FIGURE_COLUMNS];
 
-/** Results of the whole site by institute and teacher, for admins and super admins. */
+/** Results of the whole site by institute and teacher, for site admins. */
 export default function SiteAnalytics() {
   const [period, setPeriod] = useState("all");
   const query = useSiteAnalytics(period);

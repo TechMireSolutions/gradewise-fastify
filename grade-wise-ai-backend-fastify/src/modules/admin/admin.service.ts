@@ -1,26 +1,34 @@
-import { db, users, assessments, assessmentAttempts, questionBlocks } from "../../db/index.js";
+import { db, users, assessments, assessmentAttempts } from "../../db/index.js";
 import { containsPattern } from "../../utils/search-pattern.js";
-import { eq, ne, sql, and, or, ilike, desc } from "drizzle-orm";
+import { eq, sql, and, or, ilike, desc, isNotNull, isNull } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
-import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
+import { ConflictError, ForbiddenError } from "../../utils/errors.js";
 import { averageOf, latestResults } from "../analytics/results.js";
 import { isStudentAttempt } from "../analytics/shared.js";
 import { roundScore } from "../../utils/scores.js";
 import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
-import { canChangeUserRole } from "../../constants/roles.js";
+import { canGiveRole, canManageAccount } from "../../constants/roles.js";
+import type { Requester } from "../institutes/institute-access.js";
 import { institutesOwnedOnlyBy, isInstituteStaff } from "../institutes/institute-staff.service.js";
 import { signInNameColumn } from "../auth/sign-in-name.js";
 import { createManualUser, publicUserColumns, type CleanUser } from "../auth/user-accounts.js";
+import { lockManagedAccount } from "./account-status.service.js";
+import { logActivity } from "./activity-log.js";
 
 /** What the user list shows of an account. */
 const listedColumns = { ...publicUserColumns, signInName: signInNameColumn };
-type ListedUser = CleanUser & { signInName: string | null };
+type ListedUser = CleanUser & {
+  signInName: string | null;
+  /** Whether the requester may change, stop or start this account. */
+  canManage: boolean;
+  /** Institutes that nobody could run as owner while this account is stopped. */
+  onlyOwnerOf: string[];
+};
 
-/** Super admins are listed, and counted, only for another super admin. */
-export const visibleTo = (requesterRole?: string) =>
-  requesterRole === "super_admin" ? undefined : ne(users.role, "super_admin");
+/** Accounts whose personal data was erased are left out of the list and its counts. */
+const isNotErased = isNull(users.erasedAt);
 
-export async function getAdminOverviewService(requesterRole?: string): Promise<AdminOverviewResponse> {
+export async function getAdminOverviewService(): Promise<AdminOverviewResponse> {
   const [userCounts] = await db
     .select({
       total: sql<number>`count(*)`,
@@ -30,9 +38,10 @@ export async function getAdminOverviewService(requesterRole?: string): Promise<A
       superAdmins: sql<number>`count(case when ${users.role} = 'super_admin' then 1 end)`,
       verified: sql<number>`count(case when ${users.verified} = true then 1 end)`,
       unverified: sql<number>`count(case when ${users.verified} = false then 1 end)`,
+      stopped: sql<number>`count(${users.stoppedAt})`,
     })
     .from(users)
-    .where(visibleTo(requesterRole));
+    .where(isNotErased);
 
   const [assessmentCounts] = await db
     .select({
@@ -61,6 +70,7 @@ export async function getAdminOverviewService(requesterRole?: string): Promise<A
       superAdmins: Number(userCounts?.superAdmins ?? 0),
       verified: Number(userCounts?.verified ?? 0),
       unverified: Number(userCounts?.unverified ?? 0),
+      stopped: Number(userCounts?.stopped ?? 0),
     },
     assessments: {
       total: Number(assessmentCounts?.total ?? 0),
@@ -74,156 +84,87 @@ export async function getAdminOverviewService(requesterRole?: string): Promise<A
   };
 }
 
-export async function getAdminUsersService(query?: AdminUsersQuery, requesterRole?: string): Promise<{
-  users: ListedUser[];
-  total: number;
-  page?: number;
-  limit?: number;
-}> {
-  const conditions = [visibleTo(requesterRole)];
+export async function getAdminUsersService(
+  { role, status, search, page, limit }: AdminUsersQuery,
+  requesterRole: string
+): Promise<{ users: ListedUser[]; total: number; page: number; limit: number }> {
+  const term = search?.trim() ? containsPattern(search) : null;
+  const conditions = and(
+    isNotErased,
+    role && eq(users.role, role),
+    status && (status === "stopped" ? isNotNull(users.stoppedAt) : isNull(users.stoppedAt)),
+    term ? or(ilike(users.name, term), ilike(signInNameColumn, term)) : undefined
+  );
 
-  if (query?.role) {
-    conditions.push(eq(users.role, query.role));
-  }
-
-  if (query?.search && query.search.trim() !== "") {
-    const term = containsPattern(query.search);
-    conditions.push(or(ilike(users.name, term), ilike(signInNameColumn, term)));
-  }
-
-  const whereClause = and(...conditions);
-
-  const [countResult] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(users)
-    .where(whereClause);
-
-  const total = Number(countResult?.count ?? 0);
-
-  let q = db
-    .select(listedColumns)
-    .from(users)
-    .where(whereClause)
-    // The id settles equal dates, so no user is repeated or skipped between pages.
-    .orderBy(desc(users.createdAt), desc(users.id));
-
-  const page = query?.page ?? 1;
-  const limit = query?.limit;
-
-  if (limit) {
-    const offset = (page - 1) * limit;
-    const paginatedUsers = await q.limit(limit).offset(offset);
-    return {
-      users: paginatedUsers,
-      total,
-      page,
-      limit,
-    };
-  }
-
-  const allUsers = await q;
+  const [total, rows] = await Promise.all([
+    db.$count(users, conditions),
+    db
+      .select(listedColumns)
+      .from(users)
+      .where(conditions)
+      // The id settles equal dates, so no user is repeated or skipped between pages.
+      .orderBy(desc(users.createdAt), desc(users.id))
+      .limit(limit)
+      .offset((page - 1) * limit),
+  ]);
+  const ownedAlone = await institutesOwnedOnlyBy(rows.map(({ id }) => id));
   return {
-    users: allUsers,
+    users: rows.map((user) => ({
+      ...user,
+      canManage: canManageAccount(requesterRole, user.role),
+      onlyOwnerOf: ownedAlone.get(user.id) ?? [],
+    })),
     total,
+    page,
+    limit,
   };
 }
 
 export async function changeUserRoleService(
   userId: number,
-  newRole: string,
-  requesterId: number,
-  requesterRole: string
-): Promise<ListedUser> {
-  if (userId === requesterId) {
-    throw new AppError("SELF_ROLE_CHANGE", "Cannot change your own role", 400);
-  }
-
-  const [target] = await db
-    .select({ id: users.id, role: users.role, email: users.email })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  if (!target) throw new NotFoundError("User");
-  if (!canChangeUserRole(requesterRole, target.role, newRole)) {
-    throw new ForbiddenError("You do not have permission to change this user's role");
-  }
-
-  // The institute that registered them can set their password, which must never open a staff account.
-  if (!target.email && newRole !== "student") {
-    throw new ConflictError("This student has no email address, which every other role needs.");
-  }
-
-  if (newRole === "student" && (await isInstituteStaff(userId))) {
-    throw new ConflictError(
-      "This user works in an institute, which needs an instructor account. Remove them from the institute's staff first."
-    );
-  }
-
-  const [updated] = await db
-    .update(users)
-    .set({ role: newRole as User["role"], updatedAt: new Date() })
-    .where(eq(users.id, userId))
-    .returning(listedColumns);
-
-  if (!updated) throw new NotFoundError("User");
-  return updated;
-}
-
-export async function removeUserService(userId: number, requesterId: number): Promise<void> {
-  if (userId === requesterId) {
-    throw new AppError("SELF_DELETE", "Cannot delete your own account", 400);
-  }
-
+  newRole: User["role"],
+  requester: Requester
+): Promise<void> {
   await db.transaction(async (trx) => {
-    // The lock stops the user from creating an assessment between the check and
-    // the delete.
-    const [target] = await trx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1)
-      .for("update");
-    if (!target) throw new NotFoundError("User");
+    const target = await lockManagedAccount(trx, userId, requester);
+    if (!canGiveRole(requester.role, newRole)) {
+      throw new ForbiddenError("You do not have permission to give this role.");
+    }
+    if (target.role === newRole) return;
 
-    // Deleting the owner would cascade to these assessments and to every
-    // student attempt and result in them.
-    const [owned] = await trx
-      .select({ count: sql<number>`count(*)` })
-      .from(assessments)
-      .where(eq(assessments.instructorId, userId));
-    const ownedCount = Number(owned?.count ?? 0);
-    if (ownedCount > 0) {
+    // The institute that registered them can set their password, which must never open a staff account.
+    if (!target.email && newRole !== "student") {
+      throw new ConflictError("This student has no email address, which every other role needs.");
+    }
+    if (newRole === "student" && (await isInstituteStaff(userId, trx))) {
       throw new ConflictError(
-        `This user owns ${ownedCount} assessment${ownedCount === 1 ? "" : "s"}. Deleting the account would also erase them and all their student results. Delete the assessments first, or change the user's role to remove their access.`
+        "This user works in an institute, which needs an instructor account. Remove them from the institute's staff first."
       );
     }
 
-    const ownerless = await institutesOwnedOnlyBy(trx, userId);
-    if (ownerless.length > 0) {
-      throw new ConflictError(
-        `This user is the only owner of ${ownerless.join(", ")}. Give the institute another owner first.`
-      );
-    }
-
-    // Detach question blocks created by this user before delete
-    await trx
-      .update(questionBlocks)
-      .set({ createdBy: null })
-      .where(eq(questionBlocks.createdBy, userId));
-    await trx.delete(users).where(eq(users.id, userId));
+    await trx.update(users).set({ role: newRole, updatedAt: new Date() }).where(eq(users.id, userId));
+    await logActivity(trx, requester.id, {
+      action: "role_changed",
+      targetId: userId,
+      details: { from: target.role, to: newRole },
+    });
   });
 }
 
-export async function createAdminUserService(input: {
-  name: string;
-  email: string;
-  password: string;
-  role: "admin" | "instructor" | "student";
-  createdBy: number;
-}): Promise<ListedUser> {
-  const { password, verificationToken, resetToken, ...cleanUser } = await createManualUser(
-    { ...input, verified: true },
-    "A user with this email already exists."
-  );
-  return { ...cleanUser, signInName: cleanUser.email };
+export async function createAdminUserService(
+  input: { name: string; email: string; password: string; role: User["role"] },
+  requester: Requester
+): Promise<Pick<User, "id" | "name" | "email" | "role">> {
+  if (!canGiveRole(requester.role, input.role)) {
+    throw new ForbiddenError("You do not have permission to give this role.");
+  }
+  return db.transaction(async (trx) => {
+    const { id, name, email, role } = await createManualUser(
+      { ...input, verified: true, createdBy: requester.id },
+      "A user with this email already exists.",
+      trx
+    );
+    await logActivity(trx, requester.id, { action: "user_created", targetId: id, details: { role } });
+    return { id, name, email, role };
+  });
 }

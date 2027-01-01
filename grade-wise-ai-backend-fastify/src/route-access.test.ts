@@ -103,8 +103,14 @@ const TASKS: Array<[task: string, route: string, lowest: Role]> = [
   ["list users", "GET /api/admin/users", "admin"],
   ["add a user", "POST /api/admin/users", "admin"],
   ["change a role", "PUT /api/admin/users/:userId/role", "admin"],
-  ["delete a user", "DELETE /api/admin/users/:userId", "super_admin"],
-  ["manage AI keys", "GET /api/config", "super_admin"],
+  ["stop an account", "POST /api/admin/users/:userId/stop", "admin"],
+  ["start an account again", "POST /api/admin/users/:userId/start", "admin"],
+  ["read the activity log", "GET /api/admin/activity", "admin"],
+  ["see AI keys", "GET /api/config", "admin"],
+  ["add AI keys", "POST /api/config/ai-keys/add", "admin"],
+  ["remove AI keys", "POST /api/config/ai-keys/delete", "admin"],
+  ["erase personal data", "POST /api/admin/users/:userId/erase", "super_admin"],
+  ["hand over the super admin role", "POST /api/admin/hand-over", "super_admin"],
 ];
 const LOWEST_FIRST: Role[] = ["student", "instructor", "admin", "super_admin"];
 
@@ -140,14 +146,24 @@ describe("API route access", () => {
     expect(reachable.sort()).toEqual([...STUDENT_ROUTES].sort());
   });
 
-  it("keeps AI keys for super admins and user management away from instructors", async () => {
+  it("keeps AI keys and user management away from instructors", async () => {
     for (const route of routes) {
-      if (route.name.includes("/api/config/") && !route.name.startsWith("GET /api/config/byok-policy")) {
-        expect([route.name, await allows(route, "admin")]).toEqual([route.name, false]);
-      }
-      if (route.name.includes("/api/admin/")) {
+      const isOpenPolicy = route.name === "GET /api/config/byok-policy";
+      if (/ \/api\/(config|admin)(\/|$)/.test(route.name) && !isOpenPolicy) {
         expect([route.name, await allows(route, "instructor")]).toEqual([route.name, false]);
       }
     }
+  });
+
+  it("gives the super admin only two things that admins do not have", async () => {
+    const reserved: string[] = [];
+    for (const route of routes) {
+      if (route.handlers.includes(authenticate as Handler) && !(await allows(route, "admin"))) reserved.push(route.name);
+    }
+    expect(reserved.sort()).toEqual(["POST /api/admin/hand-over", "POST /api/admin/users/:userId/erase"]);
+  });
+
+  it("has no way to delete an account", () => {
+    expect(routes.filter(({ name }) => /^DELETE \/api\/(admin\/)?users/.test(name))).toEqual([]);
   });
 });

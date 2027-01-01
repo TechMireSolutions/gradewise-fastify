@@ -34,7 +34,10 @@ function Login() {
 
   useEffect(() => {
     setRememberedAccounts(getRememberedAccounts());
-  }, []);
+    if (new URLSearchParams(window.location.search).get("reason") === "stopped") {
+      showModal("warning", "You were signed out", getErrorMessage(new Error("ACCOUNT_STOPPED")));
+    }
+  }, [showModal]);
 
   useGoogleRedirectLogin({ router, showModal, setGoogleLoading });
 
@@ -83,11 +86,7 @@ function Login() {
       router.replace(destination);
     } catch (error) {
       setRememberedAccounts(removeRememberedAccount(account.id));
-      const errorMessage =
-        error.response?.status === 401
-          ? "This saved sign-in has expired. Please sign in again."
-          : getErrorMessage(error, "Failed to sign in. Please try again.");
-      toast.error(errorMessage);
+      toast.error(getErrorMessage(error, "Failed to sign in. Please try again."));
     } finally {
       setAccountSigningIn(false);
     }

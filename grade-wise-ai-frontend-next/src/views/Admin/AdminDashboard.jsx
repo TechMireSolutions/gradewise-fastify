@@ -1,49 +1,38 @@
 "use client";
 
 import { page, pageInner } from "@/lib/ui.js";
-import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import UserManagementModals from "@/components/admin/UserManagementModals.jsx";
 import { MONTHLY_CHART } from "@/components/analytics/AnalyticsContent.jsx";
 import ResultsSnapshot from "@/components/analytics/ResultsSnapshot.jsx";
-import { useSiteAnalytics } from "@/hooks/useAnalytics.js";
+import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import NoticeModal from "@/components/ui/NoticeModal.jsx";
 import { toMonthPoints } from "@/utils/analytics.js";
-import useUserDirectory from "@/hooks/useUserDirectory.js";
-import AdminHeader from "./components/AdminHeader.jsx";
-import AdminStatsSection from "./components/AdminStatsSection.jsx";
-import AdminUsersSection from "./components/AdminUsersSection.jsx";
-import UserManagementModals from "@/components/admin/UserManagementModals.jsx";
+import AddNewLlmModal from "./components/AddNewLlmModal.jsx";
+import AdminDashboardActivity from "./components/AdminDashboardActivity.jsx";
+import AdminDashboardHeader from "./components/AdminDashboardHeader.jsx";
+import AdminDashboardHighlights from "./components/AdminDashboardHighlights.jsx";
+import AdminDashboardRecentUsers from "./components/AdminDashboardRecentUsers.jsx";
+import useAdminDashboard from "./hooks/useAdminDashboard.js";
 
+/** The one dashboard of admins and the super admin. */
 export default function AdminDashboard() {
-  const management = useUserDirectory();
-  const { data: results } = useSiteAnalytics();
-  const {
-    user,
-    users,
-    totalUsers,
-    loading,
-    actionLoading,
-    stats,
-    searchQuery,
-    roleFilter,
-    openCreateModal,
-    openRoleModal,
-    handleSearchChange,
-    handleRoleFilterChange,
-    handleRefresh,
-    handleExportCsv,
-  } = management;
+  const { management, apiConfig, healthStatus, results, instituteCount } = useAdminDashboard();
 
   return (
     <div className={page}>
       <MainLandmark className={pageInner}>
-        <AdminHeader
-          user={user}
-          onOpenCreateModal={openCreateModal}
+        <AdminDashboardHeader
+          user={management.user}
+          onOpenCreateModal={management.openCreateModal}
+          onOpenSettingsModal={apiConfig.openSettingsModal}
         />
 
-        <AdminStatsSection
-          stats={stats}
-          totalUsers={totalUsers}
-          loading={loading && totalUsers === null}
+        <AdminDashboardHighlights
+          totalUsers={management.totalUsers}
+          stoppedUsers={management.stats.stopped}
+          instituteCount={instituteCount}
+          configuredKeyCount={apiConfig.providersWithKeys}
+          healthStatus={healthStatus}
         />
 
         <ResultsSnapshot
@@ -54,31 +43,25 @@ export default function AdminDashboard() {
           href="/admin/analytics"
         />
 
-        <AdminUsersSection
-          users={users}
-          matchCount={management.matchCount}
-          currentPage={management.currentPage}
-          pageSize={management.pageSize}
-          onPageChange={management.handlePageChange}
-          loading={loading}
-          hasLoaded={management.hasLoaded}
-          loadError={management.loadError}
-          exporting={management.exporting}
-          onClearFilters={management.handleClearFilters}
-          currentUserId={user?.id}
-          actionLoading={actionLoading}
-          onRefresh={handleRefresh}
-          onOpenCreateModal={openCreateModal}
-          onOpenRoleModal={openRoleModal}
-          onExportCsv={handleExportCsv}
-          searchQuery={searchQuery}
-          onSearchChange={handleSearchChange}
-          roleFilter={roleFilter}
-          onRoleFilterChange={handleRoleFilterChange}
-        />
+        <AdminDashboardRecentUsers management={management} />
+        <AdminDashboardActivity />
       </MainLandmark>
 
       <UserManagementModals management={management} />
+      <AddNewLlmModal
+        isOpen={apiConfig.isSettingsModalOpen}
+        onClose={apiConfig.closeSettingsModal}
+        initialPurpose={apiConfig.purpose}
+        initialProvider={apiConfig.provider}
+        initialStep={apiConfig.modalInitialStep}
+        aiState={apiConfig.aiState}
+        configLoading={apiConfig.configLoading}
+        onSaveLlm={apiConfig.handleSaveLlm}
+        onTestInlineKey={apiConfig.handleTestInlineKey}
+        totalPdfKeys={apiConfig.totalPdfKeys}
+        totalTextKeys={apiConfig.totalTextKeys}
+      />
+      <NoticeModal modal={apiConfig.modal} onClose={apiConfig.closeModal} />
     </div>
   );
 }

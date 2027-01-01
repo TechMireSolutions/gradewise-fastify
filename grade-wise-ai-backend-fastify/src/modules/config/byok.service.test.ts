@@ -76,27 +76,23 @@ describe("BYOK policy service", () => {
 
   it("rejects invalid policy modes", async () => {
     await expect(
-      setByokPolicy({ instructor: "sometimes", student: "optional" })
+      setByokPolicy({ instructor: "sometimes", student: "optional" }, 1)
     ).rejects.toMatchObject({ code: "INVALID_BYOK_POLICY" });
   });
 
-  it("saves policy values into system config", async () => {
-    mockSelect([], []);
-    const insertValues = vi.fn().mockResolvedValue(undefined);
-    vi.spyOn(db, "insert").mockReturnValue({ values: insertValues } as never);
+  it("saves both modes and logs the change together", async () => {
+    const values = vi.fn().mockReturnValue({ onConflictDoUpdate: vi.fn().mockResolvedValue(undefined) });
+    vi.spyOn(db, "transaction").mockImplementation(((run: (t: unknown) => unknown) =>
+      run({ insert: () => ({ values }) })) as never);
 
-    await expect(
-      setByokPolicy({ instructor: "required", student: "disabled" })
-    ).resolves.toEqual({ instructor: "required", student: "disabled" });
+    const policy = { instructor: "required", student: "disabled" };
+    await expect(setByokPolicy(policy, 1)).resolves.toEqual(policy);
 
-    expect(insertValues).toHaveBeenCalledWith({
-      configKey: "BYOK_INSTRUCTOR_MODE",
-      configValue: "required",
-    });
-    expect(insertValues).toHaveBeenCalledWith({
-      configKey: "BYOK_STUDENT_MODE",
-      configValue: "disabled",
-    });
+    expect(values).toHaveBeenCalledWith({ configKey: "BYOK_INSTRUCTOR_MODE", configValue: "required" });
+    expect(values).toHaveBeenCalledWith({ configKey: "BYOK_STUDENT_MODE", configValue: "disabled" });
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "ai_key_policy_changed", actorId: 1, details: policy })
+    );
   });
 
   it("ignores student BYOK when policy is disabled", async () => {

@@ -90,17 +90,63 @@ export const users = pgTable(
     registeredInstituteId: integer("registered_institute_id").references((): AnyPgColumn => institutes.id, {
       onDelete: "set null",
     }),
+    /** Since when the account is stopped: it cannot sign in, and everything it made stays. */
+    stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+    /** When the personal data was removed on request. The row stays, so that past results keep their place. */
+    erasedAt: timestamp("erased_at", { withTimezone: true }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("users_email_idx").on(t.email),
     uniqueIndex("users_uid_idx").on(t.uid),
-    check("users_email_or_student", sql`${t.email} is not null or ${t.role} = 'student'`),
+    uniqueIndex("users_one_super_admin_idx").on(t.role).where(sql`${t.role} = 'super_admin'`),
+    check(
+      "users_email_or_student",
+      sql`${t.email} is not null or ${t.role} = 'student' or ${t.erasedAt} is not null`
+    ),
+    check("users_erased_are_stopped", sql`${t.erasedAt} is null or ${t.stoppedAt} is not null`),
     index("users_role_idx").on(t.role),
     index("users_created_by_idx").on(t.createdBy),
     index("users_verification_token_idx").on(t.verificationToken),
     index("users_reset_token_idx").on(t.resetToken),
+  ]
+);
+
+export const ACTIVITY_ACTIONS = [
+  "user_created",
+  "role_changed",
+  "user_stopped",
+  "user_started",
+  "user_erased",
+  "super_admin_handed_over",
+  "ai_keys_added",
+  "ai_key_removed",
+  "ai_model_changed",
+  "ai_settings_changed",
+  "ai_key_policy_changed",
+  "institute_created",
+  "institute_deleted",
+] as const;
+
+/** What site admins did. Rows are only ever added, except that erasing a person also removes their name here. */
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: serial("id").primaryKey(),
+    action: text("action", { enum: ACTIVITY_ACTIONS }).notNull(),
+    actorId: integer("actor_id").references(() => users.id, { onDelete: "set null" }),
+    /** Names are kept as they were at that time. */
+    actorName: text("actor_name").notNull(),
+    targetId: integer("target_id").references(() => users.id, { onDelete: "set null" }),
+    targetName: text("target_name"),
+    /** Never a key, a password or a person's name. */
+    details: jsonb("details").$type<Record<string, string | number>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("activity_log_actor_idx").on(t.actorId),
+    index("activity_log_target_idx").on(t.targetId),
   ]
 );
 

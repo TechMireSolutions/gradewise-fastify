@@ -30,6 +30,8 @@ function makeUser(overrides: Partial<User> = {}): User {
     resetToken: null,
     resetTokenExpires: null,
     temporaryPasswordExpires: null,
+    stoppedAt: null,
+    erasedAt: null,
     inviteSentAt: null,
     createdBy: null,
     registeredInstituteId: null,
@@ -116,6 +118,24 @@ describe("loginService", () => {
     });
 
     expect(result).toMatchObject({ user: { role: "super_admin" } });
+  });
+});
+
+describe("a stopped account", () => {
+  const stopped = { stoppedAt: new Date(), password: bcrypt.hashSync("ValidPassword123!", 4) };
+
+  it("is refused, and says so only after the right password", async () => {
+    mockSelectUsers([makeUser({ ...stopped, verified: true })]);
+    const signIn = (password: string) => loginService({ signInName: "a@example.test", password });
+    await expect(signIn("ValidPassword123!")).rejects.toThrow("ACCOUNT_STOPPED");
+    await expect(signIn("WrongPassword123!")).rejects.toThrow("INVALID_CREDENTIALS");
+  });
+
+  it("gets no token for a temporary password", async () => {
+    mockSelectUsers([makeUser({ ...stopped, temporaryPasswordExpires: new Date(Date.now() + 60_000) })]);
+    await expect(
+      loginService({ signInName: "a@example.test", password: "ValidPassword123!" })
+    ).rejects.toThrow("ACCOUNT_STOPPED");
   });
 });
 

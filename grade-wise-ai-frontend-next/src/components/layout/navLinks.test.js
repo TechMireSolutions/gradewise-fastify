@@ -12,7 +12,7 @@ test("getBrandHref routes signed-in users to their dashboard", () => {
   assert.strictEqual(getBrandHref({ role: "student" }), "/student/dashboard");
   assert.strictEqual(getBrandHref({ role: "instructor" }), "/instructor/dashboard");
   assert.strictEqual(getBrandHref({ role: "admin" }), "/admin/dashboard");
-  assert.strictEqual(getBrandHref({ role: "super_admin" }), "/super-admin/dashboard");
+  assert.strictEqual(getBrandHref({ role: "super_admin" }), "/admin/dashboard");
 });
 
 test("getNavItems returns concise role-appropriate links", () => {
@@ -30,9 +30,12 @@ test("getNavItems returns concise role-appropriate links", () => {
     ["Institute", "/instructor/institutes/7"],
   ]);
 
-  const superAdmin = getNavItems({ role: "super_admin" });
-  assert.strictEqual(superAdmin.length, 6);
-  assert.strictEqual(superAdmin[0].href, "/super-admin/dashboard");
+  const admin = getNavItems({ role: "admin" });
+  assert.deepStrictEqual(
+    admin.map((i) => i.name),
+    ["Dashboard", "Users", "Institutes", "Analytics", "AI Keys", "System", "Profile"]
+  );
+  assert.deepStrictEqual(getNavItems({ role: "super_admin" }), admin);
 
   const student = getNavItems({ role: "student" });
   assert.deepStrictEqual(

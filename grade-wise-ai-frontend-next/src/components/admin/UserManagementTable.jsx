@@ -2,18 +2,11 @@ import { tableHead, tableHeadCell, tableHeadCellEnd } from "@/lib/ui.js";
 import { FaCalendarAlt, FaUsers } from "react-icons/fa";
 import EmptyState from "@/components/ui/EmptyState.jsx";
 import CompactUserList from "./CompactUserList.jsx";
-import { RoleBadge, UserActions, UserAvatar, VerifiedBadge, joinedDate } from "./UserCells.jsx";
+import { AccountStatusBadge, RoleBadge, UserActions, UserAvatar, joinedDate } from "./UserCells.jsx";
 import { getSignInName } from "@/utils/signInName.js";
 
-export default function UserManagementTable({
-  users,
-  currentUserId,
-  actionLoading,
-  onOpenRoleModal,
-  onDelete,
-  canDelete = false,
-  compact = false,
-}) {
+/** `actions` is `rowActions` of `useUserManagement`. */
+export default function UserManagementTable({ users, actions, compact = false }) {
   if (users.length === 0) {
     return (
       <EmptyState
@@ -24,16 +17,7 @@ export default function UserManagementTable({
     );
   }
 
-  const renderActions = (userData) => (
-    <UserActions
-      userData={userData}
-      currentUserId={currentUserId}
-      actionLoading={actionLoading}
-      onOpenRoleModal={onOpenRoleModal}
-      onDelete={onDelete}
-      canDelete={canDelete}
-    />
-  );
+  const renderActions = (userData, className) => <UserActions userData={userData} actions={actions} className={className} />;
 
   if (compact) return <CompactUserList users={users} renderActions={renderActions} />;
 
@@ -70,7 +54,7 @@ export default function UserManagementTable({
                   <RoleBadge role={userData.role} className="px-2.5 py-1" />
                 </td>
                 <td className="px-6 py-4">
-                  <VerifiedBadge verified={userData.verified} />
+                  <AccountStatusBadge userData={userData} />
                 </td>
                 <td className="px-6 py-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
@@ -79,7 +63,7 @@ export default function UserManagementTable({
                   </div>
                 </td>
                 <td className="px-6 py-4 text-end">
-                  {renderActions(userData)}
+                  {renderActions(userData, "justify-end")}
                 </td>
               </tr>
             ))}
@@ -95,7 +79,7 @@ export default function UserManagementTable({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
                   <h3 className="font-semibold text-foreground text-sm truncate">{userData.name}</h3>
-                  <VerifiedBadge verified={userData.verified} size="sm" />
+                  <AccountStatusBadge userData={userData} size="sm" />
                 </div>
                 <p className="text-xs text-muted-foreground truncate mb-2">{getSignInName(userData)}</p>
                 <div className="flex items-center gap-2 flex-wrap">

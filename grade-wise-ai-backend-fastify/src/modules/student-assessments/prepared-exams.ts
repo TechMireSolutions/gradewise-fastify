@@ -1,11 +1,12 @@
 /** Exams written ahead of an opening time: which ones are needed, and handing one to its student. */
-import { and, eq, gt, isNotNull, isNull, lte, lt, desc, ne, or, sql } from "drizzle-orm";
+import { and, eq, exists, gt, isNotNull, isNull, lte, lt, desc, ne, or, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import {
   assessmentAttempts,
   assessments,
   enrollments,
   preparedExams,
+  users,
   type Assessment,
   type QuestionBlock,
 } from "../../db/schema.js";
@@ -22,6 +23,12 @@ export const PREPARE_AHEAD_MS = 2 * 60 * 60 * 1000;
 /** Every edit makes the exams worthless, so wait until the instructor seems to be done, unless time runs out. */
 const SETTLE_MS = 10 * 60 * 1000;
 const LAST_CALL_MS = 30 * 60 * 1000;
+/** Stopped students cannot sign in to take it. */
+const isStudentActive = () =>
+  exists(
+    db.select({ id: users.id }).from(users).where(and(eq(users.id, enrollments.studentId), isNull(users.stoppedAt)))
+  );
+
 const KEEP_UNUSED_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type PreparationJob = { assessmentId: number; studentId: number };
@@ -67,6 +74,7 @@ export async function findExamsToPrepare(now = new Date()): Promise<PreparationJ
           eq(enrollments.assessmentId, id),
           ne(enrollments.studentId, assessments.instructorId),
           isNull(preparedExams.id),
+          isStudentActive(),
           hasNotStarted()
         )
       );
@@ -97,6 +105,7 @@ export async function prepareExamFor({ assessmentId, studentId }: PreparationJob
       and(
         eq(enrollments.assessmentId, assessmentId),
         eq(enrollments.studentId, studentId),
+        isStudentActive(),
         isNotNull(assessments.opensAt),
         or(isNull(assessments.closesAt), gt(assessments.closesAt, new Date())),
         hasNotStarted()

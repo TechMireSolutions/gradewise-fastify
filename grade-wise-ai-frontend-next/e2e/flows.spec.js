@@ -166,7 +166,7 @@ test("an unreachable server does not sign the user out", async ({ page, context,
 
 test("the wrong role gets an explanation, not a silent redirect", async ({ page, context, baseURL }) => {
   await mockApi({ page, context, baseURL }, () => []);
-  await page.goto("/super-admin/users");
+  await page.goto("/admin/users");
   await expect(page.getByRole("heading", { name: "You cannot open this page" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Go to my dashboard" })).toHaveAttribute("href", "/student/dashboard");
 });

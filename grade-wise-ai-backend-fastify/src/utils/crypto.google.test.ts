@@ -56,10 +56,11 @@ describe("Google ID token verification", () => {
   });
 
   it("accepts a signed token with a verified email", async () => {
-    await expect(verifyGoogleIdToken(createToken())).resolves.toEqual({
+    await expect(verifyGoogleIdToken(createToken({ auth_time: 1_700_000_000 }))).resolves.toEqual({
       email: "student@example.com",
       name: "Student",
       uid: "firebase-user-123",
+      signedInAt: new Date(1_700_000_000_000),
     });
   });
 

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { invalidateConfigCache } from "../../ai/providers.js";
 import { db, systemConfigs } from "../../db/index.js";
+import { logActivity, type Activity } from "../admin/activity-log.js";
 
 export async function getRawConfigValue(key: string): Promise<string | null> {
   const [row] = await db
@@ -11,20 +12,25 @@ export async function getRawConfigValue(key: string): Promise<string | null> {
   return row?.configValue ?? null;
 }
 
-/** Creates or replaces one setting. Clears the AI config cache, which reads this table. */
-export async function upsertConfig(key: string, value: string): Promise<void> {
-  const [existing] = await db
-    .select({ id: systemConfigs.id })
-    .from(systemConfigs)
-    .where(eq(systemConfigs.configKey, key))
-    .limit(1);
-  if (existing) {
-    await db
-      .update(systemConfigs)
-      .set({ configValue: value, updatedAt: new Date() })
-      .where(eq(systemConfigs.id, existing.id));
-  } else {
-    await db.insert(systemConfigs).values({ configKey: key, configValue: value });
-  }
+type NewActivity = Pick<Activity, "action" | "details">;
+
+/**
+ * Creates or replaces settings, and logs who did it, all or nothing. Clears the AI config cache,
+ * which reads this table.
+ */
+export async function saveConfigs(
+  settings: Array<{ key: string; value: string }>,
+  actorId: number,
+  activity: NewActivity
+): Promise<void> {
+  await db.transaction(async (trx) => {
+    for (const { key, value } of settings) {
+      await trx
+        .insert(systemConfigs)
+        .values({ configKey: key, configValue: value })
+        .onConflictDoUpdate({ target: systemConfigs.configKey, set: { configValue: value, updatedAt: new Date() } });
+    }
+    await logActivity(trx, actorId, activity);
+  });
   invalidateConfigCache();
 }

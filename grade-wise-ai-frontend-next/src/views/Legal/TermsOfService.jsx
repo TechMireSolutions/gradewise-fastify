@@ -122,7 +122,7 @@ const sections = [
     title: "Ending your use",
     content: (
       <p>
-        You can stop using Gradewise AI at any time and ask for your account to be deleted. We may restrict or remove an
+        You can stop using Gradewise AI at any time and ask for your account to be deleted, as the Privacy Policy explains. We may stop or remove an
         account that breaks these Terms, puts others at risk, or must be removed by law. Where reasonable, we will tell
         you first and explain why.
       </p>

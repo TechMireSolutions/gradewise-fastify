@@ -202,6 +202,18 @@ describe("authenticate hook", () => {
     expect(await run(session())).toBeUndefined();
   });
 
+  it("ends the open session of a stopped account", async () => {
+    mockLimit.mockResolvedValueOnce([{ id: 5, email: "s@gradewise.ai", role: "student", verified: true, stoppedAt: new Date() }]);
+    const request = {
+      jwtVerify: vi.fn().mockResolvedValue(undefined),
+      user: { id: 5, email: "s@gradewise.ai", role: "student" },
+    } as unknown as FastifyRequest;
+    const reply = { code: vi.fn().mockReturnThis(), send: vi.fn().mockReturnThis() };
+    await authenticate(request, reply as unknown as FastifyReply);
+    expect(reply.code).toHaveBeenCalledWith(401);
+    expect(reply.send).toHaveBeenCalledWith({ success: false, message: "ACCOUNT_STOPPED" });
+  });
+
   it("rejects a user whose email is not verified", async () => {
     mockLimit.mockResolvedValueOnce([
       { id: 2, email: "unverified@gradewise.ai", role: "student", verified: false },

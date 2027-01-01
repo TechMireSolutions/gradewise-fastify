@@ -1,6 +1,6 @@
 import axios from "axios";
 import { AUTH_STORAGE_KEY } from "../config/storageKeys.js";
-import { getLoginPath } from "../utils/redirectByRole.js";
+import { getLoginPath, STOPPED_LOGIN_PATH } from "../utils/redirectByRole.js";
 
 const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL || ""}/api`;
 
@@ -146,7 +146,9 @@ apiClient.interceptors.response.use(
         localStorage.removeItem(AUTH_STORAGE_KEY);
         if (window.location.pathname !== "/login") {
           window.location.replace(
-            getLoginPath(window.location.pathname + window.location.search)
+            error.response.data?.message === "ACCOUNT_STOPPED"
+              ? STOPPED_LOGIN_PATH
+              : getLoginPath(window.location.pathname + window.location.search)
           );
         }
       }

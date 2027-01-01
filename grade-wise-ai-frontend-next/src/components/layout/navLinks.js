@@ -32,19 +32,14 @@ export function getNavItems(user, pathname, institutes = []) {
 
   switch (getActiveDashboardRole(user.role, pathname)) {
     case "super_admin":
-      return [
-        { id: "overview", name: "Overview", shortName: "Overview", href: "/super-admin/dashboard", iconKey: "dashboard" },
-        { id: "users", name: "Users", shortName: "Users", href: "/super-admin/users", iconKey: "users" },
-        { id: "api-config", name: "AI Keys", shortName: "AI Keys", href: "/super-admin/api-config", iconKey: "key" },
-        { id: "analytics", name: "Analytics", shortName: "Analytics", href: "/super-admin/analytics", iconKey: "chart" },
-        { id: "system", name: "System", shortName: "System", href: "/super-admin/system", iconKey: "health" },
-        profileLink,
-      ];
     case "admin":
       return [
         { id: "dashboard", name: "Dashboard", shortName: "Dashboard", href: "/admin/dashboard", iconKey: "dashboard" },
+        { id: "users", name: "Users", shortName: "Users", href: "/admin/users", iconKey: "users" },
         { id: "institutes", name: "Institutes", shortName: "Institutes", href: "/admin/institutes", iconKey: "institutes" },
         { id: "analytics", name: "Analytics", shortName: "Analytics", href: "/admin/analytics", iconKey: "chart" },
+        { id: "api-config", name: "AI Keys", shortName: "AI Keys", href: "/admin/api-config", iconKey: "key" },
+        { id: "system", name: "System", shortName: "System", href: "/admin/system", iconKey: "health" },
         profileLink,
       ];
     case "instructor":
@@ -80,16 +75,10 @@ export function getBottomNavItems(user, pathname) {
 
   const allItems = getNavItems(user, pathname);
   switch (getActiveDashboardRole(user.role, pathname)) {
-    case "super_admin":
-      return allItems.filter((item) =>
-        ["overview", "users", "api-config", "analytics", "system"].includes(item.id)
-      );
     case "instructor":
       return allItems.filter((item) =>
         ["dashboard", "assessments", "create", "students"].includes(item.id)
       );
-    case "admin":
-    case "student":
     default:
       return allItems.slice(0, 5);
   }

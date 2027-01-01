@@ -59,6 +59,13 @@ export async function resumeSession({ router, shouldNavigate = () => true }) {
   return user;
 }
 
+/** Asks for the Google account once more, and returns the token that proves it. Opens no new session. */
+export async function confirmWithGoogle() {
+  if (!auth) throw new Error("Google sign-in is not configured.");
+  const { user } = await signInWithPopup(auth, googleProvider);
+  return user.getIdToken(true);
+}
+
 /**
  * Google sign-in for every page: gets the Google token, exchanges it for a
  * session, then opens the user's page. Resolves to null when `mode` is

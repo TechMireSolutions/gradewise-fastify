@@ -153,7 +153,7 @@ const site = {
   institutes: [{ id: 7, name: "City School", assessments: 4, ...figures(64) }, { id: null, name: null, assessments: 9, ...figures(51) }],
   teachers: [{ id: 11, name: "Sara Khan", signInName: "sara@example.test", assessments: 4, ...figures(64) }],
 };
-for (const [path, user] of [["/admin/analytics", admin], ["/super-admin/analytics", superAdmin]]) {
+for (const [path, user] of [["/admin/analytics", admin], ["/admin/analytics", superAdmin]]) {
   test(`${user.role} sees results by institute and teacher`, async ({ page, context, baseURL }) => {
     const { respond } = serve({
       "/admin/analytics": site,

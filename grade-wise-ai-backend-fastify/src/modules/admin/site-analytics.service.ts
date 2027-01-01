@@ -6,11 +6,10 @@ import type { Period } from "../analytics/analytics.schema.js";
 import { figureColumns, getFigures, getMonthlyProgress, inPeriod, latestResults, withFigures } from "../analytics/results.js";
 import { isStudentAttempt } from "../analytics/shared.js";
 import { signInNameColumn } from "../auth/sign-in-name.js";
-import { visibleTo } from "./admin.service.js";
 
 const assessmentCount = sql<number>`count(${assessments.id})::int`;
 
-export async function getSiteAnalyticsService(period: Period, requesterRole: string) {
+export async function getSiteAnalyticsService(period: Period) {
   const results = latestResults(and(isStudentAttempt, inPeriod(period)));
   const [figures, progress, instituteRows, privateCount, teacherRows, instituteFigures, teacherFigures] = await Promise.all([
     getFigures(results),
@@ -26,7 +25,6 @@ export async function getSiteAnalyticsService(period: Period, requesterRole: str
       .select({ id: users.id, name: users.name, signInName: signInNameColumn, assessments: assessmentCount })
       .from(users)
       .innerJoin(assessments, eq(assessments.instructorId, users.id))
-      .where(visibleTo(requesterRole))
       .groupBy(users.id)
       .orderBy(asc(users.name), asc(users.id)),
     db.select({ key: results.instituteId, ...figureColumns(results) }).from(results).groupBy(results.instituteId),

@@ -8,6 +8,7 @@ import ProfileHeader from "./Profile/components/ProfileHeader.jsx";
 import ProfileCard from "./Profile/components/ProfileCard.jsx";
 import AccountDetailsCard from "./Profile/components/AccountDetailsCard.jsx";
 import GeminiApiKeyCard from "./Profile/components/GeminiApiKeyCard.jsx";
+import HandOverCard from "./Profile/components/HandOverCard.jsx";
 import AccessDenied from "./Profile/components/AccessDenied.jsx";
 import { hasRole } from "@/config/roles.js";
 
@@ -41,6 +42,7 @@ function Profile() {
                   dashboardLink={dashboardLink}
                   onChangePassword={handleChangePassword}
                 />
+                {user.role === "super_admin" && <HandOverCard user={user} />}
                 <GeminiApiKeyCard owner={hasRole(user.role, "instructor") ? "instructor" : "student"} />
               </div>
             </div>

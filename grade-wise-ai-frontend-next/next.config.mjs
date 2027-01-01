@@ -32,6 +32,12 @@ const nextConfig = {
         destination: "/instructor/dashboard",
         permanent: false,
       },
+      {
+        // The super admin had a dashboard of their own before both roles shared one.
+        source: "/super-admin/:path*",
+        destination: "/admin/:path*",
+        permanent: true,
+      },
     ];
   },
   // output: "standalone"

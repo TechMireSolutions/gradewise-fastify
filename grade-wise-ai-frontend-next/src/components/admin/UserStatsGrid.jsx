@@ -6,17 +6,14 @@ import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/sha
 export default function UserStatsGrid({ stats, totalUsers, activeRole = "", onSelectRole }) {
   const cards = [
     { value: totalUsers, label: "Total Users", role: "" },
-    ...(stats.super_admin > 0
-      ? [{ value: stats.super_admin, label: "Super Admins", role: "super_admin" }]
-      : []),
     { value: stats.admin, label: "Admins", role: "admin" },
     { value: stats.instructor, label: "Instructors", role: "instructor" },
     { value: stats.student, label: "Students", role: "student" },
-    { value: stats.verified, label: "Verified", },
+    { value: stats.stopped, label: "Stopped" },
   ];
 
   return (
-    <DashboardStatGrid columns={cards.length > 5 ? 6 : 5}>
+    <DashboardStatGrid columns={5}>
       {cards.map(({ value, label, role }) => {
         const isClickable = Boolean(onSelectRole && role !== undefined);
         const isActive = isClickable && activeRole === role;

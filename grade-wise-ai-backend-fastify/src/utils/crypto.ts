@@ -97,6 +97,7 @@ interface FirebaseTokenPayload {
   iss: string;
   exp: number;
   iat: number;
+  auth_time?: number;
 }
 
 interface FirebaseCertCache {
@@ -189,6 +190,8 @@ export async function verifyGoogleIdToken(idToken: string): Promise<{
   email: string;
   name: string;
   uid: string;
+  /** When the person last signed in to Google here. A token can be renewed for long after that. */
+  signedInAt: Date;
 }> {
   const projectId = process.env["FIREBASE_PROJECT_ID"];
 
@@ -205,6 +208,7 @@ export async function verifyGoogleIdToken(idToken: string): Promise<{
       email: payload.email,
       name: payload.name ?? payload.email.split("@")[0] ?? "User",
       uid: payload.sub,
+      signedInAt: new Date((payload.auth_time ?? 0) * 1000),
     };
   } catch (err) {
     if (err instanceof UnauthorizedError) throw err;

@@ -11,10 +11,10 @@ import {
 } from "../institutes/institute-access.js";
 
 /**
- * Anyone with a student account. For private work this is enough only when the student was named
+ * Anyone with a student account whose personal data was not erased. For private work this is enough only when the student was named
  * by exact email address: whoever knows it may enroll them.
  */
-export const hasStudentAccount: SQL = eq(users.role, "student");
+export const hasStudentAccount = and(eq(users.role, "student"), isNull(users.erasedAt)) as SQL;
 
 const takesPrivateAssessmentOf = (instructorId: number): SQL =>
   exists(

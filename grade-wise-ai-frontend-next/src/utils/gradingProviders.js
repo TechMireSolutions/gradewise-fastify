@@ -37,7 +37,7 @@ export function validateByok(value = {}, language = "en") {
 }
 
 /**
- * Returns a required-field error for the current Super Admin policy, otherwise
+ * Returns a required-field error for the current key policy, otherwise
  * the normal validation result.
  */
 export function getByokRequirementError(value = {}, mode = "optional", hasSavedKey = false, language = "en") {

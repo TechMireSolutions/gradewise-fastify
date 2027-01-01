@@ -9,7 +9,7 @@ import { decryptSecret, encryptSecret } from "../../utils/crypto.js";
 import { redactApiKey } from "../../utils/api-keys.js";
 import { AppError, errorMessage } from "../../utils/errors.js";
 import { MAX_API_KEY_LENGTH } from "../../schemas/common.js";
-import { upsertConfig } from "./config-store.js";
+import { saveConfigs } from "./config-store.js";
 import { ByokModeEnum, type ByokMode } from "./config.schema.js";
 
 interface ByokPolicy {
@@ -56,13 +56,19 @@ export async function getByokPolicy(): Promise<ByokPolicy> {
 export async function setByokPolicy(policy: {
   instructor: unknown;
   student: unknown;
-}): Promise<ByokPolicy> {
+}, actorId: number): Promise<ByokPolicy> {
   const next: ByokPolicy = {
     instructor: assertMode(policy.instructor, "instructor"),
     student: assertMode(policy.student, "student"),
   };
-  await upsertConfig(POLICY_KEYS.instructor, next.instructor);
-  await upsertConfig(POLICY_KEYS.student, next.student);
+  await saveConfigs(
+    [
+      { key: POLICY_KEYS.instructor, value: next.instructor },
+      { key: POLICY_KEYS.student, value: next.student },
+    ],
+    actorId,
+    { action: "ai_key_policy_changed", details: { ...next } }
+  );
   return next;
 }
 
@@ -192,7 +198,7 @@ export async function testSavedUserGeminiKey(
 }
 
 /**
- * Resolves the instructor's stored Gemini key according to Super Admin policy.
+ * Resolves the instructor's stored Gemini key according to the key policy.
  * Returns null when platform providers should be used. Throws when policy is
  * "required" and the instructor has not saved a key.
  */
@@ -206,7 +212,7 @@ export async function getInstructorEphemeralProvider(
   if (!saved && policy.instructor === "required") {
     throw new AppError(
       "INSTRUCTOR_GEMINI_KEY_REQUIRED",
-      "Super Admin requires instructors to save a Gemini API key before using AI generation. Add one in Profile → Gemini API key.",
+      "The administrator requires instructors to save a Gemini API key before using AI generation. Add one in Profile → Gemini API key.",
       400
     );
   }
@@ -247,7 +253,7 @@ export async function enforceStudentByokPolicy(
     if (policy.student === "required") {
       throw new AppError(
         "STUDENT_GEMINI_KEY_REQUIRED",
-        "Super Admin requires students to provide a Gemini API key before submitting. Add it in Profile → Gemini API key or on the exam setup screen.",
+        "The administrator requires students to provide a Gemini API key before submitting. Add it in Profile → Gemini API key or on the exam setup screen.",
         400
       );
     }

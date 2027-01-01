@@ -51,7 +51,7 @@ async function seedSuperAdmin() {
     })
     .onConflictDoUpdate({
       target: users.email,
-      set: { role: "super_admin", verified: true, updatedAt: new Date() },
+      set: { role: "super_admin", verified: true, stoppedAt: null, updatedAt: new Date() },
     });
   console.log("✓ Super admin created:", email);
 }
