@@ -148,7 +148,7 @@ test("translations dictionary completeness", async (t) => {
 
   await t.test("placeholders are filled in, in every locale", () => {
     for (const locale of ["en", "ur", "ar", "fa"]) {
-      assert.match(getExamTranslation(locale, "questionTimeUp", { number: 4 }), /4/);
+      assert.match(getExamTranslation(locale, "lateStart", { left: "4:00", full: "9:00" }), /4:00/);
       assert.doesNotMatch(getExamTranslation(locale, "submittedPending", { count: 2 }), /[{}]/);
     }
   });

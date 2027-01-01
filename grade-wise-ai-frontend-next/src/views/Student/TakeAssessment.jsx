@@ -25,7 +25,6 @@ export default function TakeAssessment() {
     currentQuestion,
     currentQuestionIndex,
     timeRemaining,
-    questionTimeLeft,
     loading,
     isSubmitting,
     isSubmitted,
@@ -103,11 +102,9 @@ export default function TakeAssessment() {
         <div className="min-h-dvh flex flex-col">
           <ExamTimerAnnouncer
             timeRemaining={timeRemaining}
-            questionTimeLeft={questionTimeLeft}
             language={selectedLanguage}
           />
           <ExamHeader
-            questionTimeLeft={questionTimeLeft}
             timeRemaining={timeRemaining}
             formatTime={formatTime}
             currentIndex={currentQuestionIndex}

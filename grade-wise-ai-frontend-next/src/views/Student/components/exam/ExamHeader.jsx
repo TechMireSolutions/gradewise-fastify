@@ -8,7 +8,6 @@ import useStudentAssessmentStore from "@/features/student-assessment/store.js";
 import { getExamTranslation } from "@/utils/translations.js";
 
 export default function ExamHeader({
-  questionTimeLeft = 0,
   timeRemaining = 0,
   formatTime,
   currentIndex = 0,
@@ -20,8 +19,7 @@ export default function ExamHeader({
 }) {
   const language = useStudentAssessmentStore((s) => s.language) || "en";
   const sessionLabel = getExamTranslation(language, "assessmentSession");
-  const qTimeLabel = getExamTranslation(language, "qTime");
-  const totalLabel = getExamTranslation(language, "total");
+  const timeLeftLabel = getExamTranslation(language, "timeLeft");
   const questionLabel = getExamTranslation(language, "question");
   const ofLabel = getExamTranslation(language, "of");
   const answeredLabel = getExamTranslation(language, "answered");
@@ -38,7 +36,7 @@ export default function ExamHeader({
   return (
     <header className={examBar}>
       <div className="mx-auto max-w-7xl px-3 sm:px-4 py-3 space-y-2.5">
-        {/* Top Row: session + progress + timers */}
+        {/* Top Row: session + progress + time left */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="hidden sm:inline font-semibold text-xs text-foreground">
@@ -98,31 +96,17 @@ export default function ExamHeader({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span
-              role="timer"
-              aria-live="off"
-              className={cn(
-                "px-2 sm:px-3 py-1.5 inline-flex items-center tabular-nums text-xs font-semibold",
-                "border",
-                questionTimeLeft <= 10 ? statusTone.danger : statusTone.neutral,
-                shape.pill
-              )}
-            >
-              {qTimeLabel}: {formatTime(questionTimeLeft)}
-            </span>
-            <span
-              role="timer"
-              aria-live="off"
-              className={cn(
-                "inline-flex items-center border px-2 sm:px-3 py-1.5 text-xs font-semibold tabular-nums",
-                examTimeTone,
-                shape.pill
-              )}
-            >
-              {totalLabel}: {formatTime(timeRemaining)}
-            </span>
-          </div>
+          <span
+            role="timer"
+            aria-live="off"
+            className={cn(
+              "inline-flex items-center border px-3 py-1.5 text-sm font-semibold tabular-nums",
+              examTimeTone,
+              shape.pill
+            )}
+          >
+            {timeLeftLabel}: {formatTime(timeRemaining)}
+          </span>
         </div>
 
         {/* Slim Progress Bar */}

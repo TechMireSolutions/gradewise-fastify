@@ -48,6 +48,29 @@ test("refreshing an exam keeps answers and the server's remaining time", async (
     .toBeNull();
 });
 
+test("only the whole exam has a clock, and no question moves on by itself", async ({ page, context, baseURL }) => {
+  await mockApi({ page, context, baseURL }, (url) => {
+    if (url.endsWith("/start")) {
+      return {
+        attemptId: 77, status: "pending", language: "en", durationSeconds: 600, remainingSeconds: 63,
+        questions: [question(1, "short_answer", "Explain gravity."), question(2, "true_false", "Water is wet.")]
+          .map((q) => ({ ...q, durationPerQuestion: 2 })),
+      };
+    }
+  });
+
+  await page.goto("/student/assessments/5/take");
+  await page.getByRole("button", { name: /start assessment/i }).click();
+  await page.getByRole("textbox").fill("Mass attracts mass.");
+  await expect(page.getByRole("timer")).toHaveCount(1);
+  await expect(page.getByRole("timer")).toHaveText(/^Time left: 1:0\d$/);
+
+  await expect(page.getByText("1 minute left in the exam")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("timer")).toHaveText(/^Time left: 0:5\d$/);
+  await expect(page.getByText("Explain gravity.")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveValue("Mass attracts mass.");
+});
+
 for (const leaveBy of ["submitting", "going back"]) {
   test(`a second exam starts fresh after ${leaveBy} the first`, async ({ page, context, baseURL }) => {
     await mockApi({ page, context, baseURL }, (url) => {
