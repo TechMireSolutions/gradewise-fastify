@@ -8,6 +8,7 @@ import useSuperAdminAnalytics from "./hooks/useSuperAdminAnalytics.js";
 import SuperAdminAnalyticsHeader from "./components/SuperAdminAnalyticsHeader.jsx";
 import SuperAdminAnalyticsKpis from "./components/SuperAdminAnalyticsKpis.jsx";
 import SuperAdminAnalyticsBreakdown from "./components/SuperAdminAnalyticsBreakdown.jsx";
+import SiteAnalytics from "@/components/analytics/SiteAnalytics.jsx";
 import SuperAdminAnalyticsJumpLinks from "./components/SuperAdminAnalyticsJumpLinks.jsx";
 
 export default function SuperAdminAnalytics() {
@@ -66,6 +67,11 @@ export default function SuperAdminAnalytics() {
             />
           </>
         )}
+
+        <section aria-label="Results" className="mt-10">
+          <h2 className="mb-4 text-xl font-semibold text-foreground">Results by institute and teacher</h2>
+          <SiteAnalytics />
+        </section>
 
         <SuperAdminAnalyticsJumpLinks />
       </MainLandmark>

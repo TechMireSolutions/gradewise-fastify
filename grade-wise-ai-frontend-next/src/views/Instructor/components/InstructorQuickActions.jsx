@@ -30,9 +30,9 @@ const quickActionsData = [
   },
   {
     title: "View Analytics",
-    description: "See scores by student and by question",
+    description: "See averages, progress and who needs help",
     icon: FaChartLine,
-    link: "/instructor/assessments/analytics",
+    link: "/instructor/analytics",
   },
 ];
 

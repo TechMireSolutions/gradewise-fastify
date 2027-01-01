@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireAdmin, requireSuperAdmin } from "../../hooks/guards.js";
+import { AnalyticsQuerySchema } from "../analytics/analytics.schema.js";
 import { UserIdParamSchema } from "../../schemas/common.js";
 import {
   AdminUsersQuerySchema,
@@ -14,6 +15,7 @@ import {
   removeUserService,
   createAdminUserService,
 } from "./admin.service.js";
+import { getSiteAnalyticsService } from "./site-analytics.service.js";
 
 export default async function adminModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
@@ -25,6 +27,14 @@ export default async function adminModule(app: FastifyInstance) {
     const data = await getAdminOverviewService(request.user.role);
     return reply.send({ success: true, data });
   });
+
+  // Results by institute and by teacher
+  f.get("/analytics", {
+    preHandler: requireAdmin(),
+    schema: { querystring: AnalyticsQuerySchema.pick({ period: true }) },
+  }, async ({ query, user }, reply) =>
+    reply.send({ success: true, data: await getSiteAnalyticsService(query.period, user.role) })
+  );
 
   // User list with optional pagination, search, and role filtering
   f.get("/users", {

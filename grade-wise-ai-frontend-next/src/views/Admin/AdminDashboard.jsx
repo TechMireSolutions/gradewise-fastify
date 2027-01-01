@@ -2,6 +2,10 @@
 
 import { page, pageInner } from "@/lib/ui.js";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
+import { MONTHLY_CHART } from "@/components/analytics/AnalyticsContent.jsx";
+import ResultsSnapshot from "@/components/analytics/ResultsSnapshot.jsx";
+import { useSiteAnalytics } from "@/hooks/useAnalytics.js";
+import { toMonthPoints } from "@/utils/analytics.js";
 import useUserDirectory from "@/hooks/useUserDirectory.js";
 import AdminHeader from "./components/AdminHeader.jsx";
 import AdminStatsSection from "./components/AdminStatsSection.jsx";
@@ -10,6 +14,7 @@ import UserManagementModals from "@/components/admin/UserManagementModals.jsx";
 
 export default function AdminDashboard() {
   const management = useUserDirectory();
+  const { data: results } = useSiteAnalytics();
   const {
     user,
     users,
@@ -39,6 +44,14 @@ export default function AdminDashboard() {
           stats={stats}
           totalUsers={totalUsers}
           loading={loading && totalUsers === null}
+        />
+
+        <ResultsSnapshot
+          title="Results of all students"
+          figures={results}
+          points={toMonthPoints(results?.progress)}
+          chart={MONTHLY_CHART}
+          href="/admin/analytics"
         />
 
         <AdminUsersSection

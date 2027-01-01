@@ -23,9 +23,9 @@ test("getResultsPath links to the attempt when it is known", () => {
 
 test("lists each institute and private teacher once", () => {
   const fromSchool = { instituteId: 3, instituteName: "City School", instructorName: "Sara" };
-  const fromTeacher = { instituteId: null, instituteName: null, instructorName: "Ali" };
+  const fromTeacher = { instituteId: null, instituteName: null, instructorId: 4, instructorName: "Ali" };
   assert.deepEqual(listSources([fromSchool, fromTeacher, { ...fromSchool, instructorName: "Omar" }, {}]), [
-    { key: "teacher-Ali", label: "Ali" },
+    { key: "teacher-4", label: "Ali" },
     { key: "institute-3", label: "City School" },
   ]);
   assert.equal(getSource(fromSchool).label, "City School");

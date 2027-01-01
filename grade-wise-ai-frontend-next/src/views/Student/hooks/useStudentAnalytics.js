@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import useStudentAnalyticsStore from "@/features/student-analytics/store.js";
-import { fetchRecommendationsAPI } from "@/features/student-analytics/api.js";
 import { getSubmissionDetailsApi } from "@/features/student-assessment/api.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import { scrollToElement } from "@/utils/scrollToElement.js";
@@ -31,11 +30,6 @@ export default function useStudentAnalytics() {
     refetchInterval: (query) => (query.state.data?.pendingGradingCount > 0 ? GRADING_POLL_MS : false),
   });
 
-  const recommendations = useQuery({
-    queryKey: ["student-recommendations"],
-    queryFn: async () => (await fetchRecommendationsAPI()).data.data ?? [],
-  });
-
   useEffect(() => {
     if (attemptId) scrollToElement(resultsRef);
   }, [attemptId]);
@@ -56,7 +50,6 @@ export default function useStudentAnalytics() {
       : null,
     detailsRetrying: details.isFetching,
     retryDetails: details.refetch,
-    recommendations: recommendations.data ?? [],
     selectAttempt: (id) => router.push(getResultsPath(id), { scroll: false }),
     resultsRef,
   };

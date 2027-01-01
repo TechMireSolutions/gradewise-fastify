@@ -9,9 +9,8 @@ import {
 } from "../../db/schema.js";
 import { eq, and, sql, desc, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { assessmentsInScope, loadAssessmentForViewing } from "../assessments/assessments-common.js";
-import { roundScore } from "../../utils/scores.js";
+import { averageOf, latestResults } from "../analytics/results.js";
 import {
-  completedAttemptPercentageAvgSql,
   getAttemptQuestionsWithAnswers,
   getCompletedAttempt,
   isStudentAttempt,
@@ -43,10 +42,7 @@ export async function getInstructorOverview(instructorId: number) {
     );
 
   const [attemptMetrics] = await db
-    .select({
-      completed: sql<number>`count(*)`,
-      avgScore: completedAttemptPercentageAvgSql(),
-    })
+    .select({ completed: sql<number>`count(*)` })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
     .where(
@@ -62,11 +58,11 @@ export async function getInstructorOverview(instructorId: number) {
     executedAssessments: Number(assessmentCounts?.executed ?? 0),
     totalStudents: Number(totalEnrolled?.count ?? 0),
     completedAttempts: Number(attemptMetrics?.completed ?? 0),
-    averageScore: roundScore(attemptMetrics?.avgScore),
   };
 }
 
 export async function getExecutedAssessments(query: AssessmentScopeQuery, requester: Requester) {
+  const inScope = await assessmentsInScope(query, requester);
   const rows = await db
     .select({
       id: assessments.id,
@@ -76,20 +72,26 @@ export async function getExecutedAssessments(query: AssessmentScopeQuery, reques
       instructorName: users.name,
       attemptCount: sql<number>`count(distinct ${assessmentAttempts.id})`,
       completedCount: sql<number>`count(distinct case when ${assessmentAttempts.status} = 'completed' then ${assessmentAttempts.id} end)`,
-      avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessments)
     .innerJoin(users, eq(users.id, assessments.instructorId))
     .leftJoin(assessmentAttempts, and(eq(assessmentAttempts.assessmentId, assessments.id), isStudentAttempt))
-    .where(and(await assessmentsInScope(query, requester), eq(assessments.isExecuted, true)))
+    .where(and(inScope, eq(assessments.isExecuted, true)))
     .groupBy(assessments.id, users.name)
     .orderBy(sql`${assessments.createdAt} DESC`);
+
+  const results = latestResults(and(inScope, isStudentAttempt));
+  const averages = await db
+    .select({ assessmentId: results.assessmentId, average: averageOf(results) })
+    .from(results)
+    .groupBy(results.assessmentId);
+  const averageById = new Map(averages.map(({ assessmentId, average }) => [assessmentId, average]));
 
   return rows.map((row) => ({
     ...row,
     attemptCount: Number(row.attemptCount),
     completedCount: Number(row.completedCount),
-    avgScore: row.avgScore === null ? null : roundScore(row.avgScore),
+    avgScore: averageById.get(row.id) ?? null,
   }));
 }
 

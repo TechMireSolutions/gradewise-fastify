@@ -3,7 +3,8 @@ import { containsPattern } from "../../utils/search-pattern.js";
 import { eq, ne, sql, and, or, ilike, desc } from "drizzle-orm";
 import type { User } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
-import { completedAttemptPercentageAvgSql, isStudentAttempt } from "../analytics/shared.js";
+import { averageOf, latestResults } from "../analytics/results.js";
+import { isStudentAttempt } from "../analytics/shared.js";
 import { roundScore } from "../../utils/scores.js";
 import type { AdminOverviewResponse, AdminUsersQuery } from "./admin.schema.js";
 import { canChangeUserRole } from "../../constants/roles.js";
@@ -16,7 +17,7 @@ const listedColumns = { ...publicUserColumns, signInName: signInNameColumn };
 type ListedUser = CleanUser & { signInName: string | null };
 
 /** Super admins are listed, and counted, only for another super admin. */
-const visibleTo = (requesterRole?: string) =>
+export const visibleTo = (requesterRole?: string) =>
   requesterRole === "super_admin" ? undefined : ne(users.role, "super_admin");
 
 export async function getAdminOverviewService(requesterRole?: string): Promise<AdminOverviewResponse> {
@@ -44,10 +45,12 @@ export async function getAdminOverviewService(requesterRole?: string): Promise<A
     .select({
       total: sql<number>`count(*)`,
       completed: sql<number>`count(case when ${assessmentAttempts.status} = 'completed' then 1 end)`,
-      avgScore: completedAttemptPercentageAvgSql(),
     })
     .from(assessmentAttempts)
     .where(isStudentAttempt);
+
+  const results = latestResults(isStudentAttempt);
+  const [scores] = await db.select({ average: averageOf(results) }).from(results);
 
   return {
     users: {
@@ -66,7 +69,7 @@ export async function getAdminOverviewService(requesterRole?: string): Promise<A
     attempts: {
       total: Number(attemptCounts?.total ?? 0),
       completed: Number(attemptCounts?.completed ?? 0),
-      averageScore: roundScore(attemptCounts?.avgScore),
+      averageScore: roundScore(scores?.average),
     },
   };
 }

@@ -7,58 +7,16 @@ import {
   generatedQuestions,
   institutes,
   questionBlocks,
-  studentAnswers,
   users,
 } from "../../db/schema.js";
-import { eq, and, sql, desc, gte, inArray, type SQL } from "drizzle-orm";
+import { eq, sql, desc, inArray, type SQL } from "drizzle-orm";
 import { examWindowColumns } from "../assessments/exam-window.js";
-import { computeAttemptPercentage, roundScore } from "../../utils/scores.js";
 import {
-  completedAttemptPercentageAvgSql,
-  completedAttemptsOf,
   getAttemptQuestionsWithAnswers,
   getCompletedAttempt,
   hasVisibleResult,
   visibleAttemptsOf,
-  timeRangeCutoff,
 } from "../analytics/shared.js";
-
-export async function getStudentOverview(studentId: number) {
-  const [enrolled] = await db
-    .select({ count: sql<number>`count(distinct ${enrollments.assessmentId})` })
-    .from(enrollments)
-    .where(eq(enrollments.studentId, studentId));
-
-  const [attemptStats] = await db
-    .select({
-      avgScore: completedAttemptPercentageAvgSql(),
-    })
-    .from(assessmentAttempts)
-    .where(visibleAttemptsOf(studentId));
-
-  const completed = await db.$count(assessmentAttempts, completedAttemptsOf(studentId));
-
-  const recentAttempts = await db
-    .select({
-      assessmentId: assessments.id,
-      title: assessments.title,
-      score: assessmentAttempts.score,
-      completedAt: assessmentAttempts.completedAt,
-      status: assessmentAttempts.status,
-    })
-    .from(assessmentAttempts)
-    .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(visibleAttemptsOf(studentId))
-    .orderBy(desc(assessmentAttempts.completedAt))
-    .limit(5);
-
-  return {
-    totalEnrolled: Number(enrolled?.count ?? 0),
-    completedAssessments: completed,
-    averageScore: roundScore(attemptStats?.avgScore),
-    recentAttempts,
-  };
-}
 
 export function summarizeAssessmentAttempts(
   list: Array<{
@@ -116,6 +74,7 @@ export async function getStudentAssessments(studentId: number) {
       maxAttempts: assessments.maxAttempts,
       enrolledAt: enrollments.enrolledAt,
       /** Whose exam it is: a private teacher's, or an institute's. */
+      instructorId: assessments.instructorId,
       instructorName: users.name,
       instituteId: assessments.instituteId,
       instituteName: institutes.name,
@@ -178,6 +137,7 @@ export async function getStudentAssessments(studentId: number) {
     return {
       id: row.id,
       title: row.title,
+      instructorId: row.instructorId,
       instructorName: row.instructorName,
       instituteId: row.instituteId,
       instituteName: row.instituteName,
@@ -196,23 +156,6 @@ export async function getStudentAssessments(studentId: number) {
       ...summary,
     };
   });
-}
-
-export async function getStudentPerformance(studentId: number, timeRange = "30d") {
-  const cutoff = timeRangeCutoff(timeRange);
-  const completed = visibleAttemptsOf(studentId);
-
-  return db
-    .select({
-      title: assessments.title,
-      score: assessmentAttempts.score,
-      completedAt: assessmentAttempts.completedAt,
-    })
-    .from(assessmentAttempts)
-    .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(cutoff ? and(completed, gte(assessmentAttempts.completedAt, cutoff)) : completed)
-    .orderBy(assessmentAttempts.completedAt)
-    .limit(50);
 }
 
 export async function getStudentAssessmentDetail(studentId: number, assessmentId: number) {
@@ -236,85 +179,4 @@ export async function getStudentAssessmentDetail(studentId: number, assessmentId
 export async function getStudentAssessmentQuestions(studentId: number, assessmentId: number) {
   const attempt = await getCompletedAttempt(assessmentId, studentId, visibleAttemptsOf(studentId));
   return getAttemptQuestionsWithAnswers(attempt.id);
-}
-
-export async function getStudentReport(studentId: number) {
-  const attempts = await db
-    .select({
-      title: assessments.title,
-      score: assessmentAttempts.score,
-      completedAt: assessmentAttempts.completedAt,
-    })
-    .from(assessmentAttempts)
-    .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .where(visibleAttemptsOf(studentId))
-    .orderBy(desc(assessmentAttempts.completedAt));
-
-  const totalScore = attempts.reduce((sum, a) => sum + Number(a.score ?? 0), 0);
-  const avgScore = attempts.length > 0 ? totalScore / attempts.length : 0;
-
-  return {
-    totalAttempts: attempts.length,
-    averageScore: roundScore(avgScore),
-    attempts,
-  };
-}
-
-/** Keeps the first row of each assessment, so sort the newest attempts first. */
-export function latestPerAssessment<T extends { assessmentId: number }>(attempts: T[]): T[] {
-  const seen = new Set<number>();
-  return attempts.filter(({ assessmentId }) => !seen.has(assessmentId) && seen.add(assessmentId));
-}
-
-/**
- * Assessments to study again: those whose latest attempt scored under 60%. Attempts
- * still being graded are left out, because their score is not final.
- */
-export async function getStudentRecommendations(studentId: number) {
-  const attempts = await db
-    .select({
-      attemptId: assessmentAttempts.id,
-      assessmentId: assessmentAttempts.assessmentId,
-      title: assessments.title,
-      score: assessmentAttempts.score,
-      isGrading: sql<boolean>`exists (
-        select 1 from ${studentAnswers}
-        where ${studentAnswers.attemptId} = ${assessmentAttempts.id} and ${studentAnswers.isCorrect} is null
-      )`,
-      totalPossibleMarks: sql<number>`coalesce(sum(cast(${generatedQuestions.positiveMarks} as float)), 0)`,
-    })
-    .from(assessmentAttempts)
-    .innerJoin(assessments, eq(assessmentAttempts.assessmentId, assessments.id))
-    .innerJoin(generatedQuestions, eq(generatedQuestions.attemptId, assessmentAttempts.id))
-    .where(visibleAttemptsOf(studentId))
-    .groupBy(assessmentAttempts.id, assessments.title, assessmentAttempts.score)
-    .orderBy(desc(assessmentAttempts.completedAt), desc(assessmentAttempts.id));
-
-  const weakTopics = latestPerAssessment(attempts)
-    .filter((t) => !t.isGrading)
-    .map((t) => {
-      const totalPossibleMarks = Number(t.totalPossibleMarks ?? 0);
-      const numericScore = Number(t.score ?? 0);
-      const scorePercentage = computeAttemptPercentage(numericScore, totalPossibleMarks);
-      return {
-        title: t.title,
-        score: t.score,
-        totalPossibleMarks,
-        scorePercentage,
-      };
-    })
-    .filter(
-      (t): t is typeof t & { scorePercentage: number } =>
-        t.scorePercentage !== null && t.scorePercentage < 60
-    )
-    .sort((a, b) => a.scorePercentage - b.scorePercentage)
-    .slice(0, 5);
-
-  return weakTopics.map((t) => ({
-    assessmentTitle: t.title,
-    score: t.score,
-    totalPossibleMarks: t.totalPossibleMarks,
-    scorePercentage: t.scorePercentage,
-    recommendation: `Review the material for "${t.title}" — your score (${t.scorePercentage}%) was below the passing threshold.`,
-  }));
 }

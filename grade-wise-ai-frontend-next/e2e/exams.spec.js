@@ -176,7 +176,6 @@ test("a student sees no result before the release, and one total after it", asyn
           }
         : { ...about, isReleased, subjects: [{ id: 5, title: "Biology", state: "submitted" }] }];
     }
-    if (path === "/student-analytics/recommendations") return [];
     if (path.endsWith("/start")) {
       return {
         attemptId: 77, status: "pending", language: "en", durationSeconds: 600, remainingSeconds: 600,

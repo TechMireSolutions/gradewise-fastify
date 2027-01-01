@@ -19,9 +19,10 @@ paths:
   - "grade-wise-ai-frontend-next/src/features/assessments/**"
   - "grade-wise-ai-frontend-next/src/features/institutes/**"
   - "grade-wise-ai-frontend-next/src/features/student-assessment/**"
+  - "grade-wise-ai-frontend-next/src/components/analytics/**"
   - "grade-wise-ai-frontend-next/src/components/assessments/**"
   - "grade-wise-ai-frontend-next/src/components/paper/**"
-globs: "grade-wise-ai-backend-fastify/src/modules/assessments/**, grade-wise-ai-backend-fastify/src/modules/student-assessments/**, grade-wise-ai-backend-fastify/src/modules/student-analytics/**, grade-wise-ai-backend-fastify/src/modules/instructor-analytics/**, grade-wise-ai-backend-fastify/src/modules/analytics/**, grade-wise-ai-backend-fastify/src/modules/admin/**, grade-wise-ai-backend-fastify/src/modules/institutes/**, grade-wise-ai-backend-fastify/src/modules/student-import/**, grade-wise-ai-backend-fastify/src/constants/**, grade-wise-ai-backend-fastify/src/queue/**, grade-wise-ai-backend-fastify/src/utils/pdf/**, grade-wise-ai-backend-fastify/src/utils/docx/**, grade-wise-ai-backend-fastify/src/modules/physical-papers/**, grade-wise-ai-frontend-next/src/views/Instructor/**, grade-wise-ai-frontend-next/src/views/Student/**, grade-wise-ai-frontend-next/src/features/assessments/**, grade-wise-ai-frontend-next/src/features/institutes/**, grade-wise-ai-frontend-next/src/features/student-assessment/**, grade-wise-ai-frontend-next/src/components/assessments/**, grade-wise-ai-frontend-next/src/components/paper/**"
+globs: "grade-wise-ai-backend-fastify/src/modules/assessments/**, grade-wise-ai-backend-fastify/src/modules/student-assessments/**, grade-wise-ai-backend-fastify/src/modules/student-analytics/**, grade-wise-ai-backend-fastify/src/modules/instructor-analytics/**, grade-wise-ai-backend-fastify/src/modules/analytics/**, grade-wise-ai-backend-fastify/src/modules/admin/**, grade-wise-ai-backend-fastify/src/modules/institutes/**, grade-wise-ai-backend-fastify/src/modules/student-import/**, grade-wise-ai-backend-fastify/src/constants/**, grade-wise-ai-backend-fastify/src/queue/**, grade-wise-ai-backend-fastify/src/utils/pdf/**, grade-wise-ai-backend-fastify/src/utils/docx/**, grade-wise-ai-backend-fastify/src/modules/physical-papers/**, grade-wise-ai-frontend-next/src/views/Instructor/**, grade-wise-ai-frontend-next/src/views/Student/**, grade-wise-ai-frontend-next/src/features/assessments/**, grade-wise-ai-frontend-next/src/features/institutes/**, grade-wise-ai-frontend-next/src/features/student-assessment/**, grade-wise-ai-frontend-next/src/components/analytics/**, grade-wise-ai-frontend-next/src/components/assessments/**, grade-wise-ai-frontend-next/src/components/paper/**"
 alwaysApply: false
 trigger: glob
 ---
@@ -87,6 +88,14 @@ trigger: glob
 - `exam-result.ts` calculates every result, without the database. Only the student's own subjects count, by the latest completed attempt. A closed subject that was missed counts 0. The result is "so far" while a subject is open, running or ungraded, and has no verdict until then. Rank and class average are within the class, equal results share a rank, and staff are left out.
 - `release_mode` is `manual` (hidden until `released_at` is set) or `at_once`. `hasVisibleResult` (`analytics/shared.ts`) is the one rule for it: everything that shows students their own results must use it (`visibleAttemptsOf`), the reply to submitting included. Students never get other students' names or marks.
 - A subject that students have taken leaves its exam only after the results are released, because nothing would hold them back any more. Unwritten subjects are deleted with their exam, written ones stay as single assessments.
+
+## Analytics
+
+- Every average, pass rate and progress line comes from `latestResults` (`analytics/results.ts`): each student's latest completed attempt per assessment, in percent, never raw marks. Results still being graded are counted apart and left out of averages. Exams with several subjects come from `exam-result.ts`. The frontend only shows figures; it never calculates an average.
+- Everyone sees their own scope only: students their visible results (`/student-analytics/report`), teachers the assessments they own (`/instructor-analytics/summary`), an institute's owner and admins that institute without private work (`/institutes/:id/analytics`), site admins everything by institute and teacher (`/admin/analytics`).
+- `source` is `all`, `private`, `teacher-<id>` or `institute-<id>`; `getSource` in the frontend builds the same keys.
+- A report card shows only what the student may see, also when an owner opens it. The owner's list of students does count results that are not released yet, and says so.
+- Every student gets different questions, so there are no "hardest questions": `getWeakestQuestionTypes` compares question types instead.
 
 ## Taking an exam
 

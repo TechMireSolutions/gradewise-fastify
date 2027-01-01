@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireInstructor } from "../../hooks/guards.js";
+import { AnalyticsQuerySchema } from "../analytics/analytics.schema.js";
 import { AssessmentScopeQuerySchema } from "../../schemas/common.js";
 import {
   AssessmentIdParamsSchema,
@@ -12,6 +13,7 @@ import {
   getAssessmentStudents,
   getStudentAttemptQuestions,
 } from "./instructor-analytics.service.js";
+import { getTeacherSummary } from "./teacher-summary.service.js";
 
 export default async function instructorAnalyticsModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
@@ -23,6 +25,14 @@ export default async function instructorAnalyticsModule(app: FastifyInstance) {
     const data = await getInstructorOverview(user.id);
     return reply.send({ success: true, data });
   });
+
+  /** Averages and progress of the requester's own assessments. */
+  f.get("/summary", {
+    preHandler: requireInstructor(),
+    schema: { querystring: AnalyticsQuerySchema },
+  }, async ({ query, user }, reply) =>
+    reply.send({ success: true, data: await getTeacherSummary(query, user) })
+  );
 
   f.get("/assessments", {
     preHandler: requireInstructor(),

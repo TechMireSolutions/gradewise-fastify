@@ -181,8 +181,40 @@ export async function getExamResultsService(examId: number, requester: Requester
   };
 }
 
-/** The exams one student takes, each with their own result only, once it may be seen. */
-export async function getStudentExams(studentId: number) {
+const MAX_NEWEST_EXAMS = 10;
+
+/** The newest exams of an institute with the same figures as their own pages. Check access first. */
+export async function getNewestExams(instituteId: number, classId?: number) {
+  const rows = await db
+    .select({ id: exams.id, title: exams.title })
+    .from(exams)
+    .where(eq(exams.instituteId, instituteId))
+    .orderBy(desc(exams.createdAt), desc(exams.id))
+    .limit(MAX_NEWEST_EXAMS);
+  const list = [];
+  // One after another, so that a page of figures does not take every database connection.
+  for (const exam of rows) {
+    const { subjects, results } = await computeResults(exam.id);
+    const own = classId ? results.filter((student) => student.classId === classId) : results;
+    if (own.length === 0) continue;
+    list.push({
+      ...exam,
+      subjects: subjects.length,
+      students: own.length,
+      average: average(own.map(({ percentage }) => percentage)),
+      passed: own.filter(({ isPassed }) => isPassed === true).length,
+      failed: own.filter(({ isPassed }) => isPassed === false).length,
+      isFinal: own.every(({ isFinal }) => isFinal),
+    });
+  }
+  return list;
+}
+
+/**
+ * The exams one student takes, each with their own result only, once it may be seen. With an
+ * `instituteId`, only those of that institute.
+ */
+export async function getStudentExams(studentId: number, instituteId?: number) {
   const takes = exists(
     db
       .select({ id: enrollments.id })
@@ -197,7 +229,7 @@ export async function getStudentExams(studentId: number) {
     .from(exams)
     .leftJoin(institutes, eq(institutes.id, exams.instituteId))
     .leftJoin(users, eq(users.id, exams.ownerId))
-    .where(takes)
+    .where(and(takes, instituteId ? eq(exams.instituteId, instituteId) : undefined))
     .orderBy(desc(exams.createdAt));
 
   const list = await Promise.all(
@@ -212,6 +244,7 @@ export async function getStudentExams(studentId: number) {
         title: exam.title,
         instituteId: exam.instituteId,
         instituteName,
+        instructorId: exam.ownerId,
         instructorName,
       };
       const isReleased = exam.releaseMode === "at_once" || exam.releasedAt !== null;
