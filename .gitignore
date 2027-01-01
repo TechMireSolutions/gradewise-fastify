@@ -35,3 +35,6 @@ coverage/
 .turbo/
 test-results/
 playwright-report/
+
+# Personal Claude Code settings: can hold keys
+.claude/settings.local.json
