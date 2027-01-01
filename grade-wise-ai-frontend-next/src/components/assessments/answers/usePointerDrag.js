@@ -36,10 +36,16 @@ export default function usePointerDrag({ findTarget, onDrop }) {
       stop();
       if (target !== null) handlersRef.current.onDrop(item, target);
     };
+    // Otherwise the mouse would select text on its way, and the browser would drag selected text instead of the item.
+    const keepStill = (event) => event.preventDefault();
+    window.addEventListener("selectstart", keepStill);
+    window.addEventListener("dragstart", keepStill);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", drop);
     window.addEventListener("pointercancel", stop);
     return () => {
+      window.removeEventListener("selectstart", keepStill);
+      window.removeEventListener("dragstart", keepStill);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", stop);

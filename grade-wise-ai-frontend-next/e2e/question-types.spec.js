@@ -95,6 +95,8 @@ for (const language of ["en", "ur"]) {
         }, { intervals: [100] })
         .toBe(true);
       await page.mouse.down();
+      // As long as a person holds it. Only then do some systems start to drag text.
+      await page.waitForTimeout(400);
     };
     await page.goto("/student/assessments/5/take");
     await page.getByRole("button", { name: /start assessment/i }).click();
@@ -122,9 +124,12 @@ for (const language of ["en", "ur"]) {
     await page.mouse.move(top.x + top.width / 2, top.y + 2, { steps: 8 });
     await page.mouse.up();
     await expect(rows).toHaveText([steps[2], steps[0], steps[3], steps[1]].map((step) => new RegExp(step)));
+    expect(await page.evaluate(() => String(getSelection()))).toBe("");
     await next();
 
     // Sorting: by keyboard, then by mouse, and back out again.
+    // Pressing selected text makes the browser drag the text, which must not get in the way.
+    await page.evaluate(() => getSelection().selectAllChildren(document.body));
     const board = page.getByTestId("sorting-board");
     const group = (index) => board.getByRole("region", { name: groups[index] });
     await board.getByRole("button", { name: items[0], exact: true }).press("Enter");
