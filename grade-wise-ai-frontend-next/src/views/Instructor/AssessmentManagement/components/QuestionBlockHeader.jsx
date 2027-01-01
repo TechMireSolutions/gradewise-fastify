@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { focusRing, iconBadge } from "@/lib/ui.js";
+import { iconBadge } from "@/lib/ui.js";
 import {
   FiArrowDown,
   FiArrowUp,
@@ -10,23 +10,15 @@ import {
   FiTrash2,
 } from "react-icons/fi";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-
-const CONTROL = "min-h-11 min-w-11 flex items-center justify-center rounded-lg transition";
-const NEUTRAL = "text-secondary-foreground hover:text-foreground hover:bg-input cursor-pointer";
-const DISABLED = "disabled:opacity-30 disabled:cursor-not-allowed";
-
-function BlockControl({ icon: Icon, label, className, ...props }) {
-  return (
-    <button type="button" aria-label={label} className={cn(CONTROL, className, focusRing)} {...props}>
-      <Icon className="text-base" aria-hidden="true" />
-    </button>
-  );
-}
+import BlockControl, { CONTROL_TONES } from "./BlockControl.jsx";
 
 /** A question block's title and totals, with its move, duplicate, collapse and remove buttons. */
 export default function QuestionBlockHeader({
   index,
-  totalBlocks,
+  /** Its place among the blocks that it can change places with. */
+  isFirst,
+  isLast,
+  canRemove,
   typeLabel,
   summary,
   hasError,
@@ -40,7 +32,6 @@ export default function QuestionBlockHeader({
   disabled,
 }) {
   const number = index + 1;
-  const isSingleBlock = totalBlocks <= 1;
 
   return (
     <div
@@ -76,16 +67,14 @@ export default function QuestionBlockHeader({
               label={`Move question block ${number} up`}
               title="Move up"
               onClick={() => onMove(index, -1)}
-              disabled={disabled || index === 0}
-              className={cn(NEUTRAL, DISABLED)}
+              disabled={disabled || isFirst}
             />
             <BlockControl
               icon={FiArrowDown}
               label={`Move question block ${number} down`}
               title="Move down"
               onClick={() => onMove(index, 1)}
-              disabled={disabled || index === totalBlocks - 1}
-              className={cn(NEUTRAL, DISABLED)}
+              disabled={disabled || isLast}
             />
           </>
         )}
@@ -97,7 +86,7 @@ export default function QuestionBlockHeader({
             title={canDuplicate ? "Duplicate block" : `Maximum ${ASSESSMENT_LIMITS.MAX_BLOCKS} blocks`}
             onClick={() => onDuplicate(index)}
             disabled={disabled || !canDuplicate}
-            className={cn("text-primary hover:bg-primary/10 cursor-pointer", DISABLED)}
+            tone={CONTROL_TONES.primary}
           />
         )}
 
@@ -108,21 +97,15 @@ export default function QuestionBlockHeader({
           aria-expanded={!collapsed}
           onClick={onToggle}
           disabled={!canCollapse}
-          className={cn(NEUTRAL, DISABLED)}
         />
 
         <BlockControl
           icon={FiTrash2}
           label={`Remove question block ${number}`}
-          title={isSingleBlock ? "Must keep at least one block" : "Remove block"}
+          title={canRemove ? "Remove block" : "Must keep at least one block"}
+          tone={CONTROL_TONES.danger}
           onClick={() => onRemove(index)}
-          disabled={disabled || isSingleBlock}
-          className={cn(
-            "duration-200",
-            isSingleBlock
-              ? "opacity-30 cursor-not-allowed text-muted-foreground"
-              : "text-red-700 dark:text-red-400 hover:bg-red-500/10 active:scale-95 cursor-pointer"
-          )}
+          disabled={disabled || !canRemove}
         />
       </div>
     </div>

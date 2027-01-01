@@ -2,20 +2,20 @@ import { db } from "../../db/index.js";
 import {
   assessments,
   assessmentAttempts,
+  generatedPassages,
   generatedQuestions,
   questionBlocks,
   type Assessment,
   type GeneratedQuestion,
+  type PassageText,
   type WrittenQuestion,
 } from "../../db/schema.js";
 import { and, eq } from "drizzle-orm";
 import { AppError, NotFoundError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
 import { gatherAssessmentContext } from "../assessments/source-context.js";
-import {
-  NOTHING_TO_WRITE_FROM,
-  hasSomethingToWriteFrom,
-  writeQuestions,
-} from "../assessments/question-writer.js";
+import { NOTHING_TO_WRITE_FROM, hasSomethingToWriteFrom } from "../assessments/exam-sources.js";
+import { writePassagesAndQuestions } from "../assessments/exam-writer.js";
+import { loadPassages } from "../assessments/passages.service.js";
 import { findQuestionType, wordLimitOf } from "../assessments/question-types/index.js";
 import { loadQuestionBlocks } from "../assessments/assessments-common.js";
 import type { Transaction } from "../auth/user-accounts.js";
@@ -46,6 +46,7 @@ export function sanitizeQuestion(q: GeneratedQuestion) {
     negativeMarks: q.negativeMarks,
     marking: q.marking,
     wordLimit: q.wordLimit,
+    passage: q.passage,
   };
 }
 
@@ -70,12 +71,16 @@ export async function resolveExamKey(
   }
 }
 
-/** Writes the questions of one exam and saves nothing. `fingerprint` tells what they were written from. */
+/** What is kept of an exam until it is given to a student. */
+type ExamContent = { questions: WrittenQuestion[]; passages: PassageText[] };
+
+/** Writes one exam and saves nothing. `fingerprint` tells what it was written from. */
 export async function writeExam(
   assessmentId: number,
   language: string
-): Promise<{ questions: WrittenQuestion[]; fingerprint: string }> {
+): Promise<ExamContent & { fingerprint: string }> {
   let blocks = await loadQuestionBlocks(assessmentId);
+  const passages = await loadPassages(assessmentId);
 
   if (blocks.length === 0) {
     const [defaultBlock] = await db
@@ -101,8 +106,8 @@ export async function writeExam(
   if (!assessment[0]) throw new NotFoundError("Assessment");
 
   const ephemeralProvider = await resolveExamKey(assessment[0]);
-  const context = await gatherAssessmentContext(assessmentId, blocks, ephemeralProvider);
-  if (!hasSomethingToWriteFrom(assessment[0], blocks, context)) {
+  const context = await gatherAssessmentContext(assessmentId, blocks, ephemeralProvider, passages);
+  if (!hasSomethingToWriteFrom(assessment[0], blocks, context, passages)) {
     // The reasons are in the log and in the instructor's preview, never here.
     if (context.failedLinks.some((link) => link.isTemporary)) {
       throw new ServiceUnavailableError(TRY_AGAIN_MESSAGE);
@@ -110,9 +115,10 @@ export async function writeExam(
     throw new AppError(NOTHING_TO_WRITE_FROM, NOT_READY_MESSAGE, 422);
   }
 
-  const { questions, error } = await writeQuestions({
+  const { questions, passages: texts, error } = await writePassagesAndQuestions({
     assessment: assessment[0],
     blocks,
+    passages,
     context,
     language,
     ephemeralProvider,
@@ -132,6 +138,7 @@ export async function writeExam(
           marking: block.marking,
           durationPerQuestion: block.durationPerQuestion,
           wordLimit: wordLimitOf(block),
+          passage: block.passage,
         }]
       : [];
   });
@@ -139,7 +146,9 @@ export async function writeExam(
   // Never persist a partial or placeholder exam: throwing lets the queue retry,
   // and leaves the attempt without questions so it does not use up a try.
   if (rows.length < slots.length) throw new ServiceUnavailableError(TRY_AGAIN_MESSAGE);
-  return { questions: rows, fingerprint: getExamFingerprint(assessment[0], blocks) };
+  // A passage without text has no questions either, so none is missing here.
+  const written = texts.filter((text) => text !== null);
+  return { questions: rows, passages: written, fingerprint: getExamFingerprint(assessment[0], blocks, passages) };
 }
 
 export async function generateQuestionsForAttempt(input: {
@@ -147,15 +156,15 @@ export async function generateQuestionsForAttempt(input: {
   assessmentId: number;
   language: string;
 }): Promise<void> {
-  const { questions } = await writeExam(input.assessmentId, input.language);
-  await db.transaction((trx) => saveExam(trx, input, questions));
+  const exam = await writeExam(input.assessmentId, input.language);
+  await db.transaction((trx) => saveExam(trx, input, exam));
 }
 
 /** Gives an open attempt its questions, unless it has some already. The exam's clock starts here. */
 export async function saveExam(
   trx: Transaction,
   { attemptId, assessmentId, language }: { attemptId: number; assessmentId: number; language: string },
-  questions: WrittenQuestion[]
+  { questions, passages }: ExamContent
 ): Promise<void> {
   // Idempotent. Concurrent generation attempts for the
   // same attempt serialize on the attempt row; the loser sees existing
@@ -181,6 +190,9 @@ export async function saveExam(
     // Set here rather than by the database default so exam deadlines do not
     // depend on the database session timezone.
     const createdAt = new Date();
+    if (passages.length > 0) {
+      await trx.insert(generatedPassages).values(passages.map((passage, position) => ({ ...passage, attemptId, position })));
+    }
     await trx.insert(generatedQuestions).values(questions.map((question) => ({ ...question, attemptId, createdAt })));
     // Record the language actually used so a resumed exam matches it.
     await trx

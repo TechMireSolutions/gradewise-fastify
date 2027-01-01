@@ -59,7 +59,7 @@ trigger: glob
 
 ## Assessments
 
-- An assessment has a title, AI directives, language, `maxAttempts` (default 1), optional public source links and one or more question blocks. There are no file uploads: links are public PDFs (Google Drive or any website), Google Docs or web pages.
+- An assessment has a title, AI directives, language, `maxAttempts` (default 1), optional public source links and 1 to 20 question blocks, some of them about a passage. There are no file uploads: links are public PDFs (Google Drive or any website), Google Docs or web pages.
 - What the form of a new assessment starts with (time and marks per question type, marks lost, attempts, pass mark) comes from the settings. Changing them never changes an existing assessment.
 - One question takes at most 10 minutes, a long answer 3 hours (`maxSeconds` in both definitions).
 - An exam has one time limit: the sum of its questions' times (`computeTotalDurationSeconds`). A question has no limit of its own, so never show a clock for it or move the student on.
@@ -73,8 +73,10 @@ trigger: glob
 - Long answers: each question keeps its `word_limit`, and a question that has one is a long answer, so ask for the limit, never for the type. Only the words up to the limit are marked (`takeWords`). The student sees a counter and is told when the limit is passed, but can always hand in. Both apps count alike (`word-count.cases.json`).
 - To add a type: its name in `questionTypeEnum` with a migration, a definition in each app, a line in the cases file, its name in `reportLabels.js` and `paperTranslations.js`, and its component in `SHARED_ANSWERS` (or `EXAM_ANSWERS` and `PREVIEW_ANSWERS` when the exam and the preview differ). Another `paper` layout also needs code in `utils/pdf/`, `utils/docx/` and the paper editor.
 - A block may have its own AI `instructions`, `difficulty` and PDF page range (`page_from`, `page_to`). The question prompt includes them; they add to the whole-exam prompt and win over it, for that block only. The whole-exam prompt is optional with a link or when every block has instructions. A page range without readable pages falls back to all of the content with a warning: it must never stop an exam.
+- Passages (`passages`, at most 10) are texts with question blocks of any type about them. A block, a generated question and a question on paper name theirs by its place in the list (`passage`, null without one), so whoever removes or moves a passage must renumber them. A passage without questions is refused when saving and left out when printing. Blocks without a passage come first, then those of each passage in turn. The form keeps client ids and turns them into places when it saves (`utils/passages.js`).
+- The text of a passage is `pasted` (never changed, never sent back from the AI, the only choice to recommend for Quran, Hadith and poetry), an `excerpt` that `passage-excerpts.ts` cuts from the links at sentence ends, or written by `ai`, which costs one more call for each exam. `exam-writer.ts` gets the texts first, then has the questions of each passage written together from that text alone.
 - Links: `classifySourceLink` (backend `utils/google-links.ts`) and `getSourceLinkKind` (frontend `utils/sourceLinks.js`) are the same rules, tested with the same `google-links.cases.json`: change both. Everything reads links through `source-links.ts`, so "Check" in the form and exam generation always agree. A failed link is reported to the instructor with its reason, never only logged, and never blocks saving.
-- An exam with no readable link, no whole-exam instructions and no block instructions stops with `NOTHING_TO_WRITE_FROM`: never let the AI invent questions from the title. It does not use up an attempt, and the student sees no link or reason.
+- An exam with no readable link, no whole-exam instructions, no block instructions and no passage stops with `NOTHING_TO_WRITE_FROM`: never let the AI invent questions from the title. It does not use up an attempt, and the student sees no link or reason.
 - Everything that tells the AI how to write questions is in `modules/assessments/`: `question-types/` (each type's rules and reply fields), `prompts/exam-languages.ts` (each language) and `prompts/question-prompt.ts` (`buildQuestionPrompt`, the only builder). Never write such rules anywhere else, in another language or in the frontend: copies drift apart. Rules are in English for every exam language. The AI Prompt tab shows the real prompt or an error, never an approximation.
 - `writeQuestions` writes every exam, preview and replacement in replies small enough to finish. It matches questions by number, keeps the complete ones of a cut reply and asks again only for the missing ones. A question that is still missing is marked `is_placeholder` and shown as unwritten, never as a real question, and never printed.
 - `question-checks.ts` checks what a prompt cannot guarantee. Unusable questions (`isUsable`) are never kept. Those not as asked (`isAsAsked`: option count, script, blank) are asked for once more, then used after all, so that the check never stops an exam. The app mixes the choices, because models put the correct one first. The AI's `reason` is never stored or shown.
@@ -89,7 +91,7 @@ trigger: glob
 - Many students are registered at once through `POST /api/students/import` (500 per request, 1,000 new accounts per person per day unless the settings say otherwise), privately or, for managers, into an institute and a class. Accounts and enrollments are saved together, and existing accounts are never changed. `POST /api/students/reissue` works only for students who have never signed in and whom this instructor registered privately or this institute registered: anything wider would let someone take over an account. The one exception is `mayGetNewSignIn`: the institute's owner and admins may always give a new password to its current students without email, who have no other way to recover.
 - `opens_at` and `closes_at` are optional. New attempts start only between them (`exam-window.ts`). `ends_at_close` decides whether closing ends running exams; for an institute's assessments the institute's own switch wins, so read it through `examWindowColumns`. An attempt keeps the closing time it started with in `assessment_attempts.closes_at`: a later change can give more time, never less (`resolveForcedEnd`).
 - `prepared_exams` holds exams the worker writes in the two hours before opening, so that a class can start in the same minute. They contain answers: never send them. `getExamFingerprint` tells whether one is still valid; it covers what the questions are written from, never dates or `revision`. Without a prepared exam (no worker, an edit, another language) the exam is written at the start as before.
-- Cloning (`POST /api/assessments/:id/clone`) copies details and blocks, without dates, in one transaction, prefixes the title with "Clone of " and resets `is_executed`.
+- Cloning (`POST /api/assessments/:id/clone`) copies details, passages and blocks, without dates, in one transaction, prefixes the title with "Clone of " and resets `is_executed`.
 
 ## Shared exams
 
@@ -114,7 +116,8 @@ trigger: glob
 
 - Each attempt gets its own generated questions. Students must be enrolled and within `maxAttempts`. Reopening resumes the open attempt.
 - The server owns the clock (`attempt-timing.ts`). Submissions later than `graceSeconds` of the settings are rejected and the attempt is closed.
-- Never send correct answers, rubric points, the AI prompt, block AI settings or source links to a student before submission.
+- Never send correct answers, rubric points, the AI prompt, block AI settings, passage instructions or source links to a student before submission.
+- `generated_passages` keeps the texts of an attempt as the student read them, so later edits never change them. The passage stays in place and keeps its scroll position while the student moves between its questions.
 
 ## Grading
 
@@ -152,6 +155,7 @@ Not built, so do not assume them: on-demand AI explanations, source passages in 
 
 - Questions are grouped into sections by type. `columns` (A5 always uses one) and `sectionStart` control the layout. `PageFlow` moves a question whole to the next column or page; draw through `ctx.print` and `ctx.flow`, never at fixed page positions.
 - `sectionAttempts` ("Attempt any N of M", by question type) counts only N questions in the marks. It applies only when N is below the count and all marks in the section are equal; the backend (`getAttempt`) and the dialog (`getPaperFacts`) must agree.
+- Each passage is a section of its own after the types, with its questions in their given order (mixed in other versions). "Attempt any N" never applies to it. A paper is not printed while a passage with questions has no text.
 - A long answer gets one line for every 10 words, at most about a page, and its limit under the question. "No lines" counts for it too.
 - Versions: `buildPaperVersion` orders questions and choices from the version number and the question text, never at random, so the paper, its preview and its key agree. Version 0 keeps the given order.
 - Matching columns are stored aligned, so the paper shuffles column B when it is drawn and the answer key shows the printed letter.

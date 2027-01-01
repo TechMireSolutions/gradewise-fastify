@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { questionTypeEnum } from "../../db/schema.js";
+import { PassagePositionSchema, SavedPassagesSchema } from "../assessments/passages.schema.js";
 import { IdParamSchema } from "../../schemas/common.js";
 import { MAX_PAPER_QUESTIONS, MAX_WORD_LIMIT } from "../assessments/assessments.schema.js";
 
@@ -19,6 +20,7 @@ const SavedQuestionSchema = z.object({
   extraItems: Items,
   correctAnswer: z.string().max(20_000).optional(),
   wordLimit: z.number().int().min(1).max(MAX_WORD_LIMIT).optional(),
+  passage: PassagePositionSchema.transform((place) => place ?? undefined),
 });
 
 export const SavePaperSchema = z.object({
@@ -30,6 +32,7 @@ export const SavePaperSchema = z.object({
     .transform(({ logo: _logo, ...settings }) => settings)
     .refine((settings) => JSON.stringify(settings).length <= MAX_SETTINGS_LENGTH, "The settings are too large."),
   questions: z.array(SavedQuestionSchema).min(1).max(MAX_PAPER_QUESTIONS),
+  passages: SavedPassagesSchema.default([]),
 });
 
 export const UpdatePaperSchema = SavePaperSchema.extend({

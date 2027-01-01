@@ -85,6 +85,7 @@ export function makeBlockEntry(raw = {}) {
     thinkingLevel: raw.thinkingLevel ?? raw.thinking_level ?? "",
     pageFrom: raw.pageFrom ?? raw.page_from ?? "",
     pageTo: raw.pageTo ?? raw.page_to ?? "",
+    passage: null,
   };
   // What is saved now, which may stay even where an institute has fixed its rules since.
   return typeof raw.id === "number" ? { ...block, savedMarking: getMarkingKey(block) } : block;

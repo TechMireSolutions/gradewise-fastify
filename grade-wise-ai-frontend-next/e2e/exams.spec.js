@@ -134,7 +134,7 @@ test("a teacher writes the assigned subject, and cannot change what the institut
   await expect.poll(() => sent.length).toBe(1);
   const [action, body] = sent[0];
   expect(action).toBe("PUT /assessments/5");
-  expect(Object.keys(body).sort()).toEqual(["externalLinks", "language", "longAnswerRelease", "prompt", "questionBlocks", "revision"]);
+  expect(Object.keys(body).sort()).toEqual(["externalLinks", "language", "longAnswerRelease", "passages", "prompt", "questionBlocks", "revision"]);
 });
 
 test("a private teacher puts an existing assessment into an exam", async ({ page, context, baseURL }) => {

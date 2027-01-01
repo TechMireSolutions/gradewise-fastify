@@ -43,6 +43,11 @@ export const translations = {
     wordCount: "{count} of {limit} words",
     overWordLimit: "Only the first {limit} words are marked. Shorten your answer, or make sure the important points come first.",
     questionUnavailable: "This question cannot be shown.",
+    passage: "Reading Passage",
+    passageHint: "Read the passage, then answer questions {from} to {to}.",
+    passageHintOne: "Read the passage, then answer question {from}.",
+    showPassage: "Show the passage",
+    hidePassage: "Hide the passage",
     confirmSubmitTitle: "Submit Assessment?",
     confirmSubmitMessage: "Once submitted, you cannot change your answers.",
     unansweredWarning: "unanswered question(s) remaining",
@@ -175,6 +180,11 @@ export const translations = {
     wordCount: "{limit} میں سے {count} الفاظ",
     overWordLimit: "صرف پہلے {limit} الفاظ پر نمبر ملیں گے۔ جواب مختصر کریں، یا اہم باتیں شروع میں لکھیں۔",
     questionUnavailable: "یہ سوال دکھایا نہیں جا سکتا۔",
+    passage: "عبارت",
+    passageHint: "عبارت پڑھیں، پھر سوال {from} سے {to} کے جواب دیں۔",
+    passageHintOne: "عبارت پڑھیں، پھر سوال {from} کا جواب دیں۔",
+    showPassage: "عبارت دکھائیں",
+    hidePassage: "عبارت چھپائیں",
     confirmSubmitTitle: "ٹیسٹ جمع کرائیں؟",
     confirmSubmitMessage: "جمع کرانے کے بعد آپ اپنے جوابات تبدیل نہیں کر سکتے۔",
     unansweredWarning: "بغیر جواب سوال باقی ہیں",
@@ -307,6 +317,11 @@ export const translations = {
     wordCount: "{count} من {limit} كلمة",
     overWordLimit: "تُقيَّم أول {limit} كلمة فقط. اختصر إجابتك، أو ضع النقاط المهمة في البداية.",
     questionUnavailable: "لا يمكن عرض هذا السؤال.",
+    passage: "نص القراءة",
+    passageHint: "اقرأ النص، ثم أجب عن الأسئلة من {from} إلى {to}.",
+    passageHintOne: "اقرأ النص، ثم أجب عن السؤال {from}.",
+    showPassage: "إظهار النص",
+    hidePassage: "إخفاء النص",
     confirmSubmitTitle: "تقديم التقييم؟",
     confirmSubmitMessage: "بعد التقديم، لا يمكنك تغيير إجاباتك.",
     unansweredWarning: "سؤال/أسئلة بدون إجابة متبقية",
@@ -439,6 +454,11 @@ export const translations = {
     wordCount: "{count} از {limit} واژه",
     overWordLimit: "فقط {limit} واژه اول نمره می‌گیرد. پاسخ را کوتاه کنید یا نکته‌های مهم را در آغاز بنویسید.",
     questionUnavailable: "این سؤال قابل نمایش نیست.",
+    passage: "متن خواندنی",
+    passageHint: "متن را بخوانید و سپس به سؤال‌های {from} تا {to} پاسخ دهید.",
+    passageHintOne: "متن را بخوانید و سپس به سؤال {from} پاسخ دهید.",
+    showPassage: "نمایش متن",
+    hidePassage: "پنهان کردن متن",
     confirmSubmitTitle: "ثبت آزمون؟",
     confirmSubmitMessage: "پس از ثبت، نمی‌توانید پاسخ‌های خود را تغییر دهید.",
     unansweredWarning: "سوال بدون پاسخ باقی مانده است",
@@ -615,6 +635,12 @@ const URDU_LETTERS = /[ٹڈڑںہۃےۓ]/;
 
 /** "ur" for Urdu text, for screens that are not told an exam's language. Short texts may lack these letters. */
 export const detectUrdu = (...texts) => (texts.some((text) => URDU_LETTERS.test(text ?? "")) ? "ur" : undefined);
+
+/** Letters that Arabic has and Urdu and Persian write differently. */
+const ARABIC_LETTERS = /[يكةىأإ]/;
+
+/** "ur" or "ar" for a text that shows which it is, such as an ayah in an Urdu exam. */
+export const detectLanguage = (text) => detectUrdu(text) ?? (ARABIC_LETTERS.test(text ?? "") ? "ar" : undefined);
 
 /** The `lang` and `dir` attributes for text in an exam language. */
 export const getTextDirection = (language) => ({

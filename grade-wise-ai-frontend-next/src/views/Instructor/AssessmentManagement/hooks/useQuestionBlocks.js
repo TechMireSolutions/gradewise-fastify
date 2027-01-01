@@ -2,8 +2,10 @@ import { useCallback, useState } from "react";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { changeBlockField, settleBlockField } from "../utils/assessmentFormValues.js";
 import { focusBlock, focusField } from "../utils/focusField.js";
+import { arrangeBlocks } from "../utils/passages.js";
 import { createBlockForType, findSizeByField, getTypeMeta } from "../utils/questionBlockTypes.js";
 import { createUniqueId } from "../utils/uniqueId.js";
+import usePassages from "./usePassages.js";
 
 /** The id of each block field's input, which is also its key in the validation errors. */
 const FIELD_ID_PREFIX = {
@@ -11,18 +13,27 @@ const FIELD_ID_PREFIX = {
   marking: "criteria",
 };
 
-/** The question blocks of the assessment form. `onEdit` runs when they no longer match a template. */
+/**
+ * The question blocks of the assessment form and the passages that some are about, as
+ * `{ questionBlocks, passages }` in `content`. `onEdit` runs when they no longer match a template.
+ */
 export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
-  const [questionBlocks, setQuestionBlocks] = useState(() => [createBlockForType()]);
+  const [content, setContent] = useState(() => ({ questionBlocks: [createBlockForType()], passages: [] }));
+  const { questionBlocks } = content;
   const canAdd = questionBlocks.length < ASSESSMENT_LIMITS.MAX_BLOCKS;
 
-  const editBlocks = useCallback(
+  const editContent = useCallback(
     (edit) => {
       onEdit();
-      setQuestionBlocks(edit);
+      setContent(edit);
     },
     [onEdit]
   );
+  const editBlocks = useCallback(
+    (edit) => editContent((prev) => ({ ...prev, questionBlocks: edit(prev.questionBlocks) })),
+    [editContent]
+  );
+  const passageActions = usePassages({ content, editContent, setContent, markTouched, offerUndo });
 
   const changeBlock = useCallback(
     (index, field, value) =>
@@ -33,7 +44,10 @@ export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
   const settleBlock = useCallback(
     (index, field) => {
       markTouched(`${FIELD_ID_PREFIX[field] ?? findSizeByField(field)?.inputId ?? field}-${index}`);
-      setQuestionBlocks((prev) => prev.map((block, i) => (i === index ? settleBlockField(block, field) : block)));
+      setContent((prev) => ({
+        ...prev,
+        questionBlocks: prev.questionBlocks.map((block, i) => (i === index ? settleBlockField(block, field) : block)),
+      }));
     },
     [markTouched]
   );
@@ -43,23 +57,29 @@ export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
     editBlocks((prev) => prev.toSpliced(index, 0, block));
     focusField(`questionType-${index}`);
   };
-  const addBlock = (type) => insertBlock(questionBlocks.length, createBlockForType(type));
+  /** Adds a block after the others of its passage, or after the others without one. */
+  const addBlock = (type, passage = null) => {
+    const last = questionBlocks.findLastIndex((block) => (block.passage ?? null) === passage);
+    insertBlock(last + 1, { ...createBlockForType(type), passage });
+  };
   const duplicateBlock = (index) => insertBlock(index + 1, { ...questionBlocks[index], id: createUniqueId("block") });
 
-  /** Puts other blocks in place of all of them. */
-  const replaceBlocks = (blocks, message) => {
-    const previous = questionBlocks;
-    editBlocks(() => blocks);
+  /** Puts other blocks in place of those without a passage. */
+  const replacePlainBlocks = (blocks, message) => {
+    const previous = content;
+    editBlocks((prev) => [...blocks, ...prev.filter(({ passage }) => passage)]);
     focusField("questionBlocks");
     offerUndo(message, () => {
-      editBlocks(() => previous);
+      editContent(() => previous);
       focusField("questionBlocks");
     });
   };
 
   const moveBlock = (index, direction) => {
     const target = index + direction;
-    if (target < 0 || target >= questionBlocks.length) return;
+    // A block stays with its passage.
+    if ((questionBlocks[target]?.passage ?? null) !== (questionBlocks[index].passage ?? null)) return;
+    if (!questionBlocks[target]) return;
     editBlocks((prev) => prev.with(index, prev[target]).with(target, prev[index]));
     focusBlock(target);
   };
@@ -71,20 +91,24 @@ export default function useQuestionBlocks({ markTouched, onEdit, offerUndo }) {
     focusBlock(Math.min(index, questionBlocks.length - 2));
     offerUndo(`Block ${index + 1} (${getTypeMeta(removed.questionType).label}) removed.`, () => {
       // Only the block comes back, so what was changed since then stays.
-      editBlocks((prev) => (prev.length < ASSESSMENT_LIMITS.MAX_BLOCKS ? prev.toSpliced(index, 0, removed) : prev));
+      editContent((prev) => {
+        if (prev.questionBlocks.length >= ASSESSMENT_LIMITS.MAX_BLOCKS) return prev;
+        return { ...prev, questionBlocks: arrangeBlocks(prev.questionBlocks.toSpliced(index, 0, removed), prev.passages) };
+      });
       focusBlock(index);
     });
   };
 
   return {
-    questionBlocks,
-    setQuestionBlocks,
+    content,
+    setContent,
     changeBlock,
     settleBlock,
     addBlock,
     duplicateBlock,
-    replaceBlocks,
+    replacePlainBlocks,
     moveBlock,
     removeBlock,
+    ...passageActions,
   };
 }

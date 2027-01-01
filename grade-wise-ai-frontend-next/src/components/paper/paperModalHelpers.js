@@ -3,6 +3,7 @@ import { parseSorting, parseTextList } from "../../config/questionTypes/answerLi
 import { splitBlankRuns } from "../../utils/blankSegments.js";
 import { alignMatchingRows, buildMatchingAnswerMap, extractMatchingColumns } from "../../utils/matchingColumns.js";
 import { getQuestionType } from "../../utils/questionTypes.js";
+import { isAboutPassage } from "./paperPassages.js";
 
 export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"];
 /** The most choices of one question. A word bank can hold the words of 10 blanks and some more. */
@@ -200,6 +201,7 @@ export function normalizeLoadedQuestions(loaded, assessment, language = "en") {
       marks: getLoadedMarks(question, questionType, assessment),
       ...(findQuestionType(questionType)?.getWordLimit && { wordLimit: getWordLimit(questionType, question) }),
       ...((question.block_id ?? question.blockId) && { blockId: question.block_id ?? question.blockId }),
+      ...(isAboutPassage(question) && { passage: question.passage }),
     };
     // The AI wrote fewer questions than asked: this one is left for the teacher to write.
     if (question.is_placeholder) return { ...base, ...createBlankQuestion(questionType, base.marks) };
@@ -239,6 +241,7 @@ export function buildBlankQuestions(assessment) {
         ...createBlankQuestion(getQuestionType(block) || DEFAULT_QUESTION_TYPE, getLoadedMarks(block, getQuestionType(block), assessment)),
         wordLimit: getWordLimit(getQuestionType(block), block),
         blockId: block.id,
+        ...(isAboutPassage(block) && { passage: block.passage }),
       })
     )
   );
@@ -276,6 +279,7 @@ export function toPrintedQuestions(questions, language = "en") {
       questionType: question.questionType,
       marks: Number(question.marks) || 1,
       ...getPrintedWordLimit(question),
+      ...(isAboutPassage(question) && { passage: question.passage }),
     };
     const body = getPaperBody(question.questionType);
     if (body === "columns") {

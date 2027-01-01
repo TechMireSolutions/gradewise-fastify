@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { assessmentAttempts, assessments, generatedQuestions, studentAnswers } from "../../db/schema.js";
 import { resolveGradingKey, type GradingKey } from "../config/assessment-ai-key.js";
+import { loadAttemptPassages } from "./attempt-passages.js";
 import { buildGradingItem, toGradedAnswer } from "./ai-grading.js";
 import { gradeWithAi } from "./student-evaluation.service.js";
 import { errorMessage } from "../../utils/errors.js";
@@ -70,7 +71,8 @@ async function regradeAttempt(attemptId: number, tries = 0): Promise<number> {
     .where(and(eq(studentAnswers.attemptId, attemptId), isNull(studentAnswers.isCorrect)));
   if (pending.length === 0) return 0;
 
-  const items = pending.map(({ question, answer }) => buildGradingItem(question, answer ?? ""));
+  const passages = await loadAttemptPassages(attemptId, pending.map(({ question }) => question));
+  const items = pending.map(({ question, answer }) => buildGradingItem(question, answer ?? "", passages));
   const results = await gradeWithAi(items, await resolveGrader(attempt, tries));
   if (results.size === 0) return items.length;
 

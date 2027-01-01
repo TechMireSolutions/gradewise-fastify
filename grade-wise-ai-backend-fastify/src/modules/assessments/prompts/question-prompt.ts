@@ -3,6 +3,7 @@
  * for missing questions and replacing one question. Rules for the AI belong in
  * this folder only, so that they cannot disagree.
  */
+import type { PassageText } from "../../../db/schema.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../../constants/question-blocks.js";
 import { formatBookIdentityCard, uniqueBookIdentities } from "../book-identity-card.js";
 import { criterionName, getCriteria } from "../marking.js";
@@ -20,6 +21,8 @@ export interface QuestionRequest {
   page?: SourcePage;
   /** Another page, or the book's list of chapters, that it must be connected with. */
   connectWith?: SourcePage | "chapter_map";
+  /** The passage it is about. All questions of one prompt have the same one, or none. */
+  passage?: PassageText;
 }
 
 export interface QuestionPromptInput {
@@ -75,7 +78,14 @@ export function formatQuestionIds(indexes: number[]): string {
   return runs.map(([from, to]) => (from === to ? questionId(from) : `${questionId(from)}–${questionId(to)}`)).join(", ");
 }
 
-function buildRules(language: string): string {
+/** What students have in front of them decides how a question may refer to it. */
+const WITHOUT_PASSAGE = `- Students see only the question. It must make sense by itself, and never mention "the text", a page, a source or these instructions.
+- Use only facts from the question's own sources, or well-established facts if it has none. Check every answer.`;
+const WITH_PASSAGE = `- Students read the passage beside the question, and may look at it while they answer. A question may say "the passage", but never mentions these instructions.
+- Every question is about the passage, and the passage alone is enough to answer it. Someone who has not read it should not be able to. Check every answer against its words.
+- Spread the questions over the whole passage. Ask about its meaning, reasons and wording, not only about single facts.`;
+
+function buildRules(language: string, hasPassage: boolean): string {
   return `You are an experienced teacher who writes exam questions.
 
 LANGUAGE
@@ -83,8 +93,7 @@ ${describeLanguage(normalizeLang(language))}
 
 QUALITY
 - Test something worth knowing about the subject, never side details such as page numbers or names in examples.
-- Students see only the question. It must make sense by itself, and never mention "the text", a page, a source or these instructions.
-- Use only facts from the question's own sources, or well-established facts if it has none. Check every answer.
+${hasPassage ? WITH_PASSAGE : WITHOUT_PASSAGE}
 - No question repeats another or gives away its answer.
 - Plain text only: no HTML, links or Markdown.
 
@@ -96,7 +105,7 @@ One JSON object on one line without extra spaces, and nothing else. "questions" 
 }
 
 /** Keeps source text from ending its own section. */
-const asSource = (text: string): string => text.replaceAll(/<\/?source/gi, "(source");
+export const asSource = (text: string): string => text.replaceAll(/<\/?(source|passage)/gi, "($1");
 
 function buildSources(requests: QuestionRequest[], pages: SourcePage[]): string {
   const showName = new Set(pages.map((page) => page.sourceName ?? "")).size > 1;
@@ -159,15 +168,18 @@ export function buildQuestionPrompt(input: QuestionPromptInput): QuestionPrompt 
     ...new Set(requests.flatMap(({ page, connectWith }) => [page, connectWith === "chapter_map" ? undefined : connectWith])),
   ].filter((page) => page !== undefined);
   const sources = buildSources(requests, pages);
+  const passage = requests[0]?.passage;
   // One example for each different kind of question.
   const examples = [...Map.groupBy(requests, ({ block }) => describeQuestionType(block)).values()].flatMap((same) => same[0] ?? []);
   const rules = [...new Set(requests.map(({ block }) => questionTypeRule(block)))];
 
   const sections = [
     sources && `SOURCES\n${sources}`,
+    passage && `PASSAGE\n<passage>\n${asSource([passage.title, passage.text].filter(Boolean).join("\n\n"))}\n</passage>`,
     // After the long sources, where they are not overlooked.
     `EXAM\nTitle: "${title}"${instructions ? `\nInstructions for the whole exam: "${instructions}"` : ""}`,
     pages.length === 0 &&
+      !passage &&
       requests.length < totalQuestions &&
       `This is one part of an exam of ${totalQuestions} questions, and the other parts are written separately. Cover different sub-topics, and do not start with the most obvious one.`,
     existing.length > 0 &&
@@ -181,5 +193,5 @@ export function buildQuestionPrompt(input: QuestionPromptInput): QuestionPrompt 
       requests.map(({ index }) => index)
     )}) in ${languageName(language)}.`,
   ];
-  return { system: buildRules(language), prompt: sections.filter(Boolean).join("\n\n") };
+  return { system: buildRules(language, Boolean(passage)), prompt: sections.filter(Boolean).join("\n\n") };
 }

@@ -10,10 +10,11 @@ import {
   normalizeLoadedQuestions,
   renameInAnswer,
 } from "../paperModalHelpers.js";
+import { getEndOfGroup, isAboutPassage } from "../paperPassages.js";
 import { insertQuestion, moveQuestion, withIds } from "../questionOrder.js";
 
 /** Every change the paper editor makes to the questions. `onChange` takes a list or a function of the last one. */
-export default function useQuestionEditor({ questions, onChange, language, assessmentId }) {
+export default function useQuestionEditor({ questions, passages, onChange, language, assessmentId, t }) {
   /** The last question that was deleted or replaced, until something else changes. */
   const [undoable, setUndoable] = useState(null);
   const [replacingId, setReplacingId] = useState(null);
@@ -56,6 +57,11 @@ export default function useQuestionEditor({ questions, onChange, language, asses
 
   const replaceQuestion = async (index) => {
     const old = questions[index];
+    const passage = passages[old.passage];
+    if (passage && !passage.text.trim()) {
+      setFailure({ id: old.id, message: t("needPassageText") });
+      return;
+    }
     setReplacingId(old.id);
     setFailure(null);
     try {
@@ -64,10 +70,11 @@ export default function useQuestionEditor({ questions, onChange, language, asses
         blockId: old.blockId,
         language,
         existing: questions.map((question) => question.questionText).filter((text) => text.trim()),
+        ...(passage && { passage: { title: passage.title.trim() || null, text: passage.text } }),
       });
       if (!isMountedRef.current) return;
       const [loaded] = normalizeLoadedQuestions([data.data], null, language);
-      const fresh = { ...loaded, id: old.id, marks: old.marks };
+      const fresh = { ...loaded, id: old.id, marks: old.marks, ...(isAboutPassage(old) && { passage: old.passage }) };
       focusRef.current = { id: null, action: "undo" };
       onChange((current) => current.map((question) => (question.id === old.id ? fresh : question)));
       setUndoable({ kind: "replaced", question: old });
@@ -127,7 +134,8 @@ export default function useQuestionEditor({ questions, onChange, language, asses
         correctAnswer: keepsAnswer ? correctAnswer : renameInAnswer(questions[index], options[optionIndex], ""),
       });
     },
-    addQuestion: () => insert(questions.length, createBlankQuestion()),
+    /** `place` is the passage it is about, or null. */
+    addQuestion: (place) => insert(getEndOfGroup(questions, place), { ...createBlankQuestion(), ...(place !== null && { passage: place }) }),
     duplicateQuestion: (index) => insert(index + 1, { ...questions[index], id: undefined }),
     moveQuestion: (index, direction) => {
       focusRef.current = { id: questions[index].id, action: direction < 0 ? "up" : "down" };

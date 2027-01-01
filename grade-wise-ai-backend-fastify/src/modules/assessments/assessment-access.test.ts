@@ -19,6 +19,10 @@ vi.mock("./assessments-common.js", async (importOriginal) => ({
   loadAssessmentForManagement: async () => ({ id: 7, instituteId: null }),
 }));
 
+vi.mock("./passages.service.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./passages.service.js")>()),
+  loadPassages: async () => [],
+}));
 import { assessmentsInScope } from "./assessments-common.js";
 import { enrollStudentService } from "./assessments-enrollment.service.js";
 import { getAssessmentService } from "./assessments.service.js";

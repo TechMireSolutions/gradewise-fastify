@@ -12,6 +12,7 @@ import ExamLanguageSelector from "./components/exam/ExamLanguageSelector.jsx";
 import ExamTimerAnnouncer from "./components/exam/ExamTimerAnnouncer.jsx";
 import ExamHeader from "./components/exam/ExamHeader.jsx";
 import ExamQuestionCard from "./components/exam/ExamQuestionCard.jsx";
+import ExamPassage from "./components/exam/ExamPassage.jsx";
 import ExamNavigation from "./components/exam/ExamNavigation.jsx";
 import ByokGradingSettings from "./components/exam/ByokGradingSettings.jsx";
 import NoticeModal from "@/components/ui/NoticeModal.jsx";
@@ -23,6 +24,7 @@ export default function TakeAssessment() {
     assessment,
     assessmentQuestions,
     currentQuestion,
+    currentPassage,
     currentQuestionIndex,
     timeRemaining,
     loading,
@@ -115,8 +117,19 @@ export default function TakeAssessment() {
             isQuestionAnswered={isQuestionAnswered}
           />
 
-          <div className="flex-1 flex flex-col justify-between sm:justify-center p-4 pb-0 sm:pb-6">
-            <div className="w-full max-w-4xl mx-auto space-y-6 flex-1 sm:flex-none flex flex-col justify-between">
+          <div
+            className={cn(
+              "flex-1 flex flex-col p-4 pb-0 sm:pb-6",
+              // A passage must not move when the next question is taller or shorter.
+              currentPassage
+                ? "mx-auto w-full max-w-4xl gap-4 lg:grid lg:max-w-7xl lg:grid-cols-2 lg:items-start lg:gap-6"
+                : "justify-between sm:justify-center"
+            )}
+          >
+            {currentPassage && (
+              <ExamPassage key={currentPassage.position} passage={currentPassage} questions={assessmentQuestions} language={selectedLanguage} />
+            )}
+            <div className="w-full min-w-0 max-w-4xl mx-auto space-y-6 flex-1 sm:flex-none flex flex-col justify-between">
               <ExamQuestionCard
                 question={currentQuestion}
                 onAnswer={handleAnswer}

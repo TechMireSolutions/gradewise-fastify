@@ -81,5 +81,7 @@ export function createBlockForType(type = DEFAULT_QUESTION_TYPE) {
     thinkingLevel: "",
     pageFrom: "",
     pageTo: "",
+    /** The id of the passage it is about: see `passages.js`. */
+    passage: null,
   };
 }

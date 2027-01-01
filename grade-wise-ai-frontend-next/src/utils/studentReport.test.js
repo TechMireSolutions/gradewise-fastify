@@ -83,3 +83,11 @@ test("a mark that a teacher changed says so, with the reason", () => {
   assert.equal(valueOf(build({ reason: null }), en.markReason), undefined);
   assert.equal(valueOf(build(null), en.markedBy), undefined);
 });
+
+test("a passage stands before the first question about it", () => {
+  const about = questions.slice(0, 2).map((question) => ({ ...question, passage: 0 }));
+  const passages = [{ position: 0, title: "The River", text: "It rises here.\n\nIt ends there." }];
+  const [first, second] = buildStudentReport({ report, questions: about, passages, language: "en" }).questions;
+  assert.deepEqual(first.passage, { head: ["Reading passage: The River"], body: [["It rises here."], ["It ends there."]] });
+  assert.equal(second.passage, null);
+});

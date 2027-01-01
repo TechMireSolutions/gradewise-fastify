@@ -137,3 +137,26 @@ it("reads the size of a JPEG", () => {
   expect(getJpegSize(Buffer.from(header))).toEqual({ width: 64, height: 32 });
   expect(getJpegSize(Buffer.from([0xff, 0xd8]))).toBeNull();
 });
+
+it("prints a passage above its questions, and keeps it out of the answer key", async () => {
+  const changes = {
+    passages: [{ title: "The River", text: "It rises in the hills.\nIt ends in the sea." }],
+    questions: [
+      ...base.questions,
+      { questionNumber: 9, questionText: "Put in order", questionType: "ordering", options: ["Sea", "Hills", "Plain"], correctAnswer: '["Hills","Plain","Sea"]', marks: 2, passage: 0 },
+    ],
+  };
+  const { lines } = await read(changes);
+  const from = lines.findIndex((line) => line.includes("Reading Passage"));
+  expect(lines.slice(from, from + 5)).toEqual([
+    "Section D: Reading Passage (2\u00A0marks)",
+    "Read the passage, then answer question 9.",
+    "The River",
+    "It rises in the hills.",
+    "It ends in the sea.",
+  ]);
+  expect(lines.slice(from).join("\n")).toContain("Number the items in the right order, starting with 1.");
+  const key = await read(changes, generateAnswerKeyDocx);
+  expect(key.all).toContain("Reading Passage");
+  expect(key.all).not.toContain("It rises in the hills.");
+});

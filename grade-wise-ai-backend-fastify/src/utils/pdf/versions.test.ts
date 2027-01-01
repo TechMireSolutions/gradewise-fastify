@@ -124,3 +124,27 @@ describe("buildPaperVersion", () => {
     expect(section?.questions[0]?.answer).toContain(no);
   });
 });
+
+describe("questions about a passage", () => {
+  const passages = [{ title: "The River", text: "It rises in the hills." }, { title: null, text: "Nobody asks about this one." }];
+  const about = [
+    { ...mcq("Where does it rise?", ["In the hills", "In the sea", "In a lake"], "In the hills"), passage: 0 },
+    { questionNumber: 6, questionText: "Say why it matters.", questionType: "short_answer", marks: 3, passage: 0 },
+  ];
+  const sections = (version: number) => buildPaperVersion([...about, ...paper], version, lbl, { multiple_choice: 2, short_answer: 1 }, passages);
+
+  it("follow the sections by type in one section of their own, and are all to be answered", () => {
+    for (const version of [0, 1, 2]) {
+      const printed = sections(version);
+      expect(printed.map(({ title }) => title)).toEqual(["Multiple Choice Questions", "Short Answer Questions", "Reading Passage"]);
+      const last = printed[2];
+      expect(last).toMatchObject({ passage: passages[0], marks: 4, attempt: undefined });
+      expect(last?.questions.map(({ number }) => number)).toEqual([5, 6]);
+      expect(last?.questions.map(({ type }) => type).sort()).toEqual(["multiple_choice", "short_answer"]);
+    }
+  });
+
+  it("are printed by their type when the passage is gone", () => {
+    expect(buildPaperVersion(about, 0, lbl).map(({ title }) => title)).toEqual(["Multiple Choice Questions", "Short Answer Questions"]);
+  });
+});

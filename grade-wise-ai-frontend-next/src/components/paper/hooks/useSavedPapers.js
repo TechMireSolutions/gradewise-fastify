@@ -36,8 +36,8 @@ export default function useSavedPapers({ assessmentId, onOpen }) {
     open: (paperId) => run(paperId, async () => onOpen(await load(paperId))),
     copy: (paperId) =>
       run(paperId, async () => {
-        const { title, language, settings, questions } = await load(paperId);
-        await createPaperApi(assessmentId, { title, language, settings, questions });
+        const { title, language, settings, questions, passages } = await load(paperId);
+        await createPaperApi(assessmentId, { title, language, settings, questions, passages });
         await query.refetch();
       }),
     remove: (paperId) =>

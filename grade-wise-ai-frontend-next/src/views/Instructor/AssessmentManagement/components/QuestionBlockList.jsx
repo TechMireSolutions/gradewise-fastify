@@ -1,16 +1,22 @@
 "use client";
 
-import { cn } from "@/lib/cn.js";
-import { btnSm, card, focusRing, iconBadge } from "@/lib/ui.js";
-import { FiList, FiPlus, FiAlertCircle } from "react-icons/fi";
-import QuestionBlockCard from "./QuestionBlockCard.jsx";
+import { FiAlertCircle, FiList, FiPlus } from "react-icons/fi";
+import { Button } from "@/components/ui/index.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { PASSAGE_LIMITS } from "@/config/passages.js";
+import { cn } from "@/lib/cn.js";
+import { card, iconBadge } from "@/lib/ui.js";
 import { computeAssessmentSummary } from "../utils/assessmentSummary.js";
-import { QUESTION_TYPE_LIST } from "../utils/questionBlockTypes.js";
+import { groupBlocks } from "../utils/passages.js";
+import AddBlockBar from "./AddBlockBar.jsx";
+import PassageCard from "./PassageCard.jsx";
+import QuestionBlockCard from "./QuestionBlockCard.jsx";
 
+/** The question blocks, and after them the passages, each with the blocks about it. */
 export default function QuestionBlockList({
   questionBlocks = [],
+  passages = [],
   hasPdfLink = false,
   pdfs = [],
   markingChoices,
@@ -21,10 +27,39 @@ export default function QuestionBlockList({
   onDuplicateBlock,
   onMoveBlock,
   onRemoveBlock,
+  onAddPassage,
+  onPassageChange,
+  onPassageBlur,
+  onMovePassage,
+  onRemovePassage,
   disabled = false,
 }) {
   const { totalQuestions, totalMarks, formattedDuration } = computeAssessmentSummary({}, questionBlocks);
   const canAddMore = questionBlocks.length < ASSESSMENT_LIMITS.MAX_BLOCKS;
+  const { plain, groups } = groupBlocks(questionBlocks, passages);
+
+  const renderBlocks = (list) =>
+    list.map(({ block, index }, place) => (
+      <QuestionBlockCard
+        key={block.id}
+        block={block}
+        index={index}
+        isFirst={place === 0}
+        isLast={place === list.length - 1}
+        canRemove={questionBlocks.length > ASSESSMENT_LIMITS.MIN_BLOCKS}
+        canDuplicate={canAddMore}
+        hasPdfLink={hasPdfLink}
+        pdfs={pdfs}
+        markingChoices={markingChoices}
+        errors={errors}
+        onChange={onChange}
+        onBlur={onBlur}
+        onDuplicate={onDuplicateBlock}
+        onMove={onMoveBlock}
+        onRemove={onRemoveBlock}
+        disabled={disabled}
+      />
+    ));
 
   return (
     <div id="questionBlocks" tabIndex={-1} className={cn(card, "@container", "overflow-hidden")}>
@@ -41,7 +76,6 @@ export default function QuestionBlockList({
           </div>
         </div>
 
-        {/* Live Summary Chips */}
         <div className="flex flex-wrap items-center gap-2 self-start @lg:self-auto text-xs font-semibold">
           <StatusBadge variant="neutral">
             {questionBlocks.length} / {ASSESSMENT_LIMITS.MAX_BLOCKS} Blocks
@@ -55,7 +89,7 @@ export default function QuestionBlockList({
         </div>
       </div>
 
-      <div className="p-6 sm:p-8 space-y-6">
+      <div className="p-4 sm:p-8 space-y-6">
         {errors.questionBlocks && (
           <p
             role="alert"
@@ -66,59 +100,46 @@ export default function QuestionBlockList({
           </p>
         )}
 
-        <div className="space-y-4">
-          {questionBlocks.map((block, index) => (
-            <QuestionBlockCard
-              key={block.id}
-              block={block}
-              index={index}
-              totalBlocks={questionBlocks.length}
-              canDuplicate={canAddMore}
-              hasPdfLink={hasPdfLink}
-              pdfs={pdfs}
-              markingChoices={markingChoices}
-              errors={errors}
-              onChange={onChange}
-              onBlur={onBlur}
-              onDuplicate={onDuplicateBlock}
-              onMove={onMoveBlock}
-              onRemove={onRemoveBlock}
-              disabled={disabled}
-            />
-          ))}
-        </div>
+        {plain.length > 0 && <div className="space-y-4">{renderBlocks(plain)}</div>}
+        <AddBlockBar label="Add a question block" canAdd={canAddMore} onAdd={(type) => onAddBlock(type)} disabled={disabled} />
 
-        {/* Dynamic Quick-Add Block Bar */}
-        <div className="rounded-lg border border-dashed border-border bg-input/60 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-muted-foreground">
-              Add a Question Block
-            </span>
-            {!canAddMore && (
-              <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                Maximum {ASSESSMENT_LIMITS.MAX_BLOCKS} blocks reached
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {QUESTION_TYPE_LIST.map((typeMeta) => (
-              <button
-                key={typeMeta.value}
-                type="button"
-                onClick={() => onAddBlock(typeMeta.value)}
-                disabled={disabled || !canAddMore}
-                className={cn(
-                  btnSm.secondary,
-                  "disabled:opacity-40",
-                  focusRing
-                )}
-              >
-                <span className={cn("h-2 w-2 rounded-full shrink-0", typeMeta.barClass)} aria-hidden="true" />
-                <FiPlus className="text-sm" aria-hidden="true" />
-                {typeMeta.label}
-              </button>
-            ))}
-          </div>
+        {groups.map(({ passage, blocks }, index) => (
+          <PassageCard
+            key={passage.id}
+            passage={passage}
+            index={index}
+            blocks={blocks.map(({ block }) => block)}
+            isLast={index === groups.length - 1}
+            canAddBlock={canAddMore}
+            errors={errors}
+            hasPdfLink={hasPdfLink}
+            pdfs={pdfs}
+            onChange={onPassageChange}
+            onBlur={onPassageBlur}
+            onMove={onMovePassage}
+            onRemove={onRemovePassage}
+            onAddBlock={onAddBlock}
+            disabled={disabled}
+          >
+            {renderBlocks(blocks)}
+          </PassageCard>
+        ))}
+
+        <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border bg-input/60 p-4 @md:flex-row @md:items-center @md:justify-between">
+          <p className="max-w-prose text-sm text-muted-foreground text-pretty">
+            A passage is a text with several questions about it, such as a story, an ayah or a case. Students see it beside each of its questions.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onAddPassage}
+            disabled={disabled || !canAddMore || passages.length >= PASSAGE_LIMITS.MAX_PASSAGES}
+            className="shrink-0"
+          >
+            <FiPlus aria-hidden="true" />
+            Add passage
+          </Button>
         </div>
       </div>
     </div>

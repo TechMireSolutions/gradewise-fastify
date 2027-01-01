@@ -1,3 +1,4 @@
+import type { PassageText } from "../../db/schema.js";
 import { errorMessage, AppError } from "../../utils/errors.js";
 import type { PhysicalPaperInput } from "./assessments.schema.js";
 import {
@@ -34,6 +35,7 @@ export async function generatePhysicalPaperService(
   // If questions are provided directly (e.g. from customized editor), use them;
   // otherwise generate preview questions from AI
   let questionsToUse: Array<Record<string, unknown>> = [];
+  let passages: PassageText[] = options.passages;
   let pageWarning: string | undefined;
 
   if (Array.isArray(options.questions) && options.questions.length > 0) {
@@ -46,6 +48,8 @@ export async function generatePhysicalPaperService(
       if (generated.unwrittenCount > 0) {
         throw new Error(`${generated.unwrittenCount} questions could not be written.`);
       }
+      // None is missing when every question was written.
+      passages = generated.passages.filter((passage) => passage !== null);
     } catch (genErr: unknown) {
       const errMsg = errorMessage(genErr);
       throw new AppError(
@@ -144,6 +148,7 @@ export async function generatePhysicalPaperService(
       correctAnswer,
       marks: Number(rawMarks),
       ...(wordLimit > 0 && { wordLimit }),
+      passage: typeof q["passage"] === "number" ? q["passage"] : null,
     };
   });
 
@@ -152,6 +157,7 @@ export async function generatePhysicalPaperService(
     ...settings,
     logo: logo ? decodeLogo(logo) : undefined,
     questions: paperQuestions,
+    passages,
   };
 
   const isKey = document === "answer_key";

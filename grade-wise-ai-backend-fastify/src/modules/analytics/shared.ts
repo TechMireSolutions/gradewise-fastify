@@ -36,6 +36,7 @@ export async function getAttemptQuestionsWithAnswers(attemptId: number) {
       rubricPoints: generatedQuestions.rubricPoints,
       marking: generatedQuestions.marking,
       wordLimit: generatedQuestions.wordLimit,
+      passage: generatedQuestions.passage,
       studentAnswer: studentAnswers.studentAnswer,
       isCorrect: studentAnswers.isCorrect,
       score: studentAnswers.score,

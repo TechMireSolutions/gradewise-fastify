@@ -17,6 +17,7 @@ async function loadStudentAnswers(assessmentId, studentId) {
   return {
     attemptId: payload?.attemptId ?? null,
     questions: payload?.questions ?? [],
+    passages: payload?.passages ?? [],
     language: payload?.language,
     report: payload?.report ?? null,
     canChangeMarks: payload?.canChangeMarks === true,
@@ -25,7 +26,7 @@ async function loadStudentAnswers(assessmentId, studentId) {
 
 const NO_REVIEWS = { total: 0, isHolding: false, refusal: null, answers: [] };
 
-const NO_ANSWERS = { attemptId: null, questions: [], language: undefined, report: null, canChangeMarks: false };
+const NO_ANSWERS = { attemptId: null, questions: [], passages: [], language: undefined, report: null, canChangeMarks: false };
 
 const useInstructorAnalyticsStore = create((set, get) => {
   const request = createStoreRequest(set);

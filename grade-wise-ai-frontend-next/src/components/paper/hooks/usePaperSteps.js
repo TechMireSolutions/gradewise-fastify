@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LANGUAGE_OPTIONS, getTranslation } from "@/utils/translations.js";
 import { getQuestionProblem, toPrintedQuestions, toSavedQuestions } from "../paperModalHelpers.js";
+import { getEmptyPassages, toPrintedPassages } from "../paperPassages.js";
 import { toPrintRequest } from "../paperSettings.js";
 import usePaperAssessment from "./usePaperAssessment.js";
 import usePaperQuestions from "./usePaperQuestions.js";
@@ -37,6 +38,7 @@ export default function usePaperSteps({ assessmentId, assessmentTitle, assessmen
       // The logo stays in this browser.
       settings: { ...paper.chosen, logo: undefined },
       questions: toSavedQuestions(source.questions),
+      passages: source.passages,
     },
   });
 
@@ -44,7 +46,7 @@ export default function usePaperSteps({ assessmentId, assessmentTitle, assessmen
     saving.open(saved);
     setLanguage(saved.language);
     paper.restore(saved.settings);
-    source.restore(saved.questions);
+    source.restore(saved);
     setShowProblems(false);
     setStep("form");
   };
@@ -89,14 +91,16 @@ export default function usePaperSteps({ assessmentId, assessmentTitle, assessmen
     if (step !== "form" && Object.keys(paper.missing).length > 0) setStep("form");
     if (!paper.validate()) return;
     setWanted("preview");
-    const questions = await source.load(language);
-    if (!questions) return;
-    if (questions.some((question) => getQuestionProblem(question, language))) {
+    const loaded = await source.load(language);
+    if (!loaded) return;
+    const { questions, passages } = loaded;
+    if (getEmptyPassages(questions, passages).length > 0 || questions.some((question) => getQuestionProblem(question, language))) {
       setShowProblems(true);
       setStep("questions");
       return;
     }
-    setRequest(toPrintRequest(paper.getSettings(questions), toPrintedQuestions(questions, language), language, t));
+    const printed = toPrintedPassages(toPrintedQuestions(questions, language), passages);
+    setRequest({ ...toPrintRequest(paper.getSettings(questions), printed.questions, language, t), passages: printed.passages });
     setStep("preview");
   };
 

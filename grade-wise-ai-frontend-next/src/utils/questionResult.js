@@ -151,6 +151,7 @@ export function normalizeQuestionResult(raw = {}) {
       String(studentAnswer ?? "").trim() !== "",
     score: Number.isFinite(score) ? score : 0,
     wordLimit: Number(pick(raw, "wordLimit", "word_limit")) || null,
+    passage: raw.passage ?? null,
     maxScore: Number.isFinite(maxScore) && maxScore > 0 ? maxScore : 1,
     rubricPoints,
     rubricBreakdown: normalizeRubricBreakdown(pick(raw, "rubricBreakdown", "rubric_breakdown")),
@@ -180,9 +181,10 @@ function describeLength({ wordLimit, studentAnswer }) {
 
 /**
  * Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome`, `rightParts`,
- * `lengthNote`, `isTypedAnswer` and `isLongText`.
+ * `lengthNote`, `isTypedAnswer` and `isLongText`. The first question about each of `passages` has it as
+ * `newPassage`.
  */
-export function getReviewQuestions(results) {
+export function getReviewQuestions(results, passages = []) {
   if (!Array.isArray(results)) return [];
   return results.map((raw, index) => {
     const question = normalizeQuestionResult(raw);
@@ -193,6 +195,8 @@ export function getReviewQuestions(results) {
       ...question,
       key: question.questionId ?? index,
       number: index + 1,
+      newPassage:
+        question.passage === (results[index - 1]?.passage ?? null) ? null : (passages.find(({ position }) => position === question.passage) ?? null),
       options: type?.hidesOptions ? [] : options,
       correctAnswer: toReadable(correctAnswer),
       studentAnswer: toReadable(studentAnswer),

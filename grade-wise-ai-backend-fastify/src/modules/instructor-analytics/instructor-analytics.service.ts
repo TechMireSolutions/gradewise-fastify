@@ -11,6 +11,7 @@ import { eq, and, sql, desc, inArray, isNotNull, isNull, ne, or } from "drizzle-
 import { assessmentsInScope, findMarkRefusal, loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import { getAttemptReport } from "../analytics/attempt-report.service.js";
 import { loadMarkChanges, toTeacherMark } from "../analytics/mark-changes.js";
+import { loadAttemptPassages } from "../student-assessments/attempt-passages.js";
 import { isToReview } from "../analytics/long-answer-review.js";
 import { averageOf, latestResults } from "../analytics/results.js";
 import {
@@ -307,6 +308,7 @@ export async function getStudentAttemptQuestions(
     language: attempt.language,
     report: await getAttemptReport(attempt, questions, { withComparison: true }),
     canChangeMarks: refusal === null && !isOwnResult(attempt, requester),
+    passages: await loadAttemptPassages(attempt.id, questions),
     questions: questions.map(({ marking, ...question }) => ({
       ...question,
       criteriaToMark: getCriteriaToMark({ ...question, marking }),

@@ -8,12 +8,14 @@ import {
   preparedExams,
   users,
   type Assessment,
+  type Passage,
   type QuestionBlock,
 } from "../../db/schema.js";
 import { isAsyncJobsRequested } from "../../config/env.js";
 import { LANGUAGE_CODES } from "../../constants/languages.js";
 import { isRedisEnabled } from "../../lib/redis.js";
 import { loadQuestionBlocks } from "../assessments/assessments-common.js";
+import { loadPassages } from "../assessments/passages.service.js";
 import { hasNotStarted } from "../assessments/assessments-enrollment.service.js";
 import { getExamFingerprint } from "./exam-fingerprint.js";
 import { loadAttemptQuestions, saveExam, writeExam } from "./generation.js";
@@ -35,7 +37,7 @@ export type PreparationJob = { assessmentId: number; studentId: number };
 
 async function loadFingerprint(assessmentId: number): Promise<string | null> {
   const [assessment] = await db.select().from(assessments).where(eq(assessments.id, assessmentId)).limit(1);
-  return assessment ? getExamFingerprint(assessment, await loadQuestionBlocks(assessmentId)) : null;
+  return assessment ? getExamFingerprint(assessment, await loadQuestionBlocks(assessmentId), await loadPassages(assessmentId)) : null;
 }
 
 /** Students whose exam opens soon and is not written yet. The owner is left out: they are always enrolled. */
@@ -148,9 +150,9 @@ export async function takePreparedExam(
     const [exam] = await trx
       .delete(preparedExams)
       .where(and(mine, eq(preparedExams.fingerprint, found.fingerprint)))
-      .returning({ questions: preparedExams.questions });
+      .returning({ questions: preparedExams.questions, passages: preparedExams.passages });
     if (!exam) return false;
-    await saveExam(trx, attempt, exam.questions);
+    await saveExam(trx, attempt, exam);
     return true;
   });
   return isTaken || (await loadAttemptQuestions(attempt.attemptId)).length > 0;
@@ -173,6 +175,7 @@ export async function removeUnusedPreparedExams(now = new Date()): Promise<void>
 export async function countPreparedExams(
   assessment: Assessment,
   blocks: QuestionBlock[],
+  passages: Passage[],
   now = Date.now()
 ): Promise<number | null> {
   const opensIn = (assessment.opensAt?.getTime() ?? 0) - now;
@@ -181,7 +184,7 @@ export async function countPreparedExams(
     preparedExams,
     and(
       eq(preparedExams.assessmentId, assessment.id),
-      eq(preparedExams.fingerprint, getExamFingerprint(assessment, blocks))
+      eq(preparedExams.fingerprint, getExamFingerprint(assessment, blocks, passages))
     )
   );
 }

@@ -2,6 +2,7 @@ import { db } from "../../db/index.js";
 import {
   type Assessment,
   questionBlocks,
+  passages,
   assessments,
   type NewAssessment,
   enrollments,
@@ -13,7 +14,7 @@ import {
   users,
 } from "../../db/schema.js";
 import { eq, sql, and, inArray, ne } from "drizzle-orm";
-import { AppError, ConflictError, NotFoundError, ForbiddenError, ValidationError } from "../../utils/errors.js";
+import { AppError, ConflictError, NotFoundError, ForbiddenError } from "../../utils/errors.js";
 import type { AssessmentScopeQuery } from "../../schemas/common.js";
 import type { CreateAssessmentInput, UpdateAssessmentInput } from "./assessments.schema.js";
 import {
@@ -39,19 +40,8 @@ import { applyMarkingSets } from "../marking-sets/marking-sets.service.js";
 import { enrollOwner } from "./assessments-enrollment.service.js";
 import { countPreparedExams } from "../student-assessments/prepared-exams.js";
 import { mapBlock, mapBlockForStudent, saveBlocks, toBlockRows } from "./question-blocks.service.js";
-
-/** An assessment needs something to write every question from. */
-function assertHasSource(
-  prompt: string | null | undefined,
-  externalLinks: string[] | null | undefined,
-  blocks: ReadonlyArray<{ instructions?: string | null }>
-): void {
-  if (prompt?.trim() || externalLinks?.length) return;
-  if (blocks.length > 0 && blocks.every((block) => block.instructions?.trim())) return;
-  throw new ValidationError(
-    "Provide AI instructions for the whole exam or for every question block, or add a link."
-  );
-}
+import { assertHasSource } from "./exam-sources.js";
+import { loadPassages, mapPassage, savePassages, toPassageRows } from "./passages.service.js";
 
 /** The longest title the assessment form accepts. */
 const MAX_FORM_TITLE_LENGTH = 200;
@@ -68,12 +58,12 @@ async function assertMayCreateIn(instituteId: number, requester: Requester): Pro
 // ─── Create ───────────────────────────────────────────────────────────────────
 
 export async function createAssessmentService(input: CreateAssessmentInput, requester: Requester) {
-  const { title, prompt, externalLinks, questionBlocks: blocks, language, maxAttempts, instituteId } = input;
+  const { title, prompt, externalLinks, questionBlocks: blocks, passages: texts, language, maxAttempts, instituteId } = input;
   const instructorId = requester.id;
   if (instituteId) await assertMayCreateIn(instituteId, requester);
 
   const hasLinks = externalLinks && externalLinks.length > 0;
-  assertHasSource(prompt, externalLinks, blocks);
+  assertHasSource({ prompt, externalLinks, blocks, passages: texts });
   assertValidWindow(input);
 
   return db.transaction(async (trx) => {
@@ -98,6 +88,7 @@ export async function createAssessmentService(input: CreateAssessmentInput, requ
     if (!assessment) throw new AppError("CREATE_FAILED", "Failed to create assessment", 500);
 
     // Store question blocks
+    if (texts.length > 0) await trx.insert(passages).values(toPassageRows(texts, assessment.id));
     if (blocks.length > 0) {
       const marked = await applyMarkingSets(trx, blocks, { instituteId, requester });
       await trx.insert(questionBlocks).values(toBlockRows(marked, assessment.id, instructorId));
@@ -126,13 +117,14 @@ export async function cloneAssessmentService(
   });
 }
 
-/** Copies the details and question blocks, without students, results, papers or dates: a copy is for another day. */
+/** Copies the details, passages and question blocks, without students, results, papers or dates: a copy is for another day. */
 export async function copyAssessment(
   trx: Transaction,
   source: Assessment,
   { title, ownerId, instituteId }: { title: string; ownerId: number; instituteId: number | null }
 ): Promise<Assessment> {
   const blocks = await loadQuestionBlocks(source.id, trx);
+  const texts = await loadPassages(source.id, trx);
   const [copy] = await trx
     .insert(assessments)
     .values({
@@ -151,6 +143,7 @@ export async function copyAssessment(
 
   if (!copy) throw new AppError("CLONE_FAILED", "Failed to clone assessment", 500);
 
+  if (texts.length > 0) await trx.insert(passages).values(toPassageRows(texts, copy.id));
   if (blocks.length > 0) {
     await trx.insert(questionBlocks).values(toBlockRows(blocks, copy.id, ownerId));
   }
@@ -262,9 +255,10 @@ export async function getAssessmentService(
     }
   }
 
-  const [institute, blocks, countResult] = await Promise.all([
+  const [institute, blocks, texts, countResult] = await Promise.all([
     findInstitute(assessment.instituteId),
     loadQuestionBlocks(assessmentId),
+    loadPassages(assessmentId),
     db
       .select({ count: sql<number>`count(*)` })
       .from(enrollments)
@@ -273,15 +267,15 @@ export async function getAssessmentService(
 
   return {
     ...mapAssessment(assessment),
-    // The prompt and sources reveal what the exam will ask.
-    ...(isStudent ? { prompt: null, external_links: [] } : {}),
+    // The prompt, sources and passages reveal what the exam will ask.
+    ...(isStudent ? { prompt: null, external_links: [] } : { passages: texts.map(mapPassage) }),
     institute_name: institute?.name ?? null,
     ends_at_close: institute?.endsAtClose ?? assessment.endsAtClose,
     question_blocks: blocks.map(isStudent ? mapBlockForStudent : mapBlock),
     enrolled_count: Number(countResult[0]?.count ?? 0),
     ...describeRights(access),
     exam_title: await findExamTitle(assessment.examId),
-    prepared_count: isStudent ? null : await countPreparedExams(assessment, blocks),
+    prepared_count: isStudent ? null : await countPreparedExams(assessment, blocks, texts),
   };
 }
 
@@ -324,11 +318,12 @@ export async function updateAssessmentService(
     }
     assertValidWindow({ ...existing, ...updateData });
     if (input.prompt !== undefined || input.externalLinks !== undefined || input.questionBlocks) {
-      assertHasSource(
-        input.prompt !== undefined ? input.prompt : existing.prompt,
-        input.externalLinks ?? existing.externalLinks,
-        input.questionBlocks ?? (await loadQuestionBlocks(assessmentId, trx))
-      );
+      assertHasSource({
+        prompt: input.prompt !== undefined ? input.prompt : existing.prompt,
+        externalLinks: input.externalLinks ?? existing.externalLinks,
+        blocks: input.questionBlocks ?? (await loadQuestionBlocks(assessmentId, trx)),
+        passages: input.questionBlocks ? (input.passages ?? []) : await loadPassages(assessmentId, trx),
+      });
     }
 
     const [updated] = await trx
@@ -345,7 +340,7 @@ export async function updateAssessmentService(
         requester: { id: userId, role: role ?? "instructor" },
         existing: await loadQuestionBlocks(assessmentId, trx),
       });
-      await saveBlocks(trx, assessmentId, marked, userId);
+      await savePassages(trx, assessmentId, input.passages ?? [], () => saveBlocks(trx, assessmentId, marked, userId));
     }
   });
 

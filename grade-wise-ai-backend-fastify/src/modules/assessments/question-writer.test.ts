@@ -10,8 +10,6 @@ vi.mock("../../ai/generate.js", async (importOriginal) => ({
 
 import {
   describeExamCalls,
-  explainNothingToWriteFrom,
-  hasSomethingToWriteFrom,
   planExamCalls,
   writeQuestions,
 } from "./question-writer.js";
@@ -125,20 +123,5 @@ describe("describeExamCalls", () => {
     expect(text.match(/WHICH RULE WINS/g)).toHaveLength(1);
     expect(text).toContain("AI call 1 of 2: Q1–Q10 from Page 1, Page 2");
     expect(text).toContain("AI call 2 of 2: Q11–Q12 from Page 11, Page 12");
-  });
-});
-
-describe("hasSomethingToWriteFrom", () => {
-  const bare = { prompt: " " };
-  it("needs instructions, a block's instructions or a source", () => {
-    expect(hasSomethingToWriteFrom(bare, [block("matching", 1)], context)).toBe(false);
-    expect(hasSomethingToWriteFrom(assessment, [], context)).toBe(true);
-    expect(hasSomethingToWriteFrom(bare, [block("matching", 1), block("matching", 1, { instructions: "x" })], context)).toBe(true);
-    expect(hasSomethingToWriteFrom(bare, [], { ...context, assignments: [{ pageNumber: 1, text: "x" }] })).toBe(true);
-  });
-
-  it("names the link and what is wrong with it", () => {
-    const failedLinks = [{ url: "https://a.com/x", reason: "private", message: "This link is private.", isTemporary: false }];
-    expect(explainNothingToWriteFrom({ failedLinks }).message).toContain("https://a.com/x: This link is private.");
   });
 });

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const MAX_DRAFT_LENGTH = 100_000;
+/** Ten pasted passages of the longest kind, and everything else. */
+const MAX_DRAFT_LENGTH = 300_000;
 
 export const SaveDraftSchema = z.object({
   /** The form as it stands, so it may be incomplete. The form checks it again when it is restored. */

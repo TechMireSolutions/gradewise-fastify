@@ -2,10 +2,21 @@ import { z } from "zod";
 import { CRITERION_KEYS } from "../utils/markingRules.js";
 import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, LONG_ANSWER_RELEASES, THINKING_LEVELS, hasTwoDecimals } from "../config/assessmentRules.js";
 import { MARGIN_KINDS, getMarginError } from "../config/questionTypes/numerical.js";
+import { PASSAGE_LIMITS, PASSAGE_SOURCES } from "../config/passages.js";
 import { QUESTION_TYPE_NAMES, findQuestionType, getMaxSeconds, getSize } from "../config/questionTypes/index.js";
 import { EXAM_LANGUAGES } from "../utils/translations.js";
 
 const pageNumber = z.number().int("Page numbers must be whole numbers").min(1).max(LIMITS.MAX_PAGE).nullish();
+
+const passageSchema = z.object({
+  source: z.enum(PASSAGE_SOURCES.map(({ value }) => value)),
+  title: z.string().max(PASSAGE_LIMITS.MAX_TITLE).nullish(),
+  text: z.string().min(1, "Paste the text of the passage").max(PASSAGE_LIMITS.MAX_TEXT).optional(),
+  instructions: z.string().max(PASSAGE_LIMITS.MAX_INSTRUCTIONS).nullish(),
+  length: z.number().int().min(PASSAGE_LIMITS.MIN_LENGTH).max(PASSAGE_LIMITS.MAX_LENGTH).optional(),
+  pageFrom: pageNumber,
+  pageTo: pageNumber,
+});
 
 /** Checks what the create and edit forms submit. */
 export const assessmentSchema = z
@@ -88,6 +99,7 @@ export const assessmentSchema = z
             difficulty: z.enum(BLOCK_DIFFICULTIES.map(({ value }) => value)).nullish(),
             pageFrom: pageNumber,
             pageTo: pageNumber,
+            passage: z.number().int().min(0).optional(),
           })
           .refine((b) => !b.pageFrom || !b.pageTo || b.pageFrom <= b.pageTo, {
             message: "The last page cannot come before the first page",
@@ -116,11 +128,12 @@ export const assessmentSchema = z
       )
       .min(LIMITS.MIN_BLOCKS, "At least one question block is required")
       .max(LIMITS.MAX_BLOCKS, `Maximum ${LIMITS.MAX_BLOCKS} question blocks allowed`),
+    passages: z.array(passageSchema).max(PASSAGE_LIMITS.MAX_PASSAGES).default([]),
   })
   .superRefine((data, ctx) => {
     const hasPrompt = data.prompt?.trim();
     const hasLinks = data.externalLinks?.some((l) => l.trim());
-    const isEveryBlockGuided = data.questionBlocks.every((block) => block.instructions?.trim());
+    const isEveryBlockGuided = data.questionBlocks.every((block) => block.passage !== undefined || block.instructions?.trim());
 
     if (!hasPrompt && !hasLinks && !isEveryBlockGuided) {
       ctx.addIssue({

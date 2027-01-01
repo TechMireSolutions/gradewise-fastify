@@ -58,7 +58,7 @@ export function generatePhysicalPaperPdf(options: PhysicalPaperOptions, outputSt
   const footer = (ctx: PaperContext) => versionLabel(ctx, options.versionCount, options.version);
 
   return writePdf(options, columns, outputStream, footer, (ctx) => {
-    const sections = buildPaperVersion(options.questions, options.version ?? 0, ctx.lbl, options.sectionAttempts);
+    const sections = buildPaperVersion(options.questions, options.version ?? 0, ctx.lbl, options.sectionAttempts, options.passages);
     const watermark = options.watermark?.trim();
     if (watermark) {
       ctx.stamp(watermark);
@@ -79,7 +79,7 @@ export function generateAnswerKeyPdf(options: PhysicalPaperOptions, outputStream
       if (version > 0) ctx.flow.nextPage();
       // An answer sheet leaves its own columns behind.
       ctx.flow.startColumns({});
-      const sections = buildPaperVersion(options.questions, version, ctx.lbl, options.sectionAttempts);
+      const sections = buildPaperVersion(options.questions, version, ctx.lbl, options.sectionAttempts, options.passages);
       renderAnswerKey(ctx, sections, { ...options, version });
       if (options.includeAnswerSheet) renderAnswerSheet(ctx, sections, { ...options, version }, { filled: true });
     }

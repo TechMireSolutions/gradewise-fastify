@@ -1,13 +1,19 @@
+import { isAboutPassage } from "./paperPassages.js";
+
 let lastId = 0;
 
 /** Gives questions an id that stays with them while they are moved and edited. It is never sent or saved. */
 export const withIds = (questions) =>
   questions.map((question) => (question.id ? question : { ...question, id: `q${++lastId}` }));
 
-/** Where the nearest question of the same type is, before (-1) or after (1) this one, or -1. */
+/** Whether two questions are printed in one section: of the same type, or about the same passage. */
+const areTogether = (a, b) =>
+  (a.passage ?? null) === (b.passage ?? null) && (isAboutPassage(a) || a.questionType === b.questionType);
+
+/** Where the nearest question of the same section is, before (-1) or after (1) this one, or -1. */
 export function findNeighbour(questions, index, direction) {
   for (let i = index + direction; i >= 0 && i < questions.length; i += direction) {
-    if (questions[i].questionType === questions[index].questionType) return i;
+    if (areTogether(questions[i], questions[index])) return i;
   }
   return -1;
 }

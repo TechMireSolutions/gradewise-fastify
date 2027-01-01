@@ -5,6 +5,7 @@ import { findCorrectOption, labelChoice, PRINT_BODY } from "./print-body.js";
 import type { LangLabels, PaperQuestion } from "./types.js";
 import { areFixedChoices } from "../../modules/assessments/question-types/fixed-choices.js";
 import { findQuestionType, isKnownQuestionType, QUESTION_TYPE_NAMES, QUESTION_TYPES } from "../../modules/assessments/question-types/index.js";
+import type { PassageText } from "../../db/schema.js";
 import type { PaperBody } from "../../modules/assessments/question-types/types.js";
 
 /** A question exactly as one version of the paper prints it. */
@@ -33,6 +34,8 @@ export interface PrintedQuestion {
 
 export interface PrintedSection {
   title: string;
+  /** What its questions are about. They may then be of several types. */
+  passage?: PassageText;
   /** What the section counts for: only the questions to attempt. */
   marks: number;
   /** How many questions to answer, when students may choose. */
@@ -71,6 +74,8 @@ function listBlankAnswers(answer: string): string {
   const { checkParts } = QUESTION_TYPES.fill_in_the_blank;
   return checkParts(answer, "")?.map(({ expected }) => expected).join(" | ") ?? answer;
 }
+
+const typeOf = ({ questionType }: PaperQuestion): string => (questionType || "multiple_choice").toLowerCase();
 
 function printQuestion(q: PaperQuestion, type: string, version: number, lbl: LangLabels) {
   // The same question and version always give the same order, so the paper, its
@@ -124,19 +129,22 @@ function getAttempt(marks: number[], wanted?: number): number | undefined {
 }
 
 /**
- * The sections of one version of a paper, one per question type. Version 0 keeps
- * the order given; the others reorder the questions in each section and the
- * choices of multiple choice questions.
+ * The sections of one version of a paper: one per question type, then one per
+ * passage. Version 0 keeps the order given; the others reorder the questions in
+ * each section and the choices of multiple choice questions. Students choose
+ * among the questions of a type, but answer all those about a passage.
  */
 export function buildPaperVersion(
   questions: PaperQuestion[],
   version: number,
   lbl: LangLabels,
-  attempts: Record<string, number> = {}
+  attempts: Record<string, number> = {},
+  passages: readonly PassageText[] = []
 ): PrintedSection[] {
   const byType = new Map<string, PaperQuestion[]>();
   for (const question of questions) {
-    const type = (question.questionType || "multiple_choice").toLowerCase();
+    if (passages[question.passage ?? -1]) continue;
+    const type = typeOf(question);
     byType.set(type, [...(byType.get(type) ?? []), question]);
   }
   const types: string[] = [
@@ -145,21 +153,27 @@ export function buildPaperVersion(
   ];
 
   let number = 1;
-  return types.map((type) => {
-    const given = byType.get(type) ?? [];
+  const print = (title: string, given: PaperQuestion[], wanted?: number): PrintedSection => {
     const seed = `${version}|${given.map((question) => question.questionText).join("|")}`;
     const ordered = version > 0 ? shuffledOutOfOrder(given, seededRandom(seed)) : given;
     const marks = given.map((question) => Number(question.marks || 0));
-    const attempt = getAttempt(marks, attempts[type]);
+    const attempt = getAttempt(marks, wanted);
     return {
-      title: sectionTitle(type, lbl),
+      title,
       marks: marks.slice(0, attempt).reduce((sum, mark) => sum + mark, 0),
       attempt,
       questions: ordered.map((question) => ({
         number: number++,
-        ...printQuestion(question, type, version, lbl),
+        ...printQuestion(question, typeOf(question), version, lbl),
         ...(question.wordLimit && { wordLimit: question.wordLimit }),
       })),
     };
-  });
+  };
+  return [
+    ...types.map((type) => print(sectionTitle(type, lbl), byType.get(type) ?? [], attempts[type])),
+    ...passages.flatMap((passage, place) => {
+      const about = questions.filter((question) => question.passage === place);
+      return about.length > 0 ? [{ ...print(lbl.passage, about), passage }] : [];
+    }),
+  ];
 }

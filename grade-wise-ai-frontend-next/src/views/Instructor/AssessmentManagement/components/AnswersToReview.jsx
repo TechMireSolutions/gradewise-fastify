@@ -6,6 +6,7 @@ import { FaCheck, FaPen } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card, cardHeader, focusRing, statusTone } from "@/lib/ui.js";
 import { Button } from "@/components/ui";
+import PassageDetails from "@/components/assessments/PassageDetails.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { formatDateTime } from "@/utils/formatDate.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
@@ -91,7 +92,12 @@ export default function AnswersToReview({ reviews, onConfirm, onChangeMark }) {
               question={question}
               lang={question.language}
               label={`Question ${question.number} of ${question.studentName}`}
-              heading={<StudentHeading question={question} />}
+              heading={
+                <>
+                  <StudentHeading question={question} />
+                  <PassageDetails passage={question.passage} lang={question.language} className="mb-4" />
+                </>
+              }
               actions={
                 refusal ? null : question.isOwn ? (
                   <p className="text-sm text-muted-foreground">This is your own exam, so someone else has to review it.</p>

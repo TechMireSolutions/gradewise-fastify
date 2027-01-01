@@ -12,6 +12,7 @@ import useAssessmentDetail from "./hooks/useAssessmentDetail.js";
 import AssessmentDetailHeader from "./components/AssessmentDetailHeader.jsx";
 import AssessmentBasicInfo from "./components/AssessmentBasicInfo.jsx";
 import AssessmentBlocksDisplay from "./components/AssessmentBlocksDisplay.jsx";
+import AssessmentPassages from "./components/AssessmentPassages.jsx";
 import AssessmentDialogs from "./components/AssessmentDialogs.jsx";
 
 export default function AssessmentDetail() {
@@ -68,6 +69,7 @@ export default function AssessmentDetail() {
             {/* Question Blocks */}
             <div className="border-t border-border" />
             <AssessmentBlocksDisplay blocks={currentAssessment.question_blocks} />
+            <AssessmentPassages passages={currentAssessment.passages} />
 
           </div>
         </div>

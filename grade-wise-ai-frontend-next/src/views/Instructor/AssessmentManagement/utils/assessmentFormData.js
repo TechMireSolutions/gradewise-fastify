@@ -1,11 +1,11 @@
 import { ASSESSMENT_LIMITS as LIMITS, LONG_ANSWER_RELEASES } from "../../../../config/assessmentRules.js";
 import { getLoadedSettings } from "../../../../lib/publicSettings.js";
-import { makeBlockEntry, makeLinkEntry, settleNumber, toBlockPayload } from "./assessmentFormValues.js";
+import { makeLinkEntry, settleNumber } from "./assessmentFormValues.js";
 import { parseLocalTime, toApiTime, toLocalTime } from "./assessmentSchedule.js";
-import { createBlockForType } from "./questionBlockTypes.js";
+import { makeContent, toContentPayload, withPassagePlaces } from "./passages.js";
 
 /**
- * The whole assessment form as one value: `{ formState, linkEntries, questionBlocks, appliedTemplate }`,
+ * The whole assessment form as one value: `{ formState, linkEntries, questionBlocks, passages, appliedTemplate }`,
  * and how it becomes a request, a draft or a filled-in template. No React here.
  */
 
@@ -22,11 +22,14 @@ const toRelease = (value) => LONG_ANSWER_RELEASES.find((release) => release.valu
 export const createEmptyValues = () => ({
   formState: { title: "", prompt: "", maxAttempts: getDefaultAttempts(), ...NO_SCHEDULE, longAnswerRelease: toRelease(), audience: null },
   linkEntries: [makeLinkEntry()],
-  questionBlocks: [createBlockForType()],
+  ...makeContent(),
   appliedTemplate: null,
 });
 
 const toRows = (list, makeRow, emptyRow) => (Array.isArray(list) && list.length > 0 ? list.map(makeRow) : [emptyRow()]);
+
+/** So that a copy does not replace the block that it was made from. */
+const withoutId = (block) => ({ ...block, id: undefined });
 
 /** The form's values from an assessment of the API. */
 export function fromAssessment(assessment) {
@@ -41,13 +44,13 @@ export function fromAssessment(assessment) {
       longAnswerRelease: toRelease(assessment.long_answer_release),
     },
     linkEntries: toRows(assessment.external_links, (url) => makeLinkEntry(url), makeLinkEntry),
-    questionBlocks: toRows(assessment.question_blocks, makeBlockEntry, createBlockForType),
+    ...makeContent(assessment.question_blocks, assessment.passages),
     appliedTemplate: null,
   };
 }
 
 /** The cleaned-up values to validate and send. */
-export function toSubmission({ formState, linkEntries, questionBlocks }) {
+export function toSubmission({ formState, linkEntries, questionBlocks, passages }) {
   return {
     title: formState.title.trim(),
     prompt: formState.prompt.trim(),
@@ -58,33 +61,35 @@ export function toSubmission({ formState, linkEntries, questionBlocks }) {
     endsAtClose: formState.endsAtClose !== false,
     longAnswerRelease: toRelease(formState.longAnswerRelease),
     externalLinks: linkEntries.map((link) => link.url.trim()).filter(Boolean),
-    questionBlocks: questionBlocks.map(toBlockPayload),
+    ...toContentPayload({ questionBlocks, passages }),
   };
 }
 
 /** What the teacher of an assigned subject may send. A manager decides the title, attempts and times. */
-export const toAssignedSubmission = ({ prompt, language, longAnswerRelease, externalLinks, questionBlocks, revision }) => ({
+export const toAssignedSubmission = ({ prompt, language, longAnswerRelease, externalLinks, questionBlocks, passages, revision }) => ({
   prompt,
   language,
   longAnswerRelease,
   externalLinks,
   questionBlocks,
+  passages,
   ...(revision !== undefined && { revision }),
 });
 
 /** What a draft keeps: the raw fields, without the ids that only this page uses. */
-export function toDraftContent({ formState, linkEntries, questionBlocks, appliedTemplate }) {
+export function toDraftContent({ formState, linkEntries, questionBlocks, passages = [], appliedTemplate }) {
   return {
     formState,
     links: linkEntries.map((link) => link.url).filter((url) => url.trim()),
-    questionBlocks: questionBlocks.map((block) => ({ ...block, id: undefined })),
+    questionBlocks: withPassagePlaces(questionBlocks, passages).map((block) => ({ ...block, id: undefined })),
+    passages: passages.map((passage) => ({ ...passage, id: undefined })),
     appliedTemplate,
   };
 }
 
 /** The form's values from a stored draft, which may be incomplete or from an older version. */
 export function fromDraftContent(content) {
-  const { formState, links, questionBlocks, appliedTemplate } = content ?? {};
+  const { formState, links, questionBlocks, passages, appliedTemplate } = content ?? {};
   return {
     formState: {
       title: String(formState?.title || ""),
@@ -97,7 +102,7 @@ export function fromDraftContent(content) {
       audience: formState?.audience ? String(formState.audience) : null,
     },
     linkEntries: toRows(links, (url) => makeLinkEntry(url), makeLinkEntry).slice(0, LIMITS.MAX_LINKS),
-    questionBlocks: toRows(questionBlocks, (block) => makeBlockEntry({ ...block, id: undefined }), createBlockForType).slice(0, LIMITS.MAX_BLOCKS),
+    ...makeContent(Array.isArray(questionBlocks) ? questionBlocks.map(withoutId) : [], passages),
     // The database returns keys in its own order, and drafts are compared as text.
     appliedTemplate: appliedTemplate
       ? { id: appliedTemplate.id, prompt: appliedTemplate.prompt, maxAttempts: appliedTemplate.maxAttempts }
@@ -110,11 +115,11 @@ export const isWorthKeeping = (values) =>
   JSON.stringify(toDraftContent(values)) !== JSON.stringify(toDraftContent(createEmptyValues()));
 
 /**
- * The form after choosing a template, which is `{ id, prompt, maxAttempts, blocks }`.
- * Its blocks replace the current ones. Its instructions and attempts replace only
+ * The form after choosing a template, which is `{ id, prompt, maxAttempts, blocks, passages }`.
+ * Its blocks and passages replace the current ones. Its instructions and attempts replace only
  * what is empty or came from the last template, never what the instructor wrote.
  */
-export function applyTemplate(values, { id, prompt, maxAttempts, blocks }) {
+export function applyTemplate(values, { id, prompt, maxAttempts, blocks, passages }) {
   const { formState, appliedTemplate: last } = values;
   const isPromptFree = !formState.prompt.trim() || formState.prompt === last?.prompt;
   const areAttemptsFree = Number(formState.maxAttempts) === (last?.maxAttempts ?? getDefaultAttempts());
@@ -125,7 +130,7 @@ export function applyTemplate(values, { id, prompt, maxAttempts, blocks }) {
       prompt: isPromptFree ? prompt : formState.prompt,
       maxAttempts: areAttemptsFree ? maxAttempts : formState.maxAttempts,
     },
-    questionBlocks: blocks.map((block) => makeBlockEntry({ ...block, id: undefined })),
+    ...makeContent(blocks.map(withoutId), passages),
     appliedTemplate: { id, prompt, maxAttempts },
   };
 }

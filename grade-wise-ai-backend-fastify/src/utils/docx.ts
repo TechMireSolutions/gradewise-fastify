@@ -41,7 +41,7 @@ async function write(ctx: WordContext, options: PhysicalPaperOptions, sections: 
 /** One version of the paper as a Word file, without any answers. It has no answer sheet and no watermark. */
 export function generatePaperDocx(options: PhysicalPaperOptions): Promise<WordFile> {
   const ctx = createWordContext(options);
-  const sections = buildPaperVersion(options.questions, options.version ?? 0, ctx.lbl, options.sectionAttempts);
+  const sections = buildPaperVersion(options.questions, options.version ?? 0, ctx.lbl, options.sectionAttempts, options.passages);
   const footers = { default: buildFooter(ctx, versionLabel(ctx, options.versionCount, options.version)) };
   const properties = { page: ctx.page, bidirectional: ctx.isRTL };
   return write(ctx, options, [
@@ -62,7 +62,7 @@ export function generatePaperDocx(options: PhysicalPaperOptions): Promise<WordFi
 export function generateAnswerKeyDocx(options: PhysicalPaperOptions): Promise<WordFile> {
   const ctx = createWordContext(options, 1);
   const children = Array.from({ length: options.versionCount ?? 1 }, (_, version) =>
-    buildWordAnswerKey(ctx, buildPaperVersion(options.questions, version, ctx.lbl, options.sectionAttempts), { ...options, version })
+    buildWordAnswerKey(ctx, buildPaperVersion(options.questions, version, ctx.lbl, options.sectionAttempts, options.passages), { ...options, version })
   ).flat();
   return write(ctx, options, [
     { properties: { page: ctx.page, bidirectional: ctx.isRTL }, footers: { default: buildFooter(ctx, null) }, children },

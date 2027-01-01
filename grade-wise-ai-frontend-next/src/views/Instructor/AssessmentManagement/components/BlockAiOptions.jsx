@@ -44,14 +44,17 @@ function LevelSelect({ id, label, levels, value, hint, onChange, disabled }) {
   );
 }
 
-/** What the AI is told for one block only: how hard, what kind of thinking, from which pages, and in the instructor's words. */
+/**
+ * What the AI is told for one block only: how hard, what kind of thinking, from which pages, and in the
+ * instructor's words. Questions about a passage come from its text, so they have no pages.
+ */
 export default function BlockAiOptions({ block, index, errors, hasPdfLink, pdfs, onChange, onBlur, disabled }) {
   const [isOpened, setIsOpened] = useState(false);
   const instructionsId = `instructions-${index}`;
   const pageFromId = `pageFrom-${index}`;
   const pageToId = `pageTo-${index}`;
   const isOpen = isOpened || Boolean(block.instructions);
-  const showsPages = hasPdfLink || Boolean(block.pageFrom || block.pageTo);
+  const showsPages = !block.passage && (hasPdfLink || Boolean(block.pageFrom || block.pageTo));
   const thinking = THINKING_LEVELS.find(({ value }) => value === block.thinkingLevel);
   const fieldProps = { index, onChange, onBlur, disabled };
 

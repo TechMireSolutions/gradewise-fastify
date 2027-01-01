@@ -1,6 +1,7 @@
 import { findQuestionType } from "../../config/questionTypes/index.js";
 import { getQuestionType } from "../../utils/questionTypes.js";
 import { getPaperBody } from "./paperModalHelpers.js";
+import { isAboutPassage } from "./paperPassages.js";
 
 /** Choices of text across the page. "custom" prints `watermarkText`. */
 export const WATERMARKS = ["none", "confidential", "sample", "custom"];
@@ -117,21 +118,32 @@ export function formatPaperDuration(totalSeconds, language) {
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 
-/** The paper's sections, one per question type, from its questions or, before they are loaded, the blocks. */
+/**
+ * The paper's sections, one per question type and one per passage, from its questions or, before they are
+ * loaded, the blocks. A section about a passage has no `type`.
+ */
 function getSections(blocks, questions) {
-  const marksByType = new Map();
-  const add = (type, marks) => marksByType.set(type, [...(marksByType.get(type) ?? []), ...marks]);
+  const sections = new Map();
+  const add = (type, passage, marks) => {
+    const key = isAboutPassage({ passage }) ? passage : type;
+    const section = sections.get(key) ?? { type: key === type ? type : null, counts: {}, marks: [] };
+    section.counts[type] = (section.counts[type] ?? 0) + marks.length;
+    section.marks.push(...marks);
+    sections.set(key, section);
+  };
   if (questions) {
-    for (const question of questions) add(question.questionType, [Number(question.marks) || 1]);
+    for (const question of questions) add(question.questionType, question.passage, [Number(question.marks) || 1]);
   } else {
-    for (const block of blocks) add(block.type, Array(block.count).fill(block.marks));
+    for (const block of blocks) add(block.type, block.passage, Array(block.count).fill(block.marks));
   }
-  return [...marksByType].map(([type, marks]) => ({
+  return [...sections.values()].map(({ type, counts, marks }) => ({
     type,
+    /** How many questions of each type it has. Only a passage has several types. */
+    counts,
     count: marks.length,
     marks: sum(marks),
     /** Students may only choose between questions that count the same. */
-    isEven: marks.every((mark) => mark === marks[0]),
+    isEven: type !== null && marks.every((mark) => mark === marks[0]),
   }));
 }
 
@@ -152,6 +164,7 @@ function getSecondsByType(blocks) {
 export function getPaperFacts(assessment, questions, language, attempts = {}) {
   const blocks = (assessment?.question_blocks || []).map((block) => ({
     type: getQuestionType(block),
+    passage: block.passage,
     count: Number(block.question_count ?? block.questionCount) || 0,
     marks: Number(block.positive_marks ?? block.positiveMarks ?? 1),
     seconds: Number(block.duration_per_question ?? block.durationPerQuestion ?? 60),
@@ -162,14 +175,19 @@ export function getPaperFacts(assessment, questions, language, attempts = {}) {
   const shares = Object.fromEntries(chosen.map(({ type, count }) => [type, attempts[type] / count]));
   const seconds =
     blocks.length > 0
-      ? sum(sections.map(({ type, count }) => count * (secondsByType[type] ?? 60) * (shares[type] ?? 1)))
+      ? sum(
+          sections.flatMap(({ type: section, counts }) =>
+            Object.entries(counts).map(([type, count]) => count * (secondsByType[type] ?? 60) * (shares[section] ?? 1))
+          )
+        )
       : 0;
-  const bodies = new Set(sections.map(({ type }) => getPaperBody(type)));
+  const types = [...new Set(sections.flatMap(({ counts }) => Object.keys(counts)))];
+  const bodies = new Set(types.map(getPaperBody));
   return {
     sections,
     /** Whether any question is answered on empty lines. */
     hasAnswerLines: bodies.has("lines"),
-    hasLongAnswers: sections.some(({ type }) => findQuestionType(type)?.isLongText),
+    hasLongAnswers: types.some((type) => findQuestionType(type)?.isLongText),
     /** The attempts that still fit the questions. */
     attempts: Object.fromEntries(chosen.map(({ type }) => [type, attempts[type]])),
     totalMarks: Number(sum(sections.map(({ type, marks }) => marks * (shares[type] ?? 1))).toFixed(2)),

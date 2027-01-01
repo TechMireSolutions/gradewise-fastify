@@ -26,6 +26,10 @@ vi.mock("./assessments-common.js", async (importOriginal) => ({
   loadAssessmentForWriting: async () => mocks.existing(),
   loadQuestionBlocks: async () => [],
 }));
+vi.mock("./passages.service.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./passages.service.js")>()),
+  loadPassages: async () => [],
+}));
 
 import { cloneAssessmentService, createAssessmentService, updateAssessmentService } from "./assessments-crud.service.js";
 
@@ -86,7 +90,7 @@ describe("the owner of a new assessment", () => {
   const enrolled = { assessmentId: 2, studentId: 9 };
 
   it("is enrolled when it is created", async () => {
-    await createAssessmentService({ title: "Cells", prompt: "Cells", questionBlocks: [] } as unknown as Parameters<typeof createAssessmentService>[0], { id: 9, role: "instructor" });
+    await createAssessmentService({ title: "Cells", prompt: "Cells", questionBlocks: [], passages: [] } as unknown as Parameters<typeof createAssessmentService>[0], { id: 9, role: "instructor" });
     expect(mocks.values).toHaveBeenCalledWith(enrolled);
   });
 
