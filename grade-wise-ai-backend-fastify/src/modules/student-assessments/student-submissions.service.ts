@@ -77,6 +77,7 @@ export async function getSubmissionDetailsService(
       questionType: q.questionType,
       options: canRevealAnswerMaterial ? q.options : studentSafeOptions(q),
       maxScore: Number(q.positiveMarks ?? 1),
+      wordLimit: q.wordLimit,
       studentAnswer: answer?.studentAnswer ?? null,
       isCorrect,
       score: answer?.score ?? "0",

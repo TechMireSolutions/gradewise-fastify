@@ -39,6 +39,7 @@
   --series-7: #4a8f99;
   --series-8: #94704f;
   --series-9: #7d74a8;
+  --series-10: #b0664a;
   --scrollbar-thumb: rgb(91 97 106 / 0.5);
 }
 
@@ -74,6 +75,7 @@
   --series-7: #7cbcc5;
   --series-8: #bd9672;
   --series-9: #a79fd0;
+  --series-10: #d6937a;
   --scrollbar-thumb: rgb(161 163 168 / 0.45);
 }
 
@@ -113,6 +115,7 @@
   --color-series-7: var(--series-7);
   --color-series-8: var(--series-8);
   --color-series-9: var(--series-9);
+  --color-series-10: var(--series-10);
 
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;

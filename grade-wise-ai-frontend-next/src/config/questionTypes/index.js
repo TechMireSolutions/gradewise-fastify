@@ -1,5 +1,7 @@
+import { ASSESSMENT_LIMITS } from "../assessmentRules.js";
 import { categorizing } from "./categorizing.js";
 import { fillInTheBlank } from "./fillInTheBlank.js";
+import { longAnswer } from "./longAnswer.js";
 import { matching } from "./matching.js";
 import { multipleChoice } from "./multipleChoice.js";
 import { multipleSelect } from "./multipleSelect.js";
@@ -25,6 +27,10 @@ import { trueFalse } from "./trueFalse.js";
  * @property {object} [marking] its one setting, as `{ [setting]: value }`. `choice` is a yes or no, and `summarize` takes the value.
  * @property {object[]} [settings] choices that only this type has, as `{ name, label, default, options }`. The first of
  *   the `options`, each `{ value, label, hint?, note?, fixedSize? }`, is what older blocks without settings have.
+ *   One that is a number has `{ min, max, step, hint, describe }` in place of `options`.
+ * @property {number} [maxSeconds] the most time for one question, when it is not `MAX_DURATION`
+ * @property {boolean} [isLongText] several paragraphs long, so that reviews give it the whole width
+ * @property {(rule: object) => number} [getWordLimit] how many words of an answer are marked
  * @property {(rule?: object) => boolean} [isMarkedByAi] such answers never lose marks. `rule` is a block or a question.
  * @property {(rule, penalty: number, text: object) => string[]} [getNotes] what makes an answer right, for students
  * @property {(block: object) => number} [countGuesses] how many answers a guess chooses from
@@ -42,6 +48,7 @@ export const QUESTION_TYPES = {
   multiple_choice: multipleChoice,
   multiple_select: multipleSelect,
   short_answer: shortAnswer,
+  long_answer: longAnswer,
   true_false: trueFalse,
   fill_in_the_blank: fillInTheBlank,
   matching,
@@ -67,28 +74,51 @@ export const getSize = ({ fields }, block) =>
 
 const getSettings = (type) => findQuestionType(type)?.settings ?? [];
 
-/** What a block has chosen for one of its type's settings. */
+/** The most time that one question of a type can have, in seconds. */
+export const getMaxSeconds = (type) => findQuestionType(type)?.maxSeconds ?? ASSESSMENT_LIMITS.MAX_DURATION;
+
+/** The settings that are typed as a number. */
+export const getNumberSettings = (type) => getSettings(type).filter(({ options }) => !options);
+
+/** The number in a block, or the usual one when it is empty. One outside the limits stays. */
+export function getSettingNumber({ name, default: usual }, settings) {
+  const typed = String(settings?.[name] ?? "").trim();
+  return typed === "" || Number.isNaN(Number(typed)) ? usual : Number(typed);
+}
+
+/** What a block has chosen for a setting with a list of options. */
 export const getSettingOption = ({ name, options }, settings) =>
   options.find(({ value }) => value === settings?.[name]) ?? options[0];
 
 /** What a new block starts with. */
 export const getDefaultSettings = (type) => Object.fromEntries(getSettings(type).map((setting) => [setting.name, setting.default]));
 
-/** The settings as the API takes them: only what differs from a plain question of the type, or null. */
+/** The settings as the API takes them: the numbers, and the choices that differ from a plain question. Null when there are none. */
 export function toPayloadSettings({ questionType, settings }) {
   const chosen = getSettings(questionType)
-    .map((setting) => [setting.name, getSettingOption(setting, settings).value, setting.options[0].value])
+    .map((setting) =>
+      setting.options
+        ? [setting.name, getSettingOption(setting, settings).value, setting.options[0].value]
+        : [setting.name, getSettingNumber(setting, settings)]
+    )
     .filter(([, value, plain]) => value !== plain);
   return chosen.length > 0 ? Object.fromEntries(chosen) : null;
 }
 
 /** What makes the questions of a block different from plain ones, in a few words each. */
 export const describeSettings = (type, settings) =>
-  getSettings(type).map((setting) => getSettingOption(setting, settings).note).filter(Boolean);
+  getSettings(type)
+    .map((setting) =>
+      setting.options ? getSettingOption(setting, settings).note : setting.describe(getSettingNumber(setting, settings))
+    )
+    .filter(Boolean);
 
 /** `{ count, text }` when a setting decides the size, so that the form does not ask for it. */
 export const getFixedSize = ({ questionType, settings }) =>
-  getSettings(questionType).map((setting) => getSettingOption(setting, settings).fixedSize).find(Boolean);
+  getSettings(questionType)
+    .filter(({ options }) => options)
+    .map((setting) => getSettingOption(setting, settings).fixedSize)
+    .find(Boolean);
 
 /** The dashboard's defaults of every type, by the names they are saved under. */
 export const QUESTION_TYPE_SETTINGS = Object.fromEntries(

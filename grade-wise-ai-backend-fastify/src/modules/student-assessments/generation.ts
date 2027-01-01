@@ -16,7 +16,7 @@ import {
   hasSomethingToWriteFrom,
   writeQuestions,
 } from "../assessments/question-writer.js";
-import { findQuestionType } from "../assessments/question-types/index.js";
+import { findQuestionType, wordLimitOf } from "../assessments/question-types/index.js";
 import { loadQuestionBlocks } from "../assessments/assessments-common.js";
 import type { Transaction } from "../auth/user-accounts.js";
 import { getExamFingerprint } from "./exam-fingerprint.js";
@@ -45,6 +45,7 @@ export function sanitizeQuestion(q: GeneratedQuestion) {
     positiveMarks: q.positiveMarks,
     negativeMarks: q.negativeMarks,
     marking: q.marking,
+    wordLimit: q.wordLimit,
   };
 }
 
@@ -130,6 +131,7 @@ export async function writeExam(
           negativeMarks: block.negativeMarks,
           marking: block.marking,
           durationPerQuestion: block.durationPerQuestion,
+          wordLimit: wordLimitOf(block),
         }]
       : [];
   });

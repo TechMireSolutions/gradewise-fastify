@@ -108,6 +108,8 @@ export interface QuestionTypeDefinition {
   settingsName: string;
   /** What a new block starts with while nothing else is saved in the settings. */
   defaults: { seconds: number; marks: number };
+  /** The most time one question may have, when 10 minutes are too short. */
+  maxSeconds?: number;
   prompt: (block: QuestionBlockLike) => TypePrompt;
   paper: PaperBody;
   /** The settings of a block that this type has. */
@@ -143,6 +145,11 @@ export interface QuestionTypeDefinition {
   marking?: keyof BlockMarking;
   /** Students write the answer in their own words, so the AI marks what is not an exact match. */
   isWritten?: boolean;
+  /**
+   * How many words of an answer are marked. Only long answers have a limit. Questions keep it, and it
+   * is what makes an answer one that is marked twice and that a teacher may review.
+   */
+  wordLimit?: (settings?: BlockSettings | null) => number;
   /** Whether students choose from words given with this question, which needs no AI after all. */
   hasWordBank?: (options: readonly string[], correctAnswer: string) => boolean;
   /** The parts of an answer that earn marks one by one. Null when the answer is one whole. */

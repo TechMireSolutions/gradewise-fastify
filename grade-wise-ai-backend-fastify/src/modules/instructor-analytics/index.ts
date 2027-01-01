@@ -15,6 +15,7 @@ import {
   getAssessmentStudents,
   getStudentAttemptQuestions,
 } from "./instructor-analytics.service.js";
+import { confirmMarkService, getAnswersToReview } from "./answer-reviews.service.js";
 import { changeMarkService } from "./mark-change.service.js";
 import { getTeacherSummary } from "./teacher-summary.service.js";
 
@@ -67,6 +68,22 @@ export default async function instructorAnalyticsModule(app: FastifyInstance) {
     );
     return reply.send({ success: true, data });
   });
+
+  /** The long answers that wait for a teacher. */
+  f.get("/assessment/:id/reviews", {
+    preHandler: requireInstructor(),
+    schema: { params: AssessmentIdParamsSchema },
+  }, async ({ params, user }, reply) =>
+    reply.send({ success: true, data: await getAnswersToReview(params.id, user) })
+  );
+
+  /** Keeps the AI's mark for a long answer. */
+  f.post("/attempts/:attemptId/questions/:questionId/review", {
+    preHandler: requireInstructor(),
+    schema: { params: AttemptQuestionParamsSchema },
+  }, async ({ params, user }, reply) =>
+    reply.send({ success: true, data: await confirmMarkService(params.attemptId, params.questionId, user) })
+  );
 
   /** Replaces the mark of one answer. */
   f.put("/attempts/:attemptId/questions/:questionId/mark", {

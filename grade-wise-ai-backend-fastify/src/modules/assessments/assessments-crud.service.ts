@@ -91,6 +91,7 @@ export async function createAssessmentService(input: CreateAssessmentInput, requ
         opensAt: input.opensAt ?? null,
         closesAt: input.closesAt ?? null,
         endsAtClose: input.endsAtClose ?? true,
+        longAnswerRelease: input.longAnswerRelease ?? "at_once",
       } satisfies Omit<NewAssessment, "id" | "createdAt" | "updatedAt">)
       .returning();
 
@@ -144,6 +145,7 @@ export async function copyAssessment(
       language: source.language ?? "en",
       maxAttempts: source.maxAttempts ?? 1,
       endsAtClose: source.endsAtClose,
+      longAnswerRelease: source.longAnswerRelease,
     } satisfies Omit<NewAssessment, "id" | "createdAt" | "updatedAt">)
     .returning();
 
@@ -173,6 +175,7 @@ function mapAssessment(a: Assessment) {
     opens_at: a.opensAt,
     closes_at: a.closesAt,
     ends_at_close: a.endsAtClose,
+    long_answer_release: a.longAnswerRelease,
     created_at: a.createdAt,
     updated_at: a.updatedAt,
     revision: a.revision,
@@ -303,6 +306,7 @@ export async function updateAssessmentService(
   if (input.opensAt !== undefined) updateData.opensAt = input.opensAt;
   if (input.closesAt !== undefined) updateData.closesAt = input.closesAt;
   if (input.endsAtClose !== undefined) updateData.endsAtClose = input.endsAtClose;
+  if (input.longAnswerRelease !== undefined) updateData.longAnswerRelease = input.longAnswerRelease;
 
   await db.transaction(async (trx) => {
     const [existing] = await trx

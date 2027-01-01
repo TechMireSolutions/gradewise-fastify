@@ -38,6 +38,7 @@ describe("Student Assessment Generation Helpers", () => {
         correctAnswer: "Paris",
         rubricPoints: ["Names the city"],
         durationPerQuestion: 60,
+        wordLimit: null,
         positiveMarks: "1.00",
         negativeMarks: "0.25",
         marking: { criteria: [{ key: "facts", weight: 100 }] },

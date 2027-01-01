@@ -72,13 +72,13 @@ export default function StudentQuestionReview({ results = [], language }) {
               />
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div className={cn("grid grid-cols-1 gap-3 mb-3", !question.isLongText && "sm:grid-cols-2")}>
               <div className="rounded-lg border border-border bg-input p-3">
                 <p className="text-xs font-semibold text-muted-foreground mb-1">
-                  Your answer
+                  Your answer{question.lengthNote && ` (${question.lengthNote})`}
                 </p>
                 <p
-                  className={cn("text-sm font-semibold text-foreground break-words whitespace-pre-wrap", examTextSmall)}
+                  className={cn("text-sm text-foreground break-words whitespace-pre-wrap", !question.isLongText && "font-semibold", examTextSmall)}
                   dir="auto"
                   lang={language}
                 >
@@ -90,7 +90,7 @@ export default function StudentQuestionReview({ results = [], language }) {
                   Reference answer
                 </p>
                 <p
-                  className={cn("text-sm font-semibold text-foreground break-words whitespace-pre-wrap", examTextSmall)}
+                  className={cn("text-sm text-foreground break-words whitespace-pre-wrap", !question.isLongText && "font-semibold", examTextSmall)}
                   dir="auto"
                   lang={language}
                 >

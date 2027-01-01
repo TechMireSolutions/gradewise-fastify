@@ -14,6 +14,12 @@ export const THINKING_LEVELS = [
   { value: "analysis", label: "Analysis and above", hint: "Compare, find causes or errors, and judge." },
 ];
 
+/** When students see the marks of their long answers: the backend's `LONG_ANSWER_RELEASES`. */
+export const LONG_ANSWER_RELEASES = [
+  { value: "at_once", label: "As soon as they are marked" },
+  { value: "after_review", label: "After I have reviewed each long answer" },
+];
+
 /**
  * Limits for building an assessment, used by the form controls and both schemas.
  * They mirror the backend `src/modules/assessments/assessments.schema.ts`.
@@ -29,6 +35,7 @@ export const ASSESSMENT_LIMITS = {
   MIN_QUESTIONS: 1,
   MAX_QUESTIONS: 50,
   MIN_DURATION: 30,
+  /** Long answers can have more: `getMaxSeconds`. */
   MAX_DURATION: 600,
   MIN_OPTIONS: 2,
   MAX_OPTIONS: 6,

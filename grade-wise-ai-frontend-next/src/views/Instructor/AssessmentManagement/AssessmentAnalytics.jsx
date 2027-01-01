@@ -13,6 +13,7 @@ import useAssessmentAnalytics, { RESULTS_SECTION_ID } from "./hooks/useAssessmen
 import AssessmentScopeSwitch from "./components/AssessmentScopeSwitch.jsx";
 import AnalyticsAssessmentPicker from "./components/AnalyticsAssessmentPicker.jsx";
 import AnalyticsStudentTable from "./components/AnalyticsStudentTable.jsx";
+import AnswersToReview from "./components/AnswersToReview.jsx";
 import AnalyticsQuestionReview from "./components/AnalyticsQuestionReview.jsx";
 
 export default function AssessmentAnalytics() {
@@ -60,6 +61,24 @@ export default function AssessmentAnalytics() {
           )}
         </div>
 
+        {analytics.reviewsError ? (
+          <ErrorState
+            title="Could not load the answers to review"
+            message={analytics.reviewsError}
+            onRetry={analytics.retryReviews}
+            className="mb-8"
+          />
+        ) : (
+          analytics.reviews && (
+            <AnswersToReview
+              key={assessmentId}
+              reviews={analytics.reviews}
+              onConfirm={analytics.confirmMark}
+              onChangeMark={analytics.changeMark}
+            />
+          )
+        )}
+
         {assessmentId && (
           <section id={RESULTS_SECTION_ID} aria-label="Student results" className="scroll-mt-24">
             {studentsStatus.loading ? (
@@ -97,7 +116,7 @@ export default function AssessmentAnalytics() {
             <AnalyticsQuestionReview
               answers={studentAnswers}
               studentName={selectedStudent?.name}
-              onChangeMark={analytics.changeMark}
+              onChangeMark={(questionId, mark) => analytics.changeMark(studentAnswers.attemptId, questionId, mark)}
               onScrollToAssessments={() => scrollToElement(assessmentsRef)}
             />
           </div>

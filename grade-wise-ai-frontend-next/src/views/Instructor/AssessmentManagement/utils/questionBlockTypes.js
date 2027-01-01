@@ -1,4 +1,5 @@
-import { DEFAULT_QUESTION_TYPE, QUESTION_TYPES, getDefaultSettings } from "../../../../config/questionTypes/index.js";
+import { ASSESSMENT_LIMITS } from "../../../../config/assessmentRules.js";
+import { DEFAULT_QUESTION_TYPE, QUESTION_TYPES, getDefaultSettings, getMaxSeconds } from "../../../../config/questionTypes/index.js";
 import { getLoadedSettings } from "../../../../lib/publicSettings.js";
 import { getPenalty } from "../../../../utils/markingRules.js";
 import { getDefaultMarking } from "./blockMarking.js";
@@ -22,7 +23,7 @@ export const findSizeByField = (field) => SIZES.find(({ fields }) => field in fi
 export const getDefaultSizes = ({ size }) =>
   Object.fromEntries(SIZE_FIELDS.map(([field]) => [field, (size && field in size.fields ? size : findSizeByField(field)).default]));
 
-export const DURATION_PRESETS = [
+const DURATION_PRESETS = [
   { seconds: 30, label: "30s" },
   { seconds: 45, label: "45s" },
   { seconds: 60, label: "1m" },
@@ -31,6 +32,20 @@ export const DURATION_PRESETS = [
   { seconds: 180, label: "3m" },
   { seconds: 300, label: "5m" },
 ];
+
+const LONG_DURATION_PRESETS = [
+  { seconds: 900, label: "15m" },
+  { seconds: 1800, label: "30m" },
+  { seconds: 2700, label: "45m" },
+  { seconds: 3600, label: "1h" },
+  { seconds: 5400, label: "1.5h" },
+  { seconds: 7200, label: "2h" },
+  { seconds: 10800, label: "3h" },
+];
+
+/** Common times for a question of this type. */
+export const getDurationPresets = (type) =>
+  getMaxSeconds(type) > ASSESSMENT_LIMITS.MAX_DURATION ? LONG_DURATION_PRESETS : DURATION_PRESETS;
 
 /** A type with what a new block of it starts with. Only answers that the app marks itself can cost marks. */
 export function getTypeMeta(type) {

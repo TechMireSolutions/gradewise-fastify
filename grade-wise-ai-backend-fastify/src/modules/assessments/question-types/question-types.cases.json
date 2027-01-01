@@ -7,5 +7,6 @@
   { "type": "multiple_select", "settingsName": "multipleSelect", "seconds": 90, "marks": 2, "marking": "partial", "isTyped": false, "paper": "checkboxes", "settings": [], "size": { "fields": ["numOptions"], "min": 4, "max": 6 } },
   { "type": "ordering", "settingsName": "ordering", "seconds": 90, "marks": 2, "marking": "partial", "isTyped": false, "paper": "order", "settings": ["items"], "size": null },
   { "type": "categorizing", "settingsName": "categorizing", "seconds": 120, "marks": 3, "marking": "partial", "isTyped": false, "paper": "groups", "settings": ["groups", "groupItems"], "size": null },
-  { "type": "numerical", "settingsName": "numerical", "seconds": 120, "marks": 2, "marking": "margin", "isTyped": false, "paper": "number", "settings": [], "size": null }
+  { "type": "numerical", "settingsName": "numerical", "seconds": 120, "marks": 2, "marking": "margin", "isTyped": false, "paper": "number", "settings": [], "size": null },
+  { "type": "long_answer", "settingsName": "longAnswer", "seconds": 1800, "marks": 10, "maxSeconds": 10800, "marking": "criteria", "isTyped": true, "paper": "lines", "settings": ["wordLimit"], "size": null }
 ]

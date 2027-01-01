@@ -71,6 +71,7 @@ function ContentOptions({ paper, t }) {
         <PaperSelectField
           id="shortAnswerLines"
           label={t("shortAnswerLines")}
+          hint={facts.hasLongAnswers ? t("longAnswerLinesHint") : ""}
           value={settings.shortAnswerLines}
           onChange={({ target }) => setField("shortAnswerLines", target.value === "marks" ? "marks" : Number(target.value))}
           options={[["marks", t("linesByMarks")], ...LINE_COUNTS.map((count) => [count, count === 0 ? t("noLines") : count])]}

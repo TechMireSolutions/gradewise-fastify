@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/cn.js";
 import { card, focusRing } from "@/lib/ui.js";
+import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import EmptyState from "@/components/ui/EmptyState";
 import { formatDate } from "@/utils/formatDate.js";
 import { FaList, FaCalendarAlt, FaCheckCircle, FaChartBar } from "react-icons/fa";
@@ -48,6 +49,11 @@ export default function AnalyticsAssessmentPicker({
                       <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-2">
                         {assessment.title}
                       </h3>
+                      {assessment.toReview > 0 && (
+                        <StatusBadge variant="warning" size="sm" className="mb-2">
+                          {assessment.toReview} to review
+                        </StatusBadge>
+                      )}
                       {showOwner && (
                         <p className="mb-1 text-sm text-secondary-foreground">Instructor: {assessment.instructorName}</p>
                       )}

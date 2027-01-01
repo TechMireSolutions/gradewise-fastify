@@ -14,7 +14,7 @@ function query(result: unknown[]) {
   const chain: Record<string, unknown> = {
     then: (resolve: (rows: unknown[]) => void) => resolve(result),
   };
-  for (const step of ["from", "leftJoin", "where", "orderBy", "groupBy"]) chain[step] = () => chain;
+  for (const step of ["from", "innerJoin", "leftJoin", "where", "orderBy", "groupBy"]) chain[step] = () => chain;
   // Drizzle asks a subquery for its SQL while building the outer condition.
   chain.getSQL = () => ({ queryChunks: [] });
   return chain;

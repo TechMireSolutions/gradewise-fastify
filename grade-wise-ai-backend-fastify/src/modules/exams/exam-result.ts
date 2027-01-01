@@ -3,7 +3,7 @@ import { computeAttemptPercentage, roundScore } from "../../utils/scores.js";
 
 /**
  * - `open`: can still be taken, or is being taken
- * - `grading`: handed in, and some answers are not graded yet
+ * - `grading`: handed in, and some answers are not graded yet or await the teacher's review
  * - `done`: graded
  * - `not_submitted`: started, but never handed in
  * - `absent`: closed before the student started
@@ -25,7 +25,13 @@ export interface Subject {
 /** What one student did in one subject. */
 export interface SubjectWork {
   /** Their latest attempt that was handed in. */
-  latest: { score: number; totalMarks: number; isGrading: boolean } | null;
+  latest: {
+    score: number;
+    totalMarks: number;
+    isGrading: boolean;
+    /** Nobody is shown marks that a teacher still has to confirm, so they count nowhere yet. */
+    isAwaitingReview: boolean;
+  } | null;
   isRunning: boolean;
   attemptsUsed: number;
 }
@@ -64,7 +70,7 @@ function getState(subject: Subject, work: SubjectWork | undefined, now: Date): S
 function judgeSubject(subject: Subject, work: SubjectWork | undefined, now: Date): SubjectResult {
   const { id, passPercent } = subject;
   const state = getState(subject, work, now);
-  if (state === "open") return { id, state, score: null, totalMarks: null, percentage: null, isPassed: null };
+  if (state === "open" || work?.latest?.isAwaitingReview) return { id, state, score: null, totalMarks: null, percentage: null, isPassed: null };
   const score = work?.latest?.score ?? 0;
   const totalMarks = work?.latest?.totalMarks ?? subject.totalMarks;
   const percentage = computeAttemptPercentage(score, totalMarks) ?? 0;

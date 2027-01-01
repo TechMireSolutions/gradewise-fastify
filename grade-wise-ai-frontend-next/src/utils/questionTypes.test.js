@@ -6,7 +6,7 @@ test("getQuestionType", () => {
   assert.equal(getQuestionType({ question_type: "Multiple-Choice" }), "multiple_choice");
   assert.equal(getQuestionType({ questionType: "fill-in-blank" }), "fill_in_the_blank");
   assert.equal(getQuestionType({ question_type: "essay" }), "short_answer");
-  assert.equal(getQuestionType({ question_type: "long-answer" }), "short_answer");
+  assert.equal(getQuestionType({ question_type: "long-answer" }), "long_answer");
   assert.equal(getQuestionType({}), "");
   assert.equal(getQuestionType(null), "");
 });

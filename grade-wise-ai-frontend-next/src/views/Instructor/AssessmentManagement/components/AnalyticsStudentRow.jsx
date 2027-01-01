@@ -21,6 +21,7 @@ export function toRow(student, index) {
     marks: isCompleted && student.totalMarks > 0 ? formatScore(student.score, student.totalMarks) : null,
     timeUsed: student.time_used ?? student.timeUsed ?? "—",
     pendingGrading: student.pendingGrading,
+    toReview: student.toReview,
     isCompleted,
     isEnrolled: student.isEnrolled !== false,
     isStaff: Boolean(student.isStaff),
@@ -49,6 +50,7 @@ function ScoreNotes({ row }) {
       {row.pendingGrading > 0 && (
         <p className="mt-1 text-xs text-muted-foreground">Provisional: {row.pendingGrading} awaiting grading</p>
       )}
+      {row.toReview > 0 && <p className="mt-1 text-xs text-muted-foreground">{row.toReview} to review</p>}
     </>
   );
 }

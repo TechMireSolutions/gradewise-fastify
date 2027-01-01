@@ -9,6 +9,8 @@ interface Case {
   settingsName: string;
   seconds: number;
   marks: number;
+  /** 600 when it is missing. */
+  maxSeconds?: number;
   marking: string | null;
   isTyped: boolean;
   paper: string;
@@ -18,23 +20,26 @@ interface Case {
 
 /** The frontend tests its own definitions with the same file. */
 const cases = JSON.parse(readFileSync(new URL("./question-types.cases.json", import.meta.url), "utf8")) as Case[];
-const exams: Record<string, { default: number }> = NUMBER_GROUPS.exams;
+const exams: Record<string, { default: number; max: number }> = NUMBER_GROUPS.exams;
 
 describe("the question types agree with the frontend", () => {
   it("has the same types", () => {
     expect([...QUESTION_TYPE_NAMES].sort()).toEqual(cases.map(({ type }) => type).sort());
   });
 
-  it.each(cases)("$type", ({ type, settingsName, seconds, marks, marking, isTyped, paper, settings, size }) => {
+  it.each(cases)("$type", ({ type, settingsName, seconds, marks, maxSeconds = 600, marking, isTyped, paper, settings, size }) => {
     const definition = findQuestionType(type);
     expect(definition).toMatchObject({ settingsName, defaults: { seconds, marks }, paper });
     expect(definition?.marking ?? null).toBe(marking);
     expect(Boolean(definition?.isWritten)).toBe(isTyped);
-    const values = { style: "scenario", extraItems: 2, blanks: 3, wordBank: true, items: 5, groups: 3, groupItems: 8 };
+    const values = { style: "scenario", extraItems: 2, blanks: 3, wordBank: true, items: 5, groups: 3, groupItems: 8, wordLimit: 500 };
     const taken = Object.entries(values).filter(
       ([key, value]) => QuestionBlockSchema.safeParse({ questionType: type, settings: { [key]: value } }).success
     );
     expect(taken.map(([key]) => key).sort()).toEqual([...settings].sort());
+    const takesTime = (durationPerQuestion: number) => QuestionBlockSchema.safeParse({ questionType: type, durationPerQuestion }).success;
+    expect([maxSeconds, maxSeconds + 1].map(takesTime)).toEqual([true, false]);
+    expect(exams[`${settingsName}Seconds`]?.max).toBe(maxSeconds);
     expect([exams[`${settingsName}Seconds`]?.default, exams[`${settingsName}Marks`]?.default]).toEqual([seconds, marks]);
 
     const isAccepted = (count: number) =>

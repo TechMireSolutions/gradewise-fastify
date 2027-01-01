@@ -1,6 +1,6 @@
 /** Turns AI replies into questions that match the assessment's blocks. */
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
-import { findQuestionType } from "./question-types/index.js";
+import { findQuestionType, wordLimitOf } from "./question-types/index.js";
 import type { ListedParts, QuestionBlockLike } from "./question-types/types.js";
 import {
   rawCorrectAnswer,
@@ -70,6 +70,7 @@ export function normalizeQuestionsForBlocks(
   for (const block of blocks) {
     const type = findQuestionType(block.questionType);
     const count = block.questionCount || 1;
+    const wordLimit = wordLimitOf(block);
     for (let i = 0; i < count; i++) {
       let q = extractedQuestions[questionPointer];
       questionPointer++;
@@ -112,6 +113,7 @@ export function normalizeQuestionsForBlocks(
         positive_marks: block.positiveMarks ?? QUESTION_BLOCK_DEFAULTS.positiveMarks,
         negative_marks: block.negativeMarks ?? QUESTION_BLOCK_DEFAULTS.negativeMarks,
         duration_per_question: block.durationPerQuestion ?? QUESTION_BLOCK_DEFAULTS.durationPerQuestion,
+        ...(wordLimit !== null && { word_limit: wordLimit }),
       });
     }
   }

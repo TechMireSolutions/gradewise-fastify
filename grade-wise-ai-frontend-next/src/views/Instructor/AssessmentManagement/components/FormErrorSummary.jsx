@@ -18,7 +18,7 @@ function formatErrorLabel(fieldId) {
   if (FIELD_LABELS[fieldId]) return FIELD_LABELS[fieldId];
   const linkMatch = /^external-link-(\d+)$/.exec(fieldId);
   if (linkMatch) return `Resource Link ${Number(linkMatch[1]) + 1}`;
-  const blockMatch = /^(questionCount|duration|options|left-count|positiveMarks|negativeMarks|criteria|margin|instructions|pageFrom|pageTo)-(\d+)$/.exec(fieldId);
+  const blockMatch = /^(questionCount|duration|options|left-count|positiveMarks|negativeMarks|criteria|margin|wordLimit|instructions|pageFrom|pageTo)-(\d+)$/.exec(fieldId);
   if (blockMatch) {
     const names = {
       questionCount: "Questions",
@@ -29,6 +29,7 @@ function formatErrorLabel(fieldId) {
       negativeMarks: "Negative Marks",
       criteria: "Marking Criteria",
       margin: "Accepted Numbers",
+      wordLimit: "Most Words",
       instructions: "AI Instructions",
       pageFrom: "First PDF Page",
       pageTo: "Last PDF Page",

@@ -27,6 +27,8 @@ export interface PrintedQuestion {
   sorting?: { items: string[]; groups: string[] };
   /** Stands beside the line for a number. */
   unit?: string;
+  /** How many words an answer may have. */
+  wordLimit?: number;
 }
 
 export interface PrintedSection {
@@ -156,6 +158,7 @@ export function buildPaperVersion(
       questions: ordered.map((question) => ({
         number: number++,
         ...printQuestion(question, type, version, lbl),
+        ...(question.wordLimit && { wordLimit: question.wordLimit }),
       })),
     };
   });

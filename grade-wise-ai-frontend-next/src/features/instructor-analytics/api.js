@@ -16,5 +16,11 @@ export const fetchStudentQuestionsAPI = (assessmentId, studentId) =>
 export const changeMarkAPI = (attemptId, questionId, mark) =>
   apiClient.put(`/instructor-analytics/attempts/${attemptId}/questions/${questionId}/mark`, mark);
 
+/** The long answers that wait for a teacher: `{ total, isHolding, refusal, answers }`. */
+export const fetchReviewsAPI = (assessmentId) => apiClient.get(`/instructor-analytics/assessment/${assessmentId}/reviews`);
+
+export const confirmMarkAPI = (attemptId, questionId) =>
+  apiClient.post(`/instructor-analytics/attempts/${attemptId}/questions/${questionId}/review`);
+
 export const fetchInstructorOverviewAPI = () =>
   apiClient.get("/instructor-analytics");

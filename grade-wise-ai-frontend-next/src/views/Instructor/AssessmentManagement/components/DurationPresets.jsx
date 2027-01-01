@@ -1,12 +1,11 @@
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
-import { DURATION_PRESETS } from "../utils/questionBlockTypes.js";
 
-/** Common times per question, to pick with a click. */
-export default function DurationPresets({ value, onChange, disabled }) {
+/** Common times per question, to pick with a click. `presets` is `[{ seconds, label }]`. */
+export default function DurationPresets({ presets, value, onChange, disabled }) {
   return (
     <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Duration presets">
-      {DURATION_PRESETS.map((preset) => {
+      {presets.map((preset) => {
         const isActive = Number(value) === preset.seconds;
         return (
           <button

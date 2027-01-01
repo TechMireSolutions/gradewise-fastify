@@ -1,6 +1,8 @@
 export const student = { id: 1, name: "Student", email: "student@example.test", role: "student", verified: true };
 export const instructor = { id: 2, name: "Teacher", email: "teacher@example.test", role: "instructor", verified: true };
 
+const NOTHING_TO_REVIEW = { total: 0, isHolding: false, refusal: null, answers: [] };
+
 /**
  * Signs `user` in and answers every API call with the data `respond(url,
  * request)` returns or resolves to, or fails it for `{ networkError: true }` / `{ refusal: "…", status }`.
@@ -24,7 +26,7 @@ export async function mockApi({ page, context, baseURL }, respond, user = studen
     if (url.endsWith("/auth/me")) {
       return route.fulfill({ status: 200, headers, json: { success: true, user } });
     }
-    const data = (await respond(url, request)) ?? {};
+    const data = (await respond(url, request)) ?? (url.endsWith("/reviews") ? NOTHING_TO_REVIEW : {});
     if (data.networkError) return route.abort("connectionfailed");
     if (data.refusal) {
       return route.fulfill({ status: data.status ?? 400, headers, json: { success: false, message: data.refusal } });

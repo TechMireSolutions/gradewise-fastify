@@ -190,14 +190,14 @@ const EXAM_DEFAULTS = {
 };
 const numbers = (values, decimals = 0) => ({
   values,
-  bounds: Object.fromEntries(Object.keys(values).map((name) => [name, { min: 0, max: 1000, decimals }])),
+  bounds: Object.fromEntries(Object.keys(values).map((name) => [name, { min: 0, max: 10_800, decimals }])),
   isSaved: false,
 });
 const siteSettings = () => ({
   limits: {
     values: { invitationsPerDay: 400, newStudentsPerDay: 1000, sessionHours: 24, idleMinutes: 60, rememberDays: 30, temporaryPasswordDays: 30, invitationDays: 7, resetLinkHours: 1, draftDays: 30 },
     bounds: {
-      invitationsPerDay: { min: 1, max: 2000 }, newStudentsPerDay: { min: 1, max: 10000 }, sessionHours: { min: 1, max: 168 }, rememberDays: { min: 1, max: 90 },
+      invitationsPerDay: { min: 1, max: 2000 }, newStudentsPerDay: { min: 1, max: 10_8000 }, sessionHours: { min: 1, max: 168 }, rememberDays: { min: 1, max: 90 },
       temporaryPasswordDays: { min: 1, max: 90 }, invitationDays: { min: 1, max: 30 }, resetLinkHours: { min: 1, max: 24 }, idleMinutes: { min: 5, max: 480 }, draftDays: { min: 7, max: 180 },
     },
     isSaved: false,

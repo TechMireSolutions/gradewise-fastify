@@ -50,6 +50,8 @@ export interface PaperQuestion {
   extraItems?: string[];
   correctAnswer?: string;
   marks: number;
+  /** How many words an answer may have. Only long answers have a limit. */
+  wordLimit?: number;
 }
 
 export interface PdfValidationResult {
@@ -85,6 +87,8 @@ export interface LangLabels {
   itemsToSort: string;
   /** Before the line for a number. */
   answer: string;
+  /** Under a question with a long answer. `{count}` stands for the number. */
+  upToWords: string;
   trueFalseOptions: [string, string];
   studentName: string;
   rollNo: string;
@@ -121,7 +125,7 @@ export const LABELS: Record<string, LangLabels> = {
     time: "الوقت:",
     options: ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي", "ك", "ل", "م"],
     sectionPrefix: "القسم",
-    sectionLetters: ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط"],
+    sectionLetters: ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي"],
     sectionTitles: {
       multiple_choice: "أسئلة الاختيار من متعدد",
       true_false: "صح أم خطأ",
@@ -132,6 +136,7 @@ export const LABELS: Record<string, LangLabels> = {
       ordering: "أسئلة الترتيب",
       categorizing: "أسئلة التصنيف",
       numerical: "أسئلة عددية",
+      long_answer: "أسئلة مقالية",
     },
     columnA: "العمود أ",
     columnB: "العمود ب",
@@ -143,6 +148,7 @@ export const LABELS: Record<string, LangLabels> = {
     },
     itemsToSort: "العناصر",
     answer: "الإجابة:",
+    upToWords: "عدد الكلمات لا يتجاوز {count}.",
     trueFalseOptions: ["صواب", "خطأ"],
     studentName: "اسم الطالب:",
     rollNo: "رقم الجلوس:",
@@ -172,7 +178,7 @@ export const LABELS: Record<string, LangLabels> = {
     time: "زمان:",
     options: ["ا", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ی", "ک", "ل", "م"],
     sectionPrefix: "بخش",
-    sectionLetters: ["الف", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط"],
+    sectionLetters: ["الف", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ی"],
     sectionTitles: {
       multiple_choice: "سوالات چهارگزینه‌ای",
       true_false: "صحیح یا غلط",
@@ -183,6 +189,7 @@ export const LABELS: Record<string, LangLabels> = {
       ordering: "سوالات مرتب‌سازی",
       categorizing: "سوالات دسته‌بندی",
       numerical: "سوالات عددی",
+      long_answer: "سوالات تشریحی",
     },
     columnA: "ستون الف",
     columnB: "ستون ب",
@@ -194,6 +201,7 @@ export const LABELS: Record<string, LangLabels> = {
     },
     itemsToSort: "موارد",
     answer: "پاسخ:",
+    upToWords: "حداکثر {count} کلمه.",
     trueFalseOptions: ["صحیح", "غلط"],
     studentName: "نام دانش‌آموز:",
     rollNo: "شماره دانش‌آموزی:",
@@ -223,7 +231,7 @@ export const LABELS: Record<string, LangLabels> = {
     time: "وقت:",
     options: ["ا", "ب", "ج", "د", "ہ", "و", "ز", "ح", "ط", "ی", "ک", "ل", "م"],
     sectionPrefix: "حصہ",
-    sectionLetters: ["الف", "ب", "ج", "د", "ہ", "و", "ز", "ح", "ط"],
+    sectionLetters: ["الف", "ب", "ج", "د", "ہ", "و", "ز", "ح", "ط", "ی"],
     sectionTitles: {
       multiple_choice: "کثیر الانتخابی سوالات",
       true_false: "درست یا غلط",
@@ -234,6 +242,7 @@ export const LABELS: Record<string, LangLabels> = {
       ordering: "ترتیب دیں",
       categorizing: "گروہ بندی کریں",
       numerical: "عددی سوالات",
+      long_answer: "تفصیلی جوابات کے سوالات",
     },
     columnA: "کالم الف",
     columnB: "کالم ب",
@@ -245,6 +254,7 @@ export const LABELS: Record<string, LangLabels> = {
     },
     itemsToSort: "اشیا",
     answer: "جواب:",
+    upToWords: "زیادہ سے زیادہ {count} الفاظ۔",
     trueFalseOptions: ["درست", "غلط"],
     studentName: "طالب علم کا نام:",
     rollNo: "رول نمبر:",
@@ -274,7 +284,7 @@ export const LABELS: Record<string, LangLabels> = {
     time: "Time:",
     options: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"],
     sectionPrefix: "Section",
-    sectionLetters: ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
+    sectionLetters: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
     sectionTitles: {
       multiple_choice: "Multiple Choice Questions",
       true_false: "True / False",
@@ -285,6 +295,7 @@ export const LABELS: Record<string, LangLabels> = {
       ordering: "Ordering Questions",
       categorizing: "Sorting Questions",
       numerical: "Numerical Questions",
+      long_answer: "Long Answer Questions",
     },
     columnA: "Column A",
     columnB: "Column B",
@@ -296,6 +307,7 @@ export const LABELS: Record<string, LangLabels> = {
     },
     itemsToSort: "Items",
     answer: "Answer:",
+    upToWords: "Write at most {count} words.",
     trueFalseOptions: ["True", "False"],
     studentName: "Student Name:",
     rollNo: "Roll No:",

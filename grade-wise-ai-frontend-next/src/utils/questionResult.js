@@ -1,4 +1,5 @@
 import { findQuestionType } from "../config/questionTypes/index.js";
+import { countWords } from "./countWords.js";
 import { FALSE_WORDS, TRUE_WORDS, normalizeAnswerText } from "./answerText.js";
 
 /**
@@ -149,6 +150,7 @@ export function normalizeQuestionResult(raw = {}) {
       (raw.isCorrect === null || raw.is_correct === null) &&
       String(studentAnswer ?? "").trim() !== "",
     score: Number.isFinite(score) ? score : 0,
+    wordLimit: Number(pick(raw, "wordLimit", "word_limit")) || null,
     maxScore: Number.isFinite(maxScore) && maxScore > 0 ? maxScore : 1,
     rubricPoints,
     rubricBreakdown: normalizeRubricBreakdown(pick(raw, "rubricBreakdown", "rubric_breakdown")),
@@ -169,7 +171,17 @@ function describeRightParts(type, correctAnswer, studentAnswer) {
   return { count: `${right} / ${total}`, text: `${right} of ${total} ${text}${wrong > 0 ? `, and ${wrong} wrong` : ""}`, label };
 }
 
-/** Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome`, `rightParts` and `isTypedAnswer`. */
+/** How long an answer with a word limit is, and whether all of it was marked. */
+function describeLength({ wordLimit, studentAnswer }) {
+  if (!wordLimit) return null;
+  const count = countWords(studentAnswer);
+  return count > wordLimit ? `${count} words. Only the first ${wordLimit} are marked.` : `${count} of ${wordLimit} words`;
+}
+
+/**
+ * Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome`, `rightParts`,
+ * `lengthNote`, `isTypedAnswer` and `isLongText`.
+ */
 export function getReviewQuestions(results) {
   if (!Array.isArray(results)) return [];
   return results.map((raw, index) => {
@@ -185,7 +197,9 @@ export function getReviewQuestions(results) {
       correctAnswer: toReadable(correctAnswer),
       studentAnswer: toReadable(studentAnswer),
       rightParts: describeRightParts(type, correctAnswer, studentAnswer),
+      lengthNote: describeLength(question),
       isTypedAnswer: Boolean(type?.isTypedAnswer),
+      isLongText: Boolean(type?.isLongText),
       outcome: getAnswerOutcome(question.isCorrect, question.score, question.isPendingGrading),
     };
   });

@@ -28,6 +28,8 @@ export interface GradedAnswer {
   /** null when the AI grader was unavailable and the answer awaits regrading. */
   isCorrect: boolean | null;
   rubricBreakdown: RubricBreakdown | null;
+  /** Set when the AI was not sure of its mark for a long answer. */
+  needsReview?: boolean;
 }
 
 type GradedQuestion = Pick<

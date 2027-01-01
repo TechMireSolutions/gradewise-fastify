@@ -2,7 +2,8 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { assessmentAttempts, assessments, generatedQuestions, studentAnswers } from "../../db/schema.js";
 import { resolveGradingKey, type GradingKey } from "../config/assessment-ai-key.js";
-import { buildGradingItem, gradeOpenEndedAnswers, toGradedAnswer } from "./ai-grading.js";
+import { buildGradingItem, toGradedAnswer } from "./ai-grading.js";
+import { gradeWithAi } from "./student-evaluation.service.js";
 import { errorMessage } from "../../utils/errors.js";
 
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
@@ -70,7 +71,7 @@ async function regradeAttempt(attemptId: number, tries = 0): Promise<number> {
   if (pending.length === 0) return 0;
 
   const items = pending.map(({ question, answer }) => buildGradingItem(question, answer ?? ""));
-  const results = await gradeOpenEndedAnswers(items, await resolveGrader(attempt, tries));
+  const results = await gradeWithAi(items, await resolveGrader(attempt, tries));
   if (results.size === 0) return items.length;
 
   await db.transaction(async (trx) => {
@@ -91,6 +92,7 @@ async function regradeAttempt(attemptId: number, tries = 0): Promise<number> {
           isCorrect: grade.isCorrect,
           score: String(grade.score),
           rubricBreakdown: grade.rubricBreakdown,
+          needsReview: grade.needsReview ?? false,
         })
         .where(
           and(

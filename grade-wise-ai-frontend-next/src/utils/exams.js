@@ -74,16 +74,16 @@ export const SUBJECT_STATES = {
   absent: "Absent",
 };
 
-/** "12 / 20" for a subject with marks, otherwise what happened. */
+/** "12 / 20" for a subject with marks, otherwise what happened. Marks that a teacher still has to confirm are not sent. */
 export const describeSubjectResult = ({ state, score, totalMarks }) =>
-  state === "done" || state === "grading" ? `${score} / ${totalMarks}` : SUBJECT_STATES[state];
+  score != null && (state === "done" || state === "grading") ? `${score} / ${totalMarks}` : SUBJECT_STATES[state];
 
 /** The same for the student's own list, with the verdict. Nothing about marks before the release. */
 export function describeOwnSubject({ isReleased }, subject) {
   if (!isReleased) return SUBJECT_STATES[subject.state];
   return [
     describeSubjectResult(subject),
-    subject.state === "grading" && "still being graded",
+    subject.state === "grading" && subject.score != null && "still being graded",
     subject.isPassed != null && (subject.isPassed ? "passed" : `failed (pass mark ${subject.passPercent}%)`),
   ].filter(Boolean).join(", ");
 }

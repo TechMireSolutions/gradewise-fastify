@@ -1,4 +1,4 @@
-import { ASSESSMENT_LIMITS as LIMITS } from "../../../../config/assessmentRules.js";
+import { ASSESSMENT_LIMITS as LIMITS, LONG_ANSWER_RELEASES } from "../../../../config/assessmentRules.js";
 import { getLoadedSettings } from "../../../../lib/publicSettings.js";
 import { makeBlockEntry, makeLinkEntry, settleNumber, toBlockPayload } from "./assessmentFormValues.js";
 import { parseLocalTime, toApiTime, toLocalTime } from "./assessmentSchedule.js";
@@ -13,12 +13,14 @@ export const getDefaultAttempts = () => getLoadedSettings().exams.attempts;
 
 const NO_SCHEDULE = { opensAt: "", closesAt: "", endsAtClose: true };
 
+const toRelease = (value) => LONG_ANSWER_RELEASES.find((release) => release.value === value)?.value ?? LONG_ANSWER_RELEASES[0].value;
+
 /**
  * What the form holds before anything is filled in. `audience` is "private", the id of an
  * institute as text, or null while the instructor has not chosen. Only new assessments have one.
  */
 export const createEmptyValues = () => ({
-  formState: { title: "", prompt: "", maxAttempts: getDefaultAttempts(), ...NO_SCHEDULE, audience: null },
+  formState: { title: "", prompt: "", maxAttempts: getDefaultAttempts(), ...NO_SCHEDULE, longAnswerRelease: toRelease(), audience: null },
   linkEntries: [makeLinkEntry()],
   questionBlocks: [createBlockForType()],
   appliedTemplate: null,
@@ -36,6 +38,7 @@ export function fromAssessment(assessment) {
       opensAt: toLocalTime(assessment.opens_at),
       closesAt: toLocalTime(assessment.closes_at),
       endsAtClose: assessment.ends_at_close !== false,
+      longAnswerRelease: toRelease(assessment.long_answer_release),
     },
     linkEntries: toRows(assessment.external_links, (url) => makeLinkEntry(url), makeLinkEntry),
     questionBlocks: toRows(assessment.question_blocks, makeBlockEntry, createBlockForType),
@@ -53,15 +56,17 @@ export function toSubmission({ formState, linkEntries, questionBlocks }) {
     opensAt: toApiTime(formState.opensAt),
     closesAt: toApiTime(formState.closesAt),
     endsAtClose: formState.endsAtClose !== false,
+    longAnswerRelease: toRelease(formState.longAnswerRelease),
     externalLinks: linkEntries.map((link) => link.url.trim()).filter(Boolean),
     questionBlocks: questionBlocks.map(toBlockPayload),
   };
 }
 
 /** What the teacher of an assigned subject may send. A manager decides the title, attempts and times. */
-export const toAssignedSubmission = ({ prompt, language, externalLinks, questionBlocks, revision }) => ({
+export const toAssignedSubmission = ({ prompt, language, longAnswerRelease, externalLinks, questionBlocks, revision }) => ({
   prompt,
   language,
+  longAnswerRelease,
   externalLinks,
   questionBlocks,
   ...(revision !== undefined && { revision }),
@@ -88,6 +93,7 @@ export function fromDraftContent(content) {
       opensAt: parseLocalTime(formState?.opensAt) ? formState.opensAt : "",
       closesAt: parseLocalTime(formState?.closesAt) ? formState.closesAt : "",
       endsAtClose: formState?.endsAtClose !== false,
+      longAnswerRelease: toRelease(formState?.longAnswerRelease),
       audience: formState?.audience ? String(formState.audience) : null,
     },
     linkEntries: toRows(links, (url) => makeLinkEntry(url), makeLinkEntry).slice(0, LIMITS.MAX_LINKS),

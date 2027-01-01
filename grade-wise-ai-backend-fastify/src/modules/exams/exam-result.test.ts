@@ -9,13 +9,13 @@ const subject = (id: number, extra: Partial<Subject> = {}): Subject => ({
   id, title: `S${id}`, passPercent: 40, closesAt: CLOSED, maxAttempts: 1, isReady: true, totalMarks: 10, ...extra,
 });
 const handedIn = (score: number, extra: Partial<SubjectWork> = {}, isGrading = false): SubjectWork => ({
-  latest: { score, totalMarks: 10, isGrading }, isRunning: false, attemptsUsed: 1, ...extra,
+  latest: { score, totalMarks: 10, isGrading, isAwaitingReview: false }, isRunning: false, attemptsUsed: 1, ...extra,
 });
 const compute = (subjects: Subject[], work: Array<[number, SubjectWork]>) => computeExamResult(subjects, new Map(work), NOW);
 
 describe("computeExamResult", () => {
   it("adds the marks up and needs a pass in every subject", () => {
-    const passed = compute([subject(1), subject(2, { totalMarks: 30 })], [[1, handedIn(8)], [2, { ...handedIn(0), latest: { score: 15, totalMarks: 30, isGrading: false } }]]);
+    const passed = compute([subject(1), subject(2, { totalMarks: 30 })], [[1, handedIn(8)], [2, { ...handedIn(0), latest: { score: 15, totalMarks: 30, isGrading: false, isAwaitingReview: false } }]]);
     expect(passed).toMatchObject({ score: 23, totalMarks: 40, percentage: 57.5, isFinal: true, isPassed: true });
     expect(compute([subject(1), subject(2)], [[1, handedIn(10)], [2, handedIn(3.9)]])).toMatchObject({ percentage: 69.5, isPassed: false });
     expect(compute([subject(1)], [[1, handedIn(4)]]).isPassed).toBe(true);
@@ -34,6 +34,13 @@ describe("computeExamResult", () => {
     expect(compute([subject(1)], [[1, handedIn(9, { isRunning: true })]])).toMatchObject({ percentage: 90, isFinal: false });
     expect(compute([subject(1)], [[1, { latest: null, isRunning: true, attemptsUsed: 1 }]]).subjects[0]?.state).toBe("open");
     expect(compute([subject(1, { isReady: false, totalMarks: 0 })], [])).toMatchObject({ percentage: null, isFinal: false });
+  });
+
+  it("shows no marks that a teacher still has to confirm", () => {
+    const waiting: SubjectWork = { ...handedIn(0), latest: { score: 9, totalMarks: 10, isGrading: true, isAwaitingReview: true } };
+    const result = compute([subject(1), subject(2)], [[1, handedIn(5)], [2, waiting]]);
+    expect(result.subjects[1]).toEqual({ id: 2, state: "grading", score: null, totalMarks: null, percentage: null, isPassed: null });
+    expect(result).toMatchObject({ score: 5, totalMarks: 10, percentage: 50, isFinal: false, isPassed: null });
   });
 
   it("gives no verdict without pass marks", () => {

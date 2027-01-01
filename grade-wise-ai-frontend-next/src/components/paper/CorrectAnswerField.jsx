@@ -1,6 +1,7 @@
 import { examInputSmall, examTextSmall } from "@/lib/ui.js";
 import { cn } from "@/lib/cn.js";
-import { Input, Select } from "@/components/ui";
+import { Input, Select, Textarea } from "@/components/ui";
+import { findQuestionType } from "@/config/questionTypes/index.js";
 import { isRTLLanguage } from "@/utils/translations.js";
 import { OPTION_LETTERS, getChosenOptions, getPaperBody, toggleChosenOption } from "./paperModalHelpers.js";
 
@@ -30,22 +31,14 @@ function RightChoices({ question, index, editor, t }) {
   );
 }
 
-/** The unit that is printed beside the line for a number. */
-function UnitInput({ question, index, editor, t }) {
-  const id = `paper-q-unit-${index}`;
+/** One more fact that is printed with the question. */
+function ExtraInput({ id, label, ...props }) {
   return (
     <>
       <label htmlFor={id} className="text-xs font-semibold text-muted-foreground">
-        {t("unit")}
+        {label}
       </label>
-      <Input
-        id={id}
-        hasIcon={false}
-        className={examInputSmall}
-        value={question.options?.[0] ?? ""}
-        onChange={(event) => editor.update(index, { options: event.target.value ? [event.target.value] : [] })}
-        dir="auto"
-      />
+      <Input id={id} hasIcon={false} className={examInputSmall} {...props} />
     </>
   );
 }
@@ -58,6 +51,8 @@ export default function CorrectAnswerField({ question, index, language, editor, 
   const isGap = body === "gap";
   const isNumber = body === "number";
   const isPlainTrueFalse = body === "true_false" && options[0] === "True";
+  const isLongText = Boolean(findQuestionType(questionType)?.isLongText);
+  const AnswerInput = isLongText ? Textarea : Input;
   const setAnswer = (event) => editor.update(index, { correctAnswer: event.target.value });
 
   if (body === "checkboxes") return <RightChoices question={question} index={index} editor={editor} t={t} />;
@@ -79,17 +74,38 @@ export default function CorrectAnswerField({ question, index, language, editor, 
           )}
         </Select>
       ) : (
-        <Input
+        <AnswerInput
           id={id}
-          hasIcon={false}
-          className={examInputSmall}
+          {...(isLongText ? { rows: 4 } : { hasIcon: false })}
+          className={isLongText ? examTextSmall : examInputSmall}
           value={correctAnswer}
           onChange={setAnswer}
           placeholder={t(isGap ? "blanksAnswerHint" : "answerHint")}
           dir={isRTLLanguage(language) && !isNumber ? "rtl" : "ltr"}
         />
       )}
-      {isNumber && <UnitInput question={question} index={index} editor={editor} t={t} />}
+      {isNumber && (
+        <ExtraInput
+          id={`paper-q-unit-${index}`}
+          label={t("unit")}
+          dir="auto"
+          value={options?.[0] ?? ""}
+          onChange={(event) => editor.update(index, { options: event.target.value ? [event.target.value] : [] })}
+        />
+      )}
+      {isLongText && (
+        <ExtraInput
+          id={`paper-q-words-${index}`}
+          label={t("wordLimit")}
+          type="number"
+          inputMode="numeric"
+          min={50}
+          max={3000}
+          step={50}
+          value={question.wordLimit ?? ""}
+          onChange={(event) => editor.update(index, { wordLimit: event.target.value })}
+        />
+      )}
     </div>
   );
 }
