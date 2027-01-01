@@ -13,7 +13,6 @@ import { FaSignInAlt } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { clearPartialSession, signInWithGoogle } from "@/features/auth/bootstrap.js";
 import { forgetAccountApi, rememberedLoginApi } from "@/features/auth/api.js";
-import { googleProvider } from "@/config/firebase.js";
 import { getPostLoginRoute } from "@/utils/redirectByRole.js";
 import RememberedAccountCard from "@/components/auth/RememberedAccountCard.jsx";
 import { GoogleAuthButton, AuthDivider } from "@/components/auth/index.js";
@@ -45,10 +44,6 @@ function Login() {
     setGoogleLoading(true);
 
     try {
-      if (googleProvider) {
-        googleProvider.setCustomParameters({ prompt: "select_account" });
-      }
-
       await signInWithGoogle({ router });
     } catch (error) {
       console.error("Google Auth Bootstrap failed:", error);

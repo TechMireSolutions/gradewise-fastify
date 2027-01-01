@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+vi.mock("../modules/config/config-cache.js", () => ({ getConfigs: async () => ({}), invalidateConfigCache: () => {} }));
 import axios from "axios";
 import { verifyCaptcha } from "./captcha.js";
 

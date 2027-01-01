@@ -36,4 +36,12 @@ export const removeEmailAccountAPI = () => apiClient.delete("/config/email");
 
 export const sendTestEmailAPI = () => apiClient.post("/config/email/test", undefined, MAIL_TIMEOUT);
 
+export const fetchSiteSettingsAPI = () => apiClient.get("/config/settings");
+
+/** `group`: "limits", "contact", "recaptcha" or "google". Keys are saved only when they work. */
+export const saveSiteSettingsAPI = (group, values) => apiClient.put(`/config/settings/${group}`, values);
+
+/** Removes what was saved, so that the server's own values count again. */
+export const resetSiteSettingsAPI = (group) => apiClient.delete(`/config/settings/${group}`);
+
 export const fetchHealthAPI = () => apiClient.get("/health");

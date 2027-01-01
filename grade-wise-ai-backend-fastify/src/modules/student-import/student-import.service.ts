@@ -1,3 +1,4 @@
+import { getLimits } from "../config/site-settings.js";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { users } from "../../db/schema.js";
@@ -26,8 +27,7 @@ import type {
   SignInMethod,
 } from "./student-import.schema.js";
 
-const TEMPORARY_PASSWORD_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const MAX_NEW_ACCOUNTS_PER_DAY = 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Shown once and kept nowhere. `signInName` is an email address or, without one, such as "CITY-1042". */
 type Credential = { name: string; signInName: string; password: string };
@@ -45,23 +45,25 @@ export async function checkStudentsService(
 async function newPassword(signInMethod: SignInMethod, hasEmail: boolean) {
   if (signInMethod === "invite" && hasEmail) return { plain: null, password: null, temporaryPasswordExpires: null };
   const plain = generateTemporaryPassword();
+  const { temporaryPasswordDays } = await getLimits();
   return {
     plain,
     password: await hashTemporaryPassword(plain),
-    temporaryPasswordExpires: new Date(Date.now() + TEMPORARY_PASSWORD_TTL_MS),
+    temporaryPasswordExpires: new Date(Date.now() + temporaryPasswordDays * DAY_MS),
   };
 }
 
 /** Stops one instructor account, or a stolen one, from filling the site with accounts. */
 async function assertWithinDailyLimit(trx: Transaction, requesterId: number, adding: number) {
+  const { newStudentsPerDay } = await getLimits();
   const [row] = await trx
     .select({ created: sql<number>`count(*)::int` })
     .from(users)
     .where(and(eq(users.createdBy, requesterId), gte(users.createdAt, sql`now() - interval '1 day'`)));
-  if ((row?.created ?? 0) + adding > MAX_NEW_ACCOUNTS_PER_DAY) {
+  if ((row?.created ?? 0) + adding > newStudentsPerDay) {
     throw new AppError(
       "DAILY_LIMIT",
-      `You can register up to ${MAX_NEW_ACCOUNTS_PER_DAY} students a day. Import the rest tomorrow.`,
+      `You can register up to ${newStudentsPerDay} students a day. Import the rest tomorrow.`,
       429
     );
   }

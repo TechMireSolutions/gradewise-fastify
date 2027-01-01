@@ -4,10 +4,9 @@ import { db, systemConfigs } from "../../db/index.js";
 import { decryptSecret } from "../../utils/crypto.js";
 import { errorMessage } from "../../utils/errors.js";
 
-/** Names of the settings. Only the super admin changes them, never the general settings route. */
+/** Names of the settings. */
 export const MAIL_ADDRESS_KEY = "EMAIL_USER";
 export const MAIL_PASSWORD_KEY = "EMAIL_PASS";
-export const isMailSetting = (key: string): boolean => key === MAIL_ADDRESS_KEY || key === MAIL_PASSWORD_KEY;
 
 export interface MailAccount {
   address: string;

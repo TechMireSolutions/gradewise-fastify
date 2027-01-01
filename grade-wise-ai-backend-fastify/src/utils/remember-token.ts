@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isProduction } from "../config/env.js";
+import { getLimits } from "../modules/config/site-settings.js";
 
 /**
  * "Remembered account" tokens for 1-click sign-in.
@@ -12,7 +13,7 @@ import { isProduction } from "../config/env.js";
  */
 
 const REMEMBER_COOKIE_PREFIX = "gradewise_remember_";
-export const REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const DAY_SECONDS = 60 * 60 * 24;
 const REMEMBER_COOKIE_PATH = "/api/auth";
 
 export type CredentialSubject = { password: string | null; uid: string | null };
@@ -44,8 +45,8 @@ function rememberCookieName(userId: number): string {
   return `${REMEMBER_COOKIE_PREFIX}${userId}`;
 }
 
-export function createRememberToken(user: RememberSubject, now = Date.now()): string {
-  const expiresAt = Math.floor(now / 1000) + REMEMBER_TTL_SECONDS;
+export function createRememberToken(user: RememberSubject, days: number, now = Date.now()): string {
+  const expiresAt = Math.floor(now / 1000) + days * DAY_SECONDS;
   return `${user.id}.${expiresAt}.${sign(user.id, expiresAt, credentialFingerprint(user))}`;
 }
 
@@ -69,13 +70,14 @@ export function verifyRememberToken(token: string, user: RememberSubject, now = 
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-export function setRememberCookie(reply: FastifyReply, user: RememberSubject): void {
-  reply.setCookie(rememberCookieName(user.id), createRememberToken(user), {
+export async function setRememberCookie(reply: FastifyReply, user: RememberSubject): Promise<void> {
+  const { rememberDays } = await getLimits();
+  reply.setCookie(rememberCookieName(user.id), createRememberToken(user, rememberDays), {
     path: REMEMBER_COOKIE_PATH,
     httpOnly: true,
     secure: isProduction(),
     sameSite: "lax",
-    maxAge: REMEMBER_TTL_SECONDS,
+    maxAge: rememberDays * DAY_SECONDS,
   });
 }
 

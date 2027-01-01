@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("../modules/config/config-cache.js", () => ({ getConfigs: async () => ({}), invalidateConfigCache: () => {} }));
 import type { FastifyRequest, FastifyReply } from "fastify";
 
 const { mockLimit, mockSelect, mockSetAuthCookie } = vi.hoisted(() => {
@@ -154,8 +156,8 @@ describe("authenticate hook", () => {
       email: "admin@gradewise.ai",
       role: "super_admin",
       cv: expect.any(String),
-    });
-    expect(mockSetAuthCookie).toHaveBeenCalledWith(mockReply, "refreshed-jwt-token");
+    }, { expiresIn: 86_400 });
+    expect(mockSetAuthCookie).toHaveBeenCalledWith(mockReply, "refreshed-jwt-token", 86_400);
   });
 
   it("uses the role stored in the database, never one inferred from the email", async () => {

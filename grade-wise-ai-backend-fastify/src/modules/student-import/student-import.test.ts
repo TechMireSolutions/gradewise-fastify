@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../config/config-cache.js", () => ({ getConfigs: async () => ({}), invalidateConfigCache: () => {} }));
 import { ForbiddenError } from "../../utils/errors.js";
 
 const mocks = vi.hoisted(() => ({

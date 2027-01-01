@@ -11,10 +11,13 @@ import AuthPageLayout from "@/components/layout/AuthPageLayout.jsx";
 import useModal from "@/hooks/useModal.js";
 import { FaEnvelope, FaPaperPlane } from "react-icons/fa";
 import { resetPasswordSchema } from "@/schemas/passwordSchemas.js";
+import usePublicSettings from "@/hooks/usePublicSettings.js";
+import { inWords } from "@/utils/inWords.js";
 import useFormFields from "@/hooks/useFormFields.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 function ResetPassword() {
+  const { resetLinkHours } = usePublicSettings().times;
   const forgotPassword = useAuthStore((state) => state.forgotPassword);
 
   const { formData, errors, handleChange, validate } = useFormFields({ email: "" }, { email: "forgot-email" });
@@ -74,7 +77,7 @@ function ResetPassword() {
 
         {sent && (
           <p role="status" className="mt-4 text-sm text-emerald-700 dark:text-emerald-400 text-pretty">
-            If an account with that email exists, a reset link is on its way. It works for one hour. Look in your spam folder if you do not see it.
+            If an account with that email exists, a reset link is on its way. It works for {inWords(resetLinkHours, "hour")}. Look in your spam folder if you do not see it.
           </p>
         )}
 

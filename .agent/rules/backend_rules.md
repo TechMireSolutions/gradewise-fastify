@@ -32,18 +32,25 @@ trigger: glob
 
 ## Auth
 
-- Open every session with `issueSession()` (`utils/session.ts`), then `setAuthCookie()`. The token carries a credential fingerprint, so a password change ends other sessions. `clearAuthCookie()` on logout also clears that account's remember cookie.
+- Open every session with `issueSession()` (`utils/session.ts`), which gives the token and its cookie the same length. The token carries a credential fingerprint, so a password change ends other sessions. `clearAuthCookie()` on logout also clears that account's remember cookie.
 - Email verification and reset tokens are stored only as hashes (`generateOneTimeToken`, `hashOneTimeToken`).
 - Imported students start unverified: with no password (invited by email) or with `temporaryPasswordExpires` set (password handed out). `isAwaitingFirstSignIn` in `user-accounts.ts` is the one definition. A temporary password never opens a session: `loginService` returns a one-time `resetId` for choosing a new one. Only its hash is stored; never log it.
 - `perAccountLimit()` limits sign-in tries per account beside the wider per-IP limit, because a class shares one address.
 - One-click sign-in needs the httpOnly `gradewise_remember_<userId>` cookie (`utils/remember-token.ts`). Knowing an email or id is never enough.
 - `users.email` can be null (students without email). Show people by `signInName` (`signInNameColumn` in lists, `getSignInName()` for one account), and never use an email address as the key of an account.
-- Google sign-in: the client sends `{ idToken }`; verify with `verifyGoogleIdToken()`. Needs `FIREBASE_PROJECT_ID`.
+- Google sign-in: the client sends `{ idToken }`; verify with `verifyGoogleIdToken()` and `getGoogleProjectId()`. Google ids (`users.uid`) differ in every Firebase project, so changing the project clears them, and `googleAuthService` links each account again by its verified email.
 - `authenticate` and every way of signing in refuse stopped accounts (`assertNotStopped`, code `ACCOUNT_STOPPED`), and only after the password was right. Call it in any new way of signing in.
 - The super admin is seeded from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` by `npm run db:seed`, only when none exists.
 - Passwords: `PasswordSchema` in `schemas/common.ts` (8+ characters, upper and lower case, a number, a symbol). Keep it matching the frontend `schemas/fields.js`.
 - Never set `trustProxy: true`; only `TRUSTED_PROXIES` (default loopback) may report client IPs.
-- CORS uses the `FRONTEND_URL` allowlist. Production fails closed without `RECAPTCHA_SECRET_KEY`; never set `SKIP_CAPTCHA=true` there.
+- CORS uses the `FRONTEND_URL` allowlist. Production fails closed without a reCAPTCHA secret key; never set `SKIP_CAPTCHA=true` there.
+
+## Settings
+
+- What the super admin changes in the dashboard is listed once, in `config/site-settings.ts` (limits and times, contact, reCAPTCHA, Google sign-in), and read through it: `getLimits()`, `getRecaptchaSecret()`, `getGoogleProjectId()`. A saved value in `system_configs` wins over the environment, then comes the default. Never read those variables or repeat those numbers elsewhere. Keys count only as a complete group.
+- Keys that could lock people out are saved only after they have worked once. `npm run settings:reset -- <group>` on the server is the way back.
+- `GET /api/public-settings` is open to everyone: never add a secret. `isAiSetting` is the allowlist of what admins read and change through the general `/api/config` routes.
+- Secrets that protect the database, addresses and safety switches (`SKIP_CAPTCHA`, `TRUSTED_PROXIES`, `FRONTEND_URL`) stay in the environment.
 
 ## Database
 
@@ -58,9 +65,9 @@ trigger: glob
 - Call `generateContent()` and friends from `src/ai/`; never instantiate a provider in a service. `callWithRotation()` handles failover and cooldowns.
 - Use `maxOutputTokens`, and pass an `abortSignal` using the limits in `ai/timeouts.ts`.
 - Student-written text is untrusted: rules go in `system`, answers only as JSON data.
-- Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors, students and institutes may supply their own keys (`modules/config/byok.service.ts`); `modules/config/assessment-ai-key.ts` decides whose key an exam uses. Keys and models live in `system_configs` under `<PURPOSE>_<PROVIDER>_KEYS` / `_MODEL`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
-- Emails are sent only through `utils/email.ts`, which logs why one failed, without the address or the link. `getEmailStatus()` reports whether the mail account accepts the login, for `/api/health` and the System page. Replies to people stay neutral, so nobody learns who has an account. The account comes from `getMailAccount()` (`config/mail-account.ts`): the one the super admin saved in the dashboard, else `EMAIL_USER` and `EMAIL_PASS`. It is saved only when Gmail accepts it, and the routes for AI settings must never show or change it.
-- Invitation emails go through `queue/invitations.ts` (ids only, one a second, `INVITE_DAILY_LIMIT` a day), so they cannot use up the mail account that password resets need.
+- Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors, students and institutes may supply their own keys (`modules/config/byok.service.ts`); `modules/config/assessment-ai-key.ts` decides whose key an exam uses. Keys and models live in `system_configs` under `<PURPOSE>_<PROVIDER>_KEYS` / `_MODEL`, encrypted with `encryptSecret()`, cached for 60 seconds by `config/config-cache.ts`; `saveConfigs()` clears the cache. Never log or return keys.
+- Emails are sent only through `utils/email.ts`, which logs why one failed, without the address or the link. `getEmailStatus()` reports whether the mail account accepts the login, for `/api/health` and the System page. Replies to people stay neutral, so nobody learns who has an account. The account comes from `getMailAccount()` (`config/mail-account.ts`): the one the super admin saved in the dashboard, else `EMAIL_USER` and `EMAIL_PASS`. It is saved only when Gmail accepts it.
+- Invitation emails go through `queue/invitations.ts` (ids only, one a second, `invitationsPerDay` of the settings), so they cannot use up the mail account that password resets need.
 - Exams that open soon are written by `queue/exam-preparation.ts`, in its own queue so that students who press Start never wait behind it.
 - Long AI work goes through BullMQ when `USE_ASYNC_JOBS=true`, with a synchronous fallback when Redis is unavailable.
 

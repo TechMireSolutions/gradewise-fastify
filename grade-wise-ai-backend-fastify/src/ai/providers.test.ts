@@ -10,8 +10,8 @@ import {
   callWithRotation,
   getGradingProviders,
   getTextProviders,
-  invalidateConfigCache,
 } from "./providers.js";
+import { invalidateConfigCache } from "../modules/config/config-cache.js";
 
 function mockConfigs(rows: Array<{ configKey: string; configValue: string }>) {
   select.mockReturnValue({ from: vi.fn().mockResolvedValue(rows) });

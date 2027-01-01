@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { FaCrown } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import { Button, FormDialog } from "@/components/ui/index.js";
+import { loadFirebaseAuth } from "@/config/firebase.js";
 import { fetchAdminUsersAPI, handOverAPI } from "@/features/admin/api.js";
 import { confirmWithGoogle } from "@/features/auth/bootstrap.js";
 import useAuthStore from "@/features/auth/store.js";
@@ -23,6 +24,10 @@ export default function HandOverCard({ user }) {
   });
   const candidates = admins?.filter(({ verified }) => verified) ?? [];
   const usesGoogle = user.provider === "google";
+
+  useEffect(() => {
+    if (usesGoogle) loadFirebaseAuth();
+  }, [usesGoogle]);
 
   const handOver = async ({ userId, password }) => {
     const proof = usesGoogle ? { idToken: await confirmWithGoogle() } : { password };

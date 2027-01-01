@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../config/config-cache.js", () => ({ getConfigs: async () => ({}), invalidateConfigCache: () => {} }));
 import type { FastifyInstance } from "fastify";
 import type { User } from "../../db/schema.js";
 import { buildApp } from "../../app.js";

@@ -62,3 +62,12 @@ export function detectProviderFromKey(key: string): ProviderType | null {
   if (key.startsWith("sk-")) return "openai";
   return null;
 }
+
+const AI_SETTINGS = new Set(
+  PURPOSE_TYPES.flatMap((purpose) =>
+    PROVIDER_TYPES.flatMap((provider) => [buildConfigKey(purpose, provider, "KEYS"), buildConfigKey(purpose, provider, "MODEL")])
+  )
+);
+
+/** Admins read and change only these through the general settings routes. The rest is the super admin's. */
+export const isAiSetting = (key: string): boolean => AI_SETTINGS.has(key);

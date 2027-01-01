@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("../config/config-cache.js", () => ({ getConfigs: async () => ({}), invalidateConfigCache: () => {} }));
 import bcrypt from "bcryptjs";
 import { db } from "../../db/index.js";
 import type { User } from "../../db/schema.js";
@@ -220,6 +222,22 @@ describe("googleAuthService", () => {
     await expect(
       loginService({ signInName: "test@example.com", password: "AttackerPassword1!" })
     ).rejects.toThrow("INVALID_CREDENTIALS");
+  });
+
+  it("links someone again after the site moved to another Firebase project", async () => {
+    vi.mocked(verifyGoogleIdToken).mockResolvedValue({ uid: "new-uid", email: "test@example.com", name: "Sara" } as never);
+    const sara = makeUser({ provider: "google" });
+    const signIn = (free: Array<{ id: number }>, account = sara) => {
+      const limit = vi.fn().mockResolvedValueOnce([account]).mockResolvedValueOnce(free);
+      vi.spyOn(db, "select").mockReturnValue({ from: () => ({ where: () => ({ limit }) }) } as never);
+      vi.spyOn(db, "update").mockReturnValue({
+        set: (values: Partial<User>) => ({ where: () => ({ returning: async () => [{ ...account, ...values }] }) }),
+      } as never);
+      return googleAuthService({ idToken: "token" });
+    };
+    expect(await signIn([])).toMatchObject({ id: sara.id, uid: "new-uid" });
+    await expect(signIn([{ id: 99 }])).rejects.toThrow("GOOGLE_ACCOUNT_LINKED");
+    await expect(signIn([], { ...sara, uid: "someone-else" })).rejects.toThrow("GOOGLE_ACCOUNT_LINKED");
   });
 });
 

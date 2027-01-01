@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { FaKey } from "react-icons/fa";
 import { reissueSignInApi } from "@/features/students/api.js";
+import usePublicSettings from "@/hooks/usePublicSettings.js";
 import useUnsavedChanges from "@/hooks/useUnsavedChanges.js";
 import { Button, DialogActions, DialogShell, FormFieldError } from "@/components/ui/index.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import { countStudents, MAX_IMPORT_STUDENTS } from "@/utils/studentImport.js";
+import { inWords } from "@/utils/inWords.js";
 import InvitationsNote from "./InvitationsNote.jsx";
 import SignInMethodField from "./SignInMethodField.jsx";
 import TemporaryPasswords from "./TemporaryPasswords.jsx";
@@ -21,6 +23,7 @@ export default function ReissueDialog({ students, instituteId, onClose, onReissu
   const [signInMethod, setSignInMethod] = useState(
     hasNoEmail || students[0].signInStatus === "temporary_password" ? "temporary_password" : "invite"
   );
+  const { temporaryPasswordDays } = usePublicSettings().times;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
@@ -77,7 +80,7 @@ export default function ReissueDialog({ students, instituteId, onClose, onReissu
             <>
               {hasNoEmail ? (
                 <p className="text-sm text-foreground text-pretty">
-                  You download a temporary password and hand it out. It works for 30 days, and {who} chooses a new one at the
+                  You download a temporary password and hand it out. It works for {inWords(temporaryPasswordDays, "day")}, and {who} chooses a new one at the
                   next sign-in. Anyone signed in to the account now is signed out.
                 </p>
               ) : (

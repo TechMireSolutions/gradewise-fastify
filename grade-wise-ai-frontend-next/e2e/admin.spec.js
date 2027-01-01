@@ -184,28 +184,47 @@ test("the System page says why no email is sent", async ({ page, context, baseUR
   await expect(page.getByRole("heading", { name: "All services are working" })).toBeVisible();
 });
 
+const siteSettings = () => ({
+  limits: {
+    values: { invitationsPerDay: 400, newStudentsPerDay: 1000, sessionHours: 24, rememberDays: 30, temporaryPasswordDays: 30, invitationDays: 7, resetLinkHours: 1 },
+    bounds: {
+      invitationsPerDay: { min: 1, max: 2000 }, newStudentsPerDay: { min: 1, max: 10000 }, sessionHours: { min: 1, max: 168 }, rememberDays: { min: 1, max: 90 },
+      temporaryPasswordDays: { min: 1, max: 90 }, invitationDays: { min: 1, max: 30 }, resetLinkHours: { min: 1, max: 24 },
+    },
+    isSaved: false,
+  },
+  contact: { values: null, isSaved: false },
+  recaptcha: { siteKey: null, isSaved: false, isOnServer: true },
+  google: { projectId: "grade-wise-ai-v2", isSaved: false, isOnServer: true },
+});
+
+/** Stands in for Google's script: a token names the key it was made with. */
+const fakeRecaptcha = `
+  window.grecaptcha = {
+    ready: (run) => run(),
+    render: (_element, { sitekey }) => sitekey,
+    execute: async (key, { action }) => key + "/" + action,
+  };`;
+
 test("the super admin sets up, tests and removes the email account", async ({ page, context, baseURL }) => {
-  const checks = { database: true, redis: true, encryption: "enabled", asyncJobs: "enabled", email: "missing" };
   let account = { address: null, source: null };
   const sent = [];
   const { respond } = serveAccounts(superAdmin);
   await mockApi({ page, context, baseURL }, (url, request) => {
-    if (url.endsWith("/health")) return { body: { status: "ok", timestamp: "2026-06-01T09:00:00Z", version: "2.1.0", checks } };
+    if (url.endsWith("/config/settings")) return siteSettings();
     if (url.endsWith("/config/email/test")) return { body: { message: "Test email sent to owner@example.test." } };
     if (!url.endsWith("/config/email")) return respond(url, request);
     if (request.method() === "PUT") {
       sent.push(request.postDataJSON());
       if (sent.length === 1) return { refusal: "Gmail did not accept this address and App Password, so nothing was saved.", status: 422 };
       account = { address: "school@gmail.com", source: "saved" };
-      checks.email = "working";
     }
     if (request.method() === "DELETE") {
       account = { address: null, source: null };
-      checks.email = "missing";
     }
     return account;
   }, superAdmin);
-  await page.goto("/admin/system");
+  await page.goto("/admin/settings");
   await page.getByRole("button", { name: "Set up email" }).click();
 
   const dialog = page.getByRole("dialog");
@@ -222,7 +241,6 @@ test("the super admin sets up, tests and removes the email account", async ({ pa
   await save.click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("school@gmail.com")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "All services are working" })).toBeVisible();
 
   await page.getByRole("button", { name: "Send me a test email" }).click();
   await expect(page.getByText("Test email sent to owner@example.test.")).toBeVisible();
@@ -231,3 +249,105 @@ test("the super admin sets up, tests and removes the email account", async ({ pa
   await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByRole("button", { name: "Set up email" })).toBeVisible();
 });
+
+test("the super admin changes the settings, and wrong keys are not saved", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const settings = siteSettings();
+  const sent = [];
+  const { respond } = serveAccounts(superAdmin);
+  await page.route(/google\.com\/recaptcha\/api\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: fakeRecaptcha }));
+  await mockApi({ page, context, baseURL }, (url, request) => {
+    if (url.endsWith("/public-settings")) return { contact: settings.contact.values };
+    const [, group] = url.match(/\/config\/settings(?:\/(\w+))?$/) ?? [];
+    if (!url.includes("/config/settings")) return respond(url, request);
+    if (request.method() === "DELETE") settings.contact = { values: null, isSaved: false };
+    if (request.method() === "PUT") {
+      const body = request.postDataJSON();
+      sent.push([group, body]);
+      if (body.secretKey?.startsWith("wrong")) return { refusal: "Google did not accept these keys, so nothing was saved.", status: 422 };
+      if (group === "recaptcha") settings.recaptcha = { siteKey: body.siteKey, isSaved: true, isOnServer: true };
+      else settings[group] = { ...settings[group], values: body, isSaved: true };
+    }
+    return settings;
+  }, superAdmin);
+  await page.goto("/admin/system");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  const group = (name) => page.getByRole("region", { name });
+  const dialog = page.getByRole("dialog");
+
+  await group("Limits and times").getByRole("button", { name: "Change" }).click();
+  await dialog.getByLabel("Sign-in lasts (hours)").fill("200");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Enter a whole number from 1 to 168")).toBeVisible();
+  expect(sent).toHaveLength(0);
+  await dialog.getByLabel("Sign-in lasts (hours)").fill("8");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(group("Limits and times").getByText("8 hours")).toBeVisible();
+  expect(sent[0][1]).toMatchObject({ sessionHours: 8, invitationsPerDay: 400 });
+
+  await group("Contact details").getByRole("button", { name: "Change" }).click();
+  await dialog.getByLabel("Support email").fill("help@school.test");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("contentinfo").getByText("help@school.test")).toBeVisible();
+  await group("Contact details").getByRole("button", { name: "Use the default" }).click();
+  await dialog.getByRole("button", { name: "Use the default" }).click();
+  await expect(page.getByRole("contentinfo").getByText("support@gradewiseai.com")).toBeVisible();
+
+  const siteKey = "new-site-key-0123456789";
+  await group("reCAPTCHA").getByRole("button", { name: "Change" }).click();
+  await dialog.getByLabel("Site key").fill(siteKey);
+  await dialog.getByLabel("Secret key", { exact: true }).fill("wrong-secret-0123456789");
+  await dialog.getByRole("button", { name: "Check and save" }).click();
+  await expect(dialog.getByText("Google did not accept these keys")).toBeVisible();
+  await dialog.getByLabel("Secret key", { exact: true }).fill("right-secret-0123456789");
+  await dialog.getByRole("button", { name: "Check and save" }).click();
+  await expect(group("reCAPTCHA").getByText(siteKey)).toBeVisible();
+  expect(sent.at(-1)[1].token).toBe(`${siteKey}/settings_check`);
+
+  await group("Google sign-in").getByRole("button", { name: "Change" }).click();
+  await expect(dialog.getByText(/signed out once/)).toBeVisible();
+  await dialog.getByLabel("Project ID").fill("Not A Project");
+  await dialog.getByRole("button", { name: "Check with Google and save" }).click();
+  await expect(dialog.getByText(/Copy the project ID/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("an admin can neither see nor open the settings", async ({ page, context, baseURL }) => {
+  const asked = [];
+  const { respond } = serveAccounts(admin);
+  await mockApi({ page, context, baseURL }, (url, request) => {
+    if (url.includes("/config/settings")) asked.push(url);
+    if (url.endsWith("/health")) return { body: { status: "ok", timestamp: "2026-06-01T09:00:00Z", version: "2.1.0", checks: { database: true, redis: true, encryption: "enabled", asyncJobs: "enabled", email: "working" } } };
+    return respond(url, request);
+  }, admin);
+  await page.goto("/admin/system");
+  await expect(page.getByRole("heading", { level: 1, name: "System Health" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await page.goto("/admin/settings");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
+
+for (const isDown of [false, true]) {
+  test(`sign-in works ${isDown ? "when the settings do not load" : "with the saved reCAPTCHA key"}`, async ({ page }) => {
+    const tokens = [];
+    await page.route(/google\.com\/recaptcha\/api\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: fakeRecaptcha }));
+    await page.route(/\/api\//, (route) => {
+      const url = route.request().url();
+      if (url.endsWith("/public-settings")) {
+        return isDown ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { success: true, data: { recaptchaSiteKey: "saved-key" } } });
+      }
+      if (url.endsWith("/auth/login")) tokens.push(route.request().postDataJSON().captchaToken);
+      return route.fulfill({ status: 401, json: { success: false, message: "INVALID_CREDENTIALS" } });
+    });
+    await page.goto("/login");
+    await page.locator("input[name=signInName]").fill("owner@example.test");
+    await page.locator("input[name=password]").fill("Password1!");
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
+    await expect(page.getByText("The sign-in details are incorrect.").first()).toBeVisible();
+    if (isDown) expect(tokens[0]).not.toContain("saved-key");
+    else expect(tokens).toEqual(["saved-key/login"]);
+  });
+}

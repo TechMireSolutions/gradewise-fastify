@@ -45,7 +45,6 @@ describe("Google ID token verification", () => {
   }
 
   beforeEach(() => {
-    vi.stubEnv("FIREBASE_PROJECT_ID", projectId);
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockClear();
   });
@@ -56,7 +55,7 @@ describe("Google ID token verification", () => {
   });
 
   it("accepts a signed token with a verified email", async () => {
-    await expect(verifyGoogleIdToken(createToken({ auth_time: 1_700_000_000 }))).resolves.toEqual({
+    await expect(verifyGoogleIdToken(createToken({ auth_time: 1_700_000_000 }), projectId)).resolves.toEqual({
       email: "student@example.com",
       name: "Student",
       uid: "firebase-user-123",
@@ -66,23 +65,23 @@ describe("Google ID token verification", () => {
 
   it("rejects a token whose email is not verified", async () => {
     await expect(
-      verifyGoogleIdToken(createToken({ email_verified: false }))
+      verifyGoogleIdToken(createToken({ email_verified: false }), projectId)
     ).rejects.toThrow("INVALID_GOOGLE_TOKEN");
   });
 
   it("rejects unsupported signing algorithms and mismatched audiences", async () => {
     await expect(
-      verifyGoogleIdToken(createToken({}, { alg: "none", kid }))
+      verifyGoogleIdToken(createToken({}, { alg: "none", kid }), projectId)
     ).rejects.toThrow("INVALID_GOOGLE_TOKEN");
     await expect(
-      verifyGoogleIdToken(createToken({ aud: "some-other-project" }))
+      verifyGoogleIdToken(createToken({ aud: "some-other-project" }), projectId)
     ).rejects.toThrow("INVALID_GOOGLE_TOKEN");
   });
 
   it("rejects tokens issued in the future", async () => {
     const future = Math.floor(Date.now() / 1000) + 3600;
     await expect(
-      verifyGoogleIdToken(createToken({ iat: future }))
+      verifyGoogleIdToken(createToken({ iat: future }), projectId)
     ).rejects.toThrow("INVALID_GOOGLE_TOKEN");
   });
 });

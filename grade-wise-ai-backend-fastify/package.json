@@ -17,6 +17,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed.ts",
+    "settings:reset": "tsx src/db/reset-settings.ts",
     "db:regrade": "tsx src/db/regrade-past-exams.ts",
     "prompts:check": "tsx src/modules/assessments/check-prompts.ts"
   },

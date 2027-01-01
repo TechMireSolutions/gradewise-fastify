@@ -1,4 +1,5 @@
-import { FaSyncAlt, FaTerminal } from "react-icons/fa";
+import Link from "next/link";
+import { FaCog, FaSyncAlt, FaTerminal } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import { Button } from "@/components/ui/index.js";
@@ -11,6 +12,7 @@ export default function AdminSystemHeader({
   onToggleAutoRefresh,
   onRefresh,
   onOpenDiagnostics,
+  canOpenSettings,
 }) {
   return (
     <PageHeader
@@ -40,6 +42,14 @@ export default function AdminSystemHeader({
         <FaTerminal className="w-3.5 h-3.5" aria-hidden="true" />
         Raw report
       </Button>
+      {canOpenSettings && (
+        <Button asChild variant="secondary" size="sm">
+          <Link href="/admin/settings">
+            <FaCog className="w-3.5 h-3.5" aria-hidden="true" />
+            Settings
+          </Link>
+        </Button>
+      )}
     </PageHeader>
   );
 }

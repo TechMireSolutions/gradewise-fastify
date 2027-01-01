@@ -2,10 +2,11 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { users } from "../../db/schema.js";
 import { generateOneTimeToken, hashOneTimeToken } from "../../utils/crypto.js";
+import { getLimits } from "../config/site-settings.js";
 import { sendInvitationEmail } from "../../utils/email.js";
 import { isAwaitingInvitedStudent } from "../auth/user-accounts.js";
 
-const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Emails one student the link for choosing a password. Does nothing when the
@@ -13,10 +14,11 @@ const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
  */
 export async function sendInvitation(studentId: number): Promise<void> {
   const token = generateOneTimeToken();
+  const { invitationDays } = await getLimits();
   const resetToken = hashOneTimeToken(token);
   const [student] = await db
     .update(users)
-    .set({ resetToken, resetTokenExpires: new Date(Date.now() + INVITATION_TTL_MS), updatedAt: new Date() })
+    .set({ resetToken, resetTokenExpires: new Date(Date.now() + invitationDays * DAY_MS), updatedAt: new Date() })
     .where(and(eq(users.id, studentId), isAwaitingInvitedStudent, isNull(users.stoppedAt)))
     .returning({ name: users.name, email: users.email });
   if (!student?.email) return;

@@ -94,15 +94,15 @@ describe("Config Module Schemas", () => {
     it("validates list of key-value pairs", () => {
       const payload = {
         configs: [
-          { key: "SITE_NAME", value: "GradeWise AI" },
-          { key: "MAX_UPLOAD_MB", value: "25" },
+          { key: "TEXT_GEMINI_KEYS", value: "a,b" },
+          { key: "GRADING_OPENAI_MODEL", value: "gpt" },
         ],
       };
       expect(BulkUpdateConfigsSchema.safeParse(payload).success).toBe(true);
     });
 
-    it("never changes the mail account, which is the super admin's", () => {
-      for (const key of ["EMAIL_USER", "EMAIL_PASS"]) {
+    it("changes AI settings only: the others are the super admin's", () => {
+      for (const key of ["EMAIL_USER", "EMAIL_PASS", "RECAPTCHA_SECRET_KEY", "FIREBASE_PROJECT_ID", "SESSION_HOURS", "ANYTHING"]) {
         expect(BulkUpdateConfigsSchema.safeParse({ configs: [{ key, value: "x" }] }).success).toBe(false);
       }
     });

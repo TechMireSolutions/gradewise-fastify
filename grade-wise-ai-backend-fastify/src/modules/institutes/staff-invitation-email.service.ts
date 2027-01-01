@@ -2,9 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { instituteInvitations, institutes } from "../../db/schema.js";
 import { generateOneTimeToken, hashOneTimeToken } from "../../utils/crypto.js";
+import { getLimits } from "../config/site-settings.js";
 import { sendStaffInvitationEmail } from "../../utils/email.js";
 
-const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Emails someone the link for joining an institute's staff. The link is made here and only its
@@ -26,10 +27,11 @@ export async function sendStaffInvitation(invitationId: number): Promise<void> {
   if (!invitation) return;
 
   const token = generateOneTimeToken();
+  const { invitationDays } = await getLimits();
   const tokenHash = hashOneTimeToken(token);
   await db
     .update(instituteInvitations)
-    .set({ tokenHash, expiresAt: new Date(Date.now() + INVITATION_TTL_MS) })
+    .set({ tokenHash, expiresAt: new Date(Date.now() + invitationDays * DAY_MS) })
     .where(eq(instituteInvitations.id, invitationId));
 
   await sendStaffInvitationEmail(invitation, token);

@@ -16,12 +16,12 @@ const EMAIL_STATES = {
   missing: {
     status: "unhealthy",
     statusLabel: "Not set up",
-    details: "No email can be sent. The super admin sets up the Gmail account on this page.",
+    details: "No email can be sent. The super admin sets up the Gmail account on the Settings page.",
   },
   refused: {
     status: "unhealthy",
     statusLabel: "Login refused",
-    details: "No email can be sent: Gmail refused the login. The super admin creates a new Google App Password and saves it on this page.",
+    details: "No email can be sent: Gmail refused the login. The super admin creates a new Google App Password and saves it on the Settings page.",
   },
   unreachable: {
     status: "unhealthy",
