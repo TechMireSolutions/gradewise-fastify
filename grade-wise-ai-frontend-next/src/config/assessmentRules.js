@@ -6,6 +6,14 @@ export const BLOCK_DIFFICULTIES = [
   { value: "mixed", label: "Mixed (easy to hard)" },
 ];
 
+/** What a block's questions ask of students, from remembering to judging: the backend's `THINKING_LEVELS`. */
+export const THINKING_LEVELS = [
+  { value: "knowledge", label: "Knowledge", hint: "Remember facts, names and definitions." },
+  { value: "understanding", label: "Understanding", hint: "Explain or interpret in their own words." },
+  { value: "application", label: "Application", hint: "Use what they know in a new situation." },
+  { value: "analysis", label: "Analysis and above", hint: "Compare, find causes or errors, and judge." },
+];
+
 /**
  * Limits for building an assessment, used by the form controls and both schemas.
  * They mirror the backend `src/modules/assessments/assessments.schema.ts`.

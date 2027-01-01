@@ -48,10 +48,12 @@ test("prefers localized translation columns when available", () => {
   assert.deepEqual(extractMatchingColumns(question, "ur"), {
     leftItems: ["یونٹ ٹیسٹنگ"],
     rightItems: ["اجزاء کی جانچ"],
+    extraItems: [],
   });
   assert.deepEqual(extractMatchingColumns(question, "all"), {
     leftItems: ["Unit Testing"],
     rightItems: ["Testing components"],
+    extraItems: [],
   });
 });
 
@@ -59,8 +61,9 @@ test("returns empty columns for malformed or missing matching data", () => {
   assert.deepEqual(extractMatchingColumns({ options: ["not json"] }, "en"), {
     leftItems: [],
     rightItems: [],
+    extraItems: [],
   });
-  assert.deepEqual(extractMatchingColumns(null, "en"), { leftItems: [], rightItems: [] });
+  assert.deepEqual(extractMatchingColumns(null, "en"), { leftItems: [], rightItems: [], extraItems: [] });
 });
 
 test("aligns right items to matched left items and drops excess rows", () => {
@@ -103,4 +106,13 @@ test("buildMatchingAnswerMap stores the edited 1-to-1 pair mapping", () => {
   const aligned = alignMatchingRows({ leftItems: left, rightItems: right, correct_answer: answer }, "en");
   assert.deepEqual(aligned.leftItems, left);
   assert.deepEqual(aligned.rightItems, right);
+});
+
+test("keeps extra items of the right column apart from the matches", () => {
+  const right = ["1", "2", "3"];
+  // A teacher's copy has the matches and the extra items, a student's one sorted column.
+  const stored = { options: [JSON.stringify({ leftItems: ["a", "b"], rightItems: ["1", "3"], extraItems: ["2"] })], correct_answer: '{"a":"3","b":"1"}' };
+  assert.deepEqual(alignMatchingRows(stored), { leftItems: ["a", "b"], rightItems: ["3", "1"], extraItems: ["2"] });
+  const shown = alignMatchingRows({ options: [JSON.stringify({ leftItems: ["a", "b"], rightItems: right })] });
+  assert.deepEqual([...shown.rightItems, ...shown.extraItems], right);
 });

@@ -12,6 +12,7 @@ interface Case {
   marking: string | null;
   isTyped: boolean;
   paper: string;
+  settings: string[];
   size: { fields: string[]; min: number; max: number } | null;
 }
 
@@ -24,11 +25,16 @@ describe("the question types agree with the frontend", () => {
     expect([...QUESTION_TYPE_NAMES].sort()).toEqual(cases.map(({ type }) => type).sort());
   });
 
-  it.each(cases)("$type", ({ type, settingsName, seconds, marks, marking, isTyped, paper, size }) => {
+  it.each(cases)("$type", ({ type, settingsName, seconds, marks, marking, isTyped, paper, settings, size }) => {
     const definition = findQuestionType(type);
     expect(definition).toMatchObject({ settingsName, defaults: { seconds, marks }, paper });
     expect(definition?.marking ?? null).toBe(marking);
     expect(Boolean(definition?.isWritten)).toBe(isTyped);
+    const values = { style: "scenario", extraItems: 2, blanks: 3, wordBank: true };
+    const taken = Object.entries(values).filter(
+      ([key, value]) => QuestionBlockSchema.safeParse({ questionType: type, settings: { [key]: value } }).success
+    );
+    expect(taken.map(([key]) => key).sort()).toEqual([...settings].sort());
     expect([exams[`${settingsName}Seconds`]?.default, exams[`${settingsName}Marks`]?.default]).toEqual([seconds, marks]);
 
     const isAccepted = (count: number) =>

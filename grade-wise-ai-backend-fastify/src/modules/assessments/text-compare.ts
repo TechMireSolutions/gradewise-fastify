@@ -4,4 +4,7 @@
 export const toComparable = (text: unknown): string =>
   String(text ?? "").toLowerCase().replace(/[\s\p{P}]+/gu, " ").trim();
 
+/** Typed characters can be stored in two ways, and words can have extra spaces between them. */
+export const toPlainWords = (text: string): string => text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+
 export const asTexts = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);

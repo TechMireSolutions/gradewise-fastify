@@ -74,3 +74,22 @@ test("only a block that is already saved is sent with its id", () => {
   assert.equal(toBlockPayload(makeBlockEntry({ id: 7, question_type: "matching" })).id, 7);
   assert.equal("id" in toBlockPayload(makeBlockEntry({ questionType: "matching" })), false);
 });
+
+test("new blocks start with the settings of their type, and saved ones keep having none", () => {
+  const fresh = makeBlockEntry({ questionType: "matching" });
+  assert.deepEqual(toBlockPayload(fresh).settings, { extraItems: 1 });
+  assert.equal(toBlockPayload(makeBlockEntry({ question_type: "matching", settings: null })).settings, null);
+  const changed = changeBlockField(fresh, "questionType", "fill_in_the_blank");
+  assert.deepEqual(changed.settings, { blanks: 1, wordBank: false });
+  assert.equal(toBlockPayload(changed).settings, null);
+});
+
+test("an assertion with a reason is sent with four options, whatever was typed before", () => {
+  const block = { ...makeBlockEntry({ questionType: "multiple_choice" }), numOptions: "", settings: { style: "assertion_reason" } };
+  assert.equal(toBlockPayload(block).numOptions, 4);
+});
+
+test("the thinking level goes to the API and back", () => {
+  assert.equal(toBlockPayload(makeBlockEntry({ question_type: "true_false", thinking_level: "analysis" })).thinkingLevel, "analysis");
+  assert.equal(toBlockPayload(makeBlockEntry({})).thinkingLevel, null);
+});

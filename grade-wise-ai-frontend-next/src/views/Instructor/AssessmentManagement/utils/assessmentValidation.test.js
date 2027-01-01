@@ -167,3 +167,21 @@ test("toggleSuggestion adds a phrase on its own line and takes it out again", ()
   assert.equal(added, "My rule\nUse cases.");
   assert.equal(toggleSuggestion(added, "Use cases."), "My rule");
 });
+
+test("marks are added up per thinking level once a block has one", () => {
+  const block = (questionCount, thinkingLevel) => ({ questionType: "true_false", questionCount, positiveMarks: 1.5, thinkingLevel });
+  const levelsOf = (...blocks) => computeAssessmentSummary({}, blocks).thinkingBreakdown.map(({ label, marks }) => [label, marks]);
+  assert.deepEqual(levelsOf(block(2, ""), block(4)), []);
+  assert.deepEqual(levelsOf(block(2, "analysis"), block(4, ""), block(1, "knowledge"), block(1, "analysis")), [
+    ["Knowledge", 1.5],
+    ["Analysis and above", 4.5],
+    ["Not set", 6],
+  ]);
+});
+
+test("describeBlockFocus names the settings and the thinking level", () => {
+  assert.deepEqual(
+    describeBlockFocus({ questionType: "multiple_choice", settings: { style: "scenario" }, difficulty: "easy", thinkingLevel: "application" }),
+    ["Scenario", "Easy", "Application"]
+  );
+});

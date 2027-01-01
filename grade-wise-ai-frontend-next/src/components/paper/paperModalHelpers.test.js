@@ -7,6 +7,7 @@ import {
   getEditableRows,
   getQuestionProblem,
   normalizeLoadedQuestions,
+  renameInAnswer,
   toPrintedQuestions,
   toSavedQuestions,
 } from "./paperModalHelpers.js";
@@ -72,6 +73,7 @@ test("getEditableRows offers three blank rows for an empty matching question", (
   assert.deepEqual(getEditableRows({}, "en"), {
     leftItems: ["", "", ""],
     rightItems: ["", "", ""],
+    extraItems: [],
   });
 });
 
@@ -95,4 +97,29 @@ test("questions remember their block, and take its marks", () => {
   const [loaded] = normalizeLoadedQuestions([{ question_type: "true_false", question_text: "Q", block_id: 8 }], assessment);
   assert.equal(loaded.blockId, 8);
   assert.equal(toSavedQuestions([loaded])[0].blockId, 8);
+});
+
+test("a word bank and the answers of several blanks survive editing", () => {
+  const loaded = {
+    question_type: "fill_in_the_blank",
+    question_text: "The ____ makes ____.",
+    options: ["salt", "leaf", "sugar", "root"],
+    correct_answer: '["leaf","sugar"]',
+  };
+  const [question] = normalizeLoadedQuestions([loaded]);
+  assert.equal(question.correctAnswer, "leaf | sugar");
+  assert.equal(renameInAnswer(question, "sugar", "starch"), "leaf | starch");
+  const [printed] = toPrintedQuestions([question]);
+  assert.deepEqual(printed.options, loaded.options);
+  assert.equal(printed.correctAnswer, loaded.correct_answer);
+  // One blank can have an answer with a line in it.
+  assert.equal(toPrintedQuestions([{ ...question, questionText: "It is ____.", correctAnswer: "|x|" }])[0].correctAnswer, "|x|");
+});
+
+test("extra items are printed without a match", () => {
+  const loaded = { question_type: "matching", question_text: "Match", left_items: ["a", "b"], right_items: ["1", "2"], extra_items: ["3"], correct_answer: '{"a":"1","b":"2"}' };
+  const [question] = normalizeLoadedQuestions([loaded]);
+  assert.deepEqual(question.extraItems, ["3"]);
+  const [printed] = toPrintedQuestions([{ ...question, extraItems: ["3", " "] }]);
+  assert.deepEqual([printed.rightItems, printed.extraItems, printed.correctAnswer], [["1", "2"], ["3"], '{"a":"1","b":"2"}']);
 });

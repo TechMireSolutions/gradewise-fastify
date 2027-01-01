@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitBlankRuns, parseBlankValues } from "./blankSegments.js";
+import { splitBlankRuns, parseBlankValues, setBlankValue } from "./blankSegments.js";
 
 test("splitBlankRuns", async (t) => {
   await t.test("returns no runs and zero count for empty input", () => {
@@ -49,4 +49,10 @@ test("parseBlankValues", async (t) => {
     assert.deepStrictEqual(parseBlankValues("hydrogen", 2), ["hydrogen", ""]);
     assert.deepStrictEqual(parseBlankValues("", 2), ["", ""]);
   });
+});
+
+test("stores several blanks as a list, and nothing while all are empty", () => {
+  assert.equal(setBlankValue([""], 0, "leaf"), "leaf");
+  assert.equal(setBlankValue(["", ""], 1, "sugar"), '["","sugar"]');
+  assert.equal(setBlankValue(["", "sugar"], 1, ""), "");
 });

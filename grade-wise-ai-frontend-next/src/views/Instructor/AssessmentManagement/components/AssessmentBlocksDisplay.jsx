@@ -23,9 +23,21 @@ function toRow(block) {
     options: sizes.join("/") || "N/A",
     positiveMarks: block.positive_marks ?? block.positiveMarks ?? 1,
     negativeMarks: Math.abs(Number(block.negative_marks ?? block.negativeMarks ?? 0)),
-    focus: describeBlockFocus({ difficulty: block.difficulty, pageFrom: block.page_from, pageTo: block.page_to }),
+    focus: describeBlockFocus({
+      questionType: type,
+      settings: block.settings,
+      difficulty: block.difficulty,
+      thinkingLevel: block.thinking_level,
+      pageFrom: block.page_from,
+      pageTo: block.page_to,
+    }),
     instructions: block.instructions,
-    marking: summarizeMarking({ questionType: type, negativeMarks: block.negative_marks ?? block.negativeMarks, marking: block.marking }),
+    marking: summarizeMarking({
+      questionType: type,
+      negativeMarks: block.negative_marks ?? block.negativeMarks,
+      marking: block.marking,
+      settings: block.settings,
+    }),
   };
 }
 

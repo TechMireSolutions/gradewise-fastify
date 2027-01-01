@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { replaceQuestionApi } from "@/features/assessments/api.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import {
-  MAX_OPTIONS,
   MAX_QUESTIONS,
   createBlankQuestion,
+  getMaxOptions,
   getTypeFields,
   normalizeLoadedQuestions,
+  renameInAnswer,
 } from "../paperModalHelpers.js";
 import { insertQuestion, moveQuestion, withIds } from "../questionOrder.js";
 
@@ -104,17 +105,16 @@ export default function useQuestionEditor({ questions, onChange, language, asses
     changeType: (index, questionType) =>
       update(index, { questionType, ...getTypeFields(questionType, questions[index], language) }),
     changeOption: (index, optionIndex, value) => {
-      const { options, correctAnswer } = questions[index];
-      const wasCorrect = correctAnswer && options[optionIndex] === correctAnswer;
+      const { options } = questions[index];
       update(index, {
         options: options.map((option, i) => (i === optionIndex ? value : option)),
         // The answer is stored as the text of its choice, so it is edited with it.
-        ...(wasCorrect && { correctAnswer: value }),
+        correctAnswer: renameInAnswer(questions[index], options[optionIndex], value),
       });
     },
     addOption: (index) => {
-      const { options } = questions[index];
-      if (options.length < MAX_OPTIONS) update(index, { options: [...options, ""] });
+      const { options, questionType } = questions[index];
+      if (options.length < getMaxOptions(questionType)) update(index, { options: [...options, ""] });
     },
     removeOption: (index, optionIndex) => {
       const { options, correctAnswer } = questions[index];

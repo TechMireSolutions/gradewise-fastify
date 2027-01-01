@@ -7,7 +7,8 @@ import InteractiveMatchingBoard from "@/components/assessments/InteractiveMatchi
 
 export default function MatchingRenderer({ question, onAnswer }) {
   const language = useStudentAssessmentStore((s) => s.language) || "en";
-  const { leftItems, rightItems } = alignMatchingRows(question, language);
+  const { leftItems, rightItems: matchedItems, extraItems } = alignMatchingRows(question, language);
+  const rightItems = [...matchedItems, ...extraItems];
   const matches = parseSavedMatches(question.answer, leftItems, rightItems);
 
   const commitMatches = (nextMap) => {

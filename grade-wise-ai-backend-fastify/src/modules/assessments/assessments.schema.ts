@@ -1,12 +1,33 @@
 import { z } from "zod";
 import { LANGUAGE_CODES } from "../../constants/languages.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
-import { BLOCK_DIFFICULTIES, questionTypeEnum, type BlockMarking } from "../../db/schema.js";
+import {
+  BLOCK_DIFFICULTIES,
+  CHOICE_STYLES,
+  THINKING_LEVELS,
+  questionTypeEnum,
+  type BlockMarking,
+  type BlockSettings,
+} from "../../db/schema.js";
 import { hasTwoDecimals } from "../../schemas/common.js";
 import { MarkingSchema, markingFitsType } from "./marking.js";
+import { findQuestionType } from "./question-types/index.js";
 
 const MAX_BLOCK_INSTRUCTIONS = 1000;
 const PageNumberSchema = z.number().int().min(1).max(10_000).nullish();
+
+/** Every type's settings. `settingsFitType` tells which of them a block may have. */
+const BlockSettingsSchema = z.strictObject({
+  style: z.enum(CHOICE_STYLES).optional(),
+  extraItems: z.number().int().min(0).max(3).optional(),
+  blanks: z.number().int().min(1).max(10).optional(),
+  wordBank: z.boolean().optional(),
+});
+
+function settingsFitType(settings: BlockSettings | null | undefined, questionType: string): boolean {
+  const allowed: readonly string[] = findQuestionType(questionType)?.settings ?? [];
+  return Object.keys(settings ?? {}).every((key) => allowed.includes(key));
+}
 
 /** The marking of a block, which a marking set keeps too. */
 export const markingFields = {
@@ -62,10 +83,16 @@ export const QuestionBlockSchema = z
       .nullish()
       .transform((text) => text || null),
     difficulty: z.enum(BLOCK_DIFFICULTIES).nullish(),
+    thinkingLevel: z.enum(THINKING_LEVELS).nullish(),
+    settings: BlockSettingsSchema.nullish(),
     pageFrom: PageNumberSchema,
     pageTo: PageNumberSchema,
   })
   .superRefine(checkMarking)
+  .refine(({ settings, questionType }) => settingsFitType(settings, questionType), {
+    message: "This question type has no such setting",
+    path: ["settings"],
+  })
   .refine(({ pageFrom, pageTo }) => !pageFrom || !pageTo || pageFrom <= pageTo, {
     message: "The first page cannot come after the last page",
     path: ["pageTo"],
@@ -187,6 +214,7 @@ const PhysicalPaperQuestionSchema = z.object({
   options: z.array(z.string()).optional(),
   leftItems: z.array(z.string()).optional(),
   rightItems: z.array(z.string()).optional(),
+  extraItems: z.array(z.string()).optional(),
   correctAnswer: z.string().optional(),
   marks: z.number().optional(),
 });

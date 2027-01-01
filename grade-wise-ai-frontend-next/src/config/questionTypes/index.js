@@ -19,8 +19,10 @@ import { trueFalse } from "./trueFalse.js";
  * @property {object} [size] the number that a block of this type also asks for. `fields` maps its names in the form to those in the API.
  * @property {{ text: string, className: string }} [info] what the form says instead of asking for a size
  * @property {object} [marking] its one setting, as `{ [setting]: value }`. `choice` is a yes or no.
- * @property {(marking?: object) => boolean} [isMarkedByAi] such answers never lose marks
- * @property {(marking, penalty: number, text: object) => string[]} [getNotes] what makes an answer right, for students
+ * @property {object[]} [settings] choices that only this type has, as `{ name, label, default, options }`. The first of
+ *   the `options`, each `{ value, label, hint?, note?, fixedSize? }`, is what older blocks without settings have.
+ * @property {(rule?: object) => boolean} [isMarkedByAi] such answers never lose marks. `rule` is a block or a question.
+ * @property {(rule, penalty: number, text: object) => string[]} [getNotes] what makes an answer right, for students
  * @property {(block: object) => number} [countGuesses] how many answers a guess chooses from
  * @property {"choices" | "true_false" | "columns" | "lines" | "gap"} paper what is printed under the question
  * @property {boolean} [isTypedAnswer] answered in the student's own words
@@ -52,6 +54,31 @@ export const toSizeFields = ({ fields }, count) => Object.fromEntries(Object.key
 /** The size that a block has: in its first field, or in the other one in old drafts. */
 export const getSize = ({ fields }, block) =>
   Object.keys(fields).map((field) => block[field]).find((value) => value !== null && value !== undefined);
+
+const getSettings = (type) => findQuestionType(type)?.settings ?? [];
+
+/** What a block has chosen for one of its type's settings. */
+export const getSettingOption = ({ name, options }, settings) =>
+  options.find(({ value }) => value === settings?.[name]) ?? options[0];
+
+/** What a new block starts with. */
+export const getDefaultSettings = (type) => Object.fromEntries(getSettings(type).map((setting) => [setting.name, setting.default]));
+
+/** The settings as the API takes them: only what differs from a plain question of the type, or null. */
+export function toPayloadSettings({ questionType, settings }) {
+  const chosen = getSettings(questionType)
+    .map((setting) => [setting.name, getSettingOption(setting, settings).value, setting.options[0].value])
+    .filter(([, value, plain]) => value !== plain);
+  return chosen.length > 0 ? Object.fromEntries(chosen) : null;
+}
+
+/** What makes the questions of a block different from plain ones, in a few words each. */
+export const describeSettings = (type, settings) =>
+  getSettings(type).map((setting) => getSettingOption(setting, settings).note).filter(Boolean);
+
+/** `{ count, text }` when a setting decides the size, so that the form does not ask for it. */
+export const getFixedSize = ({ questionType, settings }) =>
+  getSettings(questionType).map((setting) => getSettingOption(setting, settings).fixedSize).find(Boolean);
 
 /** The dashboard's defaults of every type, by the names they are saved under. */
 export const QUESTION_TYPE_SETTINGS = Object.fromEntries(

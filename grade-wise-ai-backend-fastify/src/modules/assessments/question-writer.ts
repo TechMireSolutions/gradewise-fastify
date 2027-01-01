@@ -20,7 +20,7 @@ import {
 } from "./prompts/question-prompt.js";
 import type { QuestionBlockLike } from "./question-types/types.js";
 import { inGroups, planQuestions } from "./question-batches.js";
-import { finishQuestion, isAsAsked, isUsable, matchReplies } from "./question-checks.js";
+import { completeQuestion, finishQuestion, isAsAsked, isUsable, matchReplies } from "./question-checks.js";
 import { rawQuestionText, type RawQuestion } from "./raw-question.js";
 import type { AssessmentContext } from "./source-context.js";
 import { formatPageLabel } from "./source-pages.js";
@@ -141,6 +141,7 @@ export async function writeQuestions(input: WriteInput): Promise<WrittenQuestion
   const keep = ({ index, block }: QuestionRequest, question: RawQuestion) => {
     if (!isUsable(question, block.questionType, language)) return;
     const text = toComparable(rawQuestionText(question));
+    if (known.has(text)) return;
     const isRepeated = questions.some((other) => other && toComparable(rawQuestionText(other)) === text);
     if (isRepeated || !isAsAsked(question, block, language)) spares[index] ??= question;
     else questions[index] = question;
@@ -157,7 +158,9 @@ export async function writeQuestions(input: WriteInput): Promise<WrittenQuestion
         const fresh = readAiQuestions(raw).filter((question) => !known.has(toComparable(rawQuestionText(question))));
         matchReplies(fresh, asked).forEach((question, i) => {
           const request = asked[i];
-          if (question && request) keep(request, combineTranslations(question, request.block.questionType));
+          if (!question || !request) return;
+          const complete = completeQuestion(question, request.block, language);
+          keep(request, combineTranslations(complete, request.block.questionType));
         });
       } catch (err) {
         error ??= err;

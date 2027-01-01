@@ -6,6 +6,8 @@
  * second one.
  */
 
+import type { BlockSettings } from "../../db/schema.js";
+
 interface TtlPromiseCacheOptions {
   ttlMs: number;
   maxEntries: number;
@@ -108,11 +110,13 @@ export function buildPreviewCacheKey(
     numOptions?: number | null;
     leftCount?: number | null;
     rightCount?: number | null;
+    thinkingLevel?: string | null;
+    settings?: BlockSettings | null;
   }>
 ): string {
   const updated = assessment.updatedAt ? new Date(assessment.updatedAt).getTime() : 0;
   const blockSig = blocks
-    .map((b) => [b.id ?? "", b.questionType, b.questionCount, b.numOptions ?? "", b.leftCount ?? "", b.rightCount ?? ""].join(":"))
+    .map((b) => [b.id ?? "", b.questionType, b.questionCount, b.numOptions ?? "", b.leftCount ?? "", b.rightCount ?? "", b.thinkingLevel ?? "", JSON.stringify(b.settings ?? "")].join(":"))
     .join("|");
   return `${assessment.id}#${language.toLowerCase()}#${updated}#${blockSig}`;
 }

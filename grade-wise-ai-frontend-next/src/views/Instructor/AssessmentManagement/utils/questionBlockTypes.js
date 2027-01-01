@@ -1,4 +1,4 @@
-import { DEFAULT_QUESTION_TYPE, QUESTION_TYPES, toSizeFields } from "../../../../config/questionTypes/index.js";
+import { DEFAULT_QUESTION_TYPE, QUESTION_TYPES, getDefaultSettings, toSizeFields } from "../../../../config/questionTypes/index.js";
 import { getLoadedSettings } from "../../../../lib/publicSettings.js";
 import { getPenalty } from "../../../../utils/markingRules.js";
 import { getDefaultMarking } from "./blockMarking.js";
@@ -52,12 +52,14 @@ export function createBlockForType(type = DEFAULT_QUESTION_TYPE) {
     questionCount: meta.defaultCount,
     durationPerQuestion: meta.defaultDuration,
     ...DEFAULT_SIZES,
+    settings: getDefaultSettings(meta.value),
     positiveMarks: meta.defaultPositiveMarks,
     negativeMarks: meta.defaultNegativeMarks,
     marking: getDefaultMarking(meta.value),
     markingSetId: null,
     instructions: "",
     difficulty: "",
+    thinkingLevel: "",
     pageFrom: "",
     pageTo: "",
   };

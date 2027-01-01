@@ -1,11 +1,9 @@
 /** Grading that needs no AI: exact matches, true/false and matching pairs. */
 import type { GeneratedQuestion, MarkingCriterion, RubricBreakdown, RubricCriterionResult } from "../../db/schema.js";
 import { roundScore } from "../../utils/scores.js";
-import { criterionName, getCriteria, givesMarksPerPair, needsExactWord, splitMarks } from "../assessments/marking.js";
+import { criterionName, getQuestionCriteria, givesMarksPerPair, needsExactWord, splitMarks } from "../assessments/marking.js";
 import { findQuestionType } from "../assessments/question-types/index.js";
-
-/** Typed characters can be stored in two ways, and words can have extra spaces between them. */
-const toPlainWords = (text: string): string => text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+import { toPlainWords } from "../assessments/text-compare.js";
 
 /**
  * Pass 1 (0 LLM tokens): evaluates whether a given student answer matches the
@@ -32,11 +30,29 @@ export interface GradedAnswer {
   rubricBreakdown: RubricBreakdown | null;
 }
 
+type GradedQuestion = Pick<
+  GeneratedQuestion,
+  "questionType" | "correctAnswer" | "positiveMarks" | "negativeMarks" | "marking"
+> & { options?: string[] | null };
+
 export function isOpenEndedQuestion(
-  question: Pick<GeneratedQuestion, "questionType" | "marking">
+  question: Pick<GradedQuestion, "questionType" | "marking" | "options" | "correctAnswer">
 ): boolean {
   return findQuestionType(question.questionType)?.isWritten === true && !needsExactWord(question);
 }
+
+const checkParts = ({ questionType, correctAnswer }: Pick<GradedQuestion, "questionType" | "correctAnswer">, answer: string) =>
+  findQuestionType(questionType)?.checkParts?.(correctAnswer, answer) ?? null;
+
+/** Whether only the AI can tell what an answer is worth. Blanks that are right or empty need no AI. */
+export function needsAiGrading(question: GradedQuestion, answer: string): boolean {
+  if (!isOpenEndedQuestion(question) || !answer.trim() || evaluateAnswer(question, answer)) return false;
+  return checkParts(question, answer)?.some(({ result }) => result === "wrong") ?? true;
+}
+
+/** The parts that the app has judged itself: true for right, false for empty and null for the AI to judge. */
+export const getSettledParts = (question: GradedQuestion, answer: string): Array<boolean | null> | undefined =>
+  checkParts(question, answer)?.map(({ result }) => (result === "wrong" ? null : result === "right"));
 
 export function positiveScore(question: Pick<GeneratedQuestion, "positiveMarks">): number {
   const value = Number(question.positiveMarks ?? 1);
@@ -44,8 +60,8 @@ export function positiveScore(question: Pick<GeneratedQuestion, "positiveMarks">
 }
 
 /** Full marks for every criterion, for a short answer that repeats the model answer. */
-function fullCriteria(question: Pick<GeneratedQuestion, "questionType" | "marking">, maxScore: number): RubricBreakdown | null {
-  const criteria = getCriteria(question);
+function fullCriteria(question: GradedQuestion, maxScore: number): RubricBreakdown | null {
+  const criteria = getQuestionCriteria(question);
   if (criteria.length === 0) return null;
   return { awardedScore: maxScore, maxScore, criteria: toCriterionResults(criteria, splitMarks(criteria, maxScore), maxScore) };
 }
@@ -71,13 +87,7 @@ export function toCriterionResults(criteria: MarkingCriterion[], marks: number[]
  * Deterministic score for an answer using the existing exact-match rules.
  * Objective and legacy exact-match questions never touch the LLM.
  */
-export function deterministicGrade(
-  question: Pick<
-    GeneratedQuestion,
-    "questionType" | "correctAnswer" | "positiveMarks" | "negativeMarks" | "marking"
-  >,
-  answer: string
-): GradedAnswer {
+export function deterministicGrade(question: GradedQuestion, answer: string): GradedAnswer {
   const type = findQuestionType(question.questionType);
   const maxPoints = positiveScore(question);
   const isCorrect = evaluateAnswer(question, answer);
@@ -87,6 +97,16 @@ export function deterministicGrade(
     const pairs = type?.countRight?.(question.correctAnswer, answer);
     const score = !pairs ? 0 : pairs.right > 0 ? roundScore((maxPoints * pairs.right) / pairs.total) : -penalty;
     return { score, isCorrect, rubricBreakdown: null };
+  }
+  const parts = checkParts(question, answer);
+  if (parts && !isCorrect) {
+    const criteria = getQuestionCriteria(question);
+    const shares = splitMarks(criteria, maxPoints);
+    const results = toCriterionResults(criteria, shares.map((share, i) => (parts[i]?.result === "right" ? share : 0)), maxPoints);
+    const earned = roundScore(results.reduce((sum, { marks = 0 }) => sum + marks, 0));
+    const isWrong = earned === 0 && parts.some(({ result }) => result === "wrong");
+    const score = isWrong ? -penalty : earned;
+    return { score, isCorrect, rubricBreakdown: { awardedScore: score, maxScore: maxPoints, criteria: results } };
   }
   // An unreadable key is our fault, never the student's.
   const keyIsReadable = type?.isKeyReadable?.(question.correctAnswer) ?? true;

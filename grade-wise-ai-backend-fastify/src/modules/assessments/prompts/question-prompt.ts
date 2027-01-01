@@ -48,6 +48,20 @@ const DIFFICULTY_GUIDANCE: Record<string, string> = {
   mixed: "mixed (from easy at the first of these questions to hard at the last)",
 };
 
+const THINKING_GUIDANCE: Record<string, string> = {
+  knowledge: "knowledge (remember a fact, name or definition)",
+  understanding: "understanding (explain, interpret or give an example in new words)",
+  application: "application (use the knowledge in a situation that the sources do not describe)",
+  analysis: "analysis or above (compare, find causes or errors, judge with reasons)",
+};
+
+/** With a thinking level, how hard it is says nothing about the kind of thinking any more. */
+function describeDifficulty({ difficulty, thinkingLevel, questionCount }: QuestionBlockLike): string | undefined {
+  // One question cannot be a mix.
+  if (!difficulty || (difficulty === "mixed" && questionCount === 1)) return undefined;
+  return thinkingLevel && difficulty !== "mixed" ? difficulty : DIFFICULTY_GUIDANCE[difficulty];
+}
+
 export const questionId = (index: number): string => `Q${index + 1}`;
 
 /** "Q1–Q5, Q8" */
@@ -109,7 +123,8 @@ function describeRequests(requests: QuestionRequest[], pages: SourcePage[]): str
   const sourceId = (page: SourcePage) => `S${pages.indexOf(page) + 1}`;
   return [...Map.groupBy(requests, ({ block }) => block)]
     .map(([block, own]) => {
-      const difficulty = DIFFICULTY_GUIDANCE[block.difficulty ?? ""];
+      const difficulty = describeDifficulty(block);
+      const thinking = THINKING_GUIDANCE[block.thinkingLevel ?? ""];
       const instructions = block.instructions?.trim();
       const marks = Number(block.positiveMarks ?? QUESTION_BLOCK_DEFAULTS.positiveMarks);
       const criteria = getCriteria(block);
@@ -121,12 +136,12 @@ function describeRequests(requests: QuestionRequest[], pages: SourcePage[]): str
       });
       return [
         `- ${formatQuestionIds(own.map(({ index }) => index))}: ${describeQuestionType(block)}${
-          showsMarks(block.questionType) ? `, ${marks} mark${marks === 1 ? "" : "s"} each` : ""
+          showsMarks(block) ? `, ${marks} mark${marks === 1 ? "" : "s"} each` : ""
         }`,
         criteria.length > 0 &&
           `  Marked on: ${criteria.map((one) => `${criterionName(one)} ${one.weight}%${one.description ? ` (${one.description})` : ""}`).join(", ")}. Give students a chance to earn each of these.`,
-        // One question cannot be a mix.
-        difficulty && !(block.difficulty === "mixed" && block.questionCount === 1) && `  Difficulty: ${difficulty}`,
+        difficulty && `  Difficulty: ${difficulty}`,
+        thinking && `  Thinking level: ${thinking}`,
         instructions && `  Instructions for these questions only: "${instructions}"`,
         ...connected,
       ]
@@ -146,7 +161,7 @@ export function buildQuestionPrompt(input: QuestionPromptInput): QuestionPrompt 
   const sources = buildSources(requests, pages);
   // One example for each different kind of question.
   const examples = [...Map.groupBy(requests, ({ block }) => describeQuestionType(block)).values()].flatMap((same) => same[0] ?? []);
-  const types = [...new Set(requests.map(({ block }) => block.questionType))];
+  const rules = [...new Set(requests.map(({ block }) => questionTypeRule(block)))];
 
   const sections = [
     sources && `SOURCES\n${sources}`,
@@ -158,7 +173,7 @@ export function buildQuestionPrompt(input: QuestionPromptInput): QuestionPrompt 
     existing.length > 0 &&
       `These questions exist already. Do not repeat or reword any of them:\n${existing.map((text) => `- ${text}`).join("\n")}`,
     `QUESTIONS TO WRITE\n${describeRequests(requests, pages)}`,
-    `RULES FOR ${types.length === 1 ? "THIS TYPE" : "THESE TYPES"}\n${types.map((type) => `- ${questionTypeRule(type)}`).join("\n")}`,
+    `RULES FOR ${rules.length === 1 ? "THIS TYPE" : "THESE TYPES"}\n${rules.map((rule) => `- ${rule}`).join("\n")}`,
     `EXAMPLE REPLY (one of each kind; replace everything in <...>)\n{"questions":[${examples
       .map(({ index, block }) => JSON.stringify(exampleQuestion(questionId(index), block, language)))
       .join(",")}]}`,

@@ -37,7 +37,7 @@ function MarkingChoice({ setting, choice, block, index, onChange, disabled }) {
 
 function getPenaltyHint(block) {
   if (getPenalty({ ...block, negativeMarks: 1 }) === 0) return "Answers that the AI marks never lose marks, so this has no effect here.";
-  const ownHint = findQuestionType(block.questionType)?.marking?.getPenaltyHint?.(block.marking);
+  const ownHint = findQuestionType(block.questionType)?.marking?.getPenaltyHint?.(block);
   if (ownHint) return ownHint;
   const fair = getFairPenalty(block);
   return fair === null
@@ -50,7 +50,7 @@ export default function MarkingInputs({ block, index, errors, onChange, onBlur, 
   const posId = `positiveMarks-${index}`;
   const negId = `negativeMarks-${index}`;
   const inputProps = { index, onChange, onBlur, disabled };
-  const { setting, choice } = findQuestionType(block.questionType)?.marking ?? {};
+  const { setting, choice, applies } = findQuestionType(block.questionType)?.marking ?? {};
   const setMarking = (marking) => onChange(index, "marking", marking);
 
   return (
@@ -82,7 +82,7 @@ export default function MarkingInputs({ block, index, errors, onChange, onBlur, 
         >
           <p className="mt-1 text-xs text-muted-foreground text-pretty">{getPenaltyHint(block)}</p>
         </BlockInputField>
-        {choice && <MarkingChoice setting={setting} choice={choice} block={block} index={index} onChange={onChange} disabled={disabled} />}
+        {choice && applies?.(block) !== false && <MarkingChoice setting={setting} choice={choice} block={block} index={index} onChange={onChange} disabled={disabled} />}
       </div>
 
       {setting === "criteria" &&

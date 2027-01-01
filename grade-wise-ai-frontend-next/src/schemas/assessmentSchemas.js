@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CRITERION_KEYS } from "../utils/markingRules.js";
-import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, hasTwoDecimals } from "../config/assessmentRules.js";
+import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, THINKING_LEVELS, hasTwoDecimals } from "../config/assessmentRules.js";
 import { QUESTION_TYPE_NAMES, findQuestionType, getSize } from "../config/questionTypes/index.js";
 import { EXAM_LANGUAGES } from "../utils/translations.js";
 
@@ -76,6 +76,8 @@ export const assessmentSchema = z
               .string()
               .max(LIMITS.MAX_BLOCK_INSTRUCTIONS, `A block's instructions cannot exceed ${LIMITS.MAX_BLOCK_INSTRUCTIONS} characters`)
               .nullish(),
+            settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).nullish(),
+            thinkingLevel: z.enum(THINKING_LEVELS.map(({ value }) => value)).nullish(),
             difficulty: z.enum(BLOCK_DIFFICULTIES.map(({ value }) => value)).nullish(),
             pageFrom: pageNumber,
             pageTo: pageNumber,

@@ -13,7 +13,7 @@ import { PassThrough } from "stream";
 import { loadAssessmentForWriting, requireQuestionBlocks } from "./assessments-common.js";
 import { extractMatchingFromOptions, alignMatchingColumns } from "./matching-pairs.js";
 import { findQuestionType } from "./question-types/index.js";
-import { rawLeftItems, rawRightItems, rawCorrectAnswer, rawQuestionText } from "./raw-question.js";
+import { rawExtraItems, rawLeftItems, rawRightItems, rawCorrectAnswer, rawQuestionText } from "./raw-question.js";
 import { generatePreviewQuestionsWithCoverage } from "./assessments-preview.service.js";
 
 // ─── Physical paper ───────────────────────────────────────────────────────────
@@ -91,12 +91,14 @@ export async function generatePhysicalPaperService(
     const hasColumns = findQuestionType(qType)?.paper === "columns";
     let leftItems = toStringList(rawLeftItems(q));
     let rightItems = toStringList(rawRightItems(q));
+    let extraItems = toStringList(rawExtraItems(q));
 
     if (hasColumns && (!leftItems || !rightItems)) {
       const embedded = extractMatchingFromOptions(parsedOptions);
       if (embedded) {
         leftItems = toStringList(embedded.leftItems) ?? leftItems;
         rightItems = toStringList(embedded.rightItems) ?? rightItems;
+        extraItems = toStringList(embedded.extraItems) ?? extraItems;
         parsedOptions = undefined;
       }
     }
@@ -134,6 +136,7 @@ export async function generatePhysicalPaperService(
       options: parsedOptions,
       leftItems,
       rightItems,
+      extraItems,
       correctAnswer,
       marks: Number(rawMarks),
     };

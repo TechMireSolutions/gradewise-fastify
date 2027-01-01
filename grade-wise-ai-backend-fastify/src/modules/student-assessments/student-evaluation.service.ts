@@ -9,7 +9,7 @@ import {
   type GradedAnswer,
   positiveScore,
   deterministicGrade,
-  isOpenEndedQuestion,
+  needsAiGrading,
 } from "./local-grading.js";
 
 /**
@@ -36,9 +36,8 @@ export async function gradeAnswers(
     if (!question) continue;
 
     const maxPoints = positiveScore(question);
-    const local = deterministicGrade(question, answer);
-    if (!isOpenEndedQuestion(question) || local.isCorrect || !answer.trim()) {
-      grades.set(questionId, local);
+    if (!needsAiGrading(question, answer)) {
+      grades.set(questionId, deterministicGrade(question, answer));
       continue;
     }
 

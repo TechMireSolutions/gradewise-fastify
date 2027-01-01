@@ -10,6 +10,7 @@ import { toDisplayText } from "@/utils/displayText.js";
 import { getQuestionType } from "@/utils/questionTypes.js";
 import FormulaText from "./FormulaText.jsx";
 import InlineBlanks from "./InlineBlanks.jsx";
+import WordBank from "./WordBank.jsx";
 import PreviewAnswer from "./PreviewAnswer.jsx";
 
 function getLocalizedQuestion(question, selectedLanguage) {
@@ -54,6 +55,7 @@ function WrittenQuestion({ question, index, selectedLanguage }) {
   const { runs: blankRuns, blankCount } = findQuestionType(questionType)?.hasBlanksInText
     ? splitBlankRuns(rawQuestionStr)
     : { runs: [], blankCount: 0 };
+  const words = blankCount > 0 && Array.isArray(questionOptions) ? questionOptions : [];
 
   return (
     <div
@@ -70,10 +72,14 @@ function WrittenQuestion({ question, index, selectedLanguage }) {
             <InlineBlanks
               runs={blankRuns}
               values={blankAnswers}
+              words={words}
               label={getExamTranslation(lang, "missingWord")}
               onChange={(blankIdx, value) => setBlankAnswers((prev) => ({ ...prev, [blankIdx]: value }))}
               inputClassName="text-base sm:text-lg"
             />
+            {words.length > 0 && (
+              <WordBank words={words} values={Object.values(blankAnswers)} label={getExamTranslation(lang, "wordBank")} />
+            )}
           </div>
         ) : (
           <p dir={dir} className={cn("text-base sm:text-lg font-semibold text-foreground mb-4 break-words leading-relaxed whitespace-pre-line text-start", examText)}>

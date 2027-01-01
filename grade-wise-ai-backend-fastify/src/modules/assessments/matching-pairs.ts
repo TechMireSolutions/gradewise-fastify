@@ -7,7 +7,7 @@
  * question's `correct_answer` mapping when available.
  */
 
-import { rawLeftItems, rawRightItems } from "./raw-question.js";
+import { rawExtraItems, rawLeftItems, rawRightItems } from "./raw-question.js";
 
 const LANG_ORDER = ["ur", "en", "ar", "fa"] as const;
 const COMBINED_LANG_TAG = /\[(EN|UR|AR|FA)\]/gi;
@@ -63,6 +63,12 @@ function uniqueStrings(items: string[]): string[] {
     result.push(item);
   }
   return result;
+}
+
+/** The extra items of a question, without those that are also the match of something. */
+export function cleanExtraItems(extraItems: unknown, rightItems: unknown): string[] {
+  const matches = new Set(cleanStrings(rightItems).map((item) => item.toLowerCase()));
+  return uniqueStrings(cleanStrings(extraItems)).filter((item) => !matches.has(item.toLowerCase()));
 }
 
 /** Parses an AI `correct_answer` into a left -> right map (case-insensitive lookup). */
@@ -196,6 +202,7 @@ export function alignMatchingColumns(
 export function extractMatchingFromOptions(rawOptions: unknown): {
   leftItems?: unknown;
   rightItems?: unknown;
+  extraItems?: unknown;
 } | null {
   const candidates = Array.isArray(rawOptions)
     ? rawOptions
@@ -216,7 +223,7 @@ export function extractMatchingFromOptions(rawOptions: unknown): {
       const leftItems = rawLeftItems(obj);
       const rightItems = rawRightItems(obj);
       if (Array.isArray(leftItems) || Array.isArray(rightItems)) {
-        return { leftItems, rightItems };
+        return { leftItems, rightItems, extraItems: rawExtraItems(obj) };
       }
     }
   }
@@ -227,6 +234,7 @@ export function extractMatchingFromOptions(rawOptions: unknown): {
 export function extractMatchingFromCorrectAnswer(rawAnswer: unknown): {
   leftItems: string[];
   rightItems: string[];
+  extraItems?: undefined;
 } | null {
   if (!rawAnswer) return null;
   let parsed: unknown = rawAnswer;

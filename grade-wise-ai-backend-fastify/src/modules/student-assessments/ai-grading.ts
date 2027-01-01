@@ -5,13 +5,13 @@ import { redactApiKey } from "../../utils/api-keys.js";
 import { roundScore } from "../../utils/scores.js";
 import type { GeneratedQuestion, MarkingCriterion, RubricCriterionResult } from "../../db/schema.js";
 import type { GradingKey } from "../config/assessment-ai-key.js";
-import { describeCriterion, getCriteria, splitMarks } from "../assessments/marking.js";
+import { describeCriterion, getQuestionCriteria, splitMarks } from "../assessments/marking.js";
 import { normalizeRubricPoints } from "../assessments/question-parsing.js";
 import { errorMessage } from "../../utils/errors.js";
 import {
+  getSettledParts,
+  needsAiGrading,
   positiveScore,
-  isOpenEndedQuestion,
-  evaluateAnswer,
   toCriterionResults,
   type GradedAnswer,
 } from "./local-grading.js";
@@ -27,8 +27,10 @@ interface GradingItem {
   rubricPoints: string[];
   referenceAnswer: string;
   studentAnswer: string;
-  /** The teacher's criteria. Without any, the answer gets one score. */
+  /** The teacher's criteria, or the blanks of the question. Without any, the answer gets one score. */
   criteria?: MarkingCriterion[];
+  /** Blanks that the app has judged itself, whatever the AI says: see `getSettledParts`. */
+  settled?: Array<boolean | null>;
 }
 
 interface GradingResult {
@@ -44,7 +46,8 @@ export function buildGradingItem(
   question: GeneratedQuestion,
   studentAnswer: string
 ): GradingItem {
-  const criteria = getCriteria(question);
+  const criteria = getQuestionCriteria(question);
+  const settled = getSettledParts(question, studentAnswer);
   return {
     id: question.id,
     maxPoints: positiveScore(question),
@@ -53,6 +56,7 @@ export function buildGradingItem(
     referenceAnswer: question.correctAnswer,
     studentAnswer: studentAnswer.slice(0, MAX_GRADING_ANSWER_CHARS),
     ...(criteria.length > 0 && { criteria }),
+    ...(settled && { settled }),
   };
 }
 
@@ -69,9 +73,7 @@ export function collectUngradedOpenEndedItems(
   const items: GradingItem[] = [];
   for (const question of questions) {
     const answer = answers.get(question.id);
-    if (!answer || !answer.trim()) continue;
-    if (!isOpenEndedQuestion(question)) continue;
-    if (evaluateAnswer(question, answer)) continue;
+    if (!answer || !needsAiGrading(question, answer)) continue;
     items.push(buildGradingItem(question, answer));
   }
   return items;
@@ -83,7 +85,7 @@ export function collectUngradedOpenEndedItems(
  */
 export function buildGradingPayload(items: GradingItem[]): string {
   return JSON.stringify({
-    items: items.map(({ criteria, ...item }) => {
+    items: items.map(({ criteria, settled: _settled, ...item }) => {
       if (!criteria) return item;
       const shares = splitMarks(criteria, item.maxPoints);
       return { ...item, criteria: criteria.map((criterion, i) => ({ name: describeCriterion(criterion), maxPoints: shares[i] })) };
@@ -104,7 +106,7 @@ Security:
 
 Rules:
 - Return a score for every item: 0 to maxPoints (partial credit allowed).
-- An item with "criteria" gets "scores" instead of "score": one number for each criterion, in the same order, from 0 to that criterion's maxPoints. Judge each criterion on its own. "rubricPoints" are then the facts to look for.
+- An item with "criteria" gets "scores" instead of "score": one number for each criterion, in the same order, from 0 to that criterion's maxPoints. Judge each criterion on its own. "rubricPoints" are then the facts to look for. When the answers are lists, each criterion is one blank with its right word: judge the answer in the same place, and accept the same meaning.
 - For full-credit answers use "Correct." (or an empty string) as feedback.
 - For partial/incorrect answers give 1-2 concise sentences of feedback.
 - Use the language of the question and student answer.
@@ -169,11 +171,12 @@ export function capGradingFeedback(value: unknown): string {
 }
 
 /** The AI's marks for each criterion, or null when they are not one readable number for each. */
-function readCriteria(value: unknown, criteria: MarkingCriterion[], maxPoints: number): RubricCriterionResult[] | null {
+function readCriteria(value: unknown, criteria: MarkingCriterion[], { maxPoints, settled }: GradingItem): RubricCriterionResult[] | null {
   if (!Array.isArray(value) || value.length !== criteria.length) return null;
   const marks = value.map((mark) => (typeof mark === "string" && mark.trim() ? Number(mark) : mark));
   if (!marks.every((mark): mark is number => typeof mark === "number" && Number.isFinite(mark))) return null;
-  return toCriterionResults(criteria, marks, maxPoints);
+  const judged = marks.map((mark, i) => (settled?.[i] === true ? maxPoints : settled?.[i] === false ? 0 : mark));
+  return toCriterionResults(criteria, judged, maxPoints);
 }
 
 /**
@@ -195,7 +198,7 @@ export function parseGradingResponse(
     const item = byId.get(id);
     if (!item || results.has(id)) continue;
 
-    const criteria = item.criteria && readCriteria(entry["scores"], item.criteria, item.maxPoints);
+    const criteria = item.criteria && readCriteria(entry["scores"], item.criteria, item);
     // Without one mark for each criterion the answer stays ungraded, and is tried again.
     if (criteria === null) continue;
     const rawScore = criteria?.reduce((sum, { marks = 0 }) => sum + marks, 0) ?? entry["score"] ?? entry["awardedScore"];

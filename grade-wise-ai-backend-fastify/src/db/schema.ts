@@ -28,6 +28,23 @@ export const providerEnum = pgEnum("auth_provider", ["manual", "google"]);
 
 /** How hard a block's questions should be. "mixed" goes from easy to hard. */
 export const BLOCK_DIFFICULTIES = ["easy", "medium", "hard", "mixed"] as const;
+/** What a question asks of students, from remembering to judging. The last one covers everything above it too. */
+export const THINKING_LEVELS = ["knowledge", "understanding", "application", "analysis"] as const;
+
+/** The forms a multiple choice question can have. */
+export const CHOICE_STYLES = ["standard", "assertion_reason", "statements", "scenario"] as const;
+export type ChoiceStyle = (typeof CHOICE_STYLES)[number];
+/** What only some question types ask for. Each type names its own in `settings`. */
+export interface BlockSettings {
+  /** Multiple choice. */
+  style?: ChoiceStyle;
+  /** Matching: items in the second column that fit nothing. */
+  extraItems?: number;
+  /** Blanks: how many each question has. */
+  blanks?: number;
+  /** Blanks: students choose from the words given. */
+  wordBank?: boolean;
+}
 
 /** What short answers can be marked on, beside criteria that a teacher names. */
 export const CRITERION_KEYS = ["facts", "explanation", "terms"] as const;
@@ -427,6 +444,9 @@ export const questionBlocks = pgTable(
     /** What the AI is told for this block only. Never shown to students. */
     instructions: text("instructions"),
     difficulty: text("difficulty", { enum: BLOCK_DIFFICULTIES }),
+    thinkingLevel: text("thinking_level", { enum: THINKING_LEVELS }),
+    /** Null, as in older blocks, means a plain question of its type. */
+    settings: jsonb("settings").$type<BlockSettings>(),
     /** The PDF pages the questions come from. Either end may be open. */
     pageFrom: integer("page_from"),
     pageTo: integer("page_to"),

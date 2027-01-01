@@ -2,7 +2,8 @@ import { reorderOptions, stripOwnLetters } from "../option-order.js";
 import { seededRandom, shuffledOutOfOrder } from "../shuffle.js";
 import { getPrintedMatchingColumns, optionLetter, type PrintedMatchingColumns } from "./matching-columns.js";
 import type { LangLabels, PaperQuestion } from "./types.js";
-import { findQuestionType, isKnownQuestionType, QUESTION_TYPE_NAMES } from "../../modules/assessments/question-types/index.js";
+import { areFixedChoices } from "../../modules/assessments/question-types/fixed-choices.js";
+import { findQuestionType, isKnownQuestionType, QUESTION_TYPE_NAMES, QUESTION_TYPES } from "../../modules/assessments/question-types/index.js";
 import type { PaperBody } from "../../modules/assessments/question-types/types.js";
 
 /** A question exactly as one version of the paper prints it. */
@@ -15,6 +16,8 @@ export interface PrintedQuestion {
   marks: number;
   options: string[];
   matching?: PrintedMatchingColumns;
+  /** The words that fit the blanks, with some that do not. */
+  wordBank?: string[];
   /** What the answer key shows. */
   answer?: string;
   /** Place of the correct choice among `options`. */
@@ -35,7 +38,7 @@ const getBody = (type: string) => findQuestionType(type)?.paper;
 const normalize = (value: string) => value.trim().toLowerCase();
 
 function getOptions(q: PaperQuestion, body: PaperBody | undefined, lbl: LangLabels): string[] {
-  if (body === "columns" || body === "lines" || body === "gap") return [];
+  if (body === "columns" || body === "lines") return [];
   const options = stripOwnLetters((q.options ?? []).map((option) => option.trim()));
   if (body !== "true_false") return options;
   const isPlainEnglish = options.every((option) => /^(?:true|false)$/i.test(option));
@@ -71,6 +74,12 @@ function addMissingBlank(text: string): string {
   return hasBlank ? text : text.replace(/\s*([.۔]?)$/, " ________$1");
 }
 
+/** The answers of several blanks, in their order. */
+function listBlankAnswers(answer: string): string {
+  const { checkParts } = QUESTION_TYPES.fill_in_the_blank;
+  return checkParts(answer, "")?.map(({ expected }) => expected).join(" | ") ?? answer;
+}
+
 function printQuestion(q: PaperQuestion, type: string, version: number, lbl: LangLabels) {
   // The same question and version always give the same order, so the paper, its
   // preview and its answer key agree.
@@ -83,11 +92,16 @@ function printQuestion(q: PaperQuestion, type: string, version: number, lbl: Lan
     return { type, body, text, marks: q.marks, options: [], matching, answer: matching.answer };
   }
 
-  const original = getOptions(q, body, lbl);
   const answer = q.correctAnswer?.trim() || undefined;
+  if (body === "gap") {
+    const words = (q.options ?? []).map((word) => word.trim()).filter(Boolean);
+    return { type, body, text, marks: q.marks, options: [], answer: answer && listBlankAnswers(answer), ...(words.length > 1 && { wordBank: words }) };
+  }
+
+  const original = getOptions(q, body, lbl);
   const correct = answer ? findCorrectOption(answer, original, q.options ?? [], body) : -1;
   const options =
-    version > 0 && body === "choices" ? reorderOptions(original, random) : original;
+    version > 0 && body === "choices" && !areFixedChoices(original) ? reorderOptions(original, random) : original;
   if (correct === -1) return { type, body, text, marks: q.marks, options, answer };
 
   const correctText = original[correct]!;

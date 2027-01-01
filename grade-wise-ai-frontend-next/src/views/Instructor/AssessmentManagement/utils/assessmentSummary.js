@@ -1,4 +1,5 @@
-import { ASSESSMENT_LIMITS, BLOCK_DIFFICULTIES } from "../../../../config/assessmentRules.js";
+import { ASSESSMENT_LIMITS, BLOCK_DIFFICULTIES, THINKING_LEVELS } from "../../../../config/assessmentRules.js";
+import { describeSettings } from "../../../../config/questionTypes/index.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getTypeMeta } from "./questionBlockTypes.js";
 
@@ -22,14 +23,15 @@ export function formatDuration(totalSeconds) {
   return remSeconds > 0 ? `${minutes}m ${remSeconds}s` : `${minutes}m`;
 }
 
-/** A block's difficulty and PDF pages in a few words each. */
-export function describeBlockFocus({ difficulty, pageFrom, pageTo }) {
+/** What the questions of a block are like, how hard they are and from which PDF pages, in a few words each. */
+export function describeBlockFocus({ questionType, settings, difficulty, thinkingLevel, pageFrom, pageTo }) {
+  const thinking = THINKING_LEVELS.find(({ value }) => value === thinkingLevel)?.label;
   const level = BLOCK_DIFFICULTIES.find(({ value }) => value === difficulty)?.label;
   let pages = null;
   if (pageFrom && pageTo) pages = Number(pageFrom) === Number(pageTo) ? `PDF page ${pageTo}` : `PDF pages ${pageFrom}–${pageTo}`;
   else if (pageFrom) pages = `PDF page ${pageFrom} onwards`;
   else if (pageTo) pages = `PDF pages 1–${pageTo}`;
-  return [level, pages].filter(Boolean);
+  return [...describeSettings(questionType, settings), level, thinking, pages].filter(Boolean);
 }
 
 /** One block's questions, marks and time. */
@@ -70,6 +72,7 @@ export const hasUsableSource = (formData, blocks) =>
 /** Computes live assessment blueprint statistics, type breakdown, and readiness. */
 export function computeAssessmentSummary(formData, questionBlocks = []) {
   const byType = new Map();
+  const byThinking = new Map();
   const totals = { questions: 0, marks: 0, seconds: 0, penalty: 0 };
 
   for (const block of questionBlocks) {
@@ -84,6 +87,7 @@ export function computeAssessmentSummary(formData, questionBlocks = []) {
     entry.questions += questions;
     entry.marks = roundTwo(entry.marks + marks);
     byType.set(type, entry);
+    byThinking.set(block.thinkingLevel || "", roundTwo((byThinking.get(block.thinkingLevel || "") ?? 0) + marks));
   }
 
   const readiness = {
@@ -102,6 +106,13 @@ export function computeAssessmentSummary(formData, questionBlocks = []) {
     typeBreakdown: [...byType.values()]
       .filter((entry) => entry.questions > 0)
       .map((entry) => ({ ...entry, percent: Math.round((entry.questions / totals.questions) * 100) })),
+    /** Empty until a block has a level. Marks without one are last. */
+    thinkingBreakdown:
+      byThinking.size > (byThinking.has("") ? 1 : 0)
+        ? [...THINKING_LEVELS, { value: "", label: "Not set" }]
+            .filter(({ value }) => byThinking.get(value) > 0)
+            .map(({ value, label }) => ({ value, label, marks: byThinking.get(value) }))
+        : [],
     readiness: { ...readiness, ready: readiness.title && readiness.source && readiness.blocks },
   };
 }

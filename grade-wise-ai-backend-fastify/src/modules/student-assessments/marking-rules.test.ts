@@ -57,6 +57,38 @@ describe("blanks", () => {
   });
 });
 
+describe("several blanks", () => {
+  const blanks = (partial: Partial<GeneratedQuestion> = {}) =>
+    question({ questionType: "fill_in_the_blank", correctAnswer: '["leaf","sugar"]', marking: { acceptsSameMeaning: true }, ...partial });
+  const gradeOf = async (answer: unknown, partial?: Partial<GeneratedQuestion>) =>
+    (await gradeAnswers([blanks(partial)], new Map([[1, JSON.stringify(answer)]]))).get(1);
+
+  it("need no AI when each one is right or empty", async () => {
+    expect(await gradeOf(["Leaf", " sugar"])).toMatchObject({ score: 2, isCorrect: true });
+    expect(await gradeOf(["leaf", ""])).toMatchObject({
+      score: 1,
+      isCorrect: false,
+      rubricBreakdown: { criteria: [{ criterion: "1. leaf", marks: 1, maxMarks: 1 }, { criterion: "2. sugar", marks: 0, maxMarks: 1 }] },
+    });
+    expect(await gradeOf(["", ""])).toMatchObject({ score: 0, isCorrect: false });
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it("let the AI judge only the words that differ", async () => {
+    generateContent.mockResolvedValue('{"results":[{"id":1,"scores":[0,1]}]}');
+    expect(await gradeOf(["leaf", "glucose"])).toMatchObject({ score: 2, isCorrect: true });
+    generateContent.mockResolvedValue('{"results":[{"id":1,"scores":[1,1]}]}');
+    expect(await gradeOf(["", "glucose"])).toMatchObject({ score: 1, isCorrect: false });
+  });
+
+  it("with a word bank need no AI, and lose marks only when none is right", async () => {
+    const options = ["salt", "leaf", "sugar", "root"];
+    expect(await gradeOf(["leaf", "salt"], { options })).toMatchObject({ score: 1 });
+    expect(await gradeOf(["salt", "leaf"], { options })).toMatchObject({ score: -0.5, isCorrect: false });
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+});
+
 describe("short answers with criteria", () => {
   const short = question({
     questionType: "short_answer",

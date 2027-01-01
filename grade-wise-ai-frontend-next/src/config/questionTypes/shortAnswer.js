@@ -20,7 +20,7 @@ export const shortAnswer = {
     default: [{ key: "facts", weight: 50 }, { key: "explanation", weight: 30 }, { key: "terms", weight: 20 }],
   },
   isMarkedByAi: () => true,
-  getNotes: (marking, penalty, text) => (marking?.criteria ? [] : [text.modelAnswer]),
+  getNotes: ({ marking }, penalty, text) => (marking?.criteria ? [] : [text.modelAnswer]),
   isTypedAnswer: true,
   paper: "lines",
 };

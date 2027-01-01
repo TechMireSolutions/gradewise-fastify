@@ -12,7 +12,7 @@ import { rawCorrectAnswer, rawQuestionText } from "./raw-question.js";
  *
  *   npm run prompts:check
  *
- * Needs a TEXT_..._KEYS value in .env or a key saved in the app. Makes 4 to 12
+ * Needs a TEXT_..._KEYS value in .env or a key saved in the app. Makes 8 to 24
  * paid AI calls.
  */
 const PAGES = [
@@ -36,6 +36,12 @@ const BLOCKS: QuestionBlockLike[] = [
     marking: { criteria: [{ key: "facts", weight: 50 }, { key: "explanation", weight: 30 }, { key: "terms", weight: 20 }] },
   },
   { questionType: "fill_in_the_blank", questionCount: 1 },
+  { questionType: "multiple_choice", questionCount: 2, settings: { style: "assertion_reason" }, thinkingLevel: "analysis" },
+  { questionType: "multiple_choice", questionCount: 1, settings: { style: "statements" }, thinkingLevel: "understanding" },
+  { questionType: "multiple_choice", questionCount: 1, settings: { style: "scenario" }, thinkingLevel: "application" },
+  { questionType: "fill_in_the_blank", questionCount: 1, settings: { blanks: 3 } },
+  { questionType: "fill_in_the_blank", questionCount: 1, settings: { blanks: 2, wordBank: true } },
+  { questionType: "matching", questionCount: 1, leftCount: 3, settings: { extraItems: 2 } },
 ];
 const SLOTS = BLOCKS.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
 
@@ -53,9 +59,9 @@ for (const language of LANGUAGE_CODES) {
     const verdict = !question ? "NOT WRITTEN" : isAsAsked(question, block, language) ? "ok" : "NOT AS ASKED";
     console.log(`\nQ${i + 1} ${block.questionType}: ${verdict}`);
     if (question) {
-      const { options, left_items: left, right_items: right, rubric_points: points } = question;
+      const { options, left_items: left, right_items: right, extra_items: extra, rubric_points: points } = question;
       console.log(String(rawQuestionText(question)));
-      for (const list of [options, left, right, points]) if (Array.isArray(list)) console.log(`  ${list.join("  |  ")}`);
+      for (const list of [options, left, right, extra, points]) if (Array.isArray(list)) console.log(`  ${list.join("  |  ")}`);
       console.log(`  Answer: ${String(rawCorrectAnswer(question) ?? "the rows above")}`);
     }
     if (verdict !== "ok") hasFailed = true;

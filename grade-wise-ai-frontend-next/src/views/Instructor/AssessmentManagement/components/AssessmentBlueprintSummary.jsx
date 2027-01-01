@@ -159,6 +159,25 @@ export default function AssessmentBlueprintSummary({
         </div>
       )}
 
+      {summary.thinkingBreakdown.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold text-muted-foreground">Marks per thinking level</h3>
+          <dl className="flex flex-wrap gap-2">
+            {summary.thinkingBreakdown.map(({ value, label, marks }) => (
+              <div
+                key={value}
+                className="flex gap-1.5 rounded-md border border-border bg-input px-2.5 py-1 text-xs font-medium text-secondary-foreground"
+              >
+                <dt>{label}:</dt>
+                <dd className="tabular-nums">
+                  {marks} ({Math.round((marks / summary.totalMarks) * 100)}%)
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+
       {hasSubmitted && <FormErrorSummary errors={errors} />}
     </section>
   );

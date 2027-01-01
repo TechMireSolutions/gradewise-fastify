@@ -62,6 +62,22 @@ describe("Word papers", () => {
     }
   });
 
+  it("print statements on their own lines, a word bank and the extra items", async () => {
+    const question = { questionNumber: 1, marks: 2 };
+    const questions = [
+      { ...question, questionText: "Which are correct?\nI. One\nII. Two\nIII. Three", questionType: "multiple_choice", options: ["I only", "I and II only"], correctAnswer: "I only" },
+      { ...question, questionText: "A ____ and a ____.", questionType: "fill_in_the_blank", options: ["salt", "leaf", "sugar", "root"], correctAnswer: '["leaf","sugar"]' },
+      { ...question, questionText: "Match", questionType: "matching", leftItems: ["Cat", "Dog"], rightItems: ["Meow", "Bark"], extraItems: ["Quack"], correctAnswer: '{"Cat":"Meow","Dog":"Bark"}' },
+    ];
+    const paper = await read({ questions });
+    expect(paper.xml).toMatch(/<w:br\/>|I\. One<\/w:t>/);
+    expect(paper.lines).toContain("Choose from these words: salt, leaf, sugar, root");
+    expect(paper.all).toContain("Quack");
+    const key = await read({ questions }, generateAnswerKeyDocx);
+    expect(key.all).toContain("leaf | sugar");
+    expect(key.all).not.toContain("Quack");
+  });
+
   it("never contain the answers", async () => {
     const { parts } = await read();
     for (const [name, content] of Object.entries(parts)) {

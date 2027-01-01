@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { assertionChoices } from "../../modules/assessments/question-types/fixed-choices.js";
 import { LABELS } from "./types.js";
 import { buildPaperVersion, cleanQuestionText } from "./versions.js";
 
@@ -71,6 +72,24 @@ describe("buildPaperVersion", () => {
     expect(cleanQuestionText("سوال ۲: کیوں؟ (5 نمبر)")).toBe("کیوں؟");
     expect(cleanQuestionText("Q1 profits rose by how much?")).toBe("Q1 profits rose by how much?");
     expect(cleanQuestionText("3.5 is which kind of number?")).toBe("3.5 is which kind of number?");
+  });
+
+  it("never moves the choices of an assertion with a reason", () => {
+    const choices = [...assertionChoices("ur")];
+    const fixed = [mcq("Assertion: a\nReason: b", choices, choices[2]!)];
+    for (const version of [0, 1, 2, 3]) {
+      const [question] = buildPaperVersion(fixed, version, lbl).flatMap((section) => section.questions);
+      expect(question?.options).toEqual(choices);
+      expect(question?.answer).toBe(`C. ${choices[2]}`);
+    }
+  });
+
+  it("prints a word bank, and lists the answers of several blanks", () => {
+    const question = { questionNumber: 1, questionText: "The ____ makes ____.", questionType: "fill_in_the_blank", marks: 2 };
+    const print = (extra: object) => buildPaperVersion([{ ...question, ...extra }], 1, lbl)[0]?.questions[0];
+    const options = ["salt", "leaf", "sugar", "root"];
+    expect(print({ options, correctAnswer: '["leaf","sugar"]' })).toMatchObject({ wordBank: options, answer: "leaf | sugar", options: [] });
+    expect(print({ correctAnswer: "leaf" })).not.toHaveProperty("wordBank");
   });
 
   it("adds a blank only where there is none", () => {

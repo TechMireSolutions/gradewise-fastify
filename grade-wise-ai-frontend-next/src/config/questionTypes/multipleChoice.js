@@ -22,6 +22,35 @@ export const multipleChoice = {
     max: LIMITS.MAX_OPTIONS,
     default: 4,
   },
-  countGuesses: ({ numOptions }) => Number(numOptions),
+  settings: [
+    {
+      name: "style",
+      label: "Question style",
+      default: "standard",
+      options: [
+        { value: "standard", label: "Standard", hint: "One question with its choices." },
+        {
+          value: "assertion_reason",
+          label: "Assertion and reason",
+          note: "Assertion and reason",
+          hint: "Students decide whether two statements are true, and whether the second explains the first.",
+          fixedSize: { count: 4, text: "Every question has the same four choices, always in the same order." },
+        },
+        {
+          value: "statements",
+          label: "Statements I, II, III",
+          note: "Statements I, II, III",
+          hint: "Students decide which of three statements are correct, such as “I and III only”.",
+        },
+        {
+          value: "scenario",
+          label: "Scenario",
+          note: "Scenario",
+          hint: "Each question starts with a short situation. Give students more time to read.",
+        },
+      ],
+    },
+  ],
+  countGuesses: ({ numOptions, settings }) => (settings?.style === "assertion_reason" ? 4 : Number(numOptions)),
   paper: "choices",
 };
