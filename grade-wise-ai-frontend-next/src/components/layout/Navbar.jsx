@@ -85,6 +85,8 @@ function Navbar() {
   const brandHref = getBrandHref(user);
   const { institutes } = useMyInstitutes();
   const navLinks = getNavItems(user, pathname, institutes);
+  // The menu of the admins: tighter, and with icons only from xl upward, so that it fits beside the logo.
+  const isLongMenu = navLinks.length > 6;
   const activeRole = user && getActiveDashboardRole(user.role, pathname);
   const canSwitch = getDashboardRoles(user?.role).length > 1;
   const roleLabel = user ? (ROLE_LABELS[user.role] ?? user.role) : "";
@@ -136,14 +138,18 @@ function Navbar() {
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-[13px] font-medium transition duration-200 whitespace-nowrap min-h-11",
+                      "flex items-center gap-1.5 px-2 py-2 rounded-lg text-[13px] font-medium transition duration-200 whitespace-nowrap min-h-11",
+                      !isLongMenu && "xl:px-3 xl:text-sm",
                       focusRing,
                       isActive
                         ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
                     )}
                   >
-                    <NavIcon iconKey={link.iconKey} className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />
+                    <NavIcon
+                      iconKey={link.iconKey}
+                      className={cn("w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0", isLongMenu && "hidden xl:block")}
+                    />
                     <span>{link.name}</span>
                   </Link>
                 );

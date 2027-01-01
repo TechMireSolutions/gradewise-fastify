@@ -90,12 +90,14 @@ for (const [rank, role] of LOWEST_FIRST.entries()) {
 }
 
 test("the switcher works with the keyboard and fits every width", async ({ page, context, baseURL }) => {
-  await mockApi({ page, context, baseURL }, emptyApi, superAdmin);
-  for (const width of [1024, 1280, 1440]) {
+  await mockApi({ page, context, baseURL }, emptyApi, { ...superAdmin, name: "Muhammad Abdul Rahman Siddiqui" });
+  // Windows and Linux show a scrollbar of up to 17px that takes room from the page. A Mac hides it.
+  for (const [width, scrollbar] of [[1024, 0], [1024, 17], [1280, 0], [1280, 17], [1440, 0]]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/admin/dashboard");
     const switcher = page.getByRole("button", { name: /Switch dashboard/ });
     await expect(switcher).toBeVisible();
+    await page.evaluate((space) => { document.documentElement.style.paddingInlineEnd = `${space}px`; }, scrollbar);
     const overflow = await page.evaluate(() => {
       const header = document.querySelector("header > div > div");
       const last = document.querySelector('header button[aria-label="Logout"]').getBoundingClientRect();
@@ -107,9 +109,9 @@ test("the switcher works with the keyboard and fits every width", async ({ page,
         overlap: brand.right - first.left,
       };
     });
-    expect(overflow.page, `page at ${width}`).toBeLessThanOrEqual(0);
-    expect(overflow.end, `header at ${width}`).toBeLessThanOrEqual(1);
-    expect(overflow.overlap, `brand at ${width}`).toBeLessThanOrEqual(0);
+    expect(overflow.page, `page at ${width}, scrollbar ${scrollbar}`).toBeLessThanOrEqual(0);
+    expect(overflow.end, `header at ${width}, scrollbar ${scrollbar}`).toBeLessThanOrEqual(1);
+    expect(overflow.overlap, `brand at ${width}, scrollbar ${scrollbar}`).toBeLessThanOrEqual(0);
   }
   const switcher = page.getByRole("button", { name: /Switch dashboard/ });
   await switcher.press("Enter");
