@@ -5,6 +5,7 @@ import useExamActions from "@/hooks/useExamActions.js";
 import { useInstituteStaff } from "@/hooks/useInstitutes.js";
 import { FormDialog } from "@/components/ui/index.js";
 import { subjectSchema } from "@/schemas/examSchemas.js";
+import usePublicSettings from "@/hooks/usePublicSettings.js";
 import { toSubjectForm, toSubjectRequest } from "@/utils/exams.js";
 import { INSTITUTE_ROLE_LABELS } from "@/utils/institutes.js";
 
@@ -40,7 +41,7 @@ export default function SubjectDialog({ exam, subject, onClose }) {
   const { save } = useExamActions();
   const { isShared } = exam;
   // The schema asks for a teacher only when the form has one to choose.
-  const { teacherId, ...ownValues } = toSubjectForm(subject);
+  const { teacherId, ...ownValues } = toSubjectForm(subject, usePublicSettings().exams.passPercent);
 
   const render = (teachers) => (
     <FormDialog

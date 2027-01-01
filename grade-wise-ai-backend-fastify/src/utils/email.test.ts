@@ -52,7 +52,7 @@ describe("email problems", () => {
     await expect(sendPasswordResetEmail("student@example.com", "Sara", "secret-token")).rejects.toThrow("550");
 
     const logged = String(log.mock.calls[0]?.[0]);
-    expect(logged).toContain("Reset your GradeWise AI password");
+    expect(logged).toContain("Reset your Gradewise AI password");
     expect(logged).toContain("EENVELOPE");
     expect(logged).toContain("mailbox unavailable");
     expect(logged).not.toMatch(/student@example|secret-token|the-app-password/);

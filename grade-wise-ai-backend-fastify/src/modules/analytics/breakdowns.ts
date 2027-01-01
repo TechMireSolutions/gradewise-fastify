@@ -3,7 +3,7 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { assessments, exams, instituteClasses, institutes, users } from "../../db/schema.js";
 import { signInNameColumn } from "../auth/sign-in-name.js";
-import { averageOf, figureColumns, LOW_SCORE_PERCENT, type Results } from "./results.js";
+import { averageOf, figureColumns, type Results } from "./results.js";
 
 /** Newest first. */
 export const byAssessment = (results: Results) =>
@@ -56,9 +56,9 @@ const studentRows = (results: Results) =>
 
 export const byStudent = (results: Results) => studentRows(results).orderBy(asc(users.name), asc(users.id));
 
-/** Students with a low average, lowest first. */
-export const needingHelp = (results: Results, limit = 10) =>
+/** Students whose average is below `weakPercent` of the settings, lowest first. */
+export const needingHelp = (results: Results, weakPercent: number, limit = 10) =>
   studentRows(results)
-    .having(sql`${averageOf(results)} < ${LOW_SCORE_PERCENT}`)
+    .having(sql`${averageOf(results)} < ${weakPercent}`)
     .orderBy(asc(averageOf(results)), asc(users.name))
     .limit(limit);

@@ -17,6 +17,7 @@ import { isStudentAttempt, isUsedAttempt } from "../analytics/shared.js";
 import { examWindowColumns } from "../assessments/exam-window.js";
 import { signInNameColumn } from "../auth/sign-in-name.js";
 import { hasStudiedAt, type Requester } from "../institutes/institute-access.js";
+import { getExamSettings } from "../config/site-settings.js";
 import { isAttemptExpired, resolveForcedEnd } from "../student-assessments/attempt-timing.js";
 import { loadExam } from "./exam-access.js";
 import { average, computeExamResult, rankByClass, type SubjectWork } from "./exam-result.js";
@@ -114,6 +115,7 @@ async function loadWork(subjects: LoadedSubject[], now: Date): Promise<Map<numbe
     .where(and(inArray(assessmentAttempts.assessmentId, [...byId.keys()]), isStudentAttempt, isUsedAttempt))
     .orderBy(desc(assessmentAttempts.completedAt), desc(assessmentAttempts.id));
 
+  const { graceSeconds } = await getExamSettings();
   for (const attempt of attempts) {
     const subject = byId.get(attempt.assessmentId);
     if (!subject) continue;
@@ -129,7 +131,7 @@ async function loadWork(subjects: LoadedSubject[], now: Date): Promise<Map<numbe
       // Nobody closes an attempt that was left behind until its student comes back.
       const isClosed = subject.closesAt !== null && subject.closesAt <= now;
       const start = attempt.writtenAt && attempt.writtenAt > attempt.startedAt ? attempt.writtenAt : attempt.startedAt;
-      const isExpired = isAttemptExpired(start, attempt.durationSeconds, now, undefined, resolveForcedEnd(attempt.closesAt, subject));
+      const isExpired = isAttemptExpired(start, attempt.durationSeconds, now, graceSeconds, resolveForcedEnd(attempt.closesAt, subject));
       if (!isExpired && (attempt.durationSeconds > 0 || !isClosed)) work.isRunning = true;
     }
   }

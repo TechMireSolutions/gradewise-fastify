@@ -54,7 +54,7 @@ export function secondsUntil(deadlineAt, now = Date.now()) {
   return Math.max(0, Math.ceil((deadlineAt - now) / 1000));
 }
 
-/** Wait before each automatic submission; the server accepts late ones for two minutes. */
+/** Wait before each automatic submission; the server accepts late ones for 30 seconds or more (`graceSeconds`). */
 export function autoSubmitDelayMs(failedTries) {
   return Math.min(10_000, failedTries * 2_000);
 }

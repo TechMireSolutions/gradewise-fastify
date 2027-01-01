@@ -1,3 +1,4 @@
+import SiteName from "@/components/SiteName.jsx";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing } from "@/lib/ui.js";
 import { useEffect, useState } from "react";
@@ -97,7 +98,7 @@ function Login() {
       <div className={cn(card, "p-5 sm:p-8")}>
         <AuthCardHeader
           title="Sign in"
-          subtitle="Sign in to your Gradewise AI account"
+          subtitle={<>Sign in to your <SiteName /> account</>}
         />
 
         {rememberedAccounts.length > 0 ? (

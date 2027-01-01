@@ -1,3 +1,4 @@
+import SiteName from "@/components/SiteName.jsx";
 import { btn, btnLg, heroTitle } from "@/lib/ui.js";
 import Link from "next/link";
 import { FaCheck } from "react-icons/fa";
@@ -55,7 +56,7 @@ export default function HomeHero({ user }) {
             Every exam marked, every mark explained
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-secondary-foreground text-pretty">
-            Instructors build the exam. Each student sits their own version, and Gradewise AI marks it and
+            Instructors build the exam. Each student sits their own version, and <SiteName /> marks it and
             says why each mark was given.
           </p>
           {user ? <SignedInActions user={user} /> : <VisitorActions />}

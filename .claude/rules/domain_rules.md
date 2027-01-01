@@ -32,7 +32,7 @@ trigger: glob
 ## Roles
 
 - Each role can do everything the roles below it can, on the server and in every lower dashboard. Lower roles never gain anything from this. The order is defined once per app: `hasRole` in backend `constants/roles.ts` and frontend `config/roles.js`. Use it for access instead of comparing roles.
-- `super_admin`: there is exactly one (a unique index). Works in the same dashboard (`/admin`) and with the same rights as an admin, and is the only one who manages admins, sees and changes the Settings page (`/admin/settings`: mail account, limits and times, contact, reCAPTCHA, Google sign-in), which could lock people out or redirect their sign-in, erases personal data and hands the role over (`handOverService`; never by a role change).
+- `super_admin`: there is exactly one (a unique index). Works in the same dashboard (`/admin`) and with the same rights as an admin, and is the only one who manages admins, sees and changes the Settings page (`/admin/settings`: mail account, limits and times, sign-in protection, exam defaults, site name and contact, reCAPTCHA, Google sign-in), which could lock people out or redirect their sign-in, erases personal data and hands the role over (`handOverService`; never by a role change).
 - `admin`: manages instructors, students, institutes, AI provider keys and system health, and may manage every instructor's assessments. Sees other admins and the super admin but never changes them. Lists show their own first; `scope=all` (admins only) shows everyone's with the owner's name.
 - `instructor`: own assessments, enrollment and analytics; registers students. For private work finds only their own students: those they registered or already teach. Others only by exact email address (import). Never sees who registered a student, nor other instructors' assessments or results.
 - `student`: enrolled assessments and own results only.
@@ -60,7 +60,7 @@ trigger: glob
 ## Assessments
 
 - An assessment has a title, AI directives, language, `maxAttempts` (default 1), optional public source links and one or more question blocks. There are no file uploads: links are public PDFs (Google Drive or any website), Google Docs or web pages.
-- Block defaults: 5 questions, 60 seconds each, +1 mark, -0.25 for a wrong answer.
+- What the form of a new assessment starts with (time and marks per question type, marks lost, attempts, pass mark) comes from the settings. Changing them never changes an existing assessment.
 - Types: `multiple_choice` (4 options), `short_answer`, `fill_in_the_blank`, `true_false`, `matching` (3 left, 4 right).
 - A block may have its own AI `instructions`, `difficulty` and PDF page range (`page_from`, `page_to`). The question prompt includes them; they add to the whole-exam prompt and win over it, for that block only. The whole-exam prompt is optional with a link or when every block has instructions. A page range without readable pages falls back to all of the content with a warning: it must never stop an exam.
 - Links: `classifySourceLink` (backend `utils/google-links.ts`) and `getSourceLinkKind` (frontend `utils/sourceLinks.js`) are the same rules, tested with the same `google-links.cases.json`: change both. Everything reads links through `source-links.ts`, so "Check" in the form and exam generation always agree. A failed link is reported to the instructor with its reason, never only logged, and never blocks saving.
@@ -73,7 +73,7 @@ trigger: glob
 - After changing a prompt, run `npm run prompts:check` in the backend and read the questions. It uses the real AI and costs a little.
 - Saving an edit keeps the ids of existing blocks (saved papers point to them) and their order in `question_blocks.position`. `assessments.revision` guards against replacing someone else's edit: a stale one gets 409, and leaving it out replaces on purpose.
 - Marks have at least 0.01 and at most two decimals.
-- `assessment_templates` and `assessment_drafts` are private to their owner. A template never keeps the title or links. There is one draft per instructor; it is deleted when the assessment is created and after 30 days. Never keep drafts in browser storage: computers are shared.
+- `assessment_templates` and `assessment_drafts` are private to their owner. A template never keeps the title or links. There is one draft per instructor; it is deleted when the assessment is created and after `draftDays` of the settings. Never keep drafts in browser storage: computers are shared.
 - Assessments can be edited and deleted even after students have taken them. Deleting also removes enrollments, attempts, questions and answers in one transaction, and the UI must warn first (`AssessmentDeleteModal`).
 - Students are enrolled in bulk through `POST /api/assessments/:id/enrollments`, which skips those already enrolled. Its undo never removes a student who has started the exam.
 - Many students are registered at once through `POST /api/students/import` (500 per request, 1,000 new accounts per person per day unless the settings say otherwise), privately or, for managers, into an institute and a class. Accounts and enrollments are saved together, and existing accounts are never changed. `POST /api/students/reissue` works only for students who have never signed in and whom this instructor registered privately or this institute registered: anything wider would let someone take over an account. The one exception is `mayGetNewSignIn`: the institute's owner and admins may always give a new password to its current students without email, who have no other way to recover.
@@ -102,7 +102,7 @@ trigger: glob
 ## Taking an exam
 
 - Each attempt gets its own generated questions. Students must be enrolled and within `maxAttempts`. Reopening resumes the open attempt.
-- The server owns the clock (`attempt-timing.ts`). Late submissions are rejected and the attempt is closed.
+- The server owns the clock (`attempt-timing.ts`). Submissions later than `graceSeconds` of the settings are rejected and the attempt is closed.
 - Never send correct answers, rubrics, the AI prompt, block AI settings or source links to a student before submission.
 
 ## Grading

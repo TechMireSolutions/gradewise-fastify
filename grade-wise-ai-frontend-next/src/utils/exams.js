@@ -4,16 +4,14 @@ import { getSignInName } from "./signInName.js";
 
 /** Exams made of several assessments ("subjects"). No React here. */
 
-const DEFAULT_PASS_PERCENT = "40";
-
 /** The two times of the subject form, each as the text that `assessmentSchedule.js` reads. */
 export const readSubjectTimes = (values) => ({
   opensAt: joinLocalTime({ date: values.opensAt, time: values["opensAt-time"] }),
   closesAt: joinLocalTime({ date: values.closesAt, time: values["closesAt-time"] }),
 });
 
-/** What the subject form starts with: a saved subject, or an empty one. */
-export function toSubjectForm(subject) {
+/** What the subject form starts with: a saved subject, or an empty one with the default pass mark. */
+export function toSubjectForm(subject, defaultPassPercent) {
   const [opens, closes] = [subject?.opensAt, subject?.closesAt].map((time) => splitLocalTime(toLocalTime(time)));
   return {
     title: subject?.title ?? "",
@@ -22,7 +20,7 @@ export function toSubjectForm(subject) {
     "opensAt-time": opens.time,
     closesAt: closes.date,
     "closesAt-time": closes.time,
-    passPercent: subject ? String(subject.passPercent ?? "") : DEFAULT_PASS_PERCENT,
+    passPercent: subject ? String(subject.passPercent ?? "") : String(defaultPassPercent),
   };
 }
 

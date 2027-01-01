@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ASSESSMENT_LIMITS } from "../../../../config/assessmentRules.js";
 import { toggleSuggestion } from "./aiSuggestions.js";
+import { makeBlockEntry } from "./assessmentFormValues.js";
 import { ASSESSMENT_PRESETS } from "./assessmentPresets.js";
 import { computeAssessmentSummary, describeBlockFocus, formatDuration, hasUsableSource } from "./assessmentSummary.js";
 import { getFieldKey, getPageRangeWarning, validateAssessmentBuilder } from "./assessmentValidation.js";
@@ -85,14 +86,14 @@ test("every preset in ASSESSMENT_PRESETS passes validation with title and prompt
         maxAttempts: preset.maxAttempts,
         externalLinks: [],
       },
-      preset.blocks
+      preset.blocks.map(makeBlockEntry)
     );
     assert.strictEqual(result.valid, true, `Preset ${preset.id} failed: ${JSON.stringify(result.errors)}`);
   }
 });
 
 test("a link that can never be read is an error, and not a source", () => {
-  const { blocks } = ASSESSMENT_PRESETS[0];
+  const blocks = ASSESSMENT_PRESETS[0].blocks.map(makeBlockEntry);
   const form = { title: "Physics", prompt: "", maxAttempts: 1, externalLinks: [DRIVE_FOLDER] };
   assert.equal(hasUsableSource(form, blocks), false);
   assert.deepEqual(Object.keys(validateAssessmentBuilder(form, blocks).errors), ["prompt", "external-link-0"]);

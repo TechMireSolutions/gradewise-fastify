@@ -1,7 +1,5 @@
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 
-export const SUBMISSION_GRACE_SECONDS = 120;
-
 export interface ExamWindow {
   opensAt: Date | null;
   closesAt: Date | null;
@@ -55,8 +53,9 @@ export function resolveEffectiveStartTime(
 export function isAttemptExpired(
   startedAt: Date | string,
   totalDurationSeconds: number,
-  now: Date = new Date(),
-  graceSeconds: number = SUBMISSION_GRACE_SECONDS,
+  now: Date,
+  /** How late answers may arrive after the time is up, from the settings. */
+  graceSeconds: number,
   forcedEnd: Date | null = null
 ): boolean {
   if (forcedEnd && now.getTime() > forcedEnd.getTime() + graceSeconds * 1000) return true;

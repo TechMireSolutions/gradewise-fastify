@@ -53,7 +53,7 @@ export async function submitAssessmentService(
   }
 
   const rules = await loadExamRules(assessmentId);
-  if (isExamExpired(attempt, questions, rules)) {
+  if (await isExamExpired(attempt, questions, rules)) {
     await abandonAttempt(attemptId);
     throw new AppError(
       "ATTEMPT_EXPIRED",

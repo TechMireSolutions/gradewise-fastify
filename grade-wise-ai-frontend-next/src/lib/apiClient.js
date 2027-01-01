@@ -135,6 +135,8 @@ apiClient.interceptors.response.use(
       "/auth/forgot-password",
       "/auth/change-password",
       "/auth/logout",
+      // Loaded on every page, also by visitors.
+      "/public-settings",
     ];
 
     const isAuthFree = authFreeEndpoints.some((endpoint) =>

@@ -1,3 +1,4 @@
+import { getLoadedSettings } from "../lib/publicSettings.js";
 import { getCellHooks, setReportFonts, writeText } from "./reportText.js";
 
 export const BRAND = [67, 24, 255];
@@ -11,7 +12,8 @@ export const GRAY = [100, 100, 100];
 export async function createReport({ text, isRtl = false, heading }) {
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF();
-  const font = await setReportFonts(doc, text, isRtl);
+  const { siteName } = getLoadedSettings().contact;
+  const font = await setReportFonts(doc, `${siteName} ${text}`, isRtl);
   const cellStyles = {
     ...(font && { font, fontStyle: "normal" }),
     ...(isRtl && { halign: "right" }),
@@ -45,13 +47,13 @@ export async function createReport({ text, isRtl = false, heading }) {
     const pageCount = doc.internal.getNumberOfPages();
     for (let page = 1; page <= pageCount; page++) {
       doc.setPage(page);
-      write(`${labels.page} ${page} ${labels.of} ${pageCount} - ${labels.generatedBy}`, 105, 290, 10, [150, 150, 150], { align: "center" });
+      write(`${labels.page} ${page} ${labels.of} ${pageCount} - ${labels.generatedBy.replace("{site}", siteName)}`, 105, 290, 10, [150, 150, 150], { align: "center" });
     }
     doc.save(fileName);
   };
 
   doc.setFillColor(...BRAND);
   doc.rect(0, 0, 210, 40, "F");
-  writeLine(heading, 25, 22, [255, 255, 255]);
+  writeLine(`${siteName} - ${heading}`, 25, 22, [255, 255, 255]);
   return { doc, inReadingOrder, writeLine, addTable, finish };
 }

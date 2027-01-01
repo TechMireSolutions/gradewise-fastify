@@ -35,7 +35,7 @@ trigger: glob
 - Open every session with `issueSession()` (`utils/session.ts`), which gives the token and its cookie the same length. The token carries a credential fingerprint, so a password change ends other sessions. `clearAuthCookie()` on logout also clears that account's remember cookie.
 - Email verification and reset tokens are stored only as hashes (`generateOneTimeToken`, `hashOneTimeToken`).
 - Imported students start unverified: with no password (invited by email) or with `temporaryPasswordExpires` set (password handed out). `isAwaitingFirstSignIn` in `user-accounts.ts` is the one definition. A temporary password never opens a session: `loginService` returns a one-time `resetId` for choosing a new one. Only its hash is stored; never log it.
-- `perAccountLimit()` limits sign-in tries per account beside the wider per-IP limit, because a class shares one address.
+- `perAccountLimit()` limits sign-in tries per account beside the wider per-IP limit, because a class shares one address. Both take their numbers from `getProtection()`.
 - One-click sign-in needs the httpOnly `gradewise_remember_<userId>` cookie (`utils/remember-token.ts`). Knowing an email or id is never enough.
 - `users.email` can be null (students without email). Show people by `signInName` (`signInNameColumn` in lists, `getSignInName()` for one account), and never use an email address as the key of an account.
 - Google sign-in: the client sends `{ idToken }`; verify with `verifyGoogleIdToken()` and `getGoogleProjectId()`. Google ids (`users.uid`) differ in every Firebase project, so changing the project clears them, and `googleAuthService` links each account again by its verified email.
@@ -47,7 +47,7 @@ trigger: glob
 
 ## Settings
 
-- What the super admin changes in the dashboard is listed once, in `config/site-settings.ts` (limits and times, contact, reCAPTCHA, Google sign-in), and read through it: `getLimits()`, `getRecaptchaSecret()`, `getGoogleProjectId()`. A saved value in `system_configs` wins over the environment, then comes the default. Never read those variables or repeat those numbers elsewhere. Keys count only as a complete group.
+- What the super admin changes in the dashboard is listed once, in `config/site-settings.ts` (`NUMBER_GROUPS`: limits and times, sign-in protection, exams; then name and contact, reCAPTCHA, Google sign-in), and read through it: `getLimits()`, `getProtection()`, `getExamSettings()`, `getSiteName()`, `getRecaptchaSecret()`, `getGoogleProjectId()`. A saved value in `system_configs` wins over the environment, then comes the default. Never read those variables or repeat those numbers elsewhere. Keys count only as a complete group. A new number needs its line in `NUMBER_GROUPS` and in the frontend `numberCards.js`.
 - Keys that could lock people out are saved only after they have worked once. `npm run settings:reset -- <group>` on the server is the way back.
 - `GET /api/public-settings` is open to everyone: never add a secret. `isAiSetting` is the allowlist of what admins read and change through the general `/api/config` routes.
 - Secrets that protect the database, addresses and safety switches (`SKIP_CAPTCHA`, `TRUSTED_PROXIES`, `FRONTEND_URL`) stay in the environment.

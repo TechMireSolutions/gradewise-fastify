@@ -1,18 +1,33 @@
 import { z } from "zod";
+import { hasTwoDecimals } from "../config/assessmentRules.js";
 import { requiredEmailField } from "./fields.js";
 
-/** `bounds`: `{ [name]: { min, max } }` from the server. */
-export const getLimitsSchema = (bounds) =>
+/** `bounds`: `{ [name]: { min, max, decimals } }` from the server. */
+export const getNumbersSchema = (bounds) =>
   z.object(
     Object.fromEntries(
-      Object.entries(bounds).map(([name, { min, max }]) => {
-        const message = `Enter a whole number from ${min} to ${max}`;
-        return [name, z.coerce.number(message).int(message).min(min, message).max(max, message)];
+      Object.entries(bounds).map(([name, { min, max, decimals }]) => {
+        const message = `Enter a ${decimals ? "" : "whole "}number from ${min} to ${max}`;
+        const number = z.string().trim().min(1, message).pipe(z.coerce.number(message).min(min, message).max(max, message));
+        return [name, decimals ? number.refine(hasTwoDecimals, "Use at most two decimals") : number.refine(Number.isInteger, message)];
       })
     )
   );
 
+/** The same rule as on the server: no new question may start with marks that cannot be saved. */
+export const getExamsSchema = (bounds) =>
+  getNumbersSchema(bounds).refine(
+    (exams) => exams.wrongAnswerMarks <= Math.min(exams.multipleChoiceMarks, exams.trueFalseMarks, exams.matchingMarks),
+    { path: ["wrongAnswerMarks"], message: "Not more than the marks for multiple choice, true or false and matching" }
+  );
+
 export const contactSchema = z.object({
+  siteName: z
+    .string()
+    .trim()
+    .min(2, "Enter the name")
+    .max(40, "Use at most 40 characters")
+    .regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&'’-]*$/u, "Use letters, numbers and spaces"),
   supportEmail: requiredEmailField,
   companyName: z.string().trim().min(2, "Enter the name").max(100, "Use at most 100 characters"),
 });

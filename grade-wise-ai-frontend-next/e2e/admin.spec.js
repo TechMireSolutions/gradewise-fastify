@@ -184,16 +184,28 @@ test("the System page says why no email is sent", async ({ page, context, baseUR
   await expect(page.getByRole("heading", { name: "All services are working" })).toBeVisible();
 });
 
+const EXAM_DEFAULTS = {
+  multipleChoiceSeconds: 60, multipleChoiceMarks: 1, trueFalseSeconds: 30, trueFalseMarks: 1, fillBlankSeconds: 45, fillBlankMarks: 1,
+  matchingSeconds: 90, matchingMarks: 2, shortAnswerSeconds: 120, shortAnswerMarks: 2, wrongAnswerMarks: 0, attempts: 1,
+  passPercent: 40, weakPercent: 60, graceSeconds: 120,
+};
+const numbers = (values, decimals = 0) => ({
+  values,
+  bounds: Object.fromEntries(Object.keys(values).map((name) => [name, { min: 0, max: 1000, decimals }])),
+  isSaved: false,
+});
 const siteSettings = () => ({
   limits: {
-    values: { invitationsPerDay: 400, newStudentsPerDay: 1000, sessionHours: 24, rememberDays: 30, temporaryPasswordDays: 30, invitationDays: 7, resetLinkHours: 1 },
+    values: { invitationsPerDay: 400, newStudentsPerDay: 1000, sessionHours: 24, idleMinutes: 60, rememberDays: 30, temporaryPasswordDays: 30, invitationDays: 7, resetLinkHours: 1, draftDays: 30 },
     bounds: {
       invitationsPerDay: { min: 1, max: 2000 }, newStudentsPerDay: { min: 1, max: 10000 }, sessionHours: { min: 1, max: 168 }, rememberDays: { min: 1, max: 90 },
-      temporaryPasswordDays: { min: 1, max: 90 }, invitationDays: { min: 1, max: 30 }, resetLinkHours: { min: 1, max: 24 },
+      temporaryPasswordDays: { min: 1, max: 90 }, invitationDays: { min: 1, max: 30 }, resetLinkHours: { min: 1, max: 24 }, idleMinutes: { min: 5, max: 480 }, draftDays: { min: 7, max: 180 },
     },
     isSaved: false,
   },
-  contact: { values: null, isSaved: false },
+  protection: numbers({ triesPerAccount: 10, signInsPerAddress: 100, quickSignInsPerAddress: 20, signUpsPerAddress: 10, captchaPercent: 40 }),
+  exams: numbers(EXAM_DEFAULTS, 2),
+  contact: { values: {}, isSaved: false },
   recaptcha: { siteKey: null, isSaved: false, isOnServer: true },
   google: { projectId: "grade-wise-ai-v2", isSaved: false, isOnServer: true },
 });
@@ -257,10 +269,10 @@ test("the super admin changes the settings, and wrong keys are not saved", async
   const { respond } = serveAccounts(superAdmin);
   await page.route(/google\.com\/recaptcha\/api\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: fakeRecaptcha }));
   await mockApi({ page, context, baseURL }, (url, request) => {
-    if (url.endsWith("/public-settings")) return { contact: settings.contact.values };
+    if (url.endsWith("/public-settings")) return { contact: settings.contact.values, exams: settings.exams.values };
     const [, group] = url.match(/\/config\/settings(?:\/(\w+))?$/) ?? [];
     if (!url.includes("/config/settings")) return respond(url, request);
-    if (request.method() === "DELETE") settings.contact = { values: null, isSaved: false };
+    if (request.method() === "DELETE") settings.contact = { values: {}, isSaved: false };
     if (request.method() === "PUT") {
       const body = request.postDataJSON();
       sent.push([group, body]);
@@ -286,13 +298,40 @@ test("the super admin changes the settings, and wrong keys are not saved", async
   await expect(group("Limits and times").getByText("8 hours")).toBeVisible();
   expect(sent[0][1]).toMatchObject({ sessionHours: 8, invitationsPerDay: 400 });
 
-  await group("Contact details").getByRole("button", { name: "Change" }).click();
+  await group("Name and contact").getByRole("button", { name: "Change" }).click();
+  await dialog.getByLabel("Site name").fill("City <School>");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Use letters, numbers and spaces")).toBeVisible();
+  await dialog.getByLabel("Site name").fill("City School");
   await dialog.getByLabel("Support email").fill("help@school.test");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("contentinfo").getByText("help@school.test")).toBeVisible();
-  await group("Contact details").getByRole("button", { name: "Use the default" }).click();
+  await expect(page.getByRole("link", { name: "City School" }).first()).toBeVisible();
+  await group("Name and contact").getByRole("button", { name: "Use the default" }).click();
   await dialog.getByRole("button", { name: "Use the default" }).click();
   await expect(page.getByRole("contentinfo").getByText("support@gradewiseai.com")).toBeVisible();
+
+  await group("Sign-in protection").getByRole("button", { name: "Change" }).click();
+  await dialog.getByLabel("New accounts per address").fill("60");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(group("Sign-in protection").getByText("60", { exact: true })).toBeVisible();
+
+  await group("Exams").getByRole("button", { name: "Change" }).click();
+  await dialog.getByLabel("Marks lost for a wrong answer").fill("1.5");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText(/Not more than the marks/)).toBeVisible();
+  await dialog.getByLabel("Marks lost for a wrong answer").fill("0.25");
+  await dialog.getByLabel("Multiple choice, time (seconds)").fill("75");
+  await dialog.getByLabel("Attempts").fill("3");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(group("Exams").getByText("75 seconds")).toBeVisible();
+
+  // A new assessment starts from them without loading the page again.
+  await page.evaluate(() => window.next.router.push("/instructor/assessments/create"));
+  await expect(page.getByLabel("Number of Attempts")).toHaveValue("3");
+  await expect(page.locator("#duration-0")).toHaveValue("75");
+  await expect(page.locator("#negativeMarks-0")).toHaveValue("-0.25");
+  await page.goBack();
 
   const siteKey = "new-site-key-0123456789";
   await group("reCAPTCHA").getByRole("button", { name: "Change" }).click();

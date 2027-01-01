@@ -6,9 +6,9 @@ import {
   settleBlockField,
   toBlockPayload,
 } from "./assessmentFormValues.js";
-import { QUESTION_TYPE_META } from "./questionBlockTypes.js";
+import { getTypeMeta } from "./questionBlockTypes.js";
 
-const meta = QUESTION_TYPE_META.multiple_choice;
+const meta = getTypeMeta("multiple_choice");
 
 test("negative marks are never above zero", () => {
   const settle = (value) =>
@@ -34,7 +34,7 @@ test("changing the type switches only an untouched duration", () => {
   const block = makeBlockEntry({ questionType: "multiple_choice" });
   assert.equal(
     changeBlockField(block, "questionType", "matching").durationPerQuestion,
-    QUESTION_TYPE_META.matching.defaultDuration
+    getTypeMeta("matching").defaultDuration
   );
   const edited = { ...block, durationPerQuestion: 777 };
   assert.equal(changeBlockField(edited, "questionType", "matching").durationPerQuestion, 777);

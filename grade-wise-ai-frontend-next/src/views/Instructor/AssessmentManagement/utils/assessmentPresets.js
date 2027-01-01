@@ -1,20 +1,5 @@
-import { getTypeMeta } from "./questionBlockTypes.js";
-
-/** A preset's question block: the type's defaults plus what the preset changes. */
-function presetBlock(questionType, questionCount, overrides = {}) {
-  const meta = getTypeMeta(questionType);
-  return {
-    questionType,
-    questionCount,
-    durationPerQuestion: meta.defaultDuration,
-    numOptions: meta.numOptions,
-    leftCount: meta.leftCount,
-    rightCount: meta.rightCount,
-    positiveMarks: meta.defaultPositiveMarks,
-    negativeMarks: meta.defaultNegativeMarks,
-    ...overrides,
-  };
-}
+/** A preset's question block. What it leaves out is the default of its type when it is applied. */
+const presetBlock = (questionType, questionCount, overrides) => ({ questionType, questionCount, ...overrides });
 
 export const ASSESSMENT_PRESETS = [
   {

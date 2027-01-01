@@ -1,3 +1,4 @@
+import SiteName from "@/components/SiteName.jsx";
 import LegalPage from "./LegalPage.jsx";
 import { CompanyName, TimeSetting } from "./SettingText.jsx";
 import SupportEmailLink from "./SupportEmailLink.jsx";
@@ -5,7 +6,7 @@ import SupportEmailLink from "./SupportEmailLink.jsx";
 const summary = (
   <>
     <p>
-      <CompanyName /> (&quot;we&quot;, &quot;us&quot;) operates Gradewise AI. This policy explains what
+      <CompanyName /> (&quot;we&quot;, &quot;us&quot;) operates <SiteName />. This policy explains what
       we collect, why, who receives it and the choices you have.
     </p>
     <ul>
@@ -160,7 +161,7 @@ const sections = [
     title: "Children",
     content: (
       <p>
-        Gradewise AI is not for children under 13. Students under 18 need the agreement of a parent, guardian or school. If
+        <SiteName /> is not for children under 13. Students under 18 need the agreement of a parent, guardian or school. If
         a younger child has an account, please tell us so that we can close it and remove the child&apos;s personal data.
       </p>
     ),

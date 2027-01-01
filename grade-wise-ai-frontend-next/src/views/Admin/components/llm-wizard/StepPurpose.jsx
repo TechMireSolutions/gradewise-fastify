@@ -1,5 +1,6 @@
 "use client";
 
+import SiteName from "@/components/SiteName.jsx";
 import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
@@ -48,7 +49,7 @@ export default function StepPurpose({
           Choose API Purpose
         </h3>
         <p className="text-sm text-muted-foreground mt-1 text-pretty">
-          Select the primary educational workload where this LLM will be utilized in GradeWise AI.
+          Select the primary educational workload where this LLM will be utilized in <SiteName />.
         </p>
       </div>
 

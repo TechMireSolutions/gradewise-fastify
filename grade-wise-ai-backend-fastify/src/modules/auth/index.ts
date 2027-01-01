@@ -1,3 +1,4 @@
+import { getProtection } from "../config/site-settings.js";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { requireInstructor, requireSignIn } from "../../hooks/guards.js";
@@ -58,7 +59,7 @@ export default async function authModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
 
   f.post("/signup", {
-    config: { rateLimit: perIpRateLimit(10) },
+    config: { rateLimit: perIpRateLimit(async () => (await getProtection()).signUpsPerAddress) },
     schema: { body: SignupSchema },
   }, async (request, reply) => {
     await verifyCaptcha(request.body.captchaToken);
@@ -84,9 +85,9 @@ export default async function authModule(app: FastifyInstance) {
   f.post("/login", {
     // A whole class signs in from one school address, so the strict limit counts
     // tries for one account and the address itself gets a wider one.
-    config: { rateLimit: perIpRateLimit(100) },
+    config: { rateLimit: perIpRateLimit(async () => (await getProtection()).signInsPerAddress) },
     schema: { body: LoginSchema },
-    preHandler: perAccountLimit(app, 10),
+    preHandler: perAccountLimit(app, async () => (await getProtection()).triesPerAccount),
   }, async (request, reply) => {
     await verifyCaptcha(request.body.captchaToken);
     const result = await loginService(request.body);
@@ -109,7 +110,7 @@ export default async function authModule(app: FastifyInstance) {
   });
 
   f.post("/google-auth", {
-    config: { rateLimit: perIpRateLimit(20) },
+    config: { rateLimit: perIpRateLimit(async () => (await getProtection()).quickSignInsPerAddress) },
     schema: { body: GoogleAuthSchema },
   }, async (request, reply) => {
     const user = await googleAuthService(request.body);
@@ -123,7 +124,7 @@ export default async function authModule(app: FastifyInstance) {
   });
 
   f.post("/remembered-login", {
-    config: { rateLimit: perIpRateLimit(20) },
+    config: { rateLimit: perIpRateLimit(async () => (await getProtection()).quickSignInsPerAddress) },
     schema: { body: RememberedLoginSchema },
   }, async (request, reply) => {
     const { userId } = request.body;

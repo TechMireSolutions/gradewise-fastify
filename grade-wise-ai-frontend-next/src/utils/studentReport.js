@@ -26,7 +26,7 @@ export async function downloadStudentReport({ user, details }) {
   const { inReadingOrder, writeLine, addTable, finish } = await createReport({
     text: [summary.title, user?.name, ...questionRows.flat()].join(" "),
     isRtl,
-    heading: `Gradewise AI - ${labels.heading}`,
+    heading: labels.heading,
   });
 
   writeLine(`${labels.assessment}: ${summary.title}`, 55, 16, BLACK);

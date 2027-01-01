@@ -13,7 +13,7 @@ import { page, pageInner } from "@/lib/ui.js";
 import ContactCard from "./components/settings/ContactCard.jsx";
 import EmailAccountCard from "./components/settings/EmailAccountCard.jsx";
 import GoogleCard from "./components/settings/GoogleCard.jsx";
-import LimitsCard from "./components/settings/LimitsCard.jsx";
+import NumbersCard from "./components/settings/NumbersCard.jsx";
 import RecaptchaCard from "./components/settings/RecaptchaCard.jsx";
 
 /** Only for the super admin: what used to need a change on the server. */
@@ -48,10 +48,14 @@ export default function AdminSettings() {
         </PageHeader>
         {settings ? (
           <div className="grid items-start gap-6 lg:grid-cols-2">
-            <LimitsCard limits={settings.limits} onChange={handleChange} />
             <div className="grid gap-6">
+              <NumbersCard group="limits" settings={settings.limits} onChange={handleChange} />
               <EmailAccountCard userId={user.id} />
+              <NumbersCard group="protection" settings={settings.protection} onChange={handleChange} />
+            </div>
+            <div className="grid gap-6">
               <ContactCard contact={settings.contact} onChange={handleChange} />
+              <NumbersCard group="exams" settings={settings.exams} onChange={handleChange} />
             </div>
             <RecaptchaCard recaptcha={settings.recaptcha} onChange={handleChange} />
             <GoogleCard google={settings.google} user={user} onChange={handleChange} />

@@ -1,4 +1,5 @@
 import { ASSESSMENT_LIMITS as LIMITS } from "../../../../config/assessmentRules.js";
+import { getLoadedSettings } from "../../../../lib/publicSettings.js";
 import { makeBlockEntry, makeLinkEntry, settleNumber, toBlockPayload } from "./assessmentFormValues.js";
 import { parseLocalTime, toApiTime, toLocalTime } from "./assessmentSchedule.js";
 import { createBlockForType } from "./questionBlockTypes.js";
@@ -8,6 +9,8 @@ import { createBlockForType } from "./questionBlockTypes.js";
  * and how it becomes a request, a draft or a filled-in template. No React here.
  */
 
+export const getDefaultAttempts = () => getLoadedSettings().exams.attempts;
+
 const NO_SCHEDULE = { opensAt: "", closesAt: "", endsAtClose: true };
 
 /**
@@ -15,7 +18,7 @@ const NO_SCHEDULE = { opensAt: "", closesAt: "", endsAtClose: true };
  * institute as text, or null while the instructor has not chosen. Only new assessments have one.
  */
 export const createEmptyValues = () => ({
-  formState: { title: "", prompt: "", maxAttempts: 1, ...NO_SCHEDULE, audience: null },
+  formState: { title: "", prompt: "", maxAttempts: getDefaultAttempts(), ...NO_SCHEDULE, audience: null },
   linkEntries: [makeLinkEntry()],
   questionBlocks: [createBlockForType("multiple_choice")],
   appliedTemplate: null,
@@ -46,7 +49,7 @@ export function toSubmission({ formState, linkEntries, questionBlocks }) {
     title: formState.title.trim(),
     prompt: formState.prompt.trim(),
     language: "en",
-    maxAttempts: settleNumber(formState.maxAttempts, 1),
+    maxAttempts: settleNumber(formState.maxAttempts, getDefaultAttempts()),
     opensAt: toApiTime(formState.opensAt),
     closesAt: toApiTime(formState.closesAt),
     endsAtClose: formState.endsAtClose !== false,
@@ -81,7 +84,7 @@ export function fromDraftContent(content) {
     formState: {
       title: String(formState?.title || ""),
       prompt: String(formState?.prompt || ""),
-      maxAttempts: formState?.maxAttempts ?? 1,
+      maxAttempts: formState?.maxAttempts ?? getDefaultAttempts(),
       opensAt: parseLocalTime(formState?.opensAt) ? formState.opensAt : "",
       closesAt: parseLocalTime(formState?.closesAt) ? formState.closesAt : "",
       endsAtClose: formState?.endsAtClose !== false,
@@ -108,7 +111,7 @@ export const isWorthKeeping = (values) =>
 export function applyTemplate(values, { id, prompt, maxAttempts, blocks }) {
   const { formState, appliedTemplate: last } = values;
   const isPromptFree = !formState.prompt.trim() || formState.prompt === last?.prompt;
-  const areAttemptsFree = Number(formState.maxAttempts) === (last?.maxAttempts ?? 1);
+  const areAttemptsFree = Number(formState.maxAttempts) === (last?.maxAttempts ?? getDefaultAttempts());
   return {
     ...values,
     formState: {

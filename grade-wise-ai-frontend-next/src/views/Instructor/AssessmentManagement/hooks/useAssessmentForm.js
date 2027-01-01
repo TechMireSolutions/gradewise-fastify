@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import {
   applyTemplate as fillFromTemplate,
   createEmptyValues,
+  getDefaultAttempts,
   isWorthKeeping,
   toSubmission,
 } from "../utils/assessmentFormData.js";
@@ -107,7 +108,7 @@ export default function useAssessmentForm() {
   const handleFieldBlur = (inputId) => {
     markTouched(inputId);
     if (inputId === "maxAttempts") {
-      setFormState((prev) => ({ ...prev, maxAttempts: settleNumber(prev.maxAttempts, 1) }));
+      setFormState((prev) => ({ ...prev, maxAttempts: settleNumber(prev.maxAttempts, getDefaultAttempts()) }));
     }
     const [, linkIndex] = /^external-link-(\d+)$/.exec(inputId) ?? [];
     if (linkIndex) linkChecks.checkOnce(linkEntries[Number(linkIndex)]?.url ?? "");

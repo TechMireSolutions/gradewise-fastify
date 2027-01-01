@@ -1,6 +1,7 @@
 import AnalyticsTable from "@/components/analytics/AnalyticsTable.jsx";
 import { CLASS_COLUMNS, STUDENT_CLASS_COLUMN, STUDENT_COLUMN, TITLE_COLUMN } from "@/components/analytics/assessmentColumns.jsx";
 import { FIGURE_COLUMNS, formatPercent, STUDENT_COUNT_COLUMN } from "@/utils/analytics.js";
+import usePublicSettings from "@/hooks/usePublicSettings.js";
 import { QUESTION_TYPE_META } from "@/views/Instructor/AssessmentManagement/utils/questionBlockTypes.js";
 
 const WHOSE_COLUMN = { header: "For", value: ({ instituteName }) => instituteName ?? "Private" };
@@ -12,11 +13,12 @@ const WEAKEST_COLUMNS = [
 ];
 
 export default function TeacherTables({ summary }) {
+  const { weakPercent } = usePublicSettings().exams;
   return (
     <>
       <AnalyticsTable
         title="Students who may need help"
-        subtitle="Average below 60%, lowest first"
+        subtitle={`Average below ${weakPercent}%, lowest first`}
         columns={[STUDENT_COLUMN, STUDENT_CLASS_COLUMN, ...FIGURE_COLUMNS]}
         rows={summary.needingHelp}
       />
