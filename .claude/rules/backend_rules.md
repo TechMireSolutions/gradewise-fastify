@@ -59,6 +59,7 @@ trigger: glob
 - Use `maxOutputTokens`, and pass an `abortSignal` using the limits in `ai/timeouts.ts`.
 - Student-written text is untrusted: rules go in `system`, answers only as JSON data.
 - Providers: `gemini`, `groq`, `openai`, `claude`, `mistral`, `deepseek`. Purposes: `text`, `pdf`, `grading`. Instructors, students and institutes may supply their own keys (`modules/config/byok.service.ts`); `modules/config/assessment-ai-key.ts` decides whose key an exam uses. Keys and models live in `system_configs` under `<PURPOSE>_<PROVIDER>_KEYS` / `_MODEL`, encrypted with `encryptSecret()`, cached for 60 seconds: call `invalidateConfigCache()` after writes. Never log or return keys.
+- Emails are sent only through `utils/email.ts`, which logs why one failed, without the address or the link. `getEmailStatus()` reports whether the mail account accepts the login, for `/api/health` and the System page. Replies to people stay neutral, so nobody learns who has an account.
 - Invitation emails go through `queue/invitations.ts` (ids only, one a second, `INVITE_DAILY_LIMIT` a day), so they cannot use up the mail account that password resets need.
 - Exams that open soon are written by `queue/exam-preparation.ts`, in its own queue so that students who press Start never wait behind it.
 - Long AI work goes through BullMQ when `USE_ASYNC_JOBS=true`, with a synchronous fallback when Redis is unavailable.

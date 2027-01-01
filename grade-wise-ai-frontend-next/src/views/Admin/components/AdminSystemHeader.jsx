@@ -16,7 +16,7 @@ export default function AdminSystemHeader({
     <PageHeader
       eyebrow="Administration"
       title="System Health"
-      description="Whether the database, Redis, background jobs and key encryption are working."
+      description="Whether the database, Redis, background jobs, key encryption and email are working."
       badge={<HealthBadge status={healthStatus} />}
     >
       <Button

@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { frontendOrigins, LOCAL_FRONTEND_URL } from "../config/env.js";
+import { errorMessage } from "./errors.js";
 
 const HTML_ENTITIES: Record<string, string> = {
   "&": "&amp;",
@@ -27,10 +28,57 @@ function createTransport() {
       user: process.env["EMAIL_USER"],
       pass: process.env["EMAIL_PASS"],
     },
+    // Without these, a blocked port keeps the person waiting for two minutes.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
 }
 
-/** One heading, one sentence and one button linking to the web app. */
+const errorCodeOf = (err: unknown): string =>
+  err instanceof Error && "code" in err ? String(err.code) : "unknown";
+
+/** Writes down why the mail account failed. Its replies may repeat an address, which is left out. */
+function logEmailFailure(what: string, err: unknown): void {
+  const reason = errorMessage(err).replace(/[^\s<>"'(),;:]+@[^\s<>"'(),;:]+/g, "[address]");
+  console.error(`[Email] ${what} (${errorCodeOf(err)}): ${reason}`);
+}
+
+// ─── Status ───────────────────────────────────────────────────────────────────
+
+/** `refused`: the mail account does not accept the login. `unreachable`: no connection to it. */
+export type EmailStatus = "checking" | "working" | "missing" | "refused" | "unreachable";
+
+const STATUS_TTL_MS = 10 * 60 * 1000;
+let lastStatus: EmailStatus = "checking";
+let checkedAt = 0;
+
+async function checkLogin(): Promise<void> {
+  try {
+    await createTransport().verify();
+    lastStatus = "working";
+  } catch (err) {
+    lastStatus = errorCodeOf(err) === "EAUTH" ? "refused" : "unreachable";
+    logEmailFailure("The mail account could not be used", err);
+  }
+}
+
+/**
+ * Whether the mail account accepts our login. Anyone can ask for the health of the server, so this
+ * never waits: it answers with the last check and starts a new one at most every ten minutes.
+ */
+export function getEmailStatus(now = Date.now()): EmailStatus {
+  if (!process.env["EMAIL_USER"] || !process.env["EMAIL_PASS"]) return "missing";
+  if (now - checkedAt >= STATUS_TTL_MS) {
+    checkedAt = now;
+    void checkLogin();
+  }
+  return lastStatus;
+}
+
+// ─── Emails ───────────────────────────────────────────────────────────────────
+
+/** One heading, one sentence and one button linking to the web app. Logs a failure, then throws it. */
 async function sendLinkEmail(
   to: string,
   content: {
@@ -44,7 +92,7 @@ async function sendLinkEmail(
 ): Promise<void> {
   const url = `${frontendOrigins()[0] ?? LOCAL_FRONTEND_URL}${content.path}`;
 
-  await createTransport().sendMail({
+  const message = {
     from: `"GradeWise AI" <${process.env["EMAIL_USER"]}>`,
     to,
     subject: content.subject,
@@ -63,7 +111,14 @@ async function sendLinkEmail(
         <p style="color:#6b7280;font-size:12px">${content.note}</p>
       </div>
     `,
-  });
+  };
+
+  try {
+    await createTransport().sendMail(message);
+  } catch (err) {
+    logEmailFailure(`Could not send "${content.subject}"`, err);
+    throw err;
+  }
 }
 
 export function sendVerificationEmail(email: string, name: string, token: string): Promise<void> {

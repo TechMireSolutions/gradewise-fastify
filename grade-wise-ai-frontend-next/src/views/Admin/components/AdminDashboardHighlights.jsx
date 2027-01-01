@@ -69,7 +69,7 @@ export default function AdminDashboardHighlights({
         icon={FaServer}
         label="System health"
         value={<HealthBadge status={healthStatus} />}
-        note="Database, Redis and background jobs"
+        note="Database, Redis, background jobs and email"
         action="View system health"
       />
     </section>
