@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const mocks = vi.hoisted(() => ({ select: vi.fn() }));
+const mocks = vi.hoisted(() => ({ select: vi.fn(), getAttemptReport: vi.fn() }));
 
 vi.mock("../../db/index.js", async () => {
   const schema = await import("../../db/schema.js");
   return { ...schema, db: { select: mocks.select } };
 });
+
+vi.mock("../analytics/attempt-report.service.js", () => ({ getAttemptReport: mocks.getAttemptReport }));
 
 import { getSubmissionDetailsService } from "./student-submissions.service.js";
 
@@ -76,6 +78,7 @@ describe("getSubmissionDetailsService — student visibility", () => {
     const result = await getSubmissionDetailsService(1, 99, "student");
     const reviewed = result.results[0] as Record<string, unknown>;
 
+    expect(result.report).toBeNull();
     expect(reviewed).not.toHaveProperty("correctAnswer");
     expect(reviewed).not.toHaveProperty("referenceAnswer");
     expect(reviewed).not.toHaveProperty("rubricPoints");
@@ -117,6 +120,8 @@ describe("getSubmissionDetailsService — student visibility", () => {
     expect(reviewed["correctAnswer"]).toBe("A consistent snapshot per transaction.");
     expect(reviewed["rubricPoints"]).toEqual(question.rubricPoints);
     expect(reviewed["rubricBreakdown"]).toEqual(answer.rubricBreakdown);
+    // Students never get the class figures.
+    expect(mocks.getAttemptReport).toHaveBeenCalledWith(expect.objectContaining({ id: 99 }), expect.any(Array), { withComparison: false });
   });
 
   it("shows nothing of a completed attempt while the exam keeps its results back", async () => {

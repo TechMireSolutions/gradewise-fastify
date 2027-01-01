@@ -58,6 +58,11 @@ for (const { language, solve, fill } of [
       if (url.endsWith("/submissions/77")) {
         return {
           language,
+          report: {
+            assessment: { title: "Physics", teacherName: "Sara" },
+            student: { name: "Ali" },
+            result: { questions: 2, correct: 2, partial: 0, wrong: 0, blank: 0, grading: 0, marksEarned: 2, marksLost: 0, totalMarks: 2, score: 2, percentage: 100, isPassed: null },
+          },
           results: [
             { questionId: 1, questionType: "multiple_choice", questionText: `${solve} ${CODE}.`, options: choices, studentAnswer: CODE, correctAnswer: CODE, isCorrect: true, score: 1 },
             { questionId: 3, questionType: "matching", questionText: solve, options: [], studentAnswer: matchingAnswer, correctAnswer: matchingAnswer, isCorrect: true, score: 1 },

@@ -8,6 +8,14 @@ import {
   fetchInstructorOverviewAPI,
 } from "./api.js";
 
+/** One student's answers with the details of their report: `{ questions, language, report }`. */
+async function loadStudentAnswers(assessmentId, studentId) {
+  const payload = (await fetchStudentQuestionsAPI(assessmentId, studentId)).data.data;
+  return { questions: payload?.questions ?? [], language: payload?.language, report: payload?.report ?? null };
+}
+
+const NO_ANSWERS = { questions: [], language: undefined, report: null };
+
 const useInstructorAnalyticsStore = create((set, get) => {
   const request = createStoreRequest(set);
   const { load, cancel } = createSectionLoader(set);
@@ -30,7 +38,7 @@ const useInstructorAnalyticsStore = create((set, get) => {
     assessmentsScope: "mine",
     assessments: [],
     students: [],
-    studentQuestions: [],
+    studentAnswers: NO_ANSWERS,
     selectedAssessmentId: null,
     selectedStudentId: null,
 
@@ -60,14 +68,16 @@ const useInstructorAnalyticsStore = create((set, get) => {
       return load("students", "Student results could not be loaded.", async () => {
         const res = await fetchAssessmentStudentsAPI(assessmentId);
         return { students: res.data.data || [] };
-      }, { students: [], studentQuestions: [], selectedAssessmentId: assessmentId, selectedStudentId: null });
+      }, { students: [], studentAnswers: NO_ANSWERS, selectedAssessmentId: assessmentId, selectedStudentId: null });
     },
 
     fetchStudentQuestions: (assessmentId, studentId) =>
-      load("answers", "The answers could not be loaded.", async () => {
-        const payload = (await fetchStudentQuestionsAPI(assessmentId, studentId)).data.data;
-        return { studentQuestions: Array.isArray(payload) ? payload : payload?.questions || [] };
-      }, { studentQuestions: [], selectedStudentId: studentId }),
+      load("answers", "The answers could not be loaded.", async () => ({
+        studentAnswers: await loadStudentAnswers(assessmentId, studentId),
+      }), { studentAnswers: NO_ANSWERS, selectedStudentId: studentId }),
+
+    /** For a download: leaves the answers that are open on the page as they are. */
+    getStudentAnswers: loadStudentAnswers,
   };
 });
 

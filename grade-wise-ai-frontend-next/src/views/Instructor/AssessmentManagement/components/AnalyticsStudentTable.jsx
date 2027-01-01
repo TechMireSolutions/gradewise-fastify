@@ -1,216 +1,71 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { accentPanel, card, tableHead, tableHeadCell, tableRowHover } from "@/lib/ui.js";
-import Button from "@/components/ui/Button.jsx";
+import { card, cardHeader, focusRing, tableHead, tableHeadCell } from "@/lib/ui.js";
 import EmptyState from "@/components/ui/EmptyState";
-import StatusBadge from "@/components/ui/StatusBadge.jsx";
-import StaffBadge from "@/components/ui/StaffBadge.jsx";
-import { FaUsers, FaEye } from "react-icons/fa";
+import { FaUsers } from "react-icons/fa";
+import { StudentResultCard, StudentTableRow, toRow } from "./AnalyticsStudentRow.jsx";
 
-function PendingGradingNote({ count }) {
-  if (!count) return null;
-  return (
-    <p className="mt-1 text-xs text-muted-foreground">
-      Provisional: {count} awaiting grading
-    </p>
-  );
-}
-
-/** Results stay listed after a student is removed from the assessment. */
-function NotEnrolledBadge() {
-  return (
-    <StatusBadge variant="neutral" size="sm">
-      Not enrolled
-    </StatusBadge>
-  );
-}
-
-/** One attempt as the table row and the mobile card both show it. */
-function toRow(student, index) {
-  const id = student.studentId ?? student.student_id ?? student.id;
-  const isCompleted = student.status === "completed";
-  return {
-    id,
-    key: student.attemptId ?? student.attempt_id ?? `${id ?? index}-${index}`,
-    name: student.name || `Student ${id ?? ""}`,
-    questionCount: student.total_questions ?? student.totalQuestions ?? 0,
-    correctCount: student.correct_answers ?? student.correctAnswers ?? 0,
-    score: student.percentage != null ? `${student.percentage}%` : (student.score ?? "—"),
-    timeUsed: student.time_used ?? student.timeUsed ?? "—",
-    pendingGrading: student.pendingGrading,
-    isCompleted,
-    isEnrolled: student.isEnrolled !== false,
-    isStaff: Boolean(student.isStaff),
-    canView: Boolean(id) && isCompleted,
-  };
-}
-
-function ViewAnswersButton({ row, label, onView, loading, className }) {
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      disabled={!row.canView}
-      loading={loading}
-      onClick={() => onView(row.id)}
-      aria-label={row.isCompleted ? `${label} of ${row.name}` : undefined}
-      className={className}
-    >
-      {!loading && <FaEye aria-hidden="true" />} {row.isCompleted ? label : "Not Submitted"}
-    </Button>
-  );
-}
-
-function StatTile({ label, value, valueClassName = "text-foreground", children }) {
-  return (
-    <div className={cn("rounded-lg border border-border bg-btn-secondary p-3")}>
-      <span className="text-xs font-semibold text-muted-foreground block mb-1">
-        {label}
-      </span>
-      <span className={cn("text-xl font-semibold", valueClassName)}>{value}</span>
-      {children}
-    </div>
-  );
-}
+const HEADERS = ["Student", "Questions", "Correct", "Score", "Time Used", "Actions"];
 
 export default function AnalyticsStudentTable({
   students = [],
   assessmentTitle = "",
   onViewStudentAnswers,
+  onDownloadReport,
   loadingStudentId = null,
 }) {
   const rows = students.map(toRow);
+  const title = assessmentTitle || "Enrolled Students Results";
+  const actionsOf = (row) => ({
+    onView: onViewStudentAnswers,
+    onDownload: onDownloadReport,
+    loading: row.id === loadingStudentId,
+  });
+
+  if (rows.length === 0) {
+    return (
+      <div className={cn(card, "mb-10 overflow-hidden")}>
+        <EmptyState
+          icon={FaUsers}
+          title="No students enrolled"
+          description="Enroll students in this assessment to see their results here."
+        />
+      </div>
+    );
+  }
 
   return (
-    <div>
-      {/* Desktop Table */}
-      <div className="hidden lg:block mb-10">
-        <div className={cn(card, "overflow-hidden")}>
-          <div className="px-6 py-4 border-b border-border bg-input flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 border border-primary/25">
-              <FaUsers className="text-primary text-sm" />
-            </div>
-            <h2 className="text-xl font-semibold text-foreground">
-              {assessmentTitle || "Enrolled Students Results"}
-            </h2>
-          </div>
-          {students.length > 0 ? (
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Student results table">
-              <table className="min-w-full">
-                <thead>
-                  <tr className={tableHead}>
-                    <th className={tableHeadCell}>
-                      Student
-                    </th>
-                    <th className={tableHeadCell}>
-                      Questions
-                    </th>
-                    <th className={tableHeadCell}>
-                      Correct
-                    </th>
-                    <th className={tableHeadCell}>
-                      Score
-                    </th>
-                    <th className={tableHeadCell}>
-                      Time Used
-                    </th>
-                    <th className={tableHeadCell}>
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {rows.map((row) => (
-                    <tr key={row.key} className={tableRowHover}>
-                      <td className="px-6 py-4 font-semibold text-foreground text-sm">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {row.name}
-                          {row.isStaff && <StaffBadge />}
-                          {!row.isEnrolled && <NotEnrolledBadge />}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-secondary-foreground font-medium text-sm">
-                        {row.questionCount}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm tabular-nums text-secondary-foreground">{row.correctCount}</span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm font-semibold tabular-nums text-foreground">{row.score}</span>
-                        <PendingGradingNote count={row.pendingGrading} />
-                      </td>
-                      <td className="px-6 py-4 text-secondary-foreground text-sm">{row.timeUsed}</td>
-                      <td className="px-6 py-4">
-                        <ViewAnswersButton
-                          row={row}
-                          label="View Answers"
-                          onView={onViewStudentAnswers}
-                          loading={row.id === loadingStudentId}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <EmptyState
-              icon={FaUsers}
-              title="No students enrolled"
-              description="Enroll students in this assessment to see their results here."
-            />
-          )}
+    <div className="mb-10">
+      <div className={cn(card, "hidden overflow-hidden lg:block")}>
+        <div className={cardHeader}>
+          <h2 className="text-lg font-semibold text-foreground text-balance">{title}</h2>
+        </div>
+        <div className={cn("overflow-x-auto", focusRing)} tabIndex={0} role="region" aria-label="Student results table">
+          <table className="min-w-full">
+            <thead>
+              <tr className={tableHead}>
+                {HEADERS.map((header) => (
+                  <th key={header} scope="col" className={tableHeadCell}>
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map((row) => (
+                <StudentTableRow key={row.key} row={row} {...actionsOf(row)} />
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* Mobile Cards */}
-      <div className="lg:hidden space-y-4 mb-10">
-        {students.length > 0 ? (
-          rows.map((row) => (
-            <div
-              key={row.key}
-              style={{ contentVisibility: "auto", containIntrinsicSize: "auto 240px" }}
-              className={cn(card, "p-5")}
-            >
-              <div className={cn(accentPanel, "rounded-lg p-4 mb-4")}>
-                <h3 className="font-semibold text-lg text-foreground">{row.name}</h3>
-                {row.isStaff && <StaffBadge />}
-                {!row.isEnrolled && <NotEnrolledBadge />}
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-sm mb-4">
-                <StatTile label="Questions" value={row.questionCount} />
-                <StatTile
-                  label="Correct"
-                  value={row.correctCount}
-                  valueClassName="text-emerald-700 dark:text-emerald-400"
-                />
-                <StatTile
-                  label="Score"
-                  value={row.score}
-                  valueClassName="text-primary"
-                >
-                  <PendingGradingNote count={row.pendingGrading} />
-                </StatTile>
-                <StatTile label="Time" value={row.timeUsed} />
-              </div>
-              <ViewAnswersButton
-                row={row}
-                label="View Detailed Answers"
-                onView={onViewStudentAnswers}
-                loading={row.id === loadingStudentId}
-                className="w-full"
-              />
-            </div>
-          ))
-        ) : (
-          <EmptyState
-            icon={FaUsers}
-            title="No students enrolled"
-            description="Enroll students in this assessment to see their results here."
-          />
-        )}
+      <div className="space-y-4 lg:hidden">
+        <h2 className="text-lg font-semibold text-foreground text-balance">{title}</h2>
+        {rows.map((row) => (
+          <StudentResultCard key={row.key} row={row} {...actionsOf(row)} />
+        ))}
       </div>
     </div>
   );

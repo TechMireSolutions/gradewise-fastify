@@ -406,7 +406,7 @@ test("results of a removed student stay listed and name the student", async ({ p
       return [{ studentId: 9, name: "Sana Ali", isEnrolled: false, status: "completed", percentage: 80, totalQuestions: 1, correctAnswers: 1 }];
     }
     if (url.includes("/student/9/") || url.includes("/questions")) {
-      return [{ questionId: 1, questionText: "Is light a wave?", questionType: "true_false", studentAnswer: "True", correctAnswer: "True", isCorrect: true, score: 1, maxMarks: 1 }];
+      return { questions: [{ questionId: 1, questionText: "Is light a wave?", questionType: "true_false", studentAnswer: "True", correctAnswer: "True", isCorrect: true, score: 1, positiveMarks: 1 }] };
     }
   }, instructor);
 

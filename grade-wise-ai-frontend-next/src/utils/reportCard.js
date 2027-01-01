@@ -53,12 +53,12 @@ export async function downloadReportCard({ report, instituteName }) {
     text: [name, instituteName, ...exams.flat(), ...results.flat()].join(" "),
     heading: "Report Card",
   });
-  writeLine(name, 55, 16, BLACK);
+  writeLine(name, 43, 16, BLACK);
   const about = [signInName, instituteName].filter(Boolean).join(" - ");
-  if (about) writeLine(about, 63, 11, GRAY);
-  writeLine(formatDate(new Date()), 70, 11, GRAY);
+  if (about) writeLine(about, 50, 11, GRAY);
+  writeLine(formatDate(new Date()), 56, 11, GRAY);
 
-  let y = addTable({ startY: 77, head: ["All results", ""], body: summary });
+  let y = addTable({ startY: 62, head: ["All results", ""], body: summary });
   const addSection = (title, table) => {
     if (table.body.length === 0) return;
     // A heading alone at the end of a page would be cut off from its table.

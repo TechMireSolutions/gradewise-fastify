@@ -96,6 +96,7 @@ trigger: glob
 - Every average, pass rate and progress line comes from `latestResults` (`analytics/results.ts`): each student's latest completed attempt per assessment, in percent, never raw marks. Results still being graded are counted apart and left out of averages. Exams with several subjects come from `exam-result.ts`. The frontend only shows figures; it never calculates an average.
 - Everyone sees their own scope only: students their visible results (`/student-analytics/report`), teachers the assessments they own (`/instructor-analytics/summary`), an institute's owner and admins that institute without private work (`/institutes/:id/analytics`), site admins everything by institute and teacher (`/admin/analytics`).
 - `source` is `all`, `private`, `teacher-<id>` or `institute-<id>`; `getSource` in the frontend builds the same keys.
+- The result report of one attempt comes from `getAttemptReport` (`analytics/attempt-report.service.ts`). Rank, class average and highest mark are for staff only: a reply to the student never holds them (`withComparison: false`).
 - A report card shows only what the student may see, also when an owner opens it. The owner's list of students does count results that are not released yet, and says so.
 - Every student gets different questions, so there are no "hardest questions": `getWeakestQuestionTypes` compares question types instead.
 

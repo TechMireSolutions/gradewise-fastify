@@ -17,7 +17,7 @@ import AnalyticsQuestionReview from "./components/AnalyticsQuestionReview.jsx";
 
 export default function AssessmentAnalytics() {
   const analytics = useAssessmentAnalytics();
-  const { assessmentId, assessmentsLoaded, students, studentQuestions, selectedStudent } = analytics;
+  const { assessmentId, assessmentsLoaded, students, studentAnswers, selectedStudent } = analytics;
   const { assessmentsStatus, studentsStatus, answersStatus } = analytics;
   const [showScrollTop, setShowScrollTop] = useState(false);
   const topRef = useRef(null);
@@ -76,6 +76,7 @@ export default function AssessmentAnalytics() {
                 students={students}
                 assessmentTitle={analytics.selectedAssessment?.title}
                 onViewStudentAnswers={analytics.viewStudentAnswers}
+                onDownloadReport={analytics.downloadReport}
                 loadingStudentId={answersStatus.loading ? selectedStudent?.studentId : null}
               />
             )}
@@ -91,10 +92,10 @@ export default function AssessmentAnalytics() {
           />
         )}
 
-        {studentQuestions.length > 0 && (
+        {studentAnswers?.questions.length > 0 && (
           <div ref={analytics.questionsRef} className="scroll-mt-24">
             <AnalyticsQuestionReview
-              studentQuestions={studentQuestions}
+              answers={studentAnswers}
               studentName={selectedStudent?.name}
               onScrollToAssessments={() => scrollToElement(assessmentsRef)}
             />

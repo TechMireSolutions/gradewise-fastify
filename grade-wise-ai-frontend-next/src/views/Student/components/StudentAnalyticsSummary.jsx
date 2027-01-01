@@ -1,17 +1,15 @@
-import { btnSm } from "@/lib/ui.js";
+import PdfDownloadButton from "@/components/analytics/PdfDownloadButton.jsx";
 import { getAttemptSummary } from "@/utils/attemptSummary.js";
-import { FaChartBar, FaFilePdf } from "react-icons/fa";
+import { downloadStudentReport } from "@/utils/studentReport.js";
+import { FaChartBar } from "react-icons/fa";
 import {
   DashboardSectionCard,
   DashboardStatCard,
   DashboardStatGrid,
 } from "@/components/dashboard/shared/index.js";
 
-export default function StudentAnalyticsSummary({
-  liveDetails,
-  onDownloadReport,
-  downloadLoading = false,
-}) {
+export default function StudentAnalyticsSummary({ liveDetails }) {
+  const { report, results, language } = liveDetails;
   const { title, scorePercentage, correctCount, questionCount, pendingCount, timeTaken } = getAttemptSummary(liveDetails);
 
   return (
@@ -21,15 +19,11 @@ export default function StudentAnalyticsSummary({
         subtitle="Detailed Performance Summary"
         icon={FaChartBar}
         actions={
-          <button
-            type="button"
-            onClick={onDownloadReport}
-            disabled={downloadLoading}
-            className={btnSm.primary}
-          >
-            <FaFilePdf aria-hidden="true" />
-            <span>{downloadLoading ? "Generating PDF..." : "Download Report"}</span>
-          </button>
+          report && (
+            <PdfDownloadButton size="sm" onDownload={() => downloadStudentReport({ report, questions: results, language })}>
+              Download Report
+            </PdfDownloadButton>
+          )
         }
       >
         <DashboardStatGrid columns={3} className="mb-0">

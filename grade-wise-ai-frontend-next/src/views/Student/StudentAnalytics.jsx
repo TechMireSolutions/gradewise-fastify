@@ -1,14 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { page, pageInner } from "@/lib/ui.js";
-import useAuthStore from "@/features/auth/store.js";
-import { downloadStudentReport } from "@/utils/studentReport.js";
-import { ErrorState, NoticeModal } from "@/components/ui/index.js";
+import { ErrorState } from "@/components/ui/index.js";
 import { CardListSkeleton } from "@/components/dashboard/shared/index.js";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import PageHeader from "@/components/layout/PageHeader.jsx";
-import useModal from "@/hooks/useModal.js";
 import { useMyExams, useMyReport } from "@/hooks/useAnalytics.js";
 import { getSource } from "@/utils/studentAssessments.js";
 import useSourceFilter from "./hooks/useSourceFilter.js";
@@ -24,7 +20,6 @@ import StudentRecommendations from "./components/StudentRecommendations.jsx";
 const asList = (data) => (Array.isArray(data) ? data : []);
 
 export default function StudentAnalytics() {
-  const user = useAuthStore((state) => state.user);
   const analytics = useStudentAnalytics();
   // One filter for the whole page, so that all figures on it are about the same exams.
   const filter = useSourceFilter(analytics.completed);
@@ -32,20 +27,6 @@ export default function StudentAnalytics() {
   const examQuery = useMyExams();
   const exams = asList(examQuery.data).filter((exam) => !filter.source || getSource(exam).key === filter.source);
   const { attemptId, details, detailsError } = analytics;
-  const [downloadLoading, setDownloadLoading] = useState(false);
-  const { modal, showModal, closeModal } = useModal();
-
-  const handleDownload = async () => {
-    setDownloadLoading(true);
-    try {
-      await downloadStudentReport({ user, details });
-    } catch (err) {
-      console.error("Report generation error:", err);
-      showModal("error", "Download Failed", "The report could not be created. Please try again.");
-    } finally {
-      setDownloadLoading(false);
-    }
-  };
 
   return (
     <div className={page}>
@@ -94,11 +75,7 @@ export default function StudentAnalytics() {
               />
             ) : details ? (
               <>
-                <StudentAnalyticsSummary
-                  liveDetails={details}
-                  onDownloadReport={handleDownload}
-                  downloadLoading={downloadLoading}
-                />
+                <StudentAnalyticsSummary liveDetails={details} />
                 <StudentQuestionReview results={details.results} language={details.language} />
               </>
             ) : (
@@ -109,8 +86,6 @@ export default function StudentAnalytics() {
 
         <StudentRecommendations items={report.data?.toStudy} />
       </MainLandmark>
-
-      <NoticeModal modal={modal} onClose={closeModal} />
     </div>
   );
 }
