@@ -25,10 +25,6 @@ function useWidth() {
  * Point at it, or use the arrow keys, for the exact values. The table below has them all.
  */
 export default function ProgressChart({ points, label, firstColumn = "Date", detailColumn }) {
-  const [boxRef, width] = useWidth();
-  const [active, setActive] = useState(null);
-  const hintId = useId();
-
   if (points.length < 2) {
     return (
       <p className="text-sm text-muted-foreground text-pretty">
@@ -36,6 +32,14 @@ export default function ProgressChart({ points, label, firstColumn = "Date", det
       </p>
     );
   }
+  return <LineChart points={points} label={label} firstColumn={firstColumn} detailColumn={detailColumn} />;
+}
+
+/** Apart from `ProgressChart`, because measuring the width needs the box to be there from the start. */
+function LineChart({ points, label, firstColumn, detailColumn }) {
+  const [boxRef, width] = useWidth();
+  const [active, setActive] = useState(null);
+  const hintId = useId();
 
   const chart = getChartGeometry(points, width, HEIGHT);
   const last = chart.points.at(-1);

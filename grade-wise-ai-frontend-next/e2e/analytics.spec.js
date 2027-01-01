@@ -165,3 +165,15 @@ for (const [path, user] of [["/admin/analytics", admin], ["/super-admin/analytic
     await expect(page.getByRole("region", { name: "By teacher" })).toContainText("sara@example.test");
   });
 }
+
+test("the first month of results has figures but no line yet, and a filter can bring the line", async ({ page, context, baseURL }) => {
+  const summary = { ...figures(61.67), progress: progress.slice(-1), needingHelp: [], weakest: [], classes: [], assessments: [] };
+  await mockApi({ page, context, baseURL }, (url) => {
+    if (url.includes("/instructor-analytics/summary")) return url.includes("period=365d") ? { ...summary, progress } : summary;
+    return [];
+  }, instructor);
+  await page.goto("/instructor/analytics");
+  await expect(page.getByText("The progress line appears once there are results from two months.")).toBeVisible();
+  await page.getByLabel("Period").selectOption({ label: "Last 12 months" });
+  await expect(page.getByRole("group", { name: "Average by month" }).locator("svg")).toBeVisible();
+});
