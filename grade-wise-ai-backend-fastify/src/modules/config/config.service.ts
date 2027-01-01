@@ -21,6 +21,7 @@ import {
 import { splitKeyList, maskKey } from "../../utils/api-keys.js";
 import { errorMessage, AppError } from "../../utils/errors.js";
 import { getRawConfigValue, saveConfigs } from "./config-store.js";
+import { isMailSetting } from "./mail-account.js";
 
 export { getProviderModels } from "./provider-models.service.js";
 
@@ -62,7 +63,7 @@ export async function encryptStoredPlaintextKeys(): Promise<number> {
 
 export async function getAllConfigs(): Promise<Array<{ key: string; value: string | null }>> {
   const rows = await db.select().from(systemConfigs).orderBy(systemConfigs.configKey);
-  return rows.map((r) => ({
+  return rows.filter((r) => !isMailSetting(r.configKey)).map((r) => ({
     key: r.configKey,
     value: r.configValue?.includes("Keys") || r.configKey.endsWith("_KEYS")
       ? r.configValue

@@ -125,6 +125,8 @@ export const ACTIVITY_ACTIONS = [
   "ai_model_changed",
   "ai_settings_changed",
   "ai_key_policy_changed",
+  "email_account_saved",
+  "email_account_removed",
   "institute_created",
   "institute_deleted",
 ] as const;

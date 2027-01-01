@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { requireAdmin, requireSignIn } from "../../hooks/guards.js";
+import { requireAdmin, requireSignIn, requireSuperAdmin } from "../../hooks/guards.js";
+import { perUserRateLimit } from "../../plugins/rate-limit.js";
 import {
   getAllConfigs,
   getAiKeysSummary,
@@ -21,8 +22,10 @@ import {
   TestInlineAiKeySchema,
   FetchProviderModelsSchema,
   ByokPolicySchema,
+  EmailAccountSchema,
 } from "./config.schema.js";
 import { getByokPolicy, setByokPolicy } from "./byok.service.js";
+import { getEmailSettings, removeEmailAccount, saveEmailAccount, sendTestEmailTo } from "./email-settings.service.js";
 
 export default async function configModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
@@ -156,5 +159,33 @@ export default async function configModule(app: FastifyInstance) {
   }, async (request, reply) => {
     const data = await setByokPolicy(request.body, request.user.id);
     return reply.send({ success: true, message: "BYOK policy updated.", data });
+  });
+
+  // The mail account. Whoever owns it can read every password reset link, the super admin's own
+  // included, so admins neither see nor change it.
+  f.get("/email", { preHandler: requireSuperAdmin() }, async (_request, reply) => {
+    return reply.send({ success: true, data: await getEmailSettings() });
+  });
+
+  f.put("/email", {
+    preHandler: requireSuperAdmin(),
+    config: { rateLimit: perUserRateLimit(10) },
+    schema: { body: EmailAccountSchema },
+  }, async (request, reply) => {
+    const data = await saveEmailAccount(request.body, request.user.id);
+    return reply.send({ success: true, message: "Email account saved.", data });
+  });
+
+  f.delete("/email", { preHandler: requireSuperAdmin() }, async (request, reply) => {
+    const data = await removeEmailAccount(request.user.id);
+    return reply.send({ success: true, message: "Email account removed.", data });
+  });
+
+  f.post("/email/test", {
+    preHandler: requireSuperAdmin(),
+    config: { rateLimit: perUserRateLimit(5) },
+  }, async (request, reply) => {
+    await sendTestEmailTo(request.user.email);
+    return reply.send({ success: true, message: `Test email sent to ${request.user.email}.` });
   });
 }

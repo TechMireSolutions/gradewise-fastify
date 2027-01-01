@@ -24,4 +24,16 @@ export const createAdminUserAPI = async (data) => {
   return apiClient.post("/admin/users", data);
 };
 
+// Saving and testing wait for Gmail, which may take longer than other requests.
+const MAIL_TIMEOUT = { timeout: 45_000 };
+
+export const fetchEmailAccountAPI = () => apiClient.get("/config/email");
+
+/** `account`: `{ address, appPassword }`. It is saved only when Gmail accepts it. */
+export const saveEmailAccountAPI = (account) => apiClient.put("/config/email", account, MAIL_TIMEOUT);
+
+export const removeEmailAccountAPI = () => apiClient.delete("/config/email");
+
+export const sendTestEmailAPI = () => apiClient.post("/config/email/test", undefined, MAIL_TIMEOUT);
+
 export const fetchHealthAPI = () => apiClient.get("/health");

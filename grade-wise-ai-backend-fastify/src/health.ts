@@ -14,9 +14,10 @@ export async function checkDatabaseHealth(): Promise<boolean> {
 }
 
 export async function getHealthStatus() {
-  const [database, redis] = await Promise.all([
+  const [database, redis, email] = await Promise.all([
     checkDatabaseHealth(),
     import("./lib/redis.js").then((m) => m.pingRedis()),
+    getEmailStatus(),
   ]);
 
   const status = database ? "ok" : "degraded";
@@ -30,7 +31,7 @@ export async function getHealthStatus() {
       redis: process.env["REDIS_URL"] ? redis : "disabled",
       encryption: process.env["ENCRYPTION_KEY"] ? "enabled" : "missing",
       asyncJobs: isAsyncJobsRequested() ? "enabled" : "disabled",
-      email: getEmailStatus(),
+      email,
     },
   };
 }

@@ -38,7 +38,7 @@ describe("Health Check Service", () => {
       delete process.env["REDIS_URL"];
       delete process.env["ENCRYPTION_KEY"];
       process.env["USE_ASYNC_JOBS"] = "false";
-      delete process.env["EMAIL_PASS"];
+      vi.spyOn(emailModule, "getEmailStatus").mockResolvedValueOnce("missing");
 
       const health = await getHealthStatus();
 
@@ -63,7 +63,7 @@ describe("Health Check Service", () => {
 
     it("reports an email problem without calling the whole server down", async () => {
       vi.spyOn(db, "execute").mockResolvedValueOnce({} as never);
-      vi.spyOn(emailModule, "getEmailStatus").mockReturnValueOnce("refused");
+      vi.spyOn(emailModule, "getEmailStatus").mockResolvedValueOnce("refused");
 
       const health = await getHealthStatus();
 
