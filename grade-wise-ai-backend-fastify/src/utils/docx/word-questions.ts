@@ -90,7 +90,7 @@ function buildWritingLines(ctx: WordContext, count: number): Paragraph[] {
 function buildQuestion(ctx: WordContext, question: PrintedQuestion, options: PhysicalPaperOptions): FileChild[] {
   const { showMarksPerQuestion = true, shortAnswerLines = "marks" } = options;
   const marks = showMarksPerQuestion ? ` ${marksText(ctx, question.marks)}` : "";
-  const lineCount = question.body === "lines" ? getLineCount(shortAnswerLines, question.marks) : 0;
+  const lineCount = question.body === "lines" ? getLineCount(shortAnswerLines, question) : 0;
   const small = { size: ctx.sizes.option, paragraph: KEEP };
   const listed = listedText(ctx, question);
   const body: FileChild[] = [

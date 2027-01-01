@@ -7,7 +7,7 @@ import { FaQuestionCircle } from "react-icons/fa";
 import BlockNotes from "./BlockNotes.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { findQuestionType } from "@/config/questionTypes/index.js";
-import { describeBlockFocus } from "../utils/assessmentSummary.js";
+import { describeBlockFocus, formatDuration } from "../utils/assessmentSummary.js";
 import { summarizeMarking } from "@/utils/markingRules.js";
 import { formatQuestionType } from "@/utils/questionResult.js";
 
@@ -102,7 +102,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                         {b.count}
                       </td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {b.duration}s
+                        {formatDuration(b.duration)}
                       </td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
                         {b.options}
@@ -169,7 +169,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">Duration:</span>
-                  <p className="font-semibold text-foreground">{b.duration}s</p>
+                  <p className="font-semibold text-foreground">{formatDuration(b.duration)}</p>
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground">Marks (+ / -):</span>

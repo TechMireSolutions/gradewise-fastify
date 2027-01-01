@@ -27,6 +27,9 @@ export default function useAssessmentAnalytics() {
     fetchStudentQuestions,
     getStudentAnswers,
     changeMark,
+    confirmMark,
+    reviews,
+    fetchReviews,
   } = useInstructorAnalyticsStore();
   const { scope, params: scopeParams } = useAssessmentScope();
   const loadAssessments = useCallback(() => fetchAssessments({ scope, params: scopeParams }), [scope, scopeParams, fetchAssessments]);
@@ -37,8 +40,10 @@ export default function useAssessmentAnalytics() {
   }, [assessmentId, loadAssessments]);
 
   useEffect(() => {
-    if (assessmentId) fetchAssessmentStudents(assessmentId);
-  }, [assessmentId, fetchAssessmentStudents]);
+    if (!assessmentId) return;
+    fetchAssessmentStudents(assessmentId);
+    fetchReviews(assessmentId);
+  }, [assessmentId, fetchAssessmentStudents, fetchReviews]);
 
   const viewStudentAnswers = async (studentId) => {
     const isShown = await fetchStudentQuestions(assessmentId, studentId);
@@ -70,6 +75,10 @@ export default function useAssessmentAnalytics() {
     viewStudentAnswers,
     downloadReport,
     changeMark,
+    reviews: hasOwnResults ? reviews : null,
+    reviewsError: hasOwnResults ? sections.reviews.error : null,
+    retryReviews: () => fetchReviews(assessmentId),
+    confirmMark,
     selectAssessment: (id) => router.push(`/instructor/assessments/${id}/analytics#${RESULTS_SECTION_ID}`),
   };
 }

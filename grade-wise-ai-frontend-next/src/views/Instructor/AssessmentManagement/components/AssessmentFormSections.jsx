@@ -5,6 +5,7 @@ import AssessmentBlueprintSummary from "./AssessmentBlueprintSummary.jsx";
 import AssessmentMetadataCard from "./AssessmentMetadataCard.jsx";
 import AssessmentScheduleCard from "./AssessmentScheduleCard.jsx";
 import AssessmentExternalLinks from "./AssessmentExternalLinks.jsx";
+import LongAnswerRelease from "./LongAnswerRelease.jsx";
 import QuestionBlockList from "./QuestionBlockList.jsx";
 import UndoNotice from "./UndoNotice.jsx";
 import SuggestedQuestions from "./SuggestedQuestions.jsx";
@@ -138,6 +139,13 @@ export default function AssessmentFormSections({
         onDuplicateBlock={onDuplicateBlock}
         onMoveBlock={onMoveBlock}
         onRemoveBlock={onRemoveBlock}
+        disabled={isProcessing}
+      />
+
+      <LongAnswerRelease
+        questionBlocks={questionBlocks}
+        value={formData.longAnswerRelease}
+        onChange={onInputChange}
         disabled={isProcessing}
       />
 

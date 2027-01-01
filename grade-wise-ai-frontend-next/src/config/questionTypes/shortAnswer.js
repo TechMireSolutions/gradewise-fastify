@@ -1,6 +1,6 @@
 export const shortAnswer = {
   settingsName: "shortAnswer",
-  aliases: ["essay", "long_answer"],
+  aliases: ["essay"],
   label: "Short Answer",
   shortLabel: "Short",
   description: "Conceptual answers evaluated semantically",

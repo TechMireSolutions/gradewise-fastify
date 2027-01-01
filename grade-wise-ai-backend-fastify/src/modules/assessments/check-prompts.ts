@@ -46,6 +46,14 @@ const BLOCKS: QuestionBlockLike[] = [
   { questionType: "ordering", questionCount: 1, settings: { items: 4 } },
   { questionType: "categorizing", questionCount: 1, settings: { groups: 2, groupItems: 6 } },
   { questionType: "numerical", questionCount: 1, instructions: "A calculation about magnification, diffusion distance or respiration." },
+  {
+    questionType: "long_answer",
+    questionCount: 1,
+    positiveMarks: 10,
+    settings: { wordLimit: 400 },
+    thinkingLevel: "analysis",
+    marking: { criteria: [{ key: "facts", weight: 50 }, { key: "explanation", weight: 30 }, { key: "terms", weight: 20 }] },
+  },
 ];
 const SLOTS = BLOCKS.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
 

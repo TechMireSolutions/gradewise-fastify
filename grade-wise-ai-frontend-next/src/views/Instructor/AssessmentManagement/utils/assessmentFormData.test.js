@@ -6,6 +6,7 @@ import {
   fromAssessment,
   fromDraftContent,
   isWorthKeeping,
+  toAssignedSubmission,
   toDraftContent,
   toSubmission,
 } from "./assessmentFormData.js";
@@ -75,4 +76,14 @@ test("a saved assessment is sent back with its block ids and accepted by the sch
   assert.equal(submission.questionBlocks[0].id, 4);
   assert.equal(submission.questionBlocks[0].positiveMarks, 2.5);
   assert.equal(assessmentSchema.safeParse(submission).success, true);
+});
+
+test("when long answers are shown is saved, kept in drafts, and sent by a teacher of an assigned subject too", () => {
+  const release = (values) => values.formState.longAnswerRelease;
+  assert.equal(release(createEmptyValues()), "at_once");
+  const values = fromAssessment({ title: "T", long_answer_release: "after_review", question_blocks: [] });
+  assert.equal(release(values), "after_review");
+  assert.equal(release(fromDraftContent(toDraftContent(values))), "after_review");
+  assert.equal(release(fromDraftContent({ formState: { longAnswerRelease: "x" } })), "at_once");
+  assert.equal(toAssignedSubmission(toSubmission(values)).longAnswerRelease, "after_review");
 });

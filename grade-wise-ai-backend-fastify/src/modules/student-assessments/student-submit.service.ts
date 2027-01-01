@@ -102,7 +102,7 @@ export async function submitAssessmentService(
 
       const grade = grades.get(questionId);
       if (!grade) continue;
-      const { score, isCorrect, rubricBreakdown } = grade;
+      const { score, isCorrect, rubricBreakdown, needsReview = false } = grade;
       const isUngraded = isCorrect === null;
       if (isUngraded) pendingGradingCount++;
       if (isCorrect) correctCount++;
@@ -115,6 +115,7 @@ export async function submitAssessmentService(
         isCorrect,
         score: isUngraded ? null : String(score),
         rubricBreakdown,
+        needsReview,
       });
     }
 

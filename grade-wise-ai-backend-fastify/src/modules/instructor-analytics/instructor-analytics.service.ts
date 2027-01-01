@@ -11,6 +11,7 @@ import { eq, and, sql, desc, inArray, isNotNull, isNull, ne, or } from "drizzle-
 import { assessmentsInScope, findMarkRefusal, loadAssessmentForViewing } from "../assessments/assessments-common.js";
 import { getAttemptReport } from "../analytics/attempt-report.service.js";
 import { loadMarkChanges, toTeacherMark } from "../analytics/mark-changes.js";
+import { isToReview } from "../analytics/long-answer-review.js";
 import { averageOf, latestResults } from "../analytics/results.js";
 import {
   getAttemptQuestionsWithAnswers,
@@ -21,7 +22,8 @@ import { signInNameColumn } from "../auth/sign-in-name.js";
 import type { AssessmentScopeQuery } from "../../schemas/common.js";
 import { hasStudiedAt, isInstituteStudent, type Requester } from "../institutes/institute-access.js";
 import { getCriteriaToMark } from "../student-assessments/mark-correction.js";
-import { isOwnResult } from "./mark-change.service.js";
+import { countAnswersToReview } from "./answer-reviews.service.js";
+import { isOwnResult } from "./marked-attempt.js";
 
 export async function getInstructorOverview(instructorId: number) {
   const [assessmentCounts] = await db
@@ -89,6 +91,7 @@ export async function getExecutedAssessments(query: AssessmentScopeQuery, reques
     .select({ assessmentId: results.assessmentId, average: averageOf(results) })
     .from(results)
     .groupBy(results.assessmentId);
+  const reviews = await countAnswersToReview(inScope);
   const averageById = new Map(averages.map(({ assessmentId, average }) => [assessmentId, average]));
 
   return rows.map((row) => ({
@@ -96,6 +99,8 @@ export async function getExecutedAssessments(query: AssessmentScopeQuery, reques
     attemptCount: Number(row.attemptCount),
     completedCount: Number(row.completedCount),
     avgScore: averageById.get(row.id) ?? null,
+    /** Long answers that wait for a teacher. */
+    toReview: reviews.get(row.id) ?? 0,
   }));
 }
 
@@ -187,7 +192,7 @@ export async function getAssessmentStudents(
 
   const attemptIds = [...attemptByStudent.values()].map((a) => a.id);
   const questionStatsMap = new Map<number, { totalQuestions: number; totalMarks: number }>();
-  const answerStatsMap = new Map<number, { correctAnswers: number; pendingGrading: number }>();
+  const answerStatsMap = new Map<number, { correctAnswers: number; pendingGrading: number; toReview: number }>();
 
   if (attemptIds.length > 0) {
     const qRows = await db
@@ -212,8 +217,12 @@ export async function getAssessmentStudents(
         attemptId: studentAnswers.attemptId,
         correctAnswers: sql<number>`count(case when ${studentAnswers.isCorrect} = true then 1 end)::int`,
         pendingGrading: sql<number>`count(case when ${studentAnswers.isCorrect} is null then 1 end)::int`,
+        toReview: sql<number>`(count(*) filter (where ${isToReview}))::int`,
       })
       .from(studentAnswers)
+      .innerJoin(generatedQuestions, eq(generatedQuestions.id, studentAnswers.questionId))
+      .innerJoin(assessmentAttempts, eq(assessmentAttempts.id, studentAnswers.attemptId))
+      .innerJoin(assessments, eq(assessments.id, assessmentAttempts.assessmentId))
       .where(inArray(studentAnswers.attemptId, attemptIds))
       .groupBy(studentAnswers.attemptId);
 
@@ -221,6 +230,7 @@ export async function getAssessmentStudents(
       answerStatsMap.set(row.attemptId, {
         correctAnswers: Number(row.correctAnswers ?? 0),
         pendingGrading: Number(row.pendingGrading ?? 0),
+        toReview: Number(row.toReview ?? 0),
       });
     }
   }
@@ -263,6 +273,8 @@ export async function getAssessmentStudents(
       totalMarks,
       correctAnswers,
       pendingGrading: aStats?.pendingGrading ?? 0,
+      /** Long answers of this attempt that wait for a teacher. */
+      toReview: aStats?.toReview ?? 0,
       percentage,
       timeUsed: formatDuration(
         attempt?.startedAt ?? null,

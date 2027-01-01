@@ -1,5 +1,5 @@
 import { ASSESSMENT_LIMITS as LIMITS, hasTwoDecimals } from "../../../../config/assessmentRules.js";
-import { findQuestionType, getFixedSize, getSize } from "../../../../config/questionTypes/index.js";
+import { findQuestionType, getFixedSize, getMaxSeconds, getNumberSettings, getSize } from "../../../../config/questionTypes/index.js";
 import { getMarginError } from "../../../../config/questionTypes/numerical.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getScheduleErrors } from "./assessmentSchedule.js";
@@ -45,15 +45,19 @@ function getBlockErrors(block) {
   };
 
   checkWhole("questionCount", block.questionCount, LIMITS.MIN_QUESTIONS, LIMITS.MAX_QUESTIONS);
+  const maxSeconds = getMaxSeconds(block.questionType);
   checkWhole(
     "duration",
     block.durationPerQuestion,
     LIMITS.MIN_DURATION,
-    LIMITS.MAX_DURATION,
-    `Enter ${LIMITS.MIN_DURATION} to ${LIMITS.MAX_DURATION} seconds, as a whole number.`
+    maxSeconds,
+    `Enter ${LIMITS.MIN_DURATION} to ${maxSeconds.toLocaleString("en")} seconds, as a whole number.`
   );
   const size = findQuestionType(block.questionType)?.size;
   if (size && !getFixedSize(block)) checkWhole(size.inputId, getSize(size, block), size.min, size.max);
+  for (const { name, min, max, default: usual } of getNumberSettings(block.questionType)) {
+    checkWhole(name, block.settings?.[name] ?? usual, min, max);
+  }
 
   Object.assign(errors, getMarkingErrors(block));
 

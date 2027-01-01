@@ -1,4 +1,5 @@
 import ChoiceChecklist from "./ChoiceChecklist.jsx";
+import LongAnswer from "./LongAnswer.jsx";
 import NumberAnswer from "./NumberAnswer.jsx";
 import OrderingBoard from "./OrderingBoard.jsx";
 import SortingBoard from "./SortingBoard.jsx";
@@ -9,6 +10,7 @@ import SortingBoard from "./SortingBoard.jsx";
  * `contentLanguage` is "all" when the question itself is shown in every language at once.
  */
 export const SHARED_ANSWERS = {
+  long_answer: LongAnswer,
   multiple_select: ChoiceChecklist,
   ordering: OrderingBoard,
   categorizing: SortingBoard,

@@ -4,6 +4,7 @@ import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 import {
   BLOCK_DIFFICULTIES,
   CHOICE_STYLES,
+  LONG_ANSWER_RELEASES,
   THINKING_LEVELS,
   questionTypeEnum,
   type BlockMarking,
@@ -11,9 +12,11 @@ import {
 } from "../../db/schema.js";
 import { hasTwoDecimals } from "../../schemas/common.js";
 import { MarkingSchema, markingFitsType } from "./marking.js";
-import { findQuestionType } from "./question-types/index.js";
+import { findQuestionType, maxSecondsOf } from "./question-types/index.js";
 
 const MAX_BLOCK_INSTRUCTIONS = 1000;
+const MIN_WORD_LIMIT = 50;
+export const MAX_WORD_LIMIT = 3000;
 const PageNumberSchema = z.number().int().min(1).max(10_000).nullish();
 
 /** Every type's settings. `settingsFitType` tells which of them a block may have. */
@@ -25,6 +28,7 @@ const BlockSettingsSchema = z.strictObject({
   items: z.number().int().min(3).max(8).optional(),
   groups: z.number().int().min(2).max(5).optional(),
   groupItems: z.number().int().min(6).max(12).optional(),
+  wordLimit: z.number().int().min(MIN_WORD_LIMIT).max(MAX_WORD_LIMIT).optional(),
 });
 
 function settingsFitType(settings: BlockSettings | null | undefined, questionType: string): boolean {
@@ -70,7 +74,7 @@ export const QuestionBlockSchema = z
   .object({
     questionType: z.enum(questionTypeEnum.enumValues),
     questionCount: z.coerce.number().int().min(1).max(50).default(QUESTION_BLOCK_DEFAULTS.questionCount),
-    durationPerQuestion: z.coerce.number().int().min(30).max(600).default(QUESTION_BLOCK_DEFAULTS.durationPerQuestion),
+    durationPerQuestion: z.coerce.number().int().min(30).default(QUESTION_BLOCK_DEFAULTS.durationPerQuestion),
     numOptions: z.coerce.number().int().min(2).max(6).optional().default(QUESTION_BLOCK_DEFAULTS.numOptions),
     leftCount: z.coerce.number().int().min(2).max(10).optional().default(QUESTION_BLOCK_DEFAULTS.leftCount),
     rightCount: z.coerce.number().int().min(2).max(10).optional().default(QUESTION_BLOCK_DEFAULTS.rightCount),
@@ -95,6 +99,10 @@ export const QuestionBlockSchema = z
   .refine(({ settings, questionType }) => settingsFitType(settings, questionType), {
     message: "This question type has no such setting",
     path: ["settings"],
+  })
+  .refine(({ durationPerQuestion, questionType }) => durationPerQuestion <= maxSecondsOf(questionType), {
+    message: "This is more time than one question of this type can have",
+    path: ["durationPerQuestion"],
   })
   .refine(({ numOptions, questionType }) => numOptions >= (findQuestionType(questionType)?.minOptions ?? 0), {
     message: "This question type needs more options",
@@ -141,6 +149,9 @@ const examWindowFields = {
   endsAtClose: z.boolean().optional(),
 };
 
+/** When students see the marks of long answers. */
+const LongAnswerReleaseSchema = z.enum(LONG_ANSWER_RELEASES).optional();
+
 export const CreateAssessmentSchema = z.object({
   title: TitleSchema,
   prompt: z.string().max(5000).optional(),
@@ -149,6 +160,7 @@ export const CreateAssessmentSchema = z.object({
   language: AssessmentLanguageSchema,
   maxAttempts: MaxAttemptsSchema.default(1),
   ...examWindowFields,
+  longAnswerRelease: LongAnswerReleaseSchema,
   /** The institute it is for. Without one it is private. It cannot be changed later. */
   instituteId: z.number().int().positive().nullish(),
 });
@@ -161,6 +173,7 @@ export const UpdateAssessmentSchema = z.object({
   language: AssessmentLanguageSchema.optional(),
   maxAttempts: MaxAttemptsSchema.optional(),
   ...examWindowFields,
+  longAnswerRelease: LongAnswerReleaseSchema,
   /** The revision that was edited. Without it, the newest one is replaced. */
   revision: z.number().int().positive().optional(),
 });
@@ -224,6 +237,7 @@ const PhysicalPaperQuestionSchema = z.object({
   extraItems: z.array(z.string()).optional(),
   correctAnswer: z.string().optional(),
   marks: z.number().optional(),
+  wordLimit: z.number().int().min(1).max(MAX_WORD_LIMIT).optional(),
 });
 
 export const PhysicalPaperSchema = z.object({

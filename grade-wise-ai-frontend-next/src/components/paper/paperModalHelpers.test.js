@@ -168,3 +168,15 @@ test("a number is printed with its unit", () => {
   assert.deepEqual(print(question), { options: ["m/s"], correctAnswer: "12.5" });
   assert.deepEqual(print({ ...question, options: [] }), { correctAnswer: "12.5" });
 });
+
+test("a long answer keeps its word limit, also after editing it", () => {
+  const printed = (question) => toPrintedQuestions([question])[0].wordLimit;
+  assert.equal(printed(load("long_answer", { word_limit: 800 })), 800);
+  const edit = (wordLimit) => printed({ ...load("long_answer", {}), wordLimit });
+  assert.deepEqual([edit("450"), edit("9000"), edit("")], [450, 3000, undefined]);
+  assert.equal(load("short_answer", {}).wordLimit, undefined);
+  assert.equal(getTypeFields("long_answer").wordLimit, 300);
+  assert.equal(getTypeFields("multiple_choice", { wordLimit: 800 }).wordLimit, undefined);
+  const [blank] = buildBlankQuestions({ question_blocks: [{ question_type: "long_answer", question_count: 1, settings: { wordLimit: 600 } }] });
+  assert.equal(blank.wordLimit, 600);
+});

@@ -126,3 +126,12 @@ test("a new block of any type is the same text after it was stored and read agai
     assert.equal(toText(makeBlockEntry(JSON.parse(text))), text, type);
   }
 });
+
+test("a long answer starts with its own number, marks, time and word limit", () => {
+  const block = changeBlockField({ ...createBlockForType(), durationPerQuestion: "90" }, "questionType", "long_answer");
+  assert.deepEqual([block.questionCount, block.positiveMarks, block.durationPerQuestion, block.settings], [1, 10, 1800, { wordLimit: 300 }]);
+  // An hour is too long for a choice between four answers.
+  assert.equal(changeBlockField({ ...block, durationPerQuestion: 3600 }, "questionType", "matching").durationPerQuestion, 90);
+  assert.deepEqual(settleBlockField({ ...block, settings: { wordLimit: "" } }, "wordLimit").settings, { wordLimit: 300 });
+  assert.deepEqual(settleBlockField({ ...block, settings: { wordLimit: "10" } }, "wordLimit").settings, { wordLimit: 10 });
+});

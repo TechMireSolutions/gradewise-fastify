@@ -12,12 +12,13 @@ import BlockInputField from "./BlockInputField.jsx";
 import DurationPresets from "./DurationPresets.jsx";
 import QuestionBlockHeader from "./QuestionBlockHeader.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
+import { getMaxSeconds } from "@/config/questionTypes/index.js";
 import { getMarkingChoice } from "../utils/markingSets.js";
 import { describeBlock, formatDuration, getBlockTotals } from "../utils/assessmentSummary.js";
-import { QUESTION_TYPE_LIST, getTypeMeta } from "../utils/questionBlockTypes.js";
+import { QUESTION_TYPE_LIST, getDurationPresets, getTypeMeta } from "../utils/questionBlockTypes.js";
 
 /** The first part of the id of every field that can have an error. */
-const ERROR_FIELDS = ["questionCount", "duration", "options", "left-count", "positiveMarks", "negativeMarks", "criteria", "pageFrom", "pageTo", "instructions"];
+const ERROR_FIELDS = ["questionCount", "duration", "options", "left-count", "positiveMarks", "negativeMarks", "criteria", "margin", "wordLimit", "pageFrom", "pageTo", "instructions"];
 
 export default function QuestionBlockCard({
   block,
@@ -127,11 +128,12 @@ export default function QuestionBlockCard({
               error={errors[durationId]}
               inputMode="numeric"
               min={ASSESSMENT_LIMITS.MIN_DURATION}
-              max={ASSESSMENT_LIMITS.MAX_DURATION}
+              max={getMaxSeconds(block.questionType)}
               step="5"
               required
             >
               <DurationPresets
+                presets={getDurationPresets(block.questionType)}
                 value={block.durationPerQuestion}
                 onChange={(seconds) => onChange(index, "durationPerQuestion", String(seconds))}
                 disabled={disabled}
@@ -156,7 +158,7 @@ export default function QuestionBlockCard({
             </div>
           </div>
 
-          <BlockSettingsFields block={block} index={index} onChange={onChange} disabled={disabled} />
+          <BlockSettingsFields {...inputProps} block={block} errors={errors} />
 
           <BlockMarkingFields
             block={block}

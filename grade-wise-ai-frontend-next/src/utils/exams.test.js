@@ -5,6 +5,7 @@ import { parseZodFieldErrors } from "./parseZodFieldErrors.js";
 import { getAssessmentStatus, getAssignedWork } from "./assessmentStatus.js";
 import {
   buildExamCsv,
+  describeOwnSubject,
   describeSubjectResult,
   describeVerdict,
   getAddableAssessments,
@@ -59,6 +60,9 @@ test("a release warns only about unfinished work", () => {
 test("results are told in words where there are no marks", () => {
   assert.equal(describeSubjectResult({ state: "done", score: 8, totalMarks: 10 }), "8 / 10");
   assert.equal(describeSubjectResult({ state: "absent", score: 0, totalMarks: 10 }), "Absent");
+  const waiting = { state: "grading", score: null, totalMarks: null, isPassed: null };
+  assert.equal(describeSubjectResult(waiting), "Being graded");
+  assert.equal(describeOwnSubject({ isReleased: true }, waiting), "Being graded");
   assert.equal(describeVerdict({ isPassed: null, isFinal: false }), "So far");
   assert.equal(describeVerdict({ isPassed: false, isFinal: true }), "Failed");
 });

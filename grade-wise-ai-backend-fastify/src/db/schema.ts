@@ -49,9 +49,11 @@ export interface BlockSettings {
   /** Categorizing: how many groups, and how many items in all of them together. */
   groups?: number;
   groupItems?: number;
+  /** Long answers: how many words are marked. */
+  wordLimit?: number;
 }
 
-/** What short answers can be marked on, beside criteria that a teacher names. */
+/** What short and long answers can be marked on, beside criteria that a teacher names. */
 export const CRITERION_KEYS = ["facts", "explanation", "terms"] as const;
 export type CriterionKey = (typeof CRITERION_KEYS)[number];
 /** `weight` is a percentage of the question's marks. `description` says what earns them: the AI follows it and students see it. */
@@ -64,13 +66,16 @@ export interface BlockMarking {
   perPair?: boolean;
   /** Blanks: the AI accepts other words with the same meaning. */
   acceptsSameMeaning?: boolean;
-  /** Short answers. */
+  /** Short and long answers. */
   criteria?: MarkingCriterion[];
   /** Multiple select, ordering and categorizing: marks for what is right, rather than all or nothing. */
   partial?: boolean;
   /** Numbers. */
   margin?: NumberMargin;
 }
+
+/** When students see the marks of long answers. */
+export const LONG_ANSWER_RELEASES = ["at_once", "after_review"] as const;
 
 export const questionTypeEnum = pgEnum("question_type", [
   "multiple_choice",
@@ -82,6 +87,7 @@ export const questionTypeEnum = pgEnum("question_type", [
   "ordering",
   "categorizing",
   "numerical",
+  "long_answer",
 ]);
 
 export const attemptStatusEnum = pgEnum("attempt_status", [
@@ -107,6 +113,7 @@ export interface SavedPaperQuestion {
   leftItems?: string[];
   rightItems?: string[];
   correctAnswer?: string;
+  wordLimit?: number;
 }
 
 // ─── Tables ───────────────────────────────────────────────────────────────────
@@ -395,6 +402,8 @@ export const assessments = pgTable(
     closesAt: timestamp("closes_at", { withTimezone: true }),
     /** For private assessments only: an institute's own `ends_at_close` decides for its assessments. */
     endsAtClose: boolean("ends_at_close").notNull().default(true),
+    /** Whether students see the marks of long answers at once, or only after the teacher has looked at them. */
+    longAnswerRelease: text("long_answer_release", { enum: LONG_ANSWER_RELEASES }).notNull().default("at_once"),
     /** Goes up with every edit, so that an older copy cannot replace a newer one. */
     revision: integer("revision").notNull().default(1),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -528,7 +537,7 @@ export const assessmentAttempts = pgTable(
 export type WrittenQuestion = Pick<
   NewGeneratedQuestion,
   | "questionOrder" | "questionType" | "questionText" | "options" | "correctAnswer" | "rubricPoints"
-  | "positiveMarks" | "negativeMarks" | "marking" | "durationPerQuestion"
+  | "positiveMarks" | "negativeMarks" | "marking" | "durationPerQuestion" | "wordLimit"
 >;
 
 /** Exams written before they open, one per student, so that a whole class can start in the same minute. */
@@ -580,6 +589,8 @@ export const generatedQuestions = pgTable(
     durationPerQuestion: integer("duration_per_question")
       .notNull()
       .default(60),
+    /** How many words of the answer are marked. Only long answers have a limit. */
+    wordLimit: integer("word_limit"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -624,6 +635,11 @@ export const studentAnswers = pgTable(
     isCorrect: boolean("is_correct"),
     score: numeric("score", { precision: 5, scale: 2 }),
     rubricBreakdown: jsonb("rubric_breakdown").$type<RubricBreakdown | null>(),
+    /** The AI was not sure of its mark for this long answer. Only for teachers. */
+    needsReview: boolean("needs_review").notNull().default(false),
+    /** When a person confirmed or changed the mark, and who. */
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: integer("reviewed_by").references(() => users.id, { onDelete: "set null" }),
     submittedAt: timestamp("submitted_at").notNull().defaultNow(),
   },
   (t) => [

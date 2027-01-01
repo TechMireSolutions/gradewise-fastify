@@ -4,6 +4,9 @@ import {
   DEFAULT_QUESTION_TYPE,
   getDefaultSettings,
   getFixedSize,
+  getMaxSeconds,
+  getNumberSettings,
+  getSettingNumber,
   getSize,
   toPayloadSettings,
   toSizeFields,
@@ -117,6 +120,14 @@ function fitSize(size, block) {
   return count && Number(count) < size.min ? toSizeFields(size, size.default) : {};
 }
 
+/** Five questions of a minute and a mark each say nothing about an essay, so these start again. */
+const getUsualAmounts = (meta) => ({
+  questionCount: meta.defaultCount,
+  durationPerQuestion: meta.defaultDuration,
+  positiveMarks: meta.defaultPositiveMarks,
+  negativeMarks: meta.defaultNegativeMarks,
+});
+
 function changeField(block, field, value) {
   if (field === "questionType") {
     const usesDefaultDuration =
@@ -130,6 +141,7 @@ function changeField(block, field, value) {
       durationPerQuestion: usesDefaultDuration
         ? getTypeMeta(value).defaultDuration
         : block.durationPerQuestion,
+      ...(getMaxSeconds(value) !== getMaxSeconds(block.questionType) && getUsualAmounts(getTypeMeta(value))),
     };
   }
   const size = findSizeByField(field);
@@ -148,6 +160,8 @@ export function settleBlockField(block, field) {
   const meta = getTypeMeta(block.questionType);
   const size = findSizeByField(field);
   if (size) return { ...block, ...toSizeFields(size, settleNumber(block[field], getDefaultSizes(meta)[field])) };
+  const setting = getNumberSettings(block.questionType).find(({ name }) => name === field);
+  if (setting) return { ...block, settings: { ...block.settings, [field]: getSettingNumber(setting, block.settings) } };
   switch (field) {
     case "questionCount":
       return { ...block, questionCount: settleNumber(block.questionCount, meta.defaultCount) };

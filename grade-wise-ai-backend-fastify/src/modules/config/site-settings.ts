@@ -1,7 +1,7 @@
 /** The settings the super admin changes in the dashboard. A saved one wins over the server's environment. */
 import { decryptSecret } from "../../utils/crypto.js";
 import { errorMessage } from "../../utils/errors.js";
-import { QUESTION_TYPES, type QuestionType } from "../assessments/question-types/index.js";
+import { maxSecondsOf, QUESTION_TYPES, type QuestionType } from "../assessments/question-types/index.js";
 import { getConfigs } from "./config-cache.js";
 
 // ─── Numbers ──────────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@ interface NumberSetting {
   fromServer?: () => number | undefined;
 }
 
-const seconds = (key: string, usual: number): NumberSetting => ({ key, min: 30, max: 600, default: usual });
+const seconds = (key: string, usual: number, max: number): NumberSetting => ({ key, min: 30, max, default: usual });
 const marks = (key: string, usual: number): NumberSetting => ({ key, min: 0.25, max: 100, default: usual, decimals: 2 });
 
 type QuestionTypeNumber = {
@@ -39,10 +39,10 @@ type QuestionTypeNumber = {
 
 /** The time and marks of every question type, such as "trueFalseSeconds", saved as EXAM_TRUE_FALSE_SECONDS. */
 function questionTypeNumbers(): Record<QuestionTypeNumber, NumberSetting> {
-  const numbers = Object.values(QUESTION_TYPES).flatMap(({ settingsName, defaults }): [string, NumberSetting][] => {
+  const numbers = Object.entries(QUESTION_TYPES).flatMap(([type, { settingsName, defaults }]): [string, NumberSetting][] => {
     const key = `EXAM_${settingsName.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}`;
     return [
-      [`${settingsName}Seconds`, seconds(`${key}_SECONDS`, defaults.seconds)],
+      [`${settingsName}Seconds`, seconds(`${key}_SECONDS`, defaults.seconds, maxSecondsOf(type))],
       [`${settingsName}Marks`, marks(`${key}_MARKS`, defaults.marks)],
     ];
   });

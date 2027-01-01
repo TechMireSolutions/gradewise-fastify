@@ -10,9 +10,9 @@ import {
   instituteClasses,
   institutes,
   questionBlocks,
-  studentAnswers,
   users,
 } from "../../db/schema.js";
+import { hasOpenMarks, isAwaitingReview } from "../analytics/long-answer-review.js";
 import { isStudentAttempt, isUsedAttempt } from "../analytics/shared.js";
 import { examWindowColumns } from "../assessments/exam-window.js";
 import { signInNameColumn } from "../auth/sign-in-name.js";
@@ -106,8 +106,8 @@ async function loadWork(subjects: LoadedSubject[], now: Date): Promise<Map<numbe
       totalMarks: ofQuestions<number>(sql`coalesce(sum(${generatedQuestions.positiveMarks}), 0)::float`),
       durationSeconds: ofQuestions<number>(sql`coalesce(sum(${generatedQuestions.durationPerQuestion}), 0)::int`),
       writtenAt: ofQuestions<Date | null>(sql`max(${generatedQuestions.createdAt})`).mapWith(generatedQuestions.createdAt),
-      isGrading: sql<boolean>`exists (select 1 from ${studentAnswers}
-        where ${studentAnswers.attemptId} = ${assessmentAttempts.id} and ${studentAnswers.isCorrect} is null)`,
+      isGrading: hasOpenMarks,
+      isAwaitingReview,
     })
     .from(assessmentAttempts)
     // The join makes Drizzle write table names, which the subqueries need.
@@ -125,7 +125,8 @@ async function loadWork(subjects: LoadedSubject[], now: Date): Promise<Map<numbe
     ofStudent.set(subject.id, work);
     work.attemptsUsed += 1;
     if (attempt.status === "completed" && !work.latest) {
-      work.latest = { score: Number(attempt.score ?? 0), totalMarks: attempt.totalMarks, isGrading: attempt.isGrading };
+      const { score, totalMarks, isGrading, isAwaitingReview: awaitsReview } = attempt;
+      work.latest = { score: Number(score ?? 0), totalMarks, isGrading, isAwaitingReview: awaitsReview };
     }
     if (attempt.status === "pending") {
       // Nobody closes an attempt that was left behind until its student comes back.

@@ -244,3 +244,10 @@ test("getReviewQuestions shows the answers of several parts as a person reads th
   assert.deepEqual([number.correctAnswer, number.studentAnswer, number.options, number.rightParts], ["19.6 m", "20 m", [], null]);
   assert.equal(review("numerical", "19.6", null, ["m"]).studentAnswer, "");
 });
+
+test("getReviewQuestions says how long a long answer is", () => {
+  const review = (studentAnswer, wordLimit) => getReviewQuestions([{ questionType: "long_answer", studentAnswer, wordLimit }])[0];
+  assert.equal(review("one two three", 50).lengthNote, "3 of 50 words");
+  assert.equal(review("one two three", 2).lengthNote, "3 words. Only the first 2 are marked.");
+  assert.deepEqual([review("one", 50).isLongText, review("one", null).lengthNote], [true, null]);
+});

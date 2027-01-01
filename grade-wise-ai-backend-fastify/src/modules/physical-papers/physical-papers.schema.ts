@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { questionTypeEnum } from "../../db/schema.js";
 import { IdParamSchema } from "../../schemas/common.js";
-import { MAX_PAPER_QUESTIONS } from "../assessments/assessments.schema.js";
+import { MAX_PAPER_QUESTIONS, MAX_WORD_LIMIT } from "../assessments/assessments.schema.js";
 
 const MAX_SETTINGS_LENGTH = 20_000;
 const Items = z.array(z.string().max(2000)).max(50).optional();
@@ -18,6 +18,7 @@ const SavedQuestionSchema = z.object({
   rightItems: Items,
   extraItems: Items,
   correctAnswer: z.string().max(20_000).optional(),
+  wordLimit: z.number().int().min(1).max(MAX_WORD_LIMIT).optional(),
 });
 
 export const SavePaperSchema = z.object({

@@ -14,6 +14,7 @@ import {
   findQuestionType,
   getDefaultSettings,
   getFixedSize,
+  getMaxSeconds,
   toPayloadSettings,
 } from "./index.js";
 
@@ -30,7 +31,7 @@ const cases = JSON.parse(
 
 test("the question types agree with the backend", () => {
   assert.deepEqual([...QUESTION_TYPE_NAMES].sort(), cases.map(({ type }) => type).sort());
-  for (const { type, settingsName, seconds, marks, marking, isTyped, paper, settings, size } of cases) {
+  for (const { type, settingsName, seconds, marks, maxSeconds = 600, marking, isTyped, paper, settings, size } of cases) {
     const definition = findQuestionType(type);
     const { fields, min, max } = definition.size ?? {};
     assert.deepEqual(
@@ -38,6 +39,7 @@ test("the question types agree with the backend", () => {
         settingsName: definition.settingsName,
         seconds: definition.defaults.seconds,
         marks: definition.defaults.marks,
+        maxSeconds: getMaxSeconds(type),
         marking: definition.marking?.setting ?? null,
         isTyped: Boolean(definition.isTypedAnswer),
         isMarkedByAi: Boolean(definition.isMarkedByAi?.()),
@@ -45,7 +47,7 @@ test("the question types agree with the backend", () => {
         settings: (definition.settings ?? []).map(({ name }) => name),
         size: fields ? { fields: Object.keys(fields), min, max } : null,
       },
-      { settingsName, seconds, marks, marking, isTyped, isMarkedByAi: isTyped, paper, settings, size },
+      { settingsName, seconds, marks, maxSeconds, marking, isTyped, isMarkedByAi: isTyped, paper, settings, size },
       type
     );
   }
@@ -127,4 +129,23 @@ test("a margin needs a number, unless the answer must be exact", () => {
   for (const value of ["", "0", "-1", "51", "x", undefined]) assert.ok(getMarginError({ kind: "percent", value }), String(value));
   assert.deepEqual(toPayloadMargin({ kind: "amount", value: "0.5" }), { kind: "amount", value: 0.5 });
   assert.deepEqual(toPayloadMargin({ kind: "exact", value: 3 }), { kind: "exact" });
+});
+
+test("a word limit is always sent, and students are told it in every exam language", () => {
+  const send = (settings) => toPayloadSettings({ questionType: "long_answer", settings });
+  assert.deepEqual(send(getDefaultSettings("long_answer")), { wordLimit: 300 });
+  assert.deepEqual([send({ wordLimit: "800" }), send({ wordLimit: "" }), send(null)], [{ wordLimit: 800 }, { wordLimit: 300 }, { wordLimit: 300 }]);
+  assert.deepEqual(describeSettings("long_answer", { wordLimit: 800 }), ["Up to 800 words"]);
+  assert.equal(getFixedSize({ questionType: "long_answer" }), undefined);
+
+  const criteria = [{ key: "facts", weight: 100 }];
+  for (const { value: language } of EXAM_LANGUAGES) {
+    // A block, a question of an exam, and one of a preview.
+    for (const rule of [{ settings: { wordLimit: 800 } }, { wordLimit: 800 }, { word_limit: 800 }]) {
+      const { notes } = describeMarking({ questionType: "long_answer", marking: { criteria }, ...rule }, language);
+      assert.equal(notes.length, 1);
+      assert.ok(notes[0].includes("800"), language);
+    }
+    assert.equal(describeMarking({ questionType: "long_answer" }, language).notes.length, 2);
+  }
 });

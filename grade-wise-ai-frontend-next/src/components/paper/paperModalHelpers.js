@@ -8,8 +8,18 @@ export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
 /** The most choices of one question. A word bank can hold the words of 10 blanks and some more. */
 export const getMaxOptions = (type) => (getPaperBody(type) === "gap" ? 13 : 8);
 export const MAX_EXTRA_ITEMS = 3;
+const MAX_WORD_LIMIT = 3000;
 /** As many as the server prints on one paper. */
 export const MAX_QUESTIONS = 200;
+
+/** How many words a question of `type` may ask for, or undefined when it has no limit. */
+const getWordLimit = (type, question) => findQuestionType(type)?.getWordLimit?.(question);
+
+/** The limit to print: a whole number that the server takes, or nothing when the field was emptied. */
+function getPrintedWordLimit({ wordLimit }) {
+  const words = Math.round(Number(wordLimit));
+  return words > 0 ? { wordLimit: Math.min(words, MAX_WORD_LIMIT) } : {};
+}
 
 /** What is printed under a question of `type`: see `paper` in the question types. */
 export const getPaperBody = (type) => findQuestionType(type)?.paper;
@@ -19,9 +29,9 @@ export function getTypeFields(type, question = {}, language = "en") {
   const body = getPaperBody(type);
   if (body === "columns") {
     const rows = getEditableRows(question, language);
-    return { options: undefined, ...rows, correctAnswer: buildMatchingAnswerMap(rows.leftItems, rows.rightItems) };
+    return { options: undefined, wordLimit: undefined, ...rows, correctAnswer: buildMatchingAnswerMap(rows.leftItems, rows.rightItems) };
   }
-  const noRows = { leftItems: undefined, rightItems: undefined, extraItems: undefined };
+  const noRows = { leftItems: undefined, rightItems: undefined, extraItems: undefined, wordLimit: getWordLimit(type, question) };
   if (body === "groups") return { ...noRows, options: undefined, leftItems: ["", "", ""], rightItems: ["", ""], correctAnswer: "[0,0,0]" };
   const choices = question.options?.length > 2 ? question.options : ["", "", "", ""];
   const options = { choices, checkboxes: choices, order: choices, true_false: ["True", "False"] }[body];
@@ -188,6 +198,7 @@ export function normalizeLoadedQuestions(loaded, assessment, language = "en") {
       questionText: String(question.question_text || question.questionText || ""),
       questionType,
       marks: getLoadedMarks(question, questionType, assessment),
+      ...(findQuestionType(questionType)?.getWordLimit && { wordLimit: getWordLimit(questionType, question) }),
       ...((question.block_id ?? question.blockId) && { blockId: question.block_id ?? question.blockId }),
     };
     // The AI wrote fewer questions than asked: this one is left for the teacher to write.
@@ -226,6 +237,7 @@ export function buildBlankQuestions(assessment) {
     Array.from({ length: Number(block.question_count || block.questionCount) || 1 }, () =>
       ({
         ...createBlankQuestion(getQuestionType(block) || DEFAULT_QUESTION_TYPE, getLoadedMarks(block, getQuestionType(block), assessment)),
+        wordLimit: getWordLimit(getQuestionType(block), block),
         blockId: block.id,
       })
     )
@@ -263,6 +275,7 @@ export function toPrintedQuestions(questions, language = "en") {
       questionText: question.questionText.trim(),
       questionType: question.questionType,
       marks: Number(question.marks) || 1,
+      ...getPrintedWordLimit(question),
     };
     const body = getPaperBody(question.questionType);
     if (body === "columns") {

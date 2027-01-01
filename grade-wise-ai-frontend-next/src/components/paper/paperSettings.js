@@ -1,3 +1,4 @@
+import { findQuestionType } from "../../config/questionTypes/index.js";
 import { getQuestionType } from "../../utils/questionTypes.js";
 import { getPaperBody } from "./paperModalHelpers.js";
 
@@ -168,6 +169,7 @@ export function getPaperFacts(assessment, questions, language, attempts = {}) {
     sections,
     /** Whether any question is answered on empty lines. */
     hasAnswerLines: bodies.has("lines"),
+    hasLongAnswers: sections.some(({ type }) => findQuestionType(type)?.isLongText),
     /** The attempts that still fit the questions. */
     attempts: Object.fromEntries(chosen.map(({ type }) => [type, attempts[type]])),
     totalMarks: Number(sum(sections.map(({ type, marks }) => marks * (shares[type] ?? 1))).toFixed(2)),

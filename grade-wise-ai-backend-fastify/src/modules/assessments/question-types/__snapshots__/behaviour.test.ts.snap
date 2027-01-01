@@ -3396,6 +3396,8 @@ exports[`starts new assessments with the same numbers 1`] = `
   "fillBlankMarks": 1,
   "fillBlankSeconds": 45,
   "graceSeconds": 120,
+  "longAnswerMarks": 10,
+  "longAnswerSeconds": 1800,
   "matchingMarks": 2,
   "matchingSeconds": 90,
   "multipleChoiceMarks": 1,

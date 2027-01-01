@@ -131,6 +131,8 @@ export async function generatePhysicalPaperService(
       }
     }
 
+    const wordLimit = Number(q["word_limit"] ?? q["wordLimit"] ?? 0);
+
     return {
       questionNumber: Number(q["questionNumber"] ?? i + 1),
       questionText: String(rawQuestionText(q) ?? `Question ${i + 1}`),
@@ -141,6 +143,7 @@ export async function generatePhysicalPaperService(
       extraItems,
       correctAnswer,
       marks: Number(rawMarks),
+      ...(wordLimit > 0 && { wordLimit }),
     };
   });
 

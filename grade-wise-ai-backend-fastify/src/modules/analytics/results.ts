@@ -6,6 +6,7 @@ import { and, asc, desc, eq, gte, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { assessmentAttempts, assessments, enrollments, generatedQuestions, studentAnswers } from "../../db/schema.js";
 import type { Period } from "./analytics.schema.js";
+import { hasOpenMarks } from "./long-answer-review.js";
 
 const PERIOD_DAYS: Record<Exclude<Period, "all">, number> = { "30d": 30, "90d": 90, "365d": 365 };
 const MONTHS_SHOWN = 12;
@@ -43,8 +44,7 @@ export function latestResults(condition: SQL | undefined) {
       classId: enrollments.classId,
       totalMarks: sql<number>`(select coalesce(sum(${generatedQuestions.positiveMarks}), 0)::float
         from ${generatedQuestions} where ${generatedQuestions.attemptId} = ${assessmentAttempts.id})`.as("result_marks"),
-      isGrading: sql<boolean>`exists (select 1 from ${studentAnswers}
-        where ${studentAnswers.attemptId} = ${assessmentAttempts.id} and ${studentAnswers.isCorrect} is null)`.as("result_is_grading"),
+      isGrading: sql<boolean>`${hasOpenMarks}`.as("result_is_grading"),
     })
     .from(assessmentAttempts)
     .innerJoin(assessments, eq(assessments.id, assessmentAttempts.assessmentId))

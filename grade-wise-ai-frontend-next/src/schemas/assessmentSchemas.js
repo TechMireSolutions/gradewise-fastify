@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { CRITERION_KEYS } from "../utils/markingRules.js";
-import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, THINKING_LEVELS, hasTwoDecimals } from "../config/assessmentRules.js";
+import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, LONG_ANSWER_RELEASES, THINKING_LEVELS, hasTwoDecimals } from "../config/assessmentRules.js";
 import { MARGIN_KINDS, getMarginError } from "../config/questionTypes/numerical.js";
-import { QUESTION_TYPE_NAMES, findQuestionType, getSize } from "../config/questionTypes/index.js";
+import { QUESTION_TYPE_NAMES, findQuestionType, getMaxSeconds, getSize } from "../config/questionTypes/index.js";
 import { EXAM_LANGUAGES } from "../utils/translations.js";
 
 const pageNumber = z.number().int("Page numbers must be whole numbers").min(1).max(LIMITS.MAX_PAGE).nullish();
@@ -23,6 +23,7 @@ export const assessmentSchema = z
       .array(z.string().url("Invalid URL"))
       .max(LIMITS.MAX_LINKS, `Maximum ${LIMITS.MAX_LINKS} resource links allowed`)
       .optional(),
+    longAnswerRelease: z.enum(LONG_ANSWER_RELEASES.map(({ value }) => value)).optional(),
 
     questionBlocks: z
       .array(
@@ -37,8 +38,7 @@ export const assessmentSchema = z
             durationPerQuestion: z.coerce
               .number()
               .int("Duration must be a whole number")
-              .min(LIMITS.MIN_DURATION, `Duration must be at least ${LIMITS.MIN_DURATION} seconds`)
-              .max(LIMITS.MAX_DURATION, `Duration cannot exceed ${LIMITS.MAX_DURATION} seconds`),
+              .min(LIMITS.MIN_DURATION, `Duration must be at least ${LIMITS.MIN_DURATION} seconds`),
             numOptions: z.coerce.number().int().min(LIMITS.MIN_OPTIONS).max(LIMITS.MAX_OPTIONS).optional(),
             leftCount: z.coerce.number().int().min(LIMITS.MIN_PAIRS).max(LIMITS.MAX_PAIRS).optional(),
             rightCount: z.coerce.number().int().min(LIMITS.MIN_PAIRS).max(LIMITS.MAX_PAIRS).optional(),
@@ -102,6 +102,10 @@ export const assessmentSchema = z
           )
           .superRefine((block, ctx) => {
             const { size } = findQuestionType(block.questionType);
+            const maxSeconds = getMaxSeconds(block.questionType);
+            if (block.durationPerQuestion > maxSeconds) {
+              ctx.addIssue({ code: "custom", path: ["durationPerQuestion"], message: `Duration cannot exceed ${maxSeconds} seconds` });
+            }
             if (size?.missing && getSize(size, block) === undefined) {
               ctx.addIssue({ code: "custom", path: [Object.keys(size.fields)[0]], message: size.missing });
             }

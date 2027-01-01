@@ -22,9 +22,10 @@ export function sectionHeading(wording: Wording, section: PrintedSection, index:
 export const attemptText = ({ lbl, digits }: Wording, { attempt, questions }: PrintedSection): string =>
   attempt ? lbl.attemptAny.replace("{count}", digits(attempt)).replace("{total}", digits(questions.length)) : "";
 
-/** The words or items that belong to a question, in one line. */
-export function listedText({ lbl, isRTL }: Wording, { wordBank, sorting }: PrintedQuestion): string {
+/** What stands under a question in one line: its words or items, or how long the answer may be. */
+export function listedText({ lbl, isRTL, digits }: Wording, { wordBank, sorting, wordLimit }: PrintedQuestion): string {
   const list = (label: string, words: string[]) => `${label}: ${words.join(isRTL ? "، " : ", ")}`;
+  if (wordLimit) return lbl.upToWords.replace("{count}", digits(wordLimit));
   if (wordBank) return list(lbl.wordBank, wordBank);
   return sorting ? list(lbl.itemsToSort, sorting.items) : "";
 }
@@ -51,9 +52,19 @@ export function drawSectionHeading(ctx: PaperContext, section: PrintedSection, i
   }
 }
 
-/** How many lines to leave for a short answer. */
-export const getLineCount = (setting: number | "marks", marks: number): number =>
-  setting === "marks" ? Math.min(15, Math.max(2, Math.ceil(marks))) : setting;
+const WORDS_PER_LINE = 10;
+/** About a page. Whoever needs more writes on extra sheets. */
+const MAX_LONG_ANSWER_LINES = 28;
+
+/**
+ * How many lines to leave for an answer. The setting is for short answers, but 0 means that students
+ * write on other paper, so it counts for long answers too.
+ */
+export function getLineCount(setting: number | "marks", { marks, wordLimit }: Pick<PrintedQuestion, "marks" | "wordLimit">): number {
+  if (setting === 0) return 0;
+  if (wordLimit) return Math.min(MAX_LONG_ANSWER_LINES, Math.ceil(wordLimit / WORDS_PER_LINE));
+  return setting === "marks" ? Math.min(15, Math.max(2, Math.ceil(marks))) : setting;
+}
 
 function drawQuestion(ctx: PaperContext, question: PrintedQuestion, options: PhysicalPaperOptions): void {
   const { doc, print } = ctx;
@@ -67,7 +78,7 @@ function drawQuestion(ctx: PaperContext, question: PrintedQuestion, options: Phy
   else if (question.sorting) renderSortingTable(ctx, question.sorting.items, question.sorting.groups);
   else if (question.body === "number") print(numberLineText(ctx, question), { size: ctx.sizes.option });
   else if (question.options.length > 0) renderOptions(ctx, question.options, question.body && BOX_OF_BODY[question.body]);
-  else if (question.body === "lines") renderWritingLines(ctx, getLineCount(shortAnswerLines, question.marks));
+  else if (question.body === "lines") renderWritingLines(ctx, getLineCount(shortAnswerLines, question));
   doc.y += 9;
 }
 

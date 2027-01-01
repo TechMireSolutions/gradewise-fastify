@@ -185,3 +185,14 @@ test("describeBlockFocus names the settings and the thinking level", () => {
     ["Scenario", "Easy", "Application"]
   );
 });
+
+test("a long answer may take hours, and needs a word limit", () => {
+  const check = (own) => {
+    const block = { ...createBlockForType("long_answer"), ...own };
+    return Object.keys(validateAssessmentBuilder({ title: "Biology", prompt: "x", maxAttempts: 1, externalLinks: [] }, [block]).errors);
+  };
+  assert.deepEqual(check({ durationPerQuestion: 10_800, settings: { wordLimit: 3000 } }), []);
+  assert.deepEqual(check({ durationPerQuestion: 10_801 }), ["duration-0"]);
+  for (const wordLimit of ["", 49, 3001, 99.5]) assert.deepEqual(check({ settings: { wordLimit } }), ["wordLimit-0"]);
+  assert.deepEqual(check({ questionType: "matching", durationPerQuestion: 601 }), ["duration-0"]);
+});

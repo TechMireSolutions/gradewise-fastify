@@ -6,6 +6,7 @@
 import type { questionTypeEnum } from "../../../db/schema.js";
 import { categorizing } from "./categorizing.js";
 import { fillInTheBlank } from "./fill-in-the-blank.js";
+import { longAnswer } from "./long-answer.js";
 import { matching } from "./matching.js";
 import { multipleChoice } from "./multiple-choice.js";
 import { multipleSelect } from "./multiple-select.js";
@@ -13,7 +14,7 @@ import { numerical } from "./numerical.js";
 import { ordering } from "./ordering.js";
 import { shortAnswer } from "./short-answer.js";
 import { trueFalse } from "./true-false.js";
-import type { QuestionTypeDefinition } from "./types.js";
+import type { QuestionBlockLike, QuestionTypeDefinition } from "./types.js";
 
 export type QuestionType = (typeof questionTypeEnum.enumValues)[number];
 
@@ -24,6 +25,7 @@ export const QUESTION_TYPES = {
   fill_in_the_blank: fillInTheBlank,
   numerical,
   short_answer: shortAnswer,
+  long_answer: longAnswer,
   matching,
   ordering,
   categorizing,
@@ -36,3 +38,10 @@ export const isKnownQuestionType = (type: string): type is QuestionType => Objec
 /** Undefined for a name that is not a type, as papers written by hand may have. */
 export const findQuestionType = (type: string): QuestionTypeDefinition | undefined =>
   isKnownQuestionType(type) ? QUESTION_TYPES[type] : undefined;
+
+const MAX_SECONDS = 600;
+export const maxSecondsOf = (type: string): number => findQuestionType(type)?.maxSeconds ?? MAX_SECONDS;
+
+/** How many words of an answer to a question of this block are marked, or null without a limit. */
+export const wordLimitOf = ({ questionType, settings }: Pick<QuestionBlockLike, "questionType" | "settings">): number | null =>
+  findQuestionType(questionType)?.wordLimit?.(settings) ?? null;

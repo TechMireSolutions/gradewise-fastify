@@ -7,6 +7,8 @@ import {
   fetchStudentQuestionsAPI,
   fetchInstructorOverviewAPI,
   changeMarkAPI,
+  confirmMarkAPI,
+  fetchReviewsAPI,
 } from "./api.js";
 
 /** One student's answers with the details of their report: `{ attemptId, questions, language, report, canChangeMarks }`. */
@@ -21,12 +23,50 @@ async function loadStudentAnswers(assessmentId, studentId) {
   };
 }
 
+const NO_REVIEWS = { total: 0, isHolding: false, refusal: null, answers: [] };
+
 const NO_ANSWERS = { attemptId: null, questions: [], language: undefined, report: null, canChangeMarks: false };
 
 const useInstructorAnalyticsStore = create((set, get) => {
   const request = createStoreRequest(set);
   const { load, cancel } = createSectionLoader(set);
   const onError = (message) => toast.error(message);
+
+  /** Reads the figures again that follow from a mark. */
+  const refreshResults = async () => {
+    const { selectedAssessmentId, selectedStudentId } = get();
+    const [answers, students, reviews] = await Promise.all([
+      selectedStudentId === null ? NO_ANSWERS : loadStudentAnswers(selectedAssessmentId, selectedStudentId),
+      fetchAssessmentStudentsAPI(selectedAssessmentId),
+      fetchReviewsAPI(selectedAssessmentId),
+    ]);
+    const now = get();
+    if (now.selectedAssessmentId !== selectedAssessmentId) return;
+    const toReview = reviews.data.data ?? NO_REVIEWS;
+    set({
+      students: students.data.data || [],
+      reviews: toReview,
+      assessments: now.assessments.map((item) => (item.id === selectedAssessmentId ? { ...item, toReview: toReview.total } : item)),
+      ...(now.selectedStudentId === selectedStudentId && { studentAnswers: answers }),
+    });
+  };
+
+  /** Rejects only when nothing was saved. */
+  const saveMark = async (save, message) => {
+    try {
+      await save();
+    } catch (error) {
+      // A colleague was faster, so what is on screen is out of date.
+      if (error.response?.status === 409) await refreshResults().catch(() => {});
+      throw error;
+    }
+    try {
+      await refreshResults();
+      toast.success(message);
+    } catch {
+      toast.error("The mark was saved, but the page could not be updated. Reload it to see the new result.");
+    }
+  };
 
   return {
     overview: {
@@ -39,13 +79,15 @@ const useInstructorAnalyticsStore = create((set, get) => {
     hasLoaded: false,
     error: null,
     /** Loading and error of each part of the analytics page. */
-    sections: idleSections(["assessments", "students", "answers"]),
+    sections: idleSections(["assessments", "students", "answers", "reviews"]),
     assessmentsLoaded: false,
     /** Whose assessments the list holds, as in `useAssessmentScope`. */
     assessmentsScope: "mine",
     assessments: [],
     students: [],
     studentAnswers: NO_ANSWERS,
+    /** The long answers that wait for a teacher. */
+    reviews: NO_REVIEWS,
     selectedAssessmentId: null,
     selectedStudentId: null,
 
@@ -78,34 +120,21 @@ const useInstructorAnalyticsStore = create((set, get) => {
       }, { students: [], studentAnswers: NO_ANSWERS, selectedAssessmentId: assessmentId, selectedStudentId: null });
     },
 
+    fetchReviews: (assessmentId) =>
+      load("reviews", "The answers to review could not be loaded.", async () => ({
+        reviews: (await fetchReviewsAPI(assessmentId)).data.data ?? NO_REVIEWS,
+      }), { reviews: NO_REVIEWS }),
+
     fetchStudentQuestions: (assessmentId, studentId) =>
       load("answers", "The answers could not be loaded.", async () => ({
         studentAnswers: await loadStudentAnswers(assessmentId, studentId),
       }), { studentAnswers: NO_ANSWERS, selectedStudentId: studentId }),
 
-    /**
-     * Saves a mark given by hand, then reads the figures that follow from it. Rejects only when the
-     * mark was not saved.
-     */
-    changeMark: async (questionId, mark) => {
-      const { selectedAssessmentId, selectedStudentId, studentAnswers } = get();
-      await changeMarkAPI(studentAnswers.attemptId, questionId, mark);
-      try {
-        const [answers, students] = await Promise.all([
-          loadStudentAnswers(selectedAssessmentId, selectedStudentId),
-          fetchAssessmentStudentsAPI(selectedAssessmentId),
-        ]);
-        const now = get();
-        if (now.selectedAssessmentId !== selectedAssessmentId) return;
-        set({
-          students: students.data.data || [],
-          ...(now.selectedStudentId === selectedStudentId && { studentAnswers: answers }),
-        });
-        toast.success("Mark saved.");
-      } catch {
-        toast.error("The mark was saved, but the page could not be updated. Reload it to see the new result.");
-      }
-    },
+    /** Saves a mark given by hand. */
+    changeMark: (attemptId, questionId, mark) => saveMark(() => changeMarkAPI(attemptId, questionId, mark), "Mark saved."),
+
+    /** Keeps the mark of the AI. */
+    confirmMark: (attemptId, questionId) => saveMark(() => confirmMarkAPI(attemptId, questionId), "Mark confirmed."),
 
     /** For a download: leaves the answers that are open on the page as they are. */
     getStudentAnswers: loadStudentAnswers,
