@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canChangeUserRole, hasRole, isAdminRole, ROLES } from "./roles.js";
+import { canGiveRole, canManageAccount, hasRole, isAdminRole, ROLES } from "./roles.js";
 
 describe("role helpers", () => {
   it("gives each role everything the roles below it have, and nothing above", () => {
@@ -20,28 +20,15 @@ describe("role helpers", () => {
     expect(isAdminRole("instructor")).toBe(false);
   });
 
-  it("allows super admins to manage every role", () => {
-    for (const targetRole of ["student", "instructor", "admin", "super_admin"]) {
-      for (const newRole of ["student", "instructor", "admin", "super_admin"]) {
-        expect(canChangeUserRole("super_admin", targetRole, newRole)).toBe(true);
-      }
-    }
-  });
-
-  it("prevents admins from granting super_admin or modifying a super_admin", () => {
-    expect(canChangeUserRole("admin", "student", "super_admin")).toBe(false);
-    expect(canChangeUserRole("admin", "super_admin", "student")).toBe(false);
-    expect(canChangeUserRole("admin", "super_admin", "super_admin")).toBe(false);
-  });
-
-  it("allows admins to manage non-super-admin roles", () => {
-    expect(canChangeUserRole("admin", "student", "instructor")).toBe(true);
-    expect(canChangeUserRole("admin", "instructor", "admin")).toBe(true);
-    expect(canChangeUserRole("admin", "admin", "student")).toBe(true);
-  });
-
-  it("denies role management to non-admin roles", () => {
-    expect(canChangeUserRole("instructor", "student", "instructor")).toBe(false);
-    expect(canChangeUserRole("student", "student", "student")).toBe(false);
+  /** Each role may change exactly the accounts of these roles. Nobody reaches the super admin, or someone equal. */
+  it.each([
+    ["super_admin", ["admin", "instructor", "student"]],
+    ["admin", ["instructor", "student"]],
+    ["instructor", []],
+    ["student", []],
+    ["guest", []],
+  ])("%s manages and hands out only %j", (requester, manageable) => {
+    expect(ROLES.filter((role) => canManageAccount(requester, role)).sort()).toEqual(manageable);
+    expect(ROLES.filter((role) => canGiveRole(requester, role)).sort()).toEqual(manageable);
   });
 });

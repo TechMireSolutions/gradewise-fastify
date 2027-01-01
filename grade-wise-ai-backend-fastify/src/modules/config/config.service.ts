@@ -20,7 +20,7 @@ import {
 } from "../../ai/constants.js";
 import { splitKeyList, maskKey } from "../../utils/api-keys.js";
 import { errorMessage, AppError } from "../../utils/errors.js";
-import { getRawConfigValue, upsertConfig } from "./config-store.js";
+import { getRawConfigValue, saveConfigs } from "./config-store.js";
 
 export { getProviderModels } from "./provider-models.service.js";
 
@@ -100,36 +100,49 @@ export async function getAiKeysSummary() {
 export async function addAiKeys(
   provider: ProviderType,
   purpose: PurposeType,
-  keys: string[]
+  keys: string[],
+  actorId: number
 ): Promise<{ added: number }> {
   const configKey = buildConfigKey(purpose, provider, "KEYS");
   const existingKeys = splitKeyList(await getRawConfigValue(configKey)).map(decryptSecret);
   const merged = Array.from(new Set([...existingKeys, ...keys]));
 
-  await upsertConfig(configKey, merged.map(encryptSecret).join(","));
-  return { added: merged.length - existingKeys.length };
+  const added = merged.length - existingKeys.length;
+  await saveConfigs([{ key: configKey, value: merged.map(encryptSecret).join(",") }], actorId, {
+    action: "ai_keys_added",
+    details: { provider, purpose, count: added },
+  });
+  return { added };
 }
 
 export async function setProviderModel(
   provider: ProviderType,
   purpose: PurposeType,
-  model: string
+  model: string,
+  actorId: number
 ): Promise<void> {
-  await upsertConfig(buildConfigKey(purpose, provider, "MODEL"), model);
+  await saveConfigs([{ key: buildConfigKey(purpose, provider, "MODEL"), value: model }], actorId, {
+    action: "ai_model_changed",
+    details: { provider, purpose, model },
+  });
 }
 
 export async function deleteAiKey(
   provider: ProviderType,
   purpose: PurposeType,
-  keyIndex: number
+  keyIndex: number,
+  actorId: number
 ): Promise<void> {
   const configKey = buildConfigKey(purpose, provider, "KEYS");
   const raw = await getRawConfigValue(configKey);
   if (raw === null) return;
 
   const keys = splitKeyList(raw);
-  keys.splice(keyIndex, 1);
-  await upsertConfig(configKey, keys.join(","));
+  if (keys.splice(keyIndex, 1).length === 0) return;
+  await saveConfigs([{ key: configKey, value: keys.join(",") }], actorId, {
+    action: "ai_key_removed",
+    details: { provider, purpose },
+  });
 }
 
 export async function testAiKey(
@@ -177,10 +190,12 @@ export async function testStoredAiKey(
 }
 
 export async function bulkUpdateConfigs(
-  configs: Array<{ key: string; value: string }>
+  configs: Array<{ key: string; value: string }>,
+  actorId: number
 ): Promise<void> {
-  for (const { key, value: rawValue } of configs) {
-    const value = isKeyListConfig(key) ? encryptKeyList(rawValue) : rawValue;
-    await upsertConfig(key, value);
-  }
+  const settings = configs.map(({ key, value }) => ({ key, value: isKeyListConfig(key) ? encryptKeyList(value) : value }));
+  await saveConfigs(settings, actorId, {
+    action: "ai_settings_changed",
+    details: { settings: configs.map(({ key }) => key).join(", ") },
+  });
 }

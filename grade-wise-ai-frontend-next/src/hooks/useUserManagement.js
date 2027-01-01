@@ -1,7 +1,10 @@
 import { useState, useCallback, useRef } from "react";
 import useAuthStore from "@/features/auth/store.js";
 import useAdminStore from "@/features/admin/store.js";
+import { useQueryClient } from "@tanstack/react-query";
+import { ACTIVITY_KEY } from "./useActivity.js";
 import useModal from "./useModal.js";
+import { formatRole } from "@/utils/roleDisplay.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 
 /** `pageSize` users are loaded at a time; the backend allows up to 200. */
@@ -12,11 +15,12 @@ export default function useUserManagement({ pageSize = 50 } = {}) {
     getAdminOverview,
     getAdminUsers,
     changeUserRole: changeRoleInStore,
-    deleteUser: deleteUserInStore,
+    changeAccount: changeAccountInStore,
     createAdminUser: createAdminUserInStore,
   } = useAdminStore();
 
   const { modal, showModal, closeModal } = useModal();
+  const queryClient = useQueryClient();
 
   const [users, setUsers] = useState([]);
   /** Users matching the current search and role, on every page. */
@@ -28,12 +32,13 @@ export default function useUserManagement({ pageSize = 50 } = {}) {
   const [actionLoading, setActionLoading] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
 
-  const queryRef = useRef({ search: "", role: "", page: 1 });
+  const queryRef = useRef({ search: "", role: "", status: "", page: 1 });
   const latestRequest = useRef(0);
 
   // Popup modal state
-  const [activeModal, setActiveModal] = useState(null); // 'create' | 'change-role' | 'delete' | null
+  const [activeModal, setActiveModal] = useState(null); // 'create' | 'change-role' | 'stop' | 'erase' | null
   const [selectedUser, setSelectedUser] = useState(null);
 
   const closeActiveModal = useCallback(() => {
@@ -43,11 +48,6 @@ export default function useUserManagement({ pageSize = 50 } = {}) {
 
   const openCreateModal = useCallback(() => {
     setActiveModal("create");
-  }, []);
-
-  const openRoleModal = useCallback((targetUser) => {
-    setSelectedUser(targetUser);
-    setActiveModal("change-role");
   }, []);
 
   /** Loads a page of users. Anything not passed in `changes` stays as it was. */
@@ -63,6 +63,7 @@ export default function useUserManagement({ pageSize = 50 } = {}) {
         getAdminUsers({
           search: query.search || undefined,
           role: query.role || undefined,
+          status: query.status || undefined,
           page: query.page,
           limit: pageSize,
         }),
@@ -74,7 +75,7 @@ export default function useUserManagement({ pageSize = 50 } = {}) {
       const list = result?.users || [];
       const total = result?.total ?? list.length;
       const lastPage = Math.max(1, Math.ceil(total / pageSize));
-      // Deleting the only user on the last page leaves that page empty.
+      // Erasing the only user on the last page leaves that page empty.
       if (query.page > lastPage) {
         await fetchUsers({ page: lastPage });
         return;
@@ -94,66 +95,62 @@ export default function useUserManagement({ pageSize = 50 } = {}) {
     }
   }, [getAdminUsers, getAdminOverview, pageSize]);
 
-  const handleRoleChange = async (userId, newRole, userName, userEmail) => {
+  /** Runs one change, closes its dialog, loads the list again and reports how it went. */
+  const runChange = async (actionId, work, success, failureTitle = "Nothing was changed") => {
+    setActionLoading(actionId);
     try {
-      setActionLoading(`role-${userId}`);
-      await changeRoleInStore(userId, newRole);
+      await work();
       closeActiveModal();
+      queryClient.invalidateQueries({ queryKey: [ACTIVITY_KEY] });
       await fetchUsers();
-      showModal("success", "Success", `Successfully changed ${userName || userEmail}'s role to ${newRole}.`);
+      showModal("success", ...success);
     } catch (error) {
-      showModal(
-        "error",
-        "Error",
-        error.message || "Failed to change user role. Please try again."
-      );
+      showModal("error", failureTitle, getErrorMessage(error));
     } finally {
       setActionLoading(null);
     }
   };
 
-  const handleCreateUser = async (formData) => {
-    try {
-      setActionLoading("create-user");
-      await createAdminUserInStore({
-        name: formData.name,
-        email: formData.email,
-        password: formData.password,
-        role: formData.role || "student",
-      });
-      closeActiveModal();
-      await fetchUsers();
-      showModal("success", "User Created", `Successfully created ${formData.name} as ${formData.role || "student"}.`);
-    } catch (error) {
-      showModal(
-        "error",
-        "Failed to Create User",
-        error.message || "An unexpected error occurred while creating the user."
-      );
-    } finally {
-      setActionLoading(null);
-    }
+  const handleRoleChange = (userId, newRole, userName) =>
+    runChange(`role-${userId}`, () => changeRoleInStore(userId, newRole), [
+      "Role changed",
+      `${userName} is now: ${formatRole(newRole)}.`,
+    ]);
+
+  const handleCreateUser = ({ name, email, password, role }) =>
+    runChange(
+      "create-user",
+      () => createAdminUserInStore({ name, email, password, role }),
+      ["User created", `${name} was added as: ${formatRole(role)}.`],
+      "The user was not created"
+    );
+
+  const openFor = (dialog) => (targetUser) => {
+    setSelectedUser(targetUser);
+    setActiveModal(dialog);
   };
 
-  const handleDeleteUser = (userId, userName) => {
-    setSelectedUser({ id: userId, name: userName });
-    setActiveModal("delete");
-  };
+  const changeAccount = ({ id }, action, success) =>
+    runChange(`${action}-${id}`, () => changeAccountInStore(id, action), success);
 
-  const confirmDeleteUser = async () => {
-    if (!selectedUser) return;
-    const { id, name } = selectedUser;
-    try {
-      setActionLoading(`delete-${id}`);
-      await deleteUserInStore(id);
-      closeActiveModal();
-      await fetchUsers();
-      showModal("success", "User Deleted", `${name} has been deleted successfully.`);
-    } catch (error) {
-      showModal("error", "Error", error.message || "Failed to delete user.");
-    } finally {
-      setActionLoading(null);
-    }
+  const confirmStop = () =>
+    changeAccount(selectedUser, "stop", [
+      "Account stopped",
+      `${selectedUser.name} is signed out and cannot sign in. Everything else stays as it was.`,
+    ]);
+  const confirmErase = () =>
+    changeAccount(selectedUser, "erase", ["Personal data erased", "The results stay, under the name Deleted user."]);
+  const startAccount = (targetUser) =>
+    changeAccount(targetUser, "start", ["Account started", `${targetUser.name} can sign in again.`]);
+
+  /** What the buttons of a user's row do. Only the super admin can erase. */
+  const rowActions = {
+    currentUser: user,
+    actionLoading,
+    onChangeRole: openFor("change-role"),
+    onStop: openFor("stop"),
+    onStart: startAccount,
+    onErase: user?.role === "super_admin" ? openFor("erase") : undefined,
   };
 
   // Counts of every user, from the database. Null until they load.
@@ -163,8 +160,7 @@ export default function useUserManagement({ pageSize = 50 } = {}) {
     admin: counts?.admins ?? null,
     instructor: counts?.instructors ?? null,
     student: counts?.students ?? null,
-    verified: counts?.verified ?? null,
-    unverified: counts?.unverified ?? null,
+    stopped: counts?.stopped ?? null,
   };
 
   return {
@@ -184,18 +180,20 @@ export default function useUserManagement({ pageSize = 50 } = {}) {
     showModal,
     handleRoleChange,
     handleCreateUser,
-    handleDeleteUser,
-    confirmDeleteUser,
+    confirmStop,
+    confirmErase,
+    rowActions,
     stats,
     searchQuery,
     setSearchQuery,
     roleFilter,
     setRoleFilter,
+    statusFilter,
+    setStatusFilter,
     // Popup modal controls
     activeModal,
     selectedUser,
     openCreateModal,
-    openRoleModal,
     closeActiveModal,
   };
 }

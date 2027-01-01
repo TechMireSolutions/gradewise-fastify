@@ -121,7 +121,7 @@ function AssessmentPreview() {
               role="status"
               className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300 text-pretty"
             >
-              Super Admin requires your own Gemini API key before generating sample questions.{" "}
+              The administrator requires your own Gemini API key before generating sample questions.{" "}
               <Link href="/profile" className="font-semibold underline underline-offset-2">
                 Add it in Profile
               </Link>

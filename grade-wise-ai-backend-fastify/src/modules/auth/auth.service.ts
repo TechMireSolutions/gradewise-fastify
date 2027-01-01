@@ -5,11 +5,12 @@ import type { User } from "../../db/schema.js";
 import { isDevelopment } from "../../config/env.js";
 import { isAdminRole } from "../../constants/roles.js";
 import { normalizeEmail } from "../../utils/credentials.js";
-import { privateStudentsOf, registeredPrivatelyBy } from "../assessments/enrollable-students.js";
+import { hasStudentAccount, privateStudentsOf, registeredPrivatelyBy } from "../assessments/enrollable-students.js";
 import {
   createManualUser,
   findUserByEmail,
   findUserById,
+  assertNotStopped,
   isAwaitingFirstSignIn,
   NO_PENDING_SIGN_IN,
   signInStatusColumn,
@@ -36,7 +37,7 @@ export {
 // ─── User queries ─────────────────────────────────────────────────────────────
 
 export async function getRegisteredStudentsService(requesterId: number, requesterRole: string) {
-  const whereClause = isAdminRole(requesterRole) ? eq(users.role, "student") : privateStudentsOf(requesterId);
+  const whereClause = isAdminRole(requesterRole) ? hasStudentAccount : privateStudentsOf(requesterId);
 
   return db
     .select({
@@ -125,6 +126,7 @@ export async function googleAuthService(input: {
     if (user.uid && user.uid !== verified.uid) {
       throw new ConflictError("GOOGLE_ACCOUNT_LINKED");
     }
+    assertNotStopped(user);
     if (!user.verified) {
       // Whoever signed up with this email never proved they own it, but Google
       // just did for the current person. Drop everything the original signup
@@ -171,6 +173,7 @@ async function exchangeTemporaryPassword(user: User, password: string): Promise<
   if (!user.temporaryPasswordExpires || user.temporaryPasswordExpires < new Date()) {
     throw new UnauthorizedError("TEMPORARY_PASSWORD_EXPIRED");
   }
+  assertNotStopped(user);
   return { resetId: await issueResetToken(user.id) };
 }
 
@@ -190,6 +193,7 @@ export async function loginService(input: {
 
   const isMatch = await bcrypt.compare(input.password, user.password);
   if (!isMatch) throw new UnauthorizedError("INVALID_CREDENTIALS");
+  assertNotStopped(user);
 
   // The old bootstrap script shipped a publicly known super-admin password.
   // Reject it even on databases where that account was created before the
@@ -220,6 +224,7 @@ export async function rememberedLoginService(userId: number, rememberToken: stri
   if (!user || !verifyRememberToken(rememberToken, user)) {
     throw new UnauthorizedError("REMEMBERED_SESSION_EXPIRED");
   }
+  assertNotStopped(user);
 
   if (!user.verified && !isDevelopment()) {
     throw new UnauthorizedError("EMAIL_NOT_VERIFIED");

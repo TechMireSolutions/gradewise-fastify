@@ -5,8 +5,13 @@ const ROLE_ORDER = ["student", "instructor", "admin", "super_admin"];
 export const hasRole = (role, minimum) =>
   ROLE_ORDER.includes(minimum) && ROLE_ORDER.indexOf(role) >= ROLE_ORDER.indexOf(minimum);
 
-/** The roles whose dashboards `role` may use, its own first. */
-export const getDashboardRoles = (role) => ROLE_ORDER.filter((lower) => hasRole(role, lower)).reverse();
+/** The roles whose dashboards `role` may use, its own first. Admins and the super admin share one. */
+export const getDashboardRoles = (role) =>
+  ROLE_ORDER.filter((lower) => hasRole(role, lower) && !(role === "super_admin" && lower === "admin")).reverse();
 
-/** Roles an administrator may give to an account. */
+/** Roles an account may be given. The super admin role is only handed over. */
 export const ASSIGNABLE_ROLES = ["admin", "instructor", "student"];
+
+/** Those that someone with `role` may give. Only the super admin makes admins. */
+export const getAssignableRoles = (role) =>
+  hasRole(role, "admin") ? ASSIGNABLE_ROLES.filter((given) => given !== "admin" || role === "super_admin") : [];

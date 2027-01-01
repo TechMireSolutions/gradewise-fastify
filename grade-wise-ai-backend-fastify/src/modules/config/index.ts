@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { requireSignIn, requireSuperAdmin } from "../../hooks/guards.js";
+import { requireAdmin, requireSignIn } from "../../hooks/guards.js";
 import {
   getAllConfigs,
   getAiKeysSummary,
@@ -28,67 +28,67 @@ export default async function configModule(app: FastifyInstance) {
   const f = app.withTypeProvider<ZodTypeProvider>();
 
   // GET /api/config
-  f.get("/", { preHandler: requireSuperAdmin() }, async (_req, reply) => {
+  f.get("/", { preHandler: requireAdmin() }, async (_req, reply) => {
     const data = await getAllConfigs();
     return reply.send({ success: true, data });
   });
 
   // POST /api/config/bulk-update
   f.post("/bulk-update", {
-    preHandler: requireSuperAdmin(),
+    preHandler: requireAdmin(),
     schema: {
       body: BulkUpdateConfigsSchema,
     },
   }, async (request, reply) => {
-    await bulkUpdateConfigs(request.body.configs);
+    await bulkUpdateConfigs(request.body.configs, request.user.id);
     return reply.send({ success: true, message: "Configuration updated." });
   });
 
   // GET /api/config/ai-summary
-  f.get("/ai-summary", { preHandler: requireSuperAdmin() }, async (_req, reply) => {
+  f.get("/ai-summary", { preHandler: requireAdmin() }, async (_req, reply) => {
     const data = await getAiKeysSummary();
     return reply.send({ success: true, data });
   });
 
   // POST /api/config/ai-keys/add
   f.post("/ai-keys/add", {
-    preHandler: requireSuperAdmin(),
+    preHandler: requireAdmin(),
     schema: {
       body: AddAiKeysSchema,
     },
   }, async (request, reply) => {
-    const { added } = await addAiKeys(request.body.provider, request.body.purpose, request.body.keys);
+    const { added } = await addAiKeys(request.body.provider, request.body.purpose, request.body.keys, request.user.id);
     if (request.body.model) {
-      await setProviderModel(request.body.provider, request.body.purpose, request.body.model);
+      await setProviderModel(request.body.provider, request.body.purpose, request.body.model, request.user.id);
     }
     return reply.send({ success: true, message: `Keys added for ${request.body.provider} (${request.body.purpose}).`, added });
   });
 
   // POST /api/config/ai-keys/model
   f.post("/ai-keys/model", {
-    preHandler: requireSuperAdmin(),
+    preHandler: requireAdmin(),
     schema: {
       body: SetProviderModelSchema,
     },
   }, async (request, reply) => {
-    await setProviderModel(request.body.provider, request.body.purpose, request.body.model);
+    await setProviderModel(request.body.provider, request.body.purpose, request.body.model, request.user.id);
     return reply.send({ success: true, message: "Model updated." });
   });
 
   // POST /api/config/ai-keys/delete
   f.post("/ai-keys/delete", {
-    preHandler: requireSuperAdmin(),
+    preHandler: requireAdmin(),
     schema: {
       body: DeleteAiKeySchema,
     },
   }, async (request, reply) => {
-    await deleteAiKey(request.body.provider, request.body.purpose, request.body.keyIndex);
+    await deleteAiKey(request.body.provider, request.body.purpose, request.body.keyIndex, request.user.id);
     return reply.send({ success: true, message: "Key removed." });
   });
 
   // POST /api/config/ai-keys/test  (tests a stored key by index)
   f.post("/ai-keys/test", {
-    preHandler: requireSuperAdmin(),
+    preHandler: requireAdmin(),
     schema: {
       body: TestAiKeySchema,
     },
@@ -105,7 +105,7 @@ export default async function configModule(app: FastifyInstance) {
 
   // POST /api/config/ai-keys/test-inline  (tests a user-provided key without saving)
   f.post("/ai-keys/test-inline", {
-    preHandler: requireSuperAdmin(),
+    preHandler: requireAdmin(),
     schema: {
       body: TestInlineAiKeySchema,
     },
@@ -121,7 +121,7 @@ export default async function configModule(app: FastifyInstance) {
 
   // POST /api/config/ai-keys/fetch-models (fetches live models from provider API with key)
   f.post("/ai-keys/fetch-models", {
-    preHandler: requireSuperAdmin(),
+    preHandler: requireAdmin(),
     schema: {
       body: FetchProviderModelsSchema,
     },
@@ -147,14 +147,14 @@ export default async function configModule(app: FastifyInstance) {
     return reply.send({ success: true, data });
   });
 
-  // PUT /api/config/byok-policy — Super Admin controls instructor/student BYOK modes.
+  // PUT /api/config/byok-policy — admins control the BYOK modes of instructors and students.
   f.put("/byok-policy", {
-    preHandler: requireSuperAdmin(),
+    preHandler: requireAdmin(),
     schema: {
       body: ByokPolicySchema,
     },
   }, async (request, reply) => {
-    const data = await setByokPolicy(request.body);
+    const data = await setByokPolicy(request.body, request.user.id);
     return reply.send({ success: true, message: "BYOK policy updated.", data });
   });
 }

@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { users, type NewUser, type User } from "../../db/schema.js";
 import { hashPassword, normalizeEmail } from "../../utils/credentials.js";
-import { AppError, ConflictError } from "../../utils/errors.js";
+import { AppError, ConflictError, UnauthorizedError } from "../../utils/errors.js";
 
 /** Listed one by one, so a new secret column can never leak by default. */
 export const publicUserColumns = {
@@ -15,6 +15,7 @@ export const publicUserColumns = {
   uid: users.uid,
   resetTokenExpires: users.resetTokenExpires,
   createdBy: users.createdBy,
+  stoppedAt: users.stoppedAt,
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
 };
@@ -33,6 +34,14 @@ export async function findUserByEmail(email: string): Promise<User | undefined> 
 export async function findUserById(id: number): Promise<User | undefined> {
   const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   return user;
+}
+
+/** The frontend shows its own text for this code. */
+export const ACCOUNT_STOPPED = "ACCOUNT_STOPPED";
+
+/** Every way of signing in calls this, but only after the person has proved that the account is theirs. */
+export function assertNotStopped(user: Pick<User, "stoppedAt">): void {
+  if (user.stoppedAt) throw new UnauthorizedError(ACCOUNT_STOPPED);
 }
 
 /** Invited by email: the account has no password until the student chooses one. */
@@ -78,11 +87,12 @@ export async function createManualUser(
     NewUser,
     "role" | "verified" | "verificationToken" | "createdBy"
   >,
-  emailTakenMessage = "USER_EXISTS"
+  emailTakenMessage = "USER_EXISTS",
+  into: Pick<typeof db, "insert"> | Transaction = db
 ): Promise<User> {
   if (await findUserByEmail(input.email)) throw new ConflictError(emailTakenMessage);
 
-  const [created] = await db
+  const [created] = await into
     .insert(users)
     .values({
       ...input,

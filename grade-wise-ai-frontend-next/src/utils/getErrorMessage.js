@@ -1,6 +1,7 @@
 /** Text for the codes the sign-in endpoints send in place of a message. */
 const CODE_MESSAGES = {
   INVALID_CREDENTIALS: "The sign-in details are incorrect. Check them and try again.",
+  ACCOUNT_STOPPED: "This account has been stopped, so you cannot sign in. Your work and results are kept. Ask your administrator to start it again.",
   USE_GOOGLE_SIGNIN: "This account signs in with Google. Use the Google button instead.",
   EMAIL_NOT_VERIFIED: "Verify your email address before signing in.",
   TEMPORARY_PASSWORD_EXPIRED: "This temporary password has expired. Ask whoever gave it to you for a new one.",

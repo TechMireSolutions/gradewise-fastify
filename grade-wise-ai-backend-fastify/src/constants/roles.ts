@@ -2,7 +2,7 @@ import { roleEnum } from "../db/schema.js";
 
 export const ROLES = roleEnum.enumValues;
 
-/** Roles a new account may start with. Super admin is only granted by a role change. */
+/** Roles a new account may start with. `canGiveRole` decides who may give which. */
 export const ASSIGNABLE_ROLES = ["admin", "instructor", "student"] as const;
 
 export type Role = (typeof ROLES)[number];
@@ -22,18 +22,14 @@ export function hasRole(role: string, minimum: Role): boolean {
 export const isAdminRole = (role: string): boolean => hasRole(role, "admin");
 
 /**
- * Role hierarchy guard shared by every role-management endpoint.
- *
- * - Only super admins may grant the super_admin role.
- * - Only super admins may modify (or demote) an existing super admin.
- * - Admins may manage admin/instructor/student roles.
+ * Whether one person may change, stop or start another person's account. Admins manage instructors
+ * and students; only the super admin manages admins. Nobody manages the super admin, so nobody
+ * manages themselves either.
  */
-export function canChangeUserRole(
-  requesterRole: string,
-  targetRole: string,
-  newRole: string
-): boolean {
-  if (!isAdminRole(requesterRole)) return false;
-  if (requesterRole === "super_admin") return true;
-  return targetRole !== "super_admin" && newRole !== "super_admin";
+export function canManageAccount(requesterRole: string, targetRole: string): boolean {
+  if (targetRole === "super_admin") return false;
+  return requesterRole === "super_admin" || (isAdminRole(requesterRole) && !isAdminRole(targetRole));
 }
+
+/** Whether someone may create an account with this role, or give it to one they manage. Super admin is only handed over. */
+export const canGiveRole = (requesterRole: string, role: string): boolean => canManageAccount(requesterRole, role);

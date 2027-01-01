@@ -12,12 +12,12 @@ import { getErrorMessage } from "@/utils/getErrorMessage.js";
 const EXPORT_PAGE_SIZE = 200;
 
 /**
- * Shared user directory controller for Admin and Super Admin user tables.
- * Handles initial load, debounced search, role filtering, paging, refresh and CSV export.
+ * Shared controller of the user list.
+ * Handles initial load, debounced search, filters, paging, refresh and CSV export.
  */
 export default function useUserDirectory() {
   const management = useUserManagement();
-  const { fetchUsers, showModal, searchQuery, setSearchQuery, roleFilter, setRoleFilter } = management;
+  const { fetchUsers, showModal, searchQuery, setSearchQuery, roleFilter, setRoleFilter, statusFilter, setStatusFilter } = management;
   const [exporting, setExporting] = useState(false);
   const searchLater = useDebouncedCallback((term) => fetchUsers({ search: term.trim(), page: 1 }));
 
@@ -30,14 +30,15 @@ export default function useUserDirectory() {
     searchLater.run(term);
   };
 
-  const applyFilters = (search, role) => {
+  const applyFilters = ({ search = searchQuery, role = roleFilter, status = statusFilter }) => {
     searchLater.cancel();
     setSearchQuery(search);
     setRoleFilter(role);
-    fetchUsers({ search: search.trim(), role, page: 1 });
+    setStatusFilter(status);
+    fetchUsers({ search: search.trim(), role, status, page: 1 });
   };
 
-  /** Exports every user matching the current search and role, not only the page shown. */
+  /** Exports every user matching the current search and filters, not only the page shown. */
   const handleExportCsv = async () => {
     setExporting(true);
     try {
@@ -45,6 +46,7 @@ export default function useUserDirectory() {
         const { data } = await fetchAdminUsersAPI({
           search: searchQuery.trim() || undefined,
           role: roleFilter || undefined,
+          status: statusFilter || undefined,
           page,
           limit: EXPORT_PAGE_SIZE,
         });
@@ -63,8 +65,9 @@ export default function useUserDirectory() {
     ...management,
     exporting,
     handleSearchChange,
-    handleRoleFilterChange: (role) => applyFilters(searchQuery, role),
-    handleClearFilters: () => applyFilters("", ""),
+    handleRoleFilterChange: (role) => applyFilters({ role }),
+    handleStatusFilterChange: (status) => applyFilters({ status }),
+    handleClearFilters: () => applyFilters({ search: "", role: "", status: "" }),
     handlePageChange: (page) => fetchUsers({ page }),
     handleRefresh: () => fetchUsers(),
     handleExportCsv,

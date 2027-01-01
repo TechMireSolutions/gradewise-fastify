@@ -6,7 +6,7 @@ import { queueStaffInvitation } from "../../queue/invitations.js";
 import { hashPassword } from "../../utils/credentials.js";
 import { hashOneTimeToken } from "../../utils/crypto.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
-import { findUserByEmail, NO_PENDING_SIGN_IN, type Transaction } from "../auth/user-accounts.js";
+import { assertNotStopped, findUserByEmail, NO_PENDING_SIGN_IN, type Transaction } from "../auth/user-accounts.js";
 import {
   canManageStaff,
   isActiveMember,
@@ -153,6 +153,7 @@ async function prepareAccount(
     if (!created) throw new AppError("CREATE_FAILED", "Failed to create the account", 500);
     return created.id;
   }
+  assertNotStopped(account);
   const role = account.role === "student" ? "instructor" : account.role;
   await trx
     .update(users)

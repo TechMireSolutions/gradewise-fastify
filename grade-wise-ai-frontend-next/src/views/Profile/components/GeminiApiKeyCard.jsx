@@ -46,7 +46,7 @@ export default function GeminiApiKeyCard({ owner }) {
           <p className="text-sm text-muted-foreground">Checking Gemini API key settings…</p>
         ) : mode === "disabled" ? (
           <p className="text-sm text-muted-foreground text-pretty">
-            Super Admin has disabled personal Gemini API keys. The platform&apos;s configured
+            The administrator has disabled personal Gemini API keys. The platform&apos;s configured
             provider is used for {purpose.name}.
           </p>
         ) : (
@@ -61,7 +61,7 @@ export default function GeminiApiKeyCard({ owner }) {
               )}
               {mode === "required" && (
                 <span className="text-xs text-muted-foreground">
-                  Super Admin requires your own Gemini key for {purpose.name}.
+                  The administrator requires your own Gemini key for {purpose.name}.
                 </span>
               )}
             </div>
@@ -73,7 +73,7 @@ export default function GeminiApiKeyCard({ owner }) {
               hasKey={hasKey}
               requests={savedKey}
               onChanged={() => queryClient.invalidateQueries({ queryKey: savedKey.queryKey })}
-              removeMessage={`The platform provider will be used for ${purpose.name}, or a new key will be required, depending on Super Admin policy.`}
+              removeMessage={`The platform provider will be used for ${purpose.name}, or a new key will be required, depending on the administrator's rules.`}
             />
           </>
         )}

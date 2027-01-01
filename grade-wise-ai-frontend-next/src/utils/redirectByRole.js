@@ -1,11 +1,10 @@
 import { getDashboardRoles } from "../config/roles.js";
 
 /** The first part of the address of a role's pages. */
-const sectionOf = (role) => role.replace("_", "-");
-const DASHBOARD_ROLES = getDashboardRoles("super_admin");
+const sectionOf = (role) => (role === "super_admin" ? "admin" : role);
 
 export const getDestinationRoute = (role) =>
-  DASHBOARD_ROLES.includes(role) ? `/${sectionOf(role)}/dashboard` : "/profile";
+  getDashboardRoles(role).length > 0 ? `/${sectionOf(role)}/dashboard` : "/profile";
 
 /** The role whose dashboard `pathname` belongs to. Shared pages such as the profile count as the user's own. */
 export const getActiveDashboardRole = (role, pathname) =>
@@ -29,6 +28,9 @@ const pathInSections = (target, sections) => {
     return null;
   }
 };
+
+/** Where someone lands whose account was stopped while they were signed in. */
+export const STOPPED_LOGIN_PATH = "/login?reason=stopped";
 
 /** Login page address that brings the user back to `currentPath` afterwards. */
 export const getLoginPath = (currentPath) => {

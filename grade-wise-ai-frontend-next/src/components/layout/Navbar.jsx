@@ -136,7 +136,7 @@ function Navbar() {
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg text-[13px] xl:text-sm font-medium transition duration-200 whitespace-nowrap min-h-11",
+                      "flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-[13px] font-medium transition duration-200 whitespace-nowrap min-h-11",
                       focusRing,
                       isActive
                         ? "bg-primary/10 text-primary"

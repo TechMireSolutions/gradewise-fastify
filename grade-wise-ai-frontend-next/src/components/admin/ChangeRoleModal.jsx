@@ -29,7 +29,7 @@ export default function ChangeRoleModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (selectedRole === user.role) return;
-    await onRoleChange(user.id, selectedRole, user.name, user.email);
+    await onRoleChange(user.id, selectedRole, user.name);
   };
 
   const isUnchanged = selectedRole === user.role;
@@ -78,7 +78,7 @@ export default function ChangeRoleModal({
                 Changing to Admin
               </strong>
               <p className="text-muted-foreground leading-relaxed text-pretty">
-                Admins have permissions to view all users, promote instructors and students, and access institutional metrics.
+                An admin sees every user, exam and result, and can stop accounts and change AI keys. Only you can take this role away again.
               </p>
             </div>
           </div>

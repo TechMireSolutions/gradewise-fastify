@@ -44,7 +44,7 @@ export default function AddUserModal({ isOpen, onClose, onSubmit, loading = fals
       isOpen={isOpen}
       onClose={onClose}
       title="Add New User"
-      subtitle="Register a new student, instructor, or administrator with verified status."
+      subtitle="They can sign in at once with the password you choose here."
       icon={<FaUserPlus className="w-4 h-4" aria-hidden="true" />}
       maxWidth="max-w-xl"
       preventClose={loading}

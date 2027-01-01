@@ -23,6 +23,8 @@ function makeUser(verified: boolean): User {
     resetToken: null,
     resetTokenExpires: null,
     temporaryPasswordExpires: null,
+    stoppedAt: null,
+    erasedAt: null,
     inviteSentAt: null,
     createdBy: null,
     registeredInstituteId: null,

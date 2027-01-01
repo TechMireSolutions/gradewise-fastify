@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { cn } from "@/lib/cn.js";
+import { card, focusRing } from "@/lib/ui.js";
+import { FaUsers, FaCrown, FaArrowRight } from "react-icons/fa";
+
+export default function AdminAnalyticsJumpLinks() {
+  return (
+    /* Links to related pages */
+    <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <Link
+        href="/admin/users"
+        className={cn(
+          card,
+          "p-5 flex items-center justify-between hover:border-primary/40 hover:bg-surface-elevated transition group",
+          focusRing
+        )}
+      >
+        <div className="flex items-center gap-3">
+          <span className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/25">
+            <FaUsers className="w-4 h-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Users</h2>
+            <p className="text-xs text-muted-foreground">Manage accounts and roles</p>
+          </div>
+        </div>
+        <FaArrowRight className="w-4 h-4 text-primary group-hover:translate-x-1 transition-transform" />
+      </Link>
+
+      <Link
+        href="/admin/api-config"
+        className={cn(
+          card,
+          "p-5 flex items-center justify-between hover:border-primary/40 hover:bg-surface-elevated transition group",
+          focusRing
+        )}
+      >
+        <div className="flex items-center gap-3">
+          <span className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/25">
+            <FaCrown className="w-4 h-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">AI Keys</h2>
+            <p className="text-xs text-muted-foreground">Manage provider keys and models</p>
+          </div>
+        </div>
+        <FaArrowRight className="w-4 h-4 text-primary group-hover:translate-x-1 transition-transform" />
+      </Link>
+    </div>
+  );
+}

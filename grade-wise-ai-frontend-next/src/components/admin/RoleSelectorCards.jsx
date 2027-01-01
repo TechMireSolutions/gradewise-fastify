@@ -5,6 +5,8 @@ import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing, statusTone } from "@/lib/ui.js";
 import { ROLE_LABELS } from "@/utils/roleDisplay.js";
+import useAuthStore from "@/features/auth/store.js";
+import { getAssignableRoles } from "@/config/roles.js";
 import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
 
 const ROLE_CARDS = [
@@ -25,12 +27,13 @@ const ROLE_CARDS = [
   {
     id: "admin",
     name: ROLE_LABELS.admin,
-    shortDesc: "Manages users and sees platform figures.",
+    shortDesc: "Manages users, institutes, AI keys and all exams.",
     longDesc:
-      "Can manage users, change roles, and see all assessments and figures.",
+      "Can do everything you can, except manage admins, erase personal data and hand over the super admin role.",
   },
 ];
 
+/** Shows only the roles that the signed-in person may give. */
 export default function RoleSelectorCards({
   value,
   onChange,
@@ -38,12 +41,14 @@ export default function RoleSelectorCards({
   layout = "grid",
   ariaLabel = "Role",
 }) {
-  const hasSelection = ROLE_CARDS.some((role) => role.id === value);
+  const requesterRole = useAuthStore((state) => state.user?.role);
+  const roleCards = ROLE_CARDS.filter((role) => getAssignableRoles(requesterRole).includes(role.id));
+  const hasSelection = roleCards.some((role) => role.id === value);
 
   if (layout === "list") {
     return (
       <div role="radiogroup" onKeyDown={(event) => moveFocusWithArrows(event, "radio", { activate: true })} aria-label={ariaLabel} className="space-y-3">
-        {ROLE_CARDS.map((roleOpt, index) => {
+        {roleCards.map((roleOpt, index) => {
           const isSelected = value === roleOpt.id;
           const isCurrent = currentRole === roleOpt.id;
           const IconComponent = ROLE_ICON_MAP[roleOpt.id];
@@ -109,9 +114,9 @@ export default function RoleSelectorCards({
     <div
       role="radiogroup" onKeyDown={(event) => moveFocusWithArrows(event, "radio", { activate: true })}
       aria-label={ariaLabel}
-      className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+      className={cn("grid grid-cols-1 gap-3", roleCards.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2")}
     >
-      {ROLE_CARDS.map((opt, index) => {
+      {roleCards.map((opt, index) => {
         const isSelected = value === opt.id;
         const IconComponent = ROLE_ICON_MAP[opt.id];
         return (

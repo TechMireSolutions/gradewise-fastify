@@ -1,5 +1,5 @@
 /** The owners, admins and teachers of an institute. */
-import { and, asc, count, eq, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { assessments, exams, instituteInvitations, instituteMembers, institutes, users } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
@@ -19,8 +19,8 @@ import {
 import { endMembership, findActiveMember, lockInstitute } from "./institute-members.js";
 
 /** Whether this person works in any institute, which needs an instructor's account. */
-export async function isInstituteStaff(userId: number): Promise<boolean> {
-  const [member] = await db
+export async function isInstituteStaff(userId: number, from: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const [member] = await from
     .select({ id: instituteMembers.id })
     .from(instituteMembers)
     .where(and(eq(instituteMembers.userId, userId), ne(instituteMembers.role, "student"), isActiveMember))
@@ -28,25 +28,28 @@ export async function isInstituteStaff(userId: number): Promise<boolean> {
   return member !== undefined;
 }
 
-/** The names of the institutes that would have no owner without this person. */
-export async function institutesOwnedOnlyBy(trx: Transaction, userId: number): Promise<string[]> {
-  const rows = await trx
-    .select({ name: institutes.name })
+/** The names of the institutes where each of these people is the only owner who can sign in. */
+export async function institutesOwnedOnlyBy(userIds: number[]): Promise<Map<number, string[]>> {
+  const rows = await db
+    .select({ userId: instituteMembers.userId, name: institutes.name })
     .from(instituteMembers)
     .innerJoin(institutes, eq(institutes.id, instituteMembers.instituteId))
     .where(
       and(
-        eq(instituteMembers.userId, userId),
+        inArray(instituteMembers.userId, userIds),
         eq(instituteMembers.role, "owner"),
         isActiveMember,
         sql`not exists (
           select 1 from ${instituteMembers} as other
-          where other.institute_id = ${institutes.id} and other.user_id <> ${userId}
-            and other.role = 'owner' and other.left_at is null
+          inner join ${users} as account on account.id = other.user_id
+          where other.institute_id = ${institutes.id} and other.user_id <> ${instituteMembers.userId}
+            and other.role = 'owner' and other.left_at is null and account.stopped_at is null
         )`
       )
     );
-  return rows.map(({ name }) => name);
+  const names = new Map<number, string[]>();
+  for (const { userId, name } of rows) names.set(userId, [...(names.get(userId) ?? []), name]);
+  return names;
 }
 
 export async function listStaffService(instituteId: number, requester: Requester) {

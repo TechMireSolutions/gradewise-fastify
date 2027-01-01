@@ -25,13 +25,14 @@ export function downloadCsv(content, fileName) {
 }
 
 export function buildUsersCsv(users = []) {
-  const headers = ["ID", "Name", "Email or sign-in name", "Role", "Verified", "Created At"];
+  const headers = ["ID", "Name", "Email or sign-in name", "Role", "Verified", "Stopped", "Created At"];
   const rows = users.map((u) => [
     u.id,
     u.name || "",
     getSignInName(u),
     u.role || "",
     u.verified ? "Yes" : "No",
+    u.stoppedAt ? "Yes" : "No",
     u.createdAt || u.created_at || "",
   ]);
   return toCsv([headers, ...rows]);

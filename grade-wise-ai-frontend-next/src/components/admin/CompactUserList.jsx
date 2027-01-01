@@ -1,4 +1,4 @@
-import { RoleBadge, UserAvatar, joinedDate } from "./UserCells.jsx";
+import { AccountStatusBadge, RoleBadge, UserAvatar, joinedDate } from "./UserCells.jsx";
 import { getSignInName } from "@/utils/signInName.js";
 
 /** A short user list for dashboards: a table, or cards on phones. */
@@ -38,7 +38,10 @@ export default function CompactUserList({ users, renderActions }) {
                 </td>
 
                 <td className="py-3 px-4">
-                  <RoleBadge role={userData.role} className="px-2 py-0.5 border" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <RoleBadge role={userData.role} className="px-2 py-0.5 border" />
+                    {userData.stoppedAt && <AccountStatusBadge userData={userData} size="sm" />}
+                  </div>
                 </td>
 
                 <td className="py-3 px-4 text-muted-foreground hidden md:table-cell">
@@ -46,7 +49,7 @@ export default function CompactUserList({ users, renderActions }) {
                 </td>
 
                 <td className="py-3 px-4 text-end">
-                  {renderActions(userData)}
+                  {renderActions(userData, "justify-end")}
                 </td>
               </tr>
             ))}
@@ -65,6 +68,7 @@ export default function CompactUserList({ users, renderActions }) {
                 <p className="text-xs text-muted-foreground truncate">{getSignInName(userData)}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-1.5">
                   <RoleBadge role={userData.role} className="px-2 py-0.5 border" />
+                  {userData.stoppedAt && <AccountStatusBadge userData={userData} size="sm" />}
                   <span className="text-xs text-muted-foreground">
                     {joinedDate(userData)}
                   </span>

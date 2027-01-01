@@ -8,11 +8,10 @@ import {
 import {
   getAdminOverviewService,
   changeUserRoleService,
-  removeUserService,
 } from "./admin.service.js";
 import { isStudentAttempt } from "../analytics/shared.js";
 import { db } from "../../db/index.js";
-import { AppError, NotFoundError } from "../../utils/errors.js";
+import { eraseUserService, handOverService, stopUserService } from "./account-status.service.js";
 
 describe("Admin Module Schema Validation", () => {
   it("validates a valid AdminOverviewResponse", () => {
@@ -22,8 +21,10 @@ describe("Admin Module Schema Validation", () => {
         admins: 5,
         instructors: 25,
         students: 70,
+        superAdmins: 1,
         verified: 80,
         unverified: 20,
+        stopped: 3,
       },
       assessments: {
         total: 15,
@@ -77,7 +78,7 @@ describe("Admin Module Schema Validation", () => {
     expect(ChangeRoleBodySchema.safeParse({ newRole: "admin" }).success).toBe(true);
     expect(ChangeRoleBodySchema.safeParse({ newRole: "instructor" }).success).toBe(true);
     expect(ChangeRoleBodySchema.safeParse({ newRole: "student" }).success).toBe(true);
-    expect(ChangeRoleBodySchema.safeParse({ newRole: "super_admin" }).success).toBe(true);
+    expect(ChangeRoleBodySchema.safeParse({ newRole: "super_admin" }).success).toBe(false);
   });
 
   it("validates CreateAdminUserBodySchema correctly", () => {
@@ -108,113 +109,88 @@ describe("Admin Service Logic", () => {
     vi.restoreAllMocks();
   });
 
-  it("changeUserRoleService prevents changing self role", async () => {
-    await expect(changeUserRoleService(5, "instructor", 5, "admin")).rejects.toThrow(AppError);
-    await expect(changeUserRoleService(5, "instructor", 5, "admin")).rejects.toThrow("Cannot change your own role");
+  /** A transaction whose reads answer with `selected`, one after the other. */
+  const mockTransaction = (...selected: unknown[][]) => {
+    const query = (rows: unknown[]) => {
+      const chain: Record<string, unknown> = {
+        then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
+      };
+      for (const method of ["from", "where", "limit", "orderBy", "for", "set", "values"]) chain[method] = () => chain;
+      return chain;
+    };
+    const trx = {
+      select: vi.fn(() => query(selected.shift() ?? [])),
+      update: vi.fn(() => query([])),
+      insert: vi.fn(() => query([])),
+      delete: vi.fn(() => query([])),
+    };
+    vi.spyOn(db, "transaction").mockImplementation(((run: (t: unknown) => unknown) => run(trx)) as never);
+    return trx;
+  };
+  const account = (role: string, more: object = {}) => ({
+    id: 7, role, email: "a@example.test", verified: true, provider: "manual", password: null, stoppedAt: null, erasedAt: null, ...more,
+  });
+  const admin = { id: 1, role: "admin" };
+  const superAdmin = { id: 2, role: "super_admin" };
+
+  it.each([
+    ["an admin", admin, "admin"],
+    ["an admin", admin, "super_admin"],
+    ["the super admin", superAdmin, "super_admin"],
+  ])("does not let %s (%o) change or stop an account with the role %s", async (_who, requester, role) => {
+    const trx = mockTransaction([account(role)], [account(role)]);
+    await expect(changeUserRoleService(7, "student", requester)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(stopUserService(7, requester)).rejects.toMatchObject({ statusCode: 403 });
+    expect(trx.update).not.toHaveBeenCalled();
   });
 
-  it("prevents admins from promoting users to super_admin", async () => {
-    const limit = vi.fn().mockResolvedValue([{ id: 7, role: "student" }]);
-    vi.spyOn(db, "select").mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({ limit }),
-      }),
-    } as never);
-
-    await expect(
-      changeUserRoleService(7, "super_admin", 1, "admin")
-    ).rejects.toThrow("permission");
+  it("lets only the super admin make someone an admin", async () => {
+    mockTransaction([account("instructor")]);
+    await expect(changeUserRoleService(7, "admin", admin)).rejects.toMatchObject({ statusCode: 403 });
+    const trx = mockTransaction([account("instructor")]);
+    await changeUserRoleService(7, "admin", superAdmin);
+    expect(trx.update).toHaveBeenCalledTimes(1);
+    expect(trx.insert).toHaveBeenCalledTimes(1);
   });
 
-  it("lets super admins promote users to super_admin", async () => {
-    const limit = vi.fn().mockResolvedValue([{ id: 7, role: "admin", email: "a@example.test" }]);
-    vi.spyOn(db, "select").mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({ limit }),
-      }),
-    } as never);
-    const promoted = { id: 7, role: "super_admin" };
-    const set = vi.fn().mockReturnValue({
-      where: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([promoted]) }),
-    });
-    vi.spyOn(db, "update").mockReturnValue({ set } as never);
-
-    await expect(changeUserRoleService(7, "super_admin", 1, "super_admin")).resolves.toEqual(promoted);
-    expect(set).toHaveBeenCalledWith(expect.objectContaining({ role: "super_admin" }));
+  it("never gives the super admin role by a role change", async () => {
+    mockTransaction([account("admin")]);
+    await expect(changeUserRoleService(7, "super_admin", superAdmin)).rejects.toMatchObject({ statusCode: 403 });
   });
 
   it("gives no staff role to a student without email, whose institute can set their password", async () => {
-    const limit = vi.fn().mockResolvedValue([{ id: 9, role: "student", email: null }]);
-    vi.spyOn(db, "select").mockReturnValue({
-      from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit }) }),
-    } as never);
-    await expect(changeUserRoleService(9, "instructor", 1, "super_admin")).rejects.toThrow("no email address");
+    mockTransaction([account("student", { email: null })]);
+    await expect(changeUserRoleService(7, "instructor", superAdmin)).rejects.toThrow("no email address");
   });
 
-  it("prevents admins from modifying an existing super_admin", async () => {
-    const limit = vi.fn().mockResolvedValue([{ id: 8, role: "super_admin" }]);
-    vi.spyOn(db, "select").mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({ limit }),
-      }),
-    } as never);
-
-    await expect(
-      changeUserRoleService(8, "instructor", 1, "admin")
-    ).rejects.toThrow("permission");
+  it("stops an account once and logs it once", async () => {
+    const trx = mockTransaction([account("student")], [account("student", { stoppedAt: new Date() })]);
+    await stopUserService(7, admin);
+    await stopUserService(7, admin);
+    expect(trx.update).toHaveBeenCalledTimes(1);
+    expect(trx.insert).toHaveBeenCalledTimes(1);
   });
 
-  it("removeUserService prevents self deletion", async () => {
-    await expect(removeUserService(10, 10)).rejects.toThrow(AppError);
-    await expect(removeUserService(10, 10)).rejects.toThrow("Cannot delete your own account");
+  it("erases only a stopped account", async () => {
+    const trx = mockTransaction([], [account("student")]);
+    await expect(eraseUserService(7, superAdmin)).rejects.toThrow("Stop this account first");
+    expect(trx.delete).not.toHaveBeenCalled();
   });
 
-  describe("removeUserService", () => {
-    const mockTransaction = (selected: unknown[][]) => {
-      const query = (rows: unknown[]) => {
-        const chain: Record<string, unknown> = {
-          then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
-        };
-        for (const method of ["from", "innerJoin", "where", "limit", "for", "set"]) chain[method] = () => chain;
-        return chain;
-      };
-      const trx = {
-        select: vi.fn(() => query(selected.shift() ?? [])),
-        update: vi.fn(() => query([])),
-        delete: vi.fn(() => query([])),
-      };
-      vi.spyOn(db, "transaction").mockImplementation(((run: (t: unknown) => unknown) => run(trx)) as never);
-      return trx;
-    };
+  it.each([
+    ["an instructor", { role: "instructor" }],
+    ["a stopped admin", { stoppedAt: new Date() }],
+    ["an unverified admin", { verified: false }],
+  ])("does not hand the super admin role to %s", async (_who, more) => {
+    const trx = mockTransaction([account("super_admin", { id: 2 }), { ...account("admin"), ...more }]);
+    await expect(handOverService({ userId: 7, password: "x" }, superAdmin)).rejects.toMatchObject({ statusCode: 409 });
+    expect(trx.update).not.toHaveBeenCalled();
+  });
 
-    it("refuses to delete a user who owns assessments", async () => {
-      const trx = mockTransaction([[{ id: 7 }], [{ count: "2" }]]);
-      await expect(removeUserService(7, 1)).rejects.toMatchObject({
-        statusCode: 409,
-        message: expect.stringContaining("owns 2 assessments"),
-      });
-      expect(trx.delete).not.toHaveBeenCalled();
-    });
-
-    it("deletes a user who owns none", async () => {
-      const trx = mockTransaction([[{ id: 7 }], [{ count: "0" }]]);
-      await removeUserService(7, 1);
-      expect(trx.delete).toHaveBeenCalledTimes(1);
-    });
-
-    it("keeps the only owner of an institute", async () => {
-      const trx = mockTransaction([[{ id: 7 }], [{ count: "0" }], [{ name: "City School" }]]);
-      await expect(removeUserService(7, 1)).rejects.toMatchObject({
-        statusCode: 409,
-        message: expect.stringContaining("only owner of City School"),
-      });
-      expect(trx.delete).not.toHaveBeenCalled();
-    });
-
-    it("reports an unknown user", async () => {
-      mockTransaction([[]]);
-      await expect(removeUserService(7, 1)).rejects.toThrow(NotFoundError);
-    });
+  it("hands over only after the right password", async () => {
+    const trx = mockTransaction([account("super_admin", { id: 2, password: "$2b$04$invalid" }), account("admin")]);
+    await expect(handOverService({ userId: 7, password: "wrong" }, superAdmin)).rejects.toThrow("not correct");
+    expect(trx.update).not.toHaveBeenCalled();
   });
 
   it("getAdminOverviewService aggregates metrics", async () => {
@@ -240,16 +216,11 @@ describe("Admin Service Logic", () => {
       } as never;
     });
 
-    const overview = await getAdminOverviewService("super_admin");
-    expect(where).toHaveBeenLastCalledWith(undefined);
+    const overview = await getAdminOverviewService();
     expect(overview.users.total).toBe(10);
     expect(overview.users.admins).toBe(2);
     expect(overview.assessments.total).toBe(4);
     expect(overview.attempts.averageScore).toBe(78.4);
     expect(attemptsWhere).toHaveBeenCalledWith(isStudentAttempt);
-
-    // An admin's user list leaves super admins out, so the totals must too.
-    await getAdminOverviewService("admin");
-    expect(where.mock.lastCall?.[0]).toBeDefined();
   });
 });

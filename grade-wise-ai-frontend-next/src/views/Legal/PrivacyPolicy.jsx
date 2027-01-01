@@ -120,9 +120,11 @@ const sections = [
     title: "How long we keep it",
     content: (
       <p>
-        We keep account and assessment data until the account or assessment is deleted. Deleting a student account also
-        deletes its enrollments, attempts, answers and saved AI key. Deleting an assessment deletes its attempts and
-        results. An instructor&apos;s assessments must be deleted before the instructor&apos;s account can be. Technical logs
+        We keep account and assessment data until you ask us to delete it. An administrator can stop an account, which ends
+        access but keeps its data. When you ask us to delete your account, we remove your name, email address, sign-in
+        details and saved AI key for good. Exams, answers and results stay without your name, so that the results of a class
+        remain correct. Deleting an assessment deletes its attempts and results. We also record which administrator changed
+        accounts and settings. Technical logs
         and any backups may last longer, but only as long as needed for security, recovery or legal reasons.
       </p>
     ),
@@ -158,7 +160,7 @@ const sections = [
     content: (
       <p>
         Gradewise AI is not for children under 13. Students under 18 need the agreement of a parent, guardian or school. If
-        a younger child has an account, please tell us so that we can delete it.
+        a younger child has an account, please tell us so that we can close it and remove the child&apos;s personal data.
       </p>
     ),
   },

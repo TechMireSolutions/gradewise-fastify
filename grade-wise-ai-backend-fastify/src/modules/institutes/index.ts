@@ -124,8 +124,8 @@ export default async function institutesModule(app: FastifyInstance) {
   f.delete("/:id", {
     preHandler: requireAdmin(),
     schema: { params: IdParamSchema },
-  }, async ({ params }, reply) => {
-    await deleteInstituteService(params.id);
+  }, async ({ params, user }, reply) => {
+    await deleteInstituteService(params.id, user);
     return reply.send({ success: true, message: "Institute deleted." });
   });
 

@@ -32,11 +32,13 @@ trigger: glob
 ## Roles
 
 - Each role can do everything the roles below it can, on the server and in every lower dashboard. Lower roles never gain anything from this. The order is defined once per app: `hasRole` in backend `constants/roles.ts` and frontend `config/roles.js`. Use it for access instead of comparing roles.
-- `super_admin`: everything, including admins and AI provider keys. Only super admins may grant or change the super admin role (`canChangeUserRole`).
-- `admin`: manages admins, instructors and students, and may manage every instructor's assessments. Lists show their own first; `scope=all` (admins only) shows everyone's with the owner's name.
+- `super_admin`: there is exactly one (a unique index). Works in the same dashboard (`/admin`) and with the same rights as an admin, and is the only one who manages admins, erases personal data and hands the role over (`handOverService`; never by a role change).
+- `admin`: manages instructors, students, institutes, AI provider keys and system health, and may manage every instructor's assessments. Sees other admins and the super admin but never changes them. Lists show their own first; `scope=all` (admins only) shows everyone's with the owner's name.
 - `instructor`: own assessments, enrollment and analytics; registers students. For private work finds only their own students: those they registered or already teach. Others only by exact email address (import). Never sees who registered a student, nor other instructors' assessments or results.
 - `student`: enrolled assessments and own results only.
-- Nobody changes their own role.
+- Nobody changes their own role. Who may change whom is decided only in `canManageAccount` and `canGiveRole` (`constants/roles.ts`); the user list sends the answer as `canManage`, so the frontend never repeats the rule.
+- Accounts are never deleted. Stopping one (`stopped_at`) signs the person out and blocks every way of signing in; their exams, students and results stay and their students go on. Erasing, on the person's request, removes the personal data of a stopped account for good and keeps the results under "Deleted user". It is refused while they work in an institute, so that someone takes over their assessments first. An erased account never starts again.
+- `activity_log` records who changed accounts, AI keys and institutes. Both roles read it and nothing changes it, except that erasing someone removes their name. Never put a key or password in it.
 - Whoever takes an exam is its student, whatever their role: check whether it is their own attempt before checking the role, or an admin sees the answers of an exam they are still taking.
 - Staff take an exam they manage through `POST /api/assessments/:id/enrollments/me`, with the usual timer, attempt limit and grading. `assessment_attempts.is_staff`, set at the start, keeps those attempts out of every class figure (`isStudentAttempt`), even if the person's role changes later. Lists for finding or importing students privately show only the role `student`.
 

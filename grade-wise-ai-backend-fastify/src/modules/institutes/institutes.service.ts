@@ -3,6 +3,7 @@ import { db } from "../../db/index.js";
 import { assessments, instituteInvitations, instituteMembers, institutes, users } from "../../db/schema.js";
 import { queueStaffInvitation } from "../../queue/invitations.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
+import { logActivity } from "../admin/activity-log.js";
 import {
   isActiveMember,
   isManager,
@@ -86,6 +87,10 @@ export async function createInstituteService(input: CreateInstituteInput, reques
       .values({ instituteId: created.id, email: input.ownerEmail, name: input.ownerName, role: "owner" })
       .returning({ id: instituteInvitations.id });
     if (!invitation) throw new AppError("CREATE_FAILED", "Failed to invite the owner", 500);
+    await logActivity(trx, requester.id, {
+      action: "institute_created",
+      details: { institute: created.name, code: created.code },
+    });
     return { institute: created, invitationId: invitation.id };
   });
   const { later } = await queueStaffInvitation(invitationId);
@@ -120,10 +125,10 @@ export async function updateInstituteService(
 }
 
 /** Only for an institute created by mistake: one that is in use keeps its students and results. */
-export async function deleteInstituteService(instituteId: number): Promise<void> {
+export async function deleteInstituteService(instituteId: number, requester: Requester): Promise<void> {
   await db.transaction(async (trx) => {
     const [institute] = await trx
-      .select({ id: institutes.id })
+      .select({ name: institutes.name, code: institutes.code })
       .from(institutes)
       .where(eq(institutes.id, instituteId))
       .for("update");
@@ -141,5 +146,9 @@ export async function deleteInstituteService(instituteId: number): Promise<void>
       throw new ConflictError("This institute has students or assessments, so it cannot be deleted.");
     }
     await trx.delete(institutes).where(eq(institutes.id, instituteId));
+    await logActivity(trx, requester.id, {
+      action: "institute_deleted",
+      details: { institute: institute.name, code: institute.code },
+    });
   });
 }
