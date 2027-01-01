@@ -3,7 +3,38 @@ import {
   FaMemory,
   FaCogs,
   FaLock,
+  FaEnvelope,
 } from "react-icons/fa";
+
+/** What each `checks.email` of the health report means. */
+const EMAIL_STATES = {
+  working: {
+    status: "healthy",
+    statusLabel: "Working",
+    details: "The mail account accepted the login at the last check. The server checks it every 10 minutes.",
+  },
+  missing: {
+    status: "unhealthy",
+    statusLabel: "Not set up",
+    details: "No email can be sent. Set EMAIL_USER and EMAIL_PASS in the backend .env, then restart the backend.",
+  },
+  refused: {
+    status: "unhealthy",
+    statusLabel: "Login refused",
+    details: "No email can be sent: Gmail refused the login. Create a new Google App Password, save it as EMAIL_PASS in the backend .env, then restart the backend.",
+  },
+  unreachable: {
+    status: "unhealthy",
+    statusLabel: "Cannot connect",
+    details: "No email can be sent: the server could not connect to Gmail. Check that the server allows outgoing connections on port 465.",
+  },
+  checking: {
+    status: "neutral",
+    statusLabel: "Checking",
+    details: "The server is trying the mail account now. Check again in a few seconds.",
+  },
+};
+const EMAIL_UNKNOWN = { status: "neutral", statusLabel: "Not known", details: "The server did not report on email." };
 
 export function buildSystemServices(checks) {
   return [
@@ -60,6 +91,13 @@ export function buildSystemServices(checks) {
         checks.encryption === "enabled"
           ? "AI provider keys are encrypted before they are saved to the database."
           : "Set ENCRYPTION_KEY in the backend .env. New AI keys cannot be saved until it is set.",
+    },
+    {
+      id: "email",
+      name: "Email",
+      subtitle: "Sign-up, password reset and invitation emails",
+      icon: FaEnvelope,
+      ...(EMAIL_STATES[checks.email] ?? EMAIL_UNKNOWN),
     },
   ];
 }

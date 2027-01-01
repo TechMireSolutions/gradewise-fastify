@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { checkDatabaseHealth, getHealthStatus } from "./health.js";
 import { db } from "./db/index.js";
 import * as redisModule from "./lib/redis.js";
+import * as emailModule from "./utils/email.js";
 
 describe("Health Check Service", () => {
   const originalEnv = { ...process.env };
@@ -37,6 +38,7 @@ describe("Health Check Service", () => {
       delete process.env["REDIS_URL"];
       delete process.env["ENCRYPTION_KEY"];
       process.env["USE_ASYNC_JOBS"] = "false";
+      delete process.env["EMAIL_PASS"];
 
       const health = await getHealthStatus();
 
@@ -46,6 +48,7 @@ describe("Health Check Service", () => {
       expect(health.checks.redis).toBe("disabled");
       expect(health.checks.encryption).toBe("missing");
       expect(health.checks.asyncJobs).toBe("disabled");
+      expect(health.checks.email).toBe("missing");
       expect(health.timestamp).toBeDefined();
     });
 
@@ -56,6 +59,16 @@ describe("Health Check Service", () => {
 
       expect(health.status).toBe("degraded");
       expect(health.checks.database).toBe(false);
+    });
+
+    it("reports an email problem without calling the whole server down", async () => {
+      vi.spyOn(db, "execute").mockResolvedValueOnce({} as never);
+      vi.spyOn(emailModule, "getEmailStatus").mockReturnValueOnce("refused");
+
+      const health = await getHealthStatus();
+
+      expect(health.status).toBe("ok");
+      expect(health.checks.email).toBe("refused");
     });
 
     it("reports redis ping and feature flags when configured", async () => {

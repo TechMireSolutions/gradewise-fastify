@@ -167,3 +167,18 @@ test("someone whose account was stopped is signed out and told why", async ({ pa
   await expect(page.getByText("This account has been stopped")).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("the System page says why no email is sent", async ({ page, context, baseURL }) => {
+  const checks = { database: true, redis: true, encryption: "enabled", asyncJobs: "enabled", email: "refused" };
+  const { respond } = serveAccounts(admin);
+  await mockApi({ page, context, baseURL }, (url, request) =>
+    url.endsWith("/health") ? { body: { status: "ok", timestamp: "2026-06-01T09:00:00Z", version: "2.1.0", checks } } : respond(url, request), admin);
+  await page.goto("/admin/system");
+  await expect(page.getByRole("heading", { name: "A service has a problem" })).toBeVisible();
+  await expect(page.getByText("Login refused")).toBeVisible();
+  await expect(page.getByText(/Create a new Google App Password/)).toBeVisible();
+
+  checks.email = "working";
+  await page.getByRole("button", { name: "Check now" }).click();
+  await expect(page.getByRole("heading", { name: "All services are working" })).toBeVisible();
+});

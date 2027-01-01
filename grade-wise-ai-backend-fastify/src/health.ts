@@ -2,6 +2,7 @@ import { isAsyncJobsRequested } from "./config/env.js";
 import { APP_VERSION } from "./constants/app.js";
 import { db } from "./db/index.js";
 import { sql } from "drizzle-orm";
+import { getEmailStatus } from "./utils/email.js";
 
 export async function checkDatabaseHealth(): Promise<boolean> {
   try {
@@ -29,6 +30,7 @@ export async function getHealthStatus() {
       redis: process.env["REDIS_URL"] ? redis : "disabled",
       encryption: process.env["ENCRYPTION_KEY"] ? "enabled" : "missing",
       asyncJobs: isAsyncJobsRequested() ? "enabled" : "disabled",
+      email: getEmailStatus(),
     },
   };
 }
