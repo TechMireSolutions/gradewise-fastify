@@ -23,6 +23,8 @@ const SENTENCES = {
   ai_settings_changed: ({ details }) => `changed the AI settings ${details.settings}`,
   ai_key_policy_changed: ({ details }) =>
     `set own AI keys to ${KEY_MODES[details.instructor]} for instructors and ${KEY_MODES[details.student]} for students`,
+  email_account_saved: () => "changed the account that sends the emails",
+  email_account_removed: () => "removed the account that sends the emails",
   institute_created: ({ details }) => `created the institute ${details.institute} (${details.code})`,
   institute_deleted: ({ details }) => `deleted the institute ${details.institute} (${details.code})`,
 };

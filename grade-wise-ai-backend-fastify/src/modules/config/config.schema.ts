@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { ProviderEnum, PurposeEnum } from "../../ai/constants.js";
+import { normalizeEmail } from "../../utils/credentials.js";
+import { isMailSetting } from "./mail-account.js";
 
 export const BulkUpdateConfigsSchema = z.object({
   configs: z.array(
     z.object({
-      key: z.string(),
+      key: z.string().refine((key) => !isMailSetting(key), "Only the super admin changes the mail account"),
       value: z.string(),
     })
   ),
@@ -55,3 +57,14 @@ export const ByokPolicySchema = z.object({
   instructor: ByokModeEnum,
   student: ByokModeEnum,
 });
+
+export const EmailAccountSchema = z.object({
+  address: z.string().trim().email().max(254).transform(normalizeEmail),
+  /** Google shows it in four groups, so it is often pasted with spaces. */
+  appPassword: z
+    .string()
+    .max(100)
+    .transform((value) => value.replace(/\s/g, ""))
+    .refine((value) => /^[a-z]{16}$/i.test(value), "An App Password has 16 letters. The normal Gmail password does not work."),
+});
+export type EmailAccountInput = z.infer<typeof EmailAccountSchema>;

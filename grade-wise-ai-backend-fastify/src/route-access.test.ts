@@ -110,6 +110,8 @@ const TASKS: Array<[task: string, route: string, lowest: Role]> = [
   ["add AI keys", "POST /api/config/ai-keys/add", "admin"],
   ["remove AI keys", "POST /api/config/ai-keys/delete", "admin"],
   ["erase personal data", "POST /api/admin/users/:userId/erase", "super_admin"],
+  ["see the mail account", "GET /api/config/email", "super_admin"],
+  ["change the mail account", "PUT /api/config/email", "super_admin"],
   ["hand over the super admin role", "POST /api/admin/hand-over", "super_admin"],
 ];
 const LOWEST_FIRST: Role[] = ["student", "instructor", "admin", "super_admin"];
@@ -155,12 +157,19 @@ describe("API route access", () => {
     }
   });
 
-  it("gives the super admin only two things that admins do not have", async () => {
+  it("gives the super admin only three things that admins do not have", async () => {
     const reserved: string[] = [];
     for (const route of routes) {
       if (route.handlers.includes(authenticate as Handler) && !(await allows(route, "admin"))) reserved.push(route.name);
     }
-    expect(reserved.sort()).toEqual(["POST /api/admin/hand-over", "POST /api/admin/users/:userId/erase"]);
+    expect(reserved.sort()).toEqual([
+      "DELETE /api/config/email",
+      "GET /api/config/email",
+      "POST /api/admin/hand-over",
+      "POST /api/admin/users/:userId/erase",
+      "POST /api/config/email/test",
+      "PUT /api/config/email",
+    ]);
   });
 
   it("has no way to delete an account", () => {

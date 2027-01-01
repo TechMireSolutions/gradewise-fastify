@@ -6,6 +6,7 @@ import {
   TestInlineAiKeySchema,
   BulkUpdateConfigsSchema,
   ByokPolicySchema,
+  EmailAccountSchema,
 } from "./config.schema.js";
 import { ProviderEnum, PurposeEnum } from "../../ai/constants.js";
 
@@ -98,6 +99,22 @@ describe("Config Module Schemas", () => {
         ],
       };
       expect(BulkUpdateConfigsSchema.safeParse(payload).success).toBe(true);
+    });
+
+    it("never changes the mail account, which is the super admin's", () => {
+      for (const key of ["EMAIL_USER", "EMAIL_PASS"]) {
+        expect(BulkUpdateConfigsSchema.safeParse({ configs: [{ key, value: "x" }] }).success).toBe(false);
+      }
+    });
+  });
+
+  describe("EmailAccountSchema", () => {
+    it("accepts an App Password as Google shows it and refuses a normal password", () => {
+      expect(EmailAccountSchema.parse({ address: " School@Gmail.com ", appPassword: "abcd efgh ijkl mnop" })).toEqual({
+        address: "school@gmail.com",
+        appPassword: "abcdefghijklmnop",
+      });
+      expect(EmailAccountSchema.safeParse({ address: "a@gmail.com", appPassword: "MyPassword1!" }).success).toBe(false);
     });
   });
 

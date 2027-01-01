@@ -32,7 +32,7 @@ trigger: glob
 ## Roles
 
 - Each role can do everything the roles below it can, on the server and in every lower dashboard. Lower roles never gain anything from this. The order is defined once per app: `hasRole` in backend `constants/roles.ts` and frontend `config/roles.js`. Use it for access instead of comparing roles.
-- `super_admin`: there is exactly one (a unique index). Works in the same dashboard (`/admin`) and with the same rights as an admin, and is the only one who manages admins, erases personal data and hands the role over (`handOverService`; never by a role change).
+- `super_admin`: there is exactly one (a unique index). Works in the same dashboard (`/admin`) and with the same rights as an admin, and is the only one who manages admins, sees and changes the mail account (its mailbox holds every password reset link), erases personal data and hands the role over (`handOverService`; never by a role change).
 - `admin`: manages instructors, students, institutes, AI provider keys and system health, and may manage every instructor's assessments. Sees other admins and the super admin but never changes them. Lists show their own first; `scope=all` (admins only) shows everyone's with the owner's name.
 - `instructor`: own assessments, enrollment and analytics; registers students. For private work finds only their own students: those they registered or already teach. Others only by exact email address (import). Never sees who registered a student, nor other instructors' assessments or results.
 - `student`: enrolled assessments and own results only.

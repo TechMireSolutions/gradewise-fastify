@@ -1,12 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { sendMail, verify } = vi.hoisted(() => ({ sendMail: vi.fn(), verify: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail, verify }) } }));
 
-import { getEmailStatus, sendInvitationEmail, sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
+const getMailAccount = vi.hoisted(() => vi.fn());
+vi.mock("../modules/config/mail-account.js", () => ({ getMailAccount }));
+
+import { checkMailAccount, getEmailStatus, sendInvitationEmail, sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
 
 describe("account emails", () => {
-  beforeEach(() => sendMail.mockReset());
+  beforeEach(() => {
+    sendMail.mockReset();
+    getMailAccount.mockResolvedValue({ address: "sender@example.com", password: "the-app-password" });
+  });
 
   it("never lets a name add markup or a clickable link", async () => {
     const name = `<a href="https://evil.com">Claim prize</a> evil.com`;
@@ -36,10 +42,8 @@ describe("email problems", () => {
     sendMail.mockReset();
     verify.mockReset();
     log.mockClear();
-    vi.stubEnv("EMAIL_USER", "sender@example.com");
-    vi.stubEnv("EMAIL_PASS", "the-app-password");
+    getMailAccount.mockResolvedValue({ address: "sender@example.com", password: "the-app-password" });
   });
-  afterEach(() => vi.unstubAllEnvs());
 
   it("logs why an email was not sent, without the address or the link, and still throws", async () => {
     sendMail.mockRejectedValueOnce(failure("EENVELOPE", "550 <student@example.com>: mailbox unavailable"));
@@ -52,9 +56,9 @@ describe("email problems", () => {
     expect(logged).not.toMatch(/student@example|secret-token|the-app-password/);
   });
 
-  it("says when the settings are missing, without trying to sign in", () => {
-    vi.stubEnv("EMAIL_PASS", "");
-    expect(getEmailStatus()).toBe("missing");
+  it("says when the settings are missing, without trying to sign in", async () => {
+    getMailAccount.mockResolvedValue(null);
+    expect(await getEmailStatus()).toBe("missing");
     expect(verify).not.toHaveBeenCalled();
   });
 
@@ -63,18 +67,27 @@ describe("email problems", () => {
     const minutes = (count: number) => start + count * 60_000;
 
     verify.mockRejectedValueOnce(failure("EAUTH", "535 Username and Password not accepted"));
-    expect(getEmailStatus(start)).toBe("checking");
-    await vi.waitFor(() => expect(getEmailStatus(start)).toBe("refused"));
-    expect(getEmailStatus(minutes(9))).toBe("refused");
+    expect(await getEmailStatus(start)).toBe("checking");
+    await vi.waitFor(async () => expect(await getEmailStatus(start)).toBe("refused"));
+    expect(await getEmailStatus(minutes(9))).toBe("refused");
     expect(verify).toHaveBeenCalledTimes(1);
 
     verify.mockRejectedValueOnce(failure("ETIMEDOUT", "Connection timeout"));
-    getEmailStatus(minutes(10));
-    await vi.waitFor(() => expect(getEmailStatus(minutes(10))).toBe("unreachable"));
+    await getEmailStatus(minutes(10));
+    await vi.waitFor(async () => expect(await getEmailStatus(minutes(10))).toBe("unreachable"));
 
     verify.mockResolvedValueOnce(true);
-    getEmailStatus(minutes(20));
-    await vi.waitFor(() => expect(getEmailStatus(minutes(20))).toBe("working"));
+    await getEmailStatus(minutes(20));
+    await vi.waitFor(async () => expect(await getEmailStatus(minutes(20))).toBe("working"));
     expect(verify).toHaveBeenCalledTimes(3);
+  });
+
+  it("forgets the old answer when the account changes", async () => {
+    verify.mockRejectedValueOnce(failure("EAUTH", "535 not accepted"));
+    expect(await checkMailAccount({ address: "new@example.com", password: "wrong" })).toBe("refused");
+
+    verify.mockResolvedValue(true);
+    expect(await getEmailStatus()).toBe("checking");
+    await vi.waitFor(async () => expect(await getEmailStatus()).toBe("working"));
   });
 });

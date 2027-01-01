@@ -11,5 +11,6 @@ test("describes what was done, to whom", () => {
     say("ai_key_policy_changed", { instructor: "required", student: "disabled" }, null),
     "set own AI keys to required for instructors and not allowed for students"
   );
+  assert.equal(say("email_account_saved", {}, null), "changed the account that sends the emails");
   assert.equal(say("something_new"), "something new");
 });

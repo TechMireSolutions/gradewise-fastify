@@ -176,9 +176,58 @@ test("the System page says why no email is sent", async ({ page, context, baseUR
   await page.goto("/admin/system");
   await expect(page.getByRole("heading", { name: "A service has a problem" })).toBeVisible();
   await expect(page.getByText("Login refused")).toBeVisible();
-  await expect(page.getByText(/Create a new Google App Password/)).toBeVisible();
+  await expect(page.getByText(/creates a new Google App Password/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Email account" })).toHaveCount(0);
 
   checks.email = "working";
   await page.getByRole("button", { name: "Check now" }).click();
   await expect(page.getByRole("heading", { name: "All services are working" })).toBeVisible();
+});
+
+test("the super admin sets up, tests and removes the email account", async ({ page, context, baseURL }) => {
+  const checks = { database: true, redis: true, encryption: "enabled", asyncJobs: "enabled", email: "missing" };
+  let account = { address: null, source: null };
+  const sent = [];
+  const { respond } = serveAccounts(superAdmin);
+  await mockApi({ page, context, baseURL }, (url, request) => {
+    if (url.endsWith("/health")) return { body: { status: "ok", timestamp: "2026-06-01T09:00:00Z", version: "2.1.0", checks } };
+    if (url.endsWith("/config/email/test")) return { body: { message: "Test email sent to owner@example.test." } };
+    if (!url.endsWith("/config/email")) return respond(url, request);
+    if (request.method() === "PUT") {
+      sent.push(request.postDataJSON());
+      if (sent.length === 1) return { refusal: "Gmail did not accept this address and App Password, so nothing was saved.", status: 422 };
+      account = { address: "school@gmail.com", source: "saved" };
+      checks.email = "working";
+    }
+    if (request.method() === "DELETE") {
+      account = { address: null, source: null };
+      checks.email = "missing";
+    }
+    return account;
+  }, superAdmin);
+  await page.goto("/admin/system");
+  await page.getByRole("button", { name: "Set up email" }).click();
+
+  const dialog = page.getByRole("dialog");
+  const save = dialog.getByRole("button", { name: "Check and save" });
+  await dialog.getByLabel("Gmail address").fill("school@gmail.com");
+  await dialog.getByLabel("App Password", { exact: true }).fill("MyPassword1!");
+  await save.click();
+  await expect(dialog.getByText("An App Password has 16 letters.")).toBeVisible();
+  expect(sent).toHaveLength(0);
+
+  await dialog.getByLabel("App Password", { exact: true }).fill("abcd efgh ijkl mnop");
+  await save.click();
+  await expect(dialog.getByText("Gmail did not accept this address")).toBeVisible();
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("school@gmail.com")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All services are working" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Send me a test email" }).click();
+  await expect(page.getByText("Test email sent to owner@example.test.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Set up email" })).toBeVisible();
 });

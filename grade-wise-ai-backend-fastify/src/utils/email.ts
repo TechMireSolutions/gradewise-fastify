@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { frontendOrigins, LOCAL_FRONTEND_URL } from "../config/env.js";
+import { getMailAccount, type MailAccount } from "../modules/config/mail-account.js";
 import { errorMessage } from "./errors.js";
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -21,13 +22,12 @@ function safeEmailName(name: string): string {
     .replace(/([.:/@])(?=\S)/g, "$1&#8203;");
 }
 
-function createTransport() {
+type Login = Pick<MailAccount, "address" | "password">;
+
+function createTransport({ address, password }: Login) {
   return nodemailer.createTransport({
     service: "gmail",
-    auth: {
-      user: process.env["EMAIL_USER"],
-      pass: process.env["EMAIL_PASS"],
-    },
+    auth: { user: address, pass: password },
     // Without these, a blocked port keeps the person waiting for two minutes.
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
@@ -50,30 +50,40 @@ function logEmailFailure(what: string, err: unknown): void {
 export type EmailStatus = "checking" | "working" | "missing" | "refused" | "unreachable";
 
 const STATUS_TTL_MS = 10 * 60 * 1000;
-let lastStatus: EmailStatus = "checking";
-let checkedAt = 0;
+/** The last check, and the login it was for: after a change, the old answer means nothing. */
+let lastCheck: (Login & { status: EmailStatus; at: number }) | null = null;
 
-async function checkLogin(): Promise<void> {
+const isCheckOf = ({ address, password }: Login) => lastCheck?.address === address && lastCheck.password === password;
+
+/** Tries the login, without sending anything. */
+export async function checkMailAccount({ address, password }: Login, now = Date.now()): Promise<EmailStatus> {
+  const previous = isCheckOf({ address, password }) ? lastCheck?.status : undefined;
+  const check = { address, password, status: previous ?? "checking", at: now };
+  lastCheck = check;
   try {
-    await createTransport().verify();
-    lastStatus = "working";
+    await createTransport(check).verify();
+    check.status = "working";
   } catch (err) {
-    lastStatus = errorCodeOf(err) === "EAUTH" ? "refused" : "unreachable";
+    check.status = errorCodeOf(err) === "EAUTH" ? "refused" : "unreachable";
     logEmailFailure("The mail account could not be used", err);
   }
+  return check.status;
 }
 
 /**
  * Whether the mail account accepts our login. Anyone can ask for the health of the server, so this
- * never waits: it answers with the last check and starts a new one at most every ten minutes.
+ * never waits for Gmail: it answers with the last check and starts a new one at most every ten minutes.
  */
-export function getEmailStatus(now = Date.now()): EmailStatus {
-  if (!process.env["EMAIL_USER"] || !process.env["EMAIL_PASS"]) return "missing";
-  if (now - checkedAt >= STATUS_TTL_MS) {
-    checkedAt = now;
-    void checkLogin();
+export async function getEmailStatus(now = Date.now()): Promise<EmailStatus> {
+  let account: MailAccount | null;
+  try {
+    account = await getMailAccount();
+  } catch {
+    return "checking"; // The database does not answer, which the health report says itself.
   }
-  return lastStatus;
+  if (!account) return "missing";
+  if (!lastCheck || !isCheckOf(account) || now - lastCheck.at >= STATUS_TTL_MS) void checkMailAccount(account, now);
+  return lastCheck?.status ?? "checking";
 }
 
 // ─── Emails ───────────────────────────────────────────────────────────────────
@@ -93,7 +103,6 @@ async function sendLinkEmail(
   const url = `${frontendOrigins()[0] ?? LOCAL_FRONTEND_URL}${content.path}`;
 
   const message = {
-    from: `"GradeWise AI" <${process.env["EMAIL_USER"]}>`,
     to,
     subject: content.subject,
     html: `
@@ -114,7 +123,9 @@ async function sendLinkEmail(
   };
 
   try {
-    await createTransport().sendMail(message);
+    const account = await getMailAccount();
+    if (!account) throw new Error("No mail account is set up");
+    await createTransport(account).sendMail({ ...message, from: `"GradeWise AI" <${account.address}>` });
   } catch (err) {
     logEmailFailure(`Could not send "${content.subject}"`, err);
     throw err;
@@ -172,5 +183,16 @@ export function sendPasswordResetEmail(email: string, name: string, resetId: str
     path: `/reset-password/${resetId}`,
     button: "Reset Password",
     note: "This link expires in 1 hour. If you didn't request this, ignore this email.",
+  });
+}
+
+export function sendTestEmail(email: string): Promise<void> {
+  return sendLinkEmail(email, {
+    subject: "GradeWise AI can send emails",
+    heading: "Email is working",
+    intro: "You asked for this test on the System page. Sign-up, password reset and invitation emails are sent from the same address.",
+    path: "/admin/system",
+    button: "Open System",
+    note: "You can delete this email.",
   });
 }

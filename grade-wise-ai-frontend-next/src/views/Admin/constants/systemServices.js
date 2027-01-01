@@ -16,12 +16,12 @@ const EMAIL_STATES = {
   missing: {
     status: "unhealthy",
     statusLabel: "Not set up",
-    details: "No email can be sent. Set EMAIL_USER and EMAIL_PASS in the backend .env, then restart the backend.",
+    details: "No email can be sent. The super admin sets up the Gmail account on this page.",
   },
   refused: {
     status: "unhealthy",
     statusLabel: "Login refused",
-    details: "No email can be sent: Gmail refused the login. Create a new Google App Password, save it as EMAIL_PASS in the backend .env, then restart the backend.",
+    details: "No email can be sent: Gmail refused the login. The super admin creates a new Google App Password and saves it on this page.",
   },
   unreachable: {
     status: "unhealthy",
