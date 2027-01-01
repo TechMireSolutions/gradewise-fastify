@@ -1,3 +1,4 @@
+import { findQuestionType } from "../config/questionTypes/index.js";
 import { getReportLabels } from "./reportLabels.js";
 
 /** How questions are marked, in words. Every screen takes them from here, so that they cannot disagree. */
@@ -92,20 +93,7 @@ export const getCriterionName = ({ key, name }, language = "en") =>
 
 /** What a wrong answer costs. Answers that the AI marks never lose marks. */
 export function getPenalty({ questionType, negativeMarks, marking }) {
-  const isMarkedByAi =
-    questionType === "short_answer" || (questionType === "fill_in_the_blank" && marking?.acceptsSameMeaning !== false);
-  return isMarkedByAi ? 0 : Math.abs(Number(negativeMarks) || 0);
-}
-
-/** What makes an answer right, for the types where that is not obvious. */
-function getTypeNotes({ questionType, marking }, penalty, text) {
-  if (questionType === "matching") {
-    if (!marking?.perPair) return [text.allPairs];
-    return penalty > 0 ? [text.perPair, text.perPairPenalty] : [text.perPair];
-  }
-  if (questionType === "fill_in_the_blank") return [marking?.acceptsSameMeaning === false ? text.exactWord : text.sameMeaning];
-  if (questionType === "short_answer" && !marking?.criteria) return [text.modelAnswer];
-  return [];
+  return findQuestionType(questionType)?.isMarkedByAi?.(marking) ? 0 : Math.abs(Number(negativeMarks) || 0);
 }
 
 /**
@@ -119,7 +107,7 @@ export function describeMarking(rule, language = "en") {
     typeName: getReportLabels(language)[rule.questionType] ?? "",
     marks: Number(rule.positiveMarks ?? 1),
     penalty,
-    notes: getTypeNotes(rule, penalty, text),
+    notes: findQuestionType(rule.questionType)?.getNotes?.(rule.marking, penalty, text) ?? [],
     criteria: (rule.marking?.criteria ?? []).map((criterion) => ({
       name: getCriterionName(criterion, language),
       description: criterion.description ?? "",
@@ -144,9 +132,6 @@ export function summarizeMarking({ questionType, negativeMarks, marking }) {
   if (!marking) return null;
   const { notes, criteria } = describeMarking({ questionType, negativeMarks, marking });
   if (criteria.length > 0) return `Marked on ${criteria.map(({ name, weight }) => `${name} ${weight}%`).join(", ")}`;
-  const teacherNotes = {
-    matching: marking.perPair ? "Marks for each correct pair" : "All pairs must be correct",
-    fill_in_the_blank: marking.acceptsSameMeaning ? "Words with the same meaning are accepted" : "Only the exact word counts",
-  };
-  return teacherNotes[questionType] ?? notes.join(" ");
+  const { setting, summarize } = findQuestionType(questionType)?.marking ?? {};
+  return summarize?.(Boolean(marking[setting])) ?? notes.join(" ");
 }

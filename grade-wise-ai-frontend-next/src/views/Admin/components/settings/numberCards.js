@@ -1,5 +1,12 @@
 import { FaClipboardList, FaClock, FaShieldAlt } from "react-icons/fa";
+import { QUESTION_TYPES } from "@/config/questionTypes/index.js";
 import { getExamsSchema, getNumbersSchema } from "@/schemas/siteSettingsSchemas.js";
+import { getReportLabels } from "@/utils/reportLabels.js";
+
+const QUESTION_TYPE_FIELDS = Object.entries(QUESTION_TYPES).flatMap(([type, { settingsName }]) => [
+  [`${settingsName}Seconds`, `${getReportLabels("en")[type]}, time`, "second"],
+  [`${settingsName}Marks`, `${getReportLabels("en")[type]}, marks`, null],
+]);
 
 /** The cards of numbers on the Settings page. `fields` is `[name, label, unit]`. */
 export const NUMBER_CARDS = {
@@ -45,16 +52,7 @@ export const NUMBER_CARDS = {
     resetWarning: "New assessments start with the usual values again. Existing assessments stay as they are.",
     getSchema: getExamsSchema,
     fields: [
-      ["multipleChoiceSeconds", "Multiple choice, time", "second"],
-      ["multipleChoiceMarks", "Multiple choice, marks", null],
-      ["trueFalseSeconds", "True or false, time", "second"],
-      ["trueFalseMarks", "True or false, marks", null],
-      ["fillBlankSeconds", "Fill in the blank, time", "second"],
-      ["fillBlankMarks", "Fill in the blank, marks", null],
-      ["matchingSeconds", "Matching, time", "second"],
-      ["matchingMarks", "Matching, marks", null],
-      ["shortAnswerSeconds", "Short answer, time", "second"],
-      ["shortAnswerMarks", "Short answer, marks", null],
+      ...QUESTION_TYPE_FIELDS,
       ["wrongAnswerMarks", "Marks lost for a wrong answer", null],
       ["attempts", "Attempts", null],
       ["passPercent", "Pass mark of a subject", "percent"],

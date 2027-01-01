@@ -67,7 +67,7 @@ function ContentOptions({ paper, t }) {
         <Toggle {...toggle("showMarksPerQuestion")} />
         <Toggle {...toggle("showMarksTable")} hint={t("marksTableHint")} />
       </div>
-      {facts.types.has("short_answer") && (
+      {facts.hasAnswerLines && (
         <PaperSelectField
           id="shortAnswerLines"
           label={t("shortAnswerLines")}

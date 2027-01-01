@@ -1,15 +1,14 @@
 /** Turns AI replies into questions that match the assessment's blocks. */
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
-import { alignMatchingColumns } from "./matching-pairs.js";
+import { findQuestionType } from "./question-types/index.js";
+import type { ListedParts, QuestionBlockLike } from "./question-types/types.js";
 import {
-  rawRubricPoints,
   rawCorrectAnswer,
-  rawLeftItems,
-  rawRightItems,
-  rawReferenceAnswer,
   rawQuestionText,
+  rawReferenceAnswer,
+  rawRubricPoints,
+  type RawQuestion,
 } from "./raw-question.js";
-import type { QuestionBlockLike } from "./prompts/question-types.js";
 
 const MAX_RUBRIC_POINTS = 10;
 
@@ -47,6 +46,15 @@ export function normalizeRubricPoints(value: unknown): string[] | undefined {
   return points.length > 0 ? points : undefined;
 }
 
+/** The parts of most types: options as they are, and the answer. */
+const listPlainParts = (q: RawQuestion): ListedParts => ({
+  ...(Array.isArray(q["options"]) && { options: q["options"] as string[] }),
+  correctAnswer: rawCorrectAnswer(q),
+  ...(q["translations"] && typeof q["translations"] === "object"
+    ? { translations: q["translations"] as Record<string, unknown> }
+    : {}),
+});
+
 /**
  * Maps raw AI question objects (in question order) onto the configured blocks,
  * guaranteeing correct types, marks and durations. Missing entries become
@@ -56,11 +64,11 @@ export function normalizeQuestionsForBlocks(
   extractedQuestions: Array<Record<string, unknown> | null | undefined>,
   blocks: QuestionBlockLike[]
 ): object[] {
-  // Map extracted questions to blocks guaranteeing correct types, marks, and durations
   const finalQuestions: Array<Record<string, unknown>> = [];
   let questionPointer = 0;
 
   for (const block of blocks) {
+    const type = findQuestionType(block.questionType);
     const count = block.questionCount || 1;
     for (let i = 0; i < count; i++) {
       let q = extractedQuestions[questionPointer];
@@ -70,21 +78,13 @@ export function normalizeQuestionsForBlocks(
         q = {
           question_text: `Question ${finalQuestions.length + 1} (${block.questionType})`,
           question_type: block.questionType,
-          options: block.questionType === "multiple_choice" ? ["Option A", "Option B", "Option C", "Option D"] : undefined,
-          correct_answer: block.questionType === "true_false" ? "True" : "Model answer",
+          options: type?.placeholder?.options,
+          correct_answer: type?.placeholder?.correctAnswer ?? "Model answer",
           is_placeholder: true,
         };
       }
 
-      const isMatching = block.questionType === "matching";
-      const correctAnswer = rawCorrectAnswer(q);
-      const aligned = isMatching
-        ? alignMatchingColumns(rawLeftItems(q), rawRightItems(q), correctAnswer)
-        : null;
-      const leftItems = aligned?.leftItems ?? [];
-      const rightItems = aligned?.rightItems ?? [];
-      const correctAnswerValue = aligned?.correctAnswer ?? correctAnswer;
-
+      const { options, leftItems, rightItems, correctAnswer, translations } = (type?.list ?? listPlainParts)(q);
       const reference = rawReferenceAnswer(q);
       const referenceAnswer = typeof reference === "string" ? reference : undefined;
       const rubricPoints = normalizeRubricPoints(rawRubricPoints(q));
@@ -94,34 +94,6 @@ export function normalizeQuestionsForBlocks(
         q["is_placeholder"] === true ||
         !String(rawQuestionText(q) ?? "").trim();
 
-      const translations =
-        q["translations"] && typeof q["translations"] === "object"
-          ? isMatching
-            ? Object.fromEntries(
-                Object.entries(q["translations"] as Record<string, unknown>).map(([lang, value]) => {
-                  if (!value || typeof value !== "object") return [lang, value];
-                  const entry = value as Record<string, unknown>;
-                  const alignedTranslation = alignMatchingColumns(
-                    rawLeftItems(entry) ?? leftItems,
-                    rawRightItems(entry) ?? rightItems,
-                    rawCorrectAnswer(entry)
-                  );
-                  return [
-                    lang,
-                    {
-                      ...entry,
-                      left_items: alignedTranslation.leftItems,
-                      right_items: alignedTranslation.rightItems,
-                      ...(alignedTranslation.correctAnswer
-                        ? { correct_answer: alignedTranslation.correctAnswer }
-                        : {}),
-                    },
-                  ];
-                })
-              )
-            : (q["translations"] as Record<string, unknown>)
-          : undefined;
-
       finalQuestions.push({
         question_order: finalQuestions.length + 1,
         question_type: block.questionType,
@@ -129,14 +101,10 @@ export function normalizeQuestionsForBlocks(
         question_text: questionText,
         // Lets exam generation reject entries the AI never actually wrote.
         ...(isPlaceholder ? { is_placeholder: true } : {}),
-        options: isMatching && leftItems.length > 0 && rightItems.length > 0
-          ? [JSON.stringify({ leftItems, rightItems })]
-          : Array.isArray(q["options"])
-            ? (q["options"] as string[])
-            : undefined,
-        left_items: leftItems.length > 0 ? leftItems : undefined,
-        right_items: rightItems.length > 0 ? rightItems : undefined,
-        correct_answer: String(correctAnswerValue ?? referenceAnswer ?? ""),
+        options,
+        left_items: leftItems?.length ? leftItems : undefined,
+        right_items: rightItems?.length ? rightItems : undefined,
+        correct_answer: String(correctAnswer ?? referenceAnswer ?? ""),
         ...(referenceAnswer !== undefined ? { referenceAnswer } : {}),
         ...(rubricPoints ? { rubricPoints } : {}),
         translations,

@@ -1,7 +1,7 @@
 import "../../lib/load-env.js";
 import { LANGUAGE_CODES, LANGUAGE_NAMES } from "../../constants/languages.js";
 import { errorMessage } from "../../utils/errors.js";
-import type { QuestionBlockLike } from "./prompts/question-types.js";
+import type { QuestionBlockLike } from "./question-types/types.js";
 import { isAsAsked } from "./question-checks.js";
 import { writeQuestions } from "./question-writer.js";
 import { rawCorrectAnswer, rawQuestionText } from "./raw-question.js";

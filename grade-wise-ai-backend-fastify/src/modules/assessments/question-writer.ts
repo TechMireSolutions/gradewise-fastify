@@ -18,12 +18,13 @@ import {
   buildQuestionPrompt,
   formatQuestionIds,
 } from "./prompts/question-prompt.js";
-import type { QuestionBlockLike } from "./prompts/question-types.js";
+import type { QuestionBlockLike } from "./question-types/types.js";
 import { inGroups, planQuestions } from "./question-batches.js";
-import { finishQuestion, isAsAsked, isUsable, matchReplies, toComparable } from "./question-checks.js";
+import { finishQuestion, isAsAsked, isUsable, matchReplies } from "./question-checks.js";
 import { rawQuestionText, type RawQuestion } from "./raw-question.js";
 import type { AssessmentContext } from "./source-context.js";
 import { formatPageLabel } from "./source-pages.js";
+import { toComparable } from "./text-compare.js";
 
 /** Rounds of asking again. Only the first one is spent on questions that are usable but not as asked. */
 const REPAIR_ROUNDS = 2;

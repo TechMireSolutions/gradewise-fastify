@@ -1,12 +1,13 @@
 import { cn } from "@/lib/cn.js";
 import { examText, examInputSmall, focusRing } from "@/lib/ui.js";
 import { FormFieldError } from "@/components/ui";
+import { QUESTION_TYPE_NAMES } from "@/config/questionTypes/index.js";
 import { isRTLLanguage } from "@/utils/translations.js";
 import CorrectAnswerField from "./CorrectAnswerField.jsx";
 import MatchingPairsEditor from "./MatchingPairsEditor.jsx";
 import { AddRowButton, RemoveRowButton } from "./PaperRowButtons.jsx";
 import { QuestionActions } from "./QuestionActions.jsx";
-import { MAX_OPTIONS, OPTION_LETTERS, PAPER_QUESTION_TYPES, getQuestionProblem } from "./paperModalHelpers.js";
+import { MAX_OPTIONS, OPTION_LETTERS, getPaperBody, getQuestionProblem } from "./paperModalHelpers.js";
 
 const getOptionLetter = (index) => OPTION_LETTERS[index] || index + 1;
 
@@ -63,6 +64,7 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
 export default function PaperQuestionCard({ question, index, language, editor, showProblem, t }) {
   const isRtl = isRTLLanguage(language);
   const number = index + 1;
+  const body = getPaperBody(question.questionType);
   const problem = showProblem ? getQuestionProblem(question, language) : null;
 
   const isReplacing = editor.replacingId === question.id;
@@ -94,7 +96,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
               focusRing
             )}
           >
-            {PAPER_QUESTION_TYPES.map((type) => (
+            {QUESTION_TYPE_NAMES.map((type) => (
               <option key={type} value={type}>
                 {t(`type_${type}`)}
               </option>
@@ -148,7 +150,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
       </div>
 
       {/* Matching Pairs Editor */}
-      {question.questionType === "matching" && (
+      {body === "columns" && (
         <MatchingPairsEditor
           question={question}
           language={language}
@@ -157,11 +159,11 @@ export default function PaperQuestionCard({ question, index, language, editor, s
         />
       )}
 
-      {question.questionType === "multiple_choice" && (
+      {body === "choices" && (
         <QuestionOptionsEditor question={question} index={index} language={language} editor={editor} t={t} />
       )}
 
-      {question.questionType !== "matching" && (
+      {body !== "columns" && (
         <CorrectAnswerField question={question} index={index} language={language} editor={editor} t={t} />
       )}
 

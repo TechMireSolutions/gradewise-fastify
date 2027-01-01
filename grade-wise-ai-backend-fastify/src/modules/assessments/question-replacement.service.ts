@@ -5,7 +5,7 @@ import { loadAssessmentForWriting, loadQuestionBlocks } from "./assessments-comm
 import type { ReplaceQuestionInput } from "./assessments.schema.js";
 import { explainNothingToWriteFrom, hasSomethingToWriteFrom, writeQuestions } from "./question-writer.js";
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
-import type { QuestionBlockLike } from "./prompts/question-types.js";
+import type { QuestionBlockLike } from "./question-types/types.js";
 import { gatherAssessmentContext } from "./source-context.js";
 
 /** Writes one new question of the asked type that is not among `existing`. */

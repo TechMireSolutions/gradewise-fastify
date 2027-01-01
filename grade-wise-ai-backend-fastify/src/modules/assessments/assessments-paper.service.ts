@@ -12,6 +12,7 @@ import { decodeLogo } from "../../utils/pdf/logo.js";
 import { PassThrough } from "stream";
 import { loadAssessmentForWriting, requireQuestionBlocks } from "./assessments-common.js";
 import { extractMatchingFromOptions, alignMatchingColumns } from "./matching-pairs.js";
+import { findQuestionType } from "./question-types/index.js";
 import { rawLeftItems, rawRightItems, rawCorrectAnswer, rawQuestionText } from "./raw-question.js";
 import { generatePreviewQuestionsWithCoverage } from "./assessments-preview.service.js";
 
@@ -87,10 +88,11 @@ export async function generatePhysicalPaperService(
       }
     }
 
+    const hasColumns = findQuestionType(qType)?.paper === "columns";
     let leftItems = toStringList(rawLeftItems(q));
     let rightItems = toStringList(rawRightItems(q));
 
-    if (qType === "matching" && (!leftItems || !rightItems)) {
+    if (hasColumns && (!leftItems || !rightItems)) {
       const embedded = extractMatchingFromOptions(parsedOptions);
       if (embedded) {
         leftItems = toStringList(embedded.leftItems) ?? leftItems;
@@ -115,7 +117,7 @@ export async function generatePhysicalPaperService(
           ? rawAnswer
           : JSON.stringify(rawAnswer);
 
-    if (qType === "matching" && (leftItems?.length || rightItems?.length)) {
+    if (hasColumns && (leftItems?.length || rightItems?.length)) {
       const aligned = alignMatchingColumns(leftItems, rightItems, correctAnswer);
       leftItems = aligned.leftItems;
       rightItems = aligned.rightItems;

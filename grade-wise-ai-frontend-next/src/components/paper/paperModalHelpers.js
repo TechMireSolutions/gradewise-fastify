@@ -1,3 +1,4 @@
+import { DEFAULT_QUESTION_TYPE, findQuestionType } from "../../config/questionTypes/index.js";
 import { alignMatchingRows, buildMatchingAnswerMap } from "../../utils/matchingColumns.js";
 import { getQuestionType } from "../../utils/questionTypes.js";
 
@@ -6,28 +7,24 @@ export const MAX_OPTIONS = 8;
 /** As many as the server prints on one paper. */
 export const MAX_QUESTIONS = 200;
 
-export const PAPER_QUESTION_TYPES = [
-  "multiple_choice",
-  "matching",
-  "short_answer",
-  "true_false",
-  "fill_in_the_blank",
-];
+/** What is printed under a question of `type`: see `paper` in the question types. */
+export const getPaperBody = (type) => findQuestionType(type)?.paper;
 
 /** Fields that `type` needs and a question of another type may lack. */
 export function getTypeFields(type, question = {}, language = "en") {
-  if (type === "matching") {
+  const body = getPaperBody(type);
+  if (body === "columns") {
     const { leftItems, rightItems } = getEditableRows(question, language);
     return { options: undefined, leftItems, rightItems, correctAnswer: buildMatchingAnswerMap(leftItems, rightItems) };
   }
   const options = {
-    multiple_choice: question.options?.length > 2 ? question.options : ["", "", "", ""],
+    choices: question.options?.length > 2 ? question.options : ["", "", "", ""],
     true_false: ["True", "False"],
-  }[type];
+  }[body];
   return { options, leftItems: undefined, rightItems: undefined, correctAnswer: "" };
 }
 
-export const createBlankQuestion = (questionType = "multiple_choice", marks = 1) => ({
+export const createBlankQuestion = (questionType = DEFAULT_QUESTION_TYPE, marks = 1) => ({
   questionText: "",
   questionType,
   marks,
@@ -95,7 +92,7 @@ function getLoadedAnswer(question, options) {
   const sameText = options.find((option) => option.trim().toLowerCase() === text.toLowerCase());
   if (sameText !== undefined) return sameText;
   // Options may be translated while the answer is still "True" or "False".
-  if (getQuestionType(question) === "true_false" && /^(?:true|false)$/i.test(text)) {
+  if (getPaperBody(getQuestionType(question)) === "true_false" && /^(?:true|false)$/i.test(text)) {
     return options[text.toLowerCase() === "true" ? 0 : 1] ?? text;
   }
   const letter = /^\(?([A-H])[.):]?$/i.exec(text)?.[1].toUpperCase();
@@ -105,7 +102,8 @@ function getLoadedAnswer(question, options) {
 /** Generated questions as the editor and the paper use them. */
 export function normalizeLoadedQuestions(loaded, assessment, language = "en") {
   return loaded.map((question) => {
-    const questionType = getQuestionType(question) || "multiple_choice";
+    const questionType = getQuestionType(question) || DEFAULT_QUESTION_TYPE;
+    const body = getPaperBody(questionType);
     const base = {
       questionText: String(question.question_text || question.questionText || ""),
       questionType,
@@ -114,11 +112,11 @@ export function normalizeLoadedQuestions(loaded, assessment, language = "en") {
     };
     // The AI wrote fewer questions than asked: this one is left for the teacher to write.
     if (question.is_placeholder) return { ...base, ...createBlankQuestion(questionType, base.marks) };
-    if (questionType === "matching") {
-      return { ...base, ...getTypeFields("matching", { ...question, ...alignMatchingRows(question, language) }, language) };
+    if (body === "columns") {
+      return { ...base, ...getTypeFields(questionType, { ...question, ...alignMatchingRows(question, language) }, language) };
     }
 
-    const hasOptions = questionType === "multiple_choice" || questionType === "true_false";
+    const hasOptions = body === "choices" || body === "true_false";
     const loadedOptions = hasOptions ? getLoadedOptions(question) : [];
     const options = loadedOptions.length > 1 ? loadedOptions : getTypeFields(questionType).options;
     return { ...base, options, correctAnswer: getLoadedAnswer(question, options ?? []) };
@@ -130,7 +128,7 @@ export function buildBlankQuestions(assessment) {
   const questions = (assessment?.question_blocks || []).flatMap((block) =>
     Array.from({ length: Number(block.question_count || block.questionCount) || 1 }, () =>
       ({
-        ...createBlankQuestion(getQuestionType(block) || "multiple_choice", getLoadedMarks(block, getQuestionType(block), assessment)),
+        ...createBlankQuestion(getQuestionType(block) || DEFAULT_QUESTION_TYPE, getLoadedMarks(block, getQuestionType(block), assessment)),
         blockId: block.id,
       })
     )
@@ -144,8 +142,9 @@ const getFilledOptions = (question) =>
 /** The translation key of what a question still needs, or null when it can be printed. */
 export function getQuestionProblem(question, language) {
   if (!question.questionText.trim()) return "needText";
-  if (question.questionType === "multiple_choice" && getFilledOptions(question).length < 2) return "needOptions";
-  if (question.questionType === "matching" && getCompleteRows(question, language).leftItems.length < 2) return "needPairs";
+  const body = getPaperBody(question.questionType);
+  if (body === "choices" && getFilledOptions(question).length < 2) return "needOptions";
+  if (body === "columns" && getCompleteRows(question, language).leftItems.length < 2) return "needPairs";
   return null;
 }
 
@@ -162,7 +161,7 @@ export function toPrintedQuestions(questions, language = "en") {
       questionType: question.questionType,
       marks: Number(question.marks) || 1,
     };
-    if (question.questionType === "matching") {
+    if (getPaperBody(question.questionType) === "columns") {
       const rows = getCompleteRows(question, language);
       return { ...base, ...rows, correctAnswer: buildMatchingAnswerMap(rows.leftItems, rows.rightItems) };
     }

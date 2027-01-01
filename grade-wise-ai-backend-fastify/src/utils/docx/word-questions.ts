@@ -67,7 +67,7 @@ function buildWritingLines(ctx: WordContext, count: number): Paragraph[] {
 function buildQuestion(ctx: WordContext, question: PrintedQuestion, options: PhysicalPaperOptions): FileChild[] {
   const { showMarksPerQuestion = true, shortAnswerLines = "marks" } = options;
   const marks = showMarksPerQuestion ? ` ${marksText(ctx, question.marks)}` : "";
-  const lineCount = question.type === "short_answer" ? getLineCount(shortAnswerLines, question.marks) : 0;
+  const lineCount = question.body === "lines" ? getLineCount(shortAnswerLines, question.marks) : 0;
   const body: FileChild[] = question.matching
     ? [buildMatching(ctx, question.matching)]
     : question.options.length > 0

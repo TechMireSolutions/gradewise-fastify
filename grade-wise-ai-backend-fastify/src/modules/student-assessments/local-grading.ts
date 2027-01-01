@@ -2,56 +2,7 @@
 import type { GeneratedQuestion, MarkingCriterion, RubricBreakdown, RubricCriterionResult } from "../../db/schema.js";
 import { roundScore } from "../../utils/scores.js";
 import { criterionName, getCriteria, givesMarksPerPair, needsExactWord, splitMarks } from "../assessments/marking.js";
-import { parseTrueFalse } from "../assessments/true-false.js";
-
-/**
- * Normalizes matching question pairs from stringified JSON into array of [left, right] tuples.
- * Supports array of tuples, array of objects, or single object map.
- */
-export function normalizeMatchPairs(value: string): Array<[string, string]> | null {
-  if (!value || typeof value !== "string") return null;
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(value);
-  } catch {
-    return null;
-  }
-
-  const pairs: Array<[string, string]> = [];
-  const push = (left: unknown, right: unknown) => {
-    const l = String(left ?? "").trim().toLowerCase();
-    const r = String(right ?? "").trim().toLowerCase();
-    if (l && r) pairs.push([l, r]);
-  };
-
-  if (Array.isArray(parsed)) {
-    for (const item of parsed) {
-      if (Array.isArray(item)) {
-        if (item.length >= 2) push(item[0], item[1]);
-      } else if (item && typeof item === "object") {
-        const entries = Object.entries(item as Record<string, unknown>);
-        const first = entries[0];
-        if (first) push(first[0], first[1]);
-      }
-    }
-  } else if (parsed && typeof parsed === "object") {
-    for (const [left, right] of Object.entries(parsed as Record<string, unknown>)) {
-      push(left, right);
-    }
-  }
-
-  return pairs.length > 0 ? pairs : null;
-}
-
-/** How many pairs are right, and of how many. Null when the student matched nothing or the key is unreadable. */
-function countPairs(correctAnswer: string, studentAnswer: string): { right: number; total: number } | null {
-  const correct = new Map(normalizeMatchPairs(correctAnswer));
-  const given = new Map(normalizeMatchPairs(studentAnswer));
-  if (correct.size === 0 || given.size === 0) return null;
-  const right = [...correct].filter(([left, match]) => given.get(left) === match).length;
-  return { right, total: correct.size };
-}
+import { findQuestionType } from "../assessments/question-types/index.js";
 
 /** Typed characters can be stored in two ways, and words can have extra spaces between them. */
 const toPlainWords = (text: string): string => text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
@@ -69,27 +20,10 @@ export function evaluateAnswer(
 
   if (toPlainWords(question.correctAnswer) === toPlainWords(studentAnswer)) return true;
 
-  if (question.questionType === "matching") {
-    const pairs = countPairs(question.correctAnswer, studentAnswer);
-    return pairs !== null && pairs.right === pairs.total;
-  }
-
-  if (question.questionType === "true_false") {
-    const expected = parseTrueFalse(question.correctAnswer);
-    return expected !== null && expected === parseTrueFalse(studentAnswer);
-  }
-
-  return false;
+  return findQuestionType(question.questionType)?.isRight?.(question.correctAnswer, studentAnswer) ?? false;
 }
 
 // ─── Two-pass grading ───────────────────────────────────────────────────────
-
-/** Types that may need rubric-based semantic grading after the exact-match pass. */
-const OPEN_ENDED_QUESTION_TYPES = new Set([
-  "short_answer",
-  "fill_in_the_blank",
-  "essay",
-]);
 
 export interface GradedAnswer {
   score: number;
@@ -101,7 +35,7 @@ export interface GradedAnswer {
 export function isOpenEndedQuestion(
   question: Pick<GeneratedQuestion, "questionType" | "marking">
 ): boolean {
-  return OPEN_ENDED_QUESTION_TYPES.has(question.questionType) && !needsExactWord(question);
+  return findQuestionType(question.questionType)?.isWritten === true && !needsExactWord(question);
 }
 
 export function positiveScore(question: Pick<GeneratedQuestion, "positiveMarks">): number {
@@ -144,18 +78,18 @@ export function deterministicGrade(
   >,
   answer: string
 ): GradedAnswer {
+  const type = findQuestionType(question.questionType);
   const maxPoints = positiveScore(question);
   const isCorrect = evaluateAnswer(question, answer);
   const negativeMarks = Number(question.negativeMarks ?? 0);
   const penalty = Number.isFinite(negativeMarks) ? Math.abs(negativeMarks) : 0;
   if (givesMarksPerPair(question) && !isCorrect) {
-    const pairs = countPairs(question.correctAnswer, answer);
+    const pairs = type?.countRight?.(question.correctAnswer, answer);
     const score = !pairs ? 0 : pairs.right > 0 ? roundScore((maxPoints * pairs.right) / pairs.total) : -penalty;
     return { score, isCorrect, rubricBreakdown: null };
   }
-  // A True/False key we cannot interpret is our fault, never the student's.
-  const keyIsUnreadable =
-    question.questionType === "true_false" && parseTrueFalse(question.correctAnswer) === null;
-  const score = isCorrect ? maxPoints : answer.trim() && !keyIsUnreadable ? -penalty : 0;
+  // An unreadable key is our fault, never the student's.
+  const keyIsReadable = type?.isKeyReadable?.(question.correctAnswer) ?? true;
+  const score = isCorrect ? maxPoints : answer.trim() && keyIsReadable ? -penalty : 0;
   return { score, isCorrect, rubricBreakdown: isCorrect ? fullCriteria(question, maxPoints) : null };
 }

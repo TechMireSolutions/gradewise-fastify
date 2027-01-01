@@ -20,7 +20,7 @@ const NO_SCHEDULE = { opensAt: "", closesAt: "", endsAtClose: true };
 export const createEmptyValues = () => ({
   formState: { title: "", prompt: "", maxAttempts: getDefaultAttempts(), ...NO_SCHEDULE, audience: null },
   linkEntries: [makeLinkEntry()],
-  questionBlocks: [createBlockForType("multiple_choice")],
+  questionBlocks: [createBlockForType()],
   appliedTemplate: null,
 });
 

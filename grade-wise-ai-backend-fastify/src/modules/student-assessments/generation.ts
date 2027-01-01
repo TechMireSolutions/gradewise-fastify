@@ -16,10 +16,7 @@ import {
   hasSomethingToWriteFrom,
   writeQuestions,
 } from "../assessments/question-writer.js";
-import {
-  extractMatchingFromCorrectAnswer,
-  extractMatchingFromOptions,
-} from "../assessments/matching-pairs.js";
+import { findQuestionType } from "../assessments/question-types/index.js";
 import { loadQuestionBlocks } from "../assessments/assessments-common.js";
 import type { Transaction } from "../auth/user-accounts.js";
 import { getExamFingerprint } from "./exam-fingerprint.js";
@@ -29,27 +26,12 @@ import { isInstituteKeyProblem, resolveAssessmentAiKey } from "../config/assessm
 import { INSTITUTE_KEY_PROBLEM } from "../institutes/institute-ai-key.service.js";
 import { toQuestionContent } from "./question-content.js";
 
-/**
- * Options as a student may see them before grading. Matching columns are stored
- * row-aligned with their answers, so Column B is sorted: its order then depends
- * only on the items themselves and reveals nothing about the pairs.
- */
+/** Options as a student may see them before grading. */
 export function studentSafeOptions(
   q: Pick<GeneratedQuestion, "questionType" | "options" | "correctAnswer">
 ): string[] | null {
-  if (q.questionType !== "matching") return q.options;
-  const columns =
-    extractMatchingFromOptions(q.options) ?? extractMatchingFromCorrectAnswer(q.correctAnswer);
-  if (!columns) return null;
-  const { leftItems, rightItems } = columns;
-  return [
-    JSON.stringify({
-      leftItems,
-      rightItems: Array.isArray(rightItems)
-        ? [...rightItems].sort((a, b) => (String(a) < String(b) ? -1 : 1))
-        : [],
-    }),
-  ];
+  const type = findQuestionType(q.questionType);
+  return type?.toStudentOptions ? type.toStudentOptions(q) : q.options;
 }
 
 export function sanitizeQuestion(q: GeneratedQuestion) {

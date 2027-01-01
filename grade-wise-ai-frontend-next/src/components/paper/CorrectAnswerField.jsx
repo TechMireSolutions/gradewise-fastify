@@ -1,13 +1,13 @@
 import { examInputSmall, examTextSmall } from "@/lib/ui.js";
 import { Input, Select } from "@/components/ui";
 import { isRTLLanguage } from "@/utils/translations.js";
-import { OPTION_LETTERS } from "./paperModalHelpers.js";
+import { OPTION_LETTERS, getPaperBody } from "./paperModalHelpers.js";
 
 /** Picks the right choice, or takes a typed answer for questions without choices. */
 export default function CorrectAnswerField({ question, index, language, editor, t }) {
   const id = `paper-q-answer-${index}`;
   const { questionType, options, correctAnswer } = question;
-  const isPlainTrueFalse = questionType === "true_false" && options[0] === "True";
+  const isPlainTrueFalse = getPaperBody(questionType) === "true_false" && options[0] === "True";
   const setAnswer = (event) => editor.update(index, { correctAnswer: event.target.value });
 
   return (

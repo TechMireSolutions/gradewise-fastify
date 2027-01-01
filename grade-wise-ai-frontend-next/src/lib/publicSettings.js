@@ -1,19 +1,11 @@
+import { QUESTION_TYPE_SETTINGS } from "../config/questionTypes/index.js";
 import apiClient from "./apiClient.js";
 
 /** What counts while nothing is saved in the dashboard, or when the settings cannot be loaded. */
 export const DEFAULT_PUBLIC_SETTINGS = {
   times: { sessionHours: 24, idleMinutes: 60, rememberDays: 30, temporaryPasswordDays: 30, invitationDays: 7, resetLinkHours: 1 },
   exams: {
-    multipleChoiceSeconds: 60,
-    multipleChoiceMarks: 1,
-    trueFalseSeconds: 30,
-    trueFalseMarks: 1,
-    fillBlankSeconds: 45,
-    fillBlankMarks: 1,
-    matchingSeconds: 90,
-    matchingMarks: 2,
-    shortAnswerSeconds: 120,
-    shortAnswerMarks: 2,
+    ...QUESTION_TYPE_SETTINGS,
     wrongAnswerMarks: 0,
     attempts: 1,
     passPercent: 40,

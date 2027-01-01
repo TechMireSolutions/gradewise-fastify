@@ -16,7 +16,7 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 - `app/**/page.jsx`: thin shells that render a view inside `ProtectedRoute` (`components/auth/`). Route groups: `(auth)`, `(dashboard)`, `(exam)`.
 - `views/<Role>/`: page UI. Keep the main view under ~200 lines: move UI to `components/`, data and handlers to a hook.
 - `features/<domain>/`: `api.js` (via `lib/apiClient.js`) and `store.js` (Zustand). Never call axios from a view. Do not recreate root `src/store/` or `src/api/`.
-- `config/` holds constants with one source: `roles.js`, `storageKeys.js`, `assessmentRules.js` (limits and question types). Do not repeat their values.
+- `config/` holds constants with one source: `roles.js`, `storageKeys.js`, `assessmentRules.js` (limits), `questionTypes/` (everything about each question type, without React). Do not repeat their values.
 - `components/` is reusable UI, `schemas/` is Zod (shared fields in `fields.js`), and `hooks/`, `utils/` and `lib/` hold shared logic.
 - `proxy.js` is the Next.js 16 middleware: it redirects visitors without a session cookie. Add public pages to its `PUBLIC_PATHS`.
 - Normalize dynamic params: `const rawId = params?.id || params?.assessmentId; const id = Array.isArray(rawId) ? rawId[0] : rawId;`

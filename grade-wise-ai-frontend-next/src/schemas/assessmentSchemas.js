@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CRITERION_KEYS } from "../utils/markingRules.js";
-import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, QUESTION_TYPES, hasTwoDecimals } from "../config/assessmentRules.js";
+import { ASSESSMENT_LIMITS as LIMITS, BLOCK_DIFFICULTIES, hasTwoDecimals } from "../config/assessmentRules.js";
+import { QUESTION_TYPE_NAMES, findQuestionType, getSize } from "../config/questionTypes/index.js";
 import { EXAM_LANGUAGES } from "../utils/translations.js";
 
 const pageNumber = z.number().int("Page numbers must be whole numbers").min(1).max(LIMITS.MAX_PAGE).nullish();
@@ -26,7 +27,7 @@ export const assessmentSchema = z
       .array(
         z
           .object({
-            questionType: z.enum(QUESTION_TYPES),
+            questionType: z.enum(QUESTION_TYPE_NAMES),
             questionCount: z.coerce
               .number()
               .int("Question count must be a whole number")
@@ -90,9 +91,11 @@ export const assessmentSchema = z
               path: ["negativeMarks"],
             }
           )
-          .refine((b) => b.questionType !== "multiple_choice" || b.numOptions !== undefined, {
-            message: "Number of options is required for multiple choice questions",
-            path: ["numOptions"],
+          .superRefine((block, ctx) => {
+            const { size } = findQuestionType(block.questionType);
+            if (size?.missing && getSize(size, block) === undefined) {
+              ctx.addIssue({ code: "custom", path: [Object.keys(size.fields)[0]], message: size.missing });
+            }
           })
       )
       .min(LIMITS.MIN_BLOCKS, "At least one question block is required")

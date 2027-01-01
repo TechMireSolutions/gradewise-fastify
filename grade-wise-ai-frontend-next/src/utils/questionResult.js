@@ -1,3 +1,6 @@
+import { findQuestionType } from "../config/questionTypes/index.js";
+import { FALSE_WORDS, TRUE_WORDS, normalizeAnswerText } from "./answerText.js";
+
 /**
  * Normalizes question/answer payloads from the backend (camelCase) and any
  * legacy snake_case shapes into one view-model used by review components.
@@ -10,29 +13,13 @@ function pick(raw, ...keys) {
   return undefined;
 }
 
-function normalizeAnswerText(value) {
-  return String(value ?? "")
-    .trim()
-    .replace(/\\"/g, '"')
-    .replace(/^["'\s]+|["'\s]+$/g, "")
-    .trim()
-    .toLowerCase();
-}
-
-const TRUE_SYNONYMS = new Set([
-  "true", "yes", "correct", "right", "ا", "درست", "صحیح", "صحيح", "صواب",
-]);
-const FALSE_SYNONYMS = new Set([
-  "false", "no", "incorrect", "wrong", "ب", "غلط", "نادرست", "خطأ", "خاطئ",
-]);
-
 function answersMatch(correctAnswer, studentAnswer) {
   const correct = normalizeAnswerText(correctAnswer);
   const given = normalizeAnswerText(studentAnswer);
   if (!given) return false;
   if (correct === given) return true;
-  if (TRUE_SYNONYMS.has(correct)) return TRUE_SYNONYMS.has(given);
-  if (FALSE_SYNONYMS.has(correct)) return FALSE_SYNONYMS.has(given);
+  if (TRUE_WORDS.has(correct)) return TRUE_WORDS.has(given);
+  if (FALSE_WORDS.has(correct)) return FALSE_WORDS.has(given);
   return false;
 }
 
@@ -173,82 +160,23 @@ export function normalizeQuestionResult(raw = {}) {
   };
 }
 
-function parseMatchingPairs(value) {
-  try {
-    const parsed = typeof value === "string" ? JSON.parse(value) : value;
-    if (!parsed || typeof parsed !== "object") return [];
-    const pairs = Array.isArray(parsed) ? parsed : Object.entries(parsed);
-    return pairs.filter((pair) => Array.isArray(pair) && pair.length === 2);
-  } catch {
-    return [];
-  }
-}
-
-/** How many pairs of a matching answer are right, or null for other types and empty answers. */
-function countCorrectPairs({ questionType, correctAnswer, studentAnswer }) {
-  if (questionType !== "matching") return null;
-  const clean = (pairs) => new Map(pairs.map((pair) => pair.map((text) => String(text).trim().toLowerCase())));
-  const correct = clean(parseMatchingPairs(correctAnswer));
-  const given = clean(parseMatchingPairs(studentAnswer));
-  if (correct.size === 0 || given.size === 0) return null;
-  return { right: [...correct].filter(([left, match]) => given.get(left) === match).length, total: correct.size };
-}
-
-/** The answers to a question with several blanks, which are stored as a JSON list, or null. */
-function parseBlanks(value) {
-  try {
-    const parsed = typeof value === "string" ? JSON.parse(value) : value;
-    return Array.isArray(parsed) ? parsed.map((part) => String(part ?? "")) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The options to list. A matching question's are its stored columns, which the answers already show. */
-const getReadableOptions = ({ questionType, options }) => (questionType === "matching" ? [] : options);
-
-/**
- * An answer as a person should read it. Matching answers are stored as JSON pairs,
- * several blanks as a JSON list, and true/false ones as "true" or "false" whatever the exam's language.
- */
-function getReadableAnswer({ questionType, options }, answer) {
-  if (questionType === "matching") {
-    const pairs = parseMatchingPairs(answer);
-    if (pairs.length > 0) return pairs.map((pair) => pair.join(" - ")).join("\n");
-  }
-  if (questionType === "fill_in_the_blank") {
-    const blanks = parseBlanks(answer);
-    if (blanks) return blanks.some((blank) => blank.trim()) ? blanks.map((blank) => blank.trim() || "—").join(", ") : "";
-  }
-  if (questionType === "true_false") {
-    const given = normalizeAnswerText(answer);
-    const isTrue = TRUE_SYNONYMS.has(given);
-    if (isTrue || FALSE_SYNONYMS.has(given)) {
-      const synonyms = isTrue ? TRUE_SYNONYMS : FALSE_SYNONYMS;
-      const optionInExamLanguage = options.find((option) => synonyms.has(normalizeAnswerText(option)));
-      return String(optionInExamLanguage ?? (isTrue ? "True" : "False"));
-    }
-  }
-  return String(answer ?? "");
-}
-
-/** Questions that students answer in their own words. */
-const TYPED_ANSWER_TYPES = new Set(["short_answer", "fill_in_the_blank"]);
-
 /** Results ready for a review list, in exam order: readable answers, `number`, `key`, `outcome`, `correctPairs` and `isTypedAnswer`. */
 export function getReviewQuestions(results) {
   if (!Array.isArray(results)) return [];
   return results.map((raw, index) => {
     const question = normalizeQuestionResult(raw);
+    const { options, correctAnswer, studentAnswer } = question;
+    const type = findQuestionType(question.questionType);
+    const toReadable = (answer) => type?.toReadable?.(answer, options) ?? String(answer ?? "");
     return {
       ...question,
       key: question.questionId ?? index,
       number: index + 1,
-      options: getReadableOptions(question),
-      correctAnswer: getReadableAnswer(question, question.correctAnswer),
-      studentAnswer: getReadableAnswer(question, question.studentAnswer),
-      correctPairs: countCorrectPairs(question),
-      isTypedAnswer: TYPED_ANSWER_TYPES.has(question.questionType),
+      options: type?.hidesOptions ? [] : options,
+      correctAnswer: toReadable(correctAnswer),
+      studentAnswer: toReadable(studentAnswer),
+      correctPairs: type?.countRight?.(correctAnswer, studentAnswer) ?? null,
+      isTypedAnswer: Boolean(type?.isTypedAnswer),
       outcome: getAnswerOutcome(question.isCorrect, question.score, question.isPendingGrading),
     };
   });

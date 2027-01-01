@@ -1,0 +1,3963 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fill_in_the_blank > combines four languages the same 1`] = `
+{
+  "combined": {
+    "correct_answer": "[UR] ur word | [EN] en word | [AR] ar word | [FA] fa word",
+    "id": "Q1",
+    "question_text": "[اردو] ur _______
+[English] en _______
+[العربية] ar _______
+[فارسی] fa _______",
+    "reason": "x",
+    "translations": {
+      "ar": {
+        "correct_answer": "ar word",
+        "question_text": "ar _______",
+      },
+      "en": {
+        "correct_answer": "en word",
+        "question_text": "en _______",
+      },
+      "fa": {
+        "correct_answer": "fa word",
+        "question_text": "fa _______",
+      },
+      "ur": {
+        "correct_answer": "ur word",
+        "question_text": "ur _______",
+      },
+    },
+  },
+  "finished": {
+    "correct_answer": "[UR] ur word | [EN] en word | [AR] ar word | [FA] fa word",
+    "id": "Q1",
+    "question_text": "[اردو] ur _______
+[English] en _______
+[العربية] ar _______
+[فارسی] fa _______",
+    "translations": {
+      "ar": {
+        "correct_answer": "ar word",
+        "question_text": "ar _______",
+      },
+      "en": {
+        "correct_answer": "en word",
+        "question_text": "en _______",
+      },
+      "fa": {
+        "correct_answer": "fa word",
+        "question_text": "fa _______",
+      },
+      "ur": {
+        "correct_answer": "ur word",
+        "question_text": "ur _______",
+      },
+    },
+  },
+  "isAsAsked": true,
+  "listed": [
+    {
+      "correct_answer": "[UR] ur word | [EN] en word | [AR] ar word | [FA] fa word",
+      "duration_per_question": 60,
+      "left_items": undefined,
+      "negative_marks": 0.25,
+      "options": undefined,
+      "positive_marks": 1,
+      "question_order": 1,
+      "question_text": "[اردو] ur _______
+[English] en _______
+[العربية] ar _______
+[فارسی] fa _______",
+      "question_type": "fill_in_the_blank",
+      "right_items": undefined,
+      "translations": {
+        "ar": {
+          "correct_answer": "ar word",
+          "question_text": "ar _______",
+        },
+        "en": {
+          "correct_answer": "en word",
+          "question_text": "en _______",
+        },
+        "fa": {
+          "correct_answer": "fa word",
+          "question_text": "fa _______",
+        },
+        "ur": {
+          "correct_answer": "ur word",
+          "question_text": "ur _______",
+        },
+      },
+    },
+  ],
+}
+`;
+
+exports[`fill_in_the_blank > marks the same 1`] = `
+[
+  {
+    "fits": true,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"one hundred","studentAnswer":"100"}]}",
+    "grades": [
+      [
+        "One  Hundred",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "100",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "none",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"one hundred","studentAnswer":"100"}]}",
+    "grades": [
+      [
+        "One  Hundred",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "100",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "perPair",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"one hundred","studentAnswer":"100"}]}",
+    "grades": [
+      [
+        "One  Hundred",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "100",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "allPairs",
+  },
+  {
+    "fits": true,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"one hundred","studentAnswer":"100"}]}",
+    "grades": [
+      [
+        "One  Hundred",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "100",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "sameMeaning",
+  },
+  {
+    "fits": true,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "One  Hundred",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "100",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "exactWord",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"one hundred","studentAnswer":"100"}]}",
+    "grades": [
+      [
+        "One  Hundred",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "100",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "criteria",
+  },
+]
+`;
+
+exports[`fill_in_the_blank > reads and checks replies the same 1`] = `
+[
+  {
+    "content": {
+      "correctAnswer": "100",
+      "options": null,
+      "questionText": "Water boils at _______ degrees.",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": "100",
+      "question_text": "Water boils at _______ degrees.",
+    },
+    "isAsAsked": true,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "100",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Water boils at _______ degrees.",
+        "question_type": "fill_in_the_blank",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (fill_in_the_blank)",
+        "question_type": "fill_in_the_blank",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": {
+      "correctAnswer": "red, blue",
+      "options": null,
+      "questionText": "_______ and _______ are primary colours.",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": "red, blue",
+      "question_text": "_______ and _______ are primary colours.",
+    },
+    "isAsAsked": false,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "red, blue",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "_______ and _______ are primary colours.",
+        "question_type": "fill_in_the_blank",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (fill_in_the_blank)",
+        "question_type": "fill_in_the_blank",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": {
+      "correctAnswer": "x",
+      "options": null,
+      "questionText": "No blank here.",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": "x",
+      "question_text": "No blank here.",
+    },
+    "isAsAsked": false,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "x",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "No blank here.",
+        "question_type": "fill_in_the_blank",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (fill_in_the_blank)",
+        "question_type": "fill_in_the_blank",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": null,
+    "finished": {
+      "correct_answer": "",
+      "question_text": "No key _______.",
+    },
+    "isAsAsked": true,
+    "isUsable": false,
+    "listed": [
+      {
+        "correct_answer": "",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "No key _______.",
+        "question_type": "fill_in_the_blank",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (fill_in_the_blank)",
+        "question_type": "fill_in_the_blank",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+]
+`;
+
+exports[`fill_in_the_blank > shows students the same before they submit 1`] = `
+[
+  null,
+  null,
+  null,
+  null,
+]
+`;
+
+exports[`fill_in_the_blank > tells the AI the same 1`] = `
+[
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: fill_in_the_blank
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: fill_in_the_blank
+
+RULES FOR THIS TYPE
+- fill_in_the_blank: One blank, marked _______. Only one word or short phrase fits it, and the sentence does not give it away. "correct_answer" is only that word or phrase.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<sentence with _______>","reason":"<why this answer is right, in English>","correct_answer":"<the missing word or phrase>"}]}
+
+Now write exactly 2 questions (Q1–Q2) in English.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: fill_in_the_blank
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: fill_in_the_blank
+
+RULES FOR THIS TYPE
+- fill_in_the_blank: One blank, marked _______. Only one word or short phrase fits it, and the sentence does not give it away. "correct_answer" is only that word or phrase.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<sentence with _______>","reason":"<why this answer is right, in English>","correct_answer":"<the missing word or phrase>"}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: fill_in_the_blank
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: fill_in_the_blank
+
+RULES FOR THIS TYPE
+- fill_in_the_blank: One blank, marked _______. Only one word or short phrase fits it, and the sentence does not give it away. "correct_answer" is only that word or phrase.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","reason":"<why this answer is right, in English>","translations":{"ur":{"question_text":"<sentence with _______ in Urdu>","correct_answer":"<the missing word or phrase in Urdu>"},"en":{"question_text":"<sentence with _______ in English>","correct_answer":"<the missing word or phrase in English>"},"ar":{"question_text":"<sentence with _______ in Arabic>","correct_answer":"<the missing word or phrase in Arabic>"},"fa":{"question_text":"<sentence with _______ in Persian>","correct_answer":"<the missing word or phrase in Persian>"}}}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu, English, Arabic and Persian.",
+]
+`;
+
+exports[`matching > combines four languages the same 1`] = `
+{
+  "combined": {
+    "id": "Q1",
+    "left_items": [
+      "[UR] ur l1 | [EN] en l1 | [AR] ar l1 | [FA] fa l1",
+      "[UR] ur l2 | [EN] en l2 | [AR] ar l2 | [FA] fa l2",
+    ],
+    "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+    "reason": "x",
+    "right_items": [
+      "[UR] ur r1 | [EN] en r1 | [AR] ar r1 | [FA] fa r1",
+      "[UR] ur r2 | [EN] en r2 | [AR] ar r2 | [FA] fa r2",
+    ],
+    "translations": {
+      "ar": {
+        "left_items": [
+          "ar l1",
+          "ar l2",
+        ],
+        "question_text": "ar text",
+        "right_items": [
+          "ar r1",
+          "ar r2",
+        ],
+      },
+      "en": {
+        "left_items": [
+          "en l1",
+          "en l2",
+        ],
+        "question_text": "en text",
+        "right_items": [
+          "en r1",
+          "en r2",
+        ],
+      },
+      "fa": {
+        "left_items": [
+          "fa l1",
+          "fa l2",
+        ],
+        "question_text": "fa text",
+        "right_items": [
+          "fa r1",
+          "fa r2",
+        ],
+      },
+      "ur": {
+        "left_items": [
+          "ur l1",
+          "ur l2",
+        ],
+        "question_text": "ur text",
+        "right_items": [
+          "ur r1",
+          "ur r2",
+        ],
+      },
+    },
+  },
+  "finished": {
+    "id": "Q1",
+    "left_items": [
+      "[UR] ur l1 | [EN] en l1 | [AR] ar l1 | [FA] fa l1",
+      "[UR] ur l2 | [EN] en l2 | [AR] ar l2 | [FA] fa l2",
+    ],
+    "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+    "right_items": [
+      "[UR] ur r1 | [EN] en r1 | [AR] ar r1 | [FA] fa r1",
+      "[UR] ur r2 | [EN] en r2 | [AR] ar r2 | [FA] fa r2",
+    ],
+    "translations": {
+      "ar": {
+        "left_items": [
+          "ar l1",
+          "ar l2",
+        ],
+        "question_text": "ar text",
+        "right_items": [
+          "ar r1",
+          "ar r2",
+        ],
+      },
+      "en": {
+        "left_items": [
+          "en l1",
+          "en l2",
+        ],
+        "question_text": "en text",
+        "right_items": [
+          "en r1",
+          "en r2",
+        ],
+      },
+      "fa": {
+        "left_items": [
+          "fa l1",
+          "fa l2",
+        ],
+        "question_text": "fa text",
+        "right_items": [
+          "fa r1",
+          "fa r2",
+        ],
+      },
+      "ur": {
+        "left_items": [
+          "ur l1",
+          "ur l2",
+        ],
+        "question_text": "ur text",
+        "right_items": [
+          "ur r1",
+          "ur r2",
+        ],
+      },
+    },
+  },
+  "isAsAsked": true,
+  "listed": [
+    {
+      "correct_answer": "{"ur l1 |":"ur r1 |","ur l2 |":"ur r2 |"}",
+      "duration_per_question": 60,
+      "left_items": [
+        "ur l1 |",
+        "ur l2 |",
+      ],
+      "negative_marks": 0.25,
+      "options": [
+        "{"leftItems":["ur l1 |","ur l2 |"],"rightItems":["ur r1 |","ur r2 |"]}",
+      ],
+      "positive_marks": 1,
+      "question_order": 1,
+      "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+      "question_type": "matching",
+      "right_items": [
+        "ur r1 |",
+        "ur r2 |",
+      ],
+      "translations": {
+        "ar": {
+          "correct_answer": "{"ar l1":"ar r1","ar l2":"ar r2"}",
+          "left_items": [
+            "ar l1",
+            "ar l2",
+          ],
+          "question_text": "ar text",
+          "right_items": [
+            "ar r1",
+            "ar r2",
+          ],
+        },
+        "en": {
+          "correct_answer": "{"en l1":"en r1","en l2":"en r2"}",
+          "left_items": [
+            "en l1",
+            "en l2",
+          ],
+          "question_text": "en text",
+          "right_items": [
+            "en r1",
+            "en r2",
+          ],
+        },
+        "fa": {
+          "correct_answer": "{"fa l1":"fa r1","fa l2":"fa r2"}",
+          "left_items": [
+            "fa l1",
+            "fa l2",
+          ],
+          "question_text": "fa text",
+          "right_items": [
+            "fa r1",
+            "fa r2",
+          ],
+        },
+        "ur": {
+          "correct_answer": "{"ur l1":"ur r1","ur l2":"ur r2"}",
+          "left_items": [
+            "ur l1",
+            "ur l2",
+          ],
+          "question_text": "ur text",
+          "right_items": [
+            "ur r1",
+            "ur r2",
+          ],
+        },
+      },
+    },
+  ],
+}
+`;
+
+exports[`matching > marks the same 1`] = `
+[
+  {
+    "fits": true,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "{"Cow":"Moo","Dog":"Bark","Cat":"Meow"}",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "{"Cat":"Meow","Dog":"Moo"}",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "[["Cat","Moo"]]",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "not json",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "none",
+  },
+  {
+    "fits": true,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "{"Cow":"Moo","Dog":"Bark","Cat":"Meow"}",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "{"Cat":"Meow","Dog":"Moo"}",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 1,
+        },
+      ],
+      [
+        "[["Cat","Moo"]]",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "not json",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "perPair",
+  },
+  {
+    "fits": true,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "{"Cow":"Moo","Dog":"Bark","Cat":"Meow"}",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "{"Cat":"Meow","Dog":"Moo"}",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "[["Cat","Moo"]]",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "not json",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "allPairs",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "{"Cow":"Moo","Dog":"Bark","Cat":"Meow"}",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "{"Cat":"Meow","Dog":"Moo"}",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "[["Cat","Moo"]]",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "not json",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "sameMeaning",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "{"Cow":"Moo","Dog":"Bark","Cat":"Meow"}",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "{"Cat":"Meow","Dog":"Moo"}",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "[["Cat","Moo"]]",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "not json",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "exactWord",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "{"Cow":"Moo","Dog":"Bark","Cat":"Meow"}",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "{"Cat":"Meow","Dog":"Moo"}",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "[["Cat","Moo"]]",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "not json",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "criteria",
+  },
+]
+`;
+
+exports[`matching > reads and checks replies the same 1`] = `
+[
+  {
+    "content": {
+      "correctAnswer": "{"Cat":"Meow","Dog":"Bark","Cow":"Moo"}",
+      "options": [
+        "{"leftItems":["Cat","Dog","Cow"],"rightItems":["Meow","Bark","Moo"]}",
+      ],
+      "questionText": "Match.",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "left_items": [
+        "Cat",
+        "Dog",
+        "Cow",
+      ],
+      "question_text": "Match.",
+      "right_items": [
+        "Meow",
+        "Bark",
+        "Moo",
+      ],
+    },
+    "isAsAsked": true,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "{"Cat":"Meow","Dog":"Bark","Cow":"Moo"}",
+        "duration_per_question": 60,
+        "left_items": [
+          "Cat",
+          "Dog",
+          "Cow",
+        ],
+        "negative_marks": 0.25,
+        "options": [
+          "{"leftItems":["Cat","Dog","Cow"],"rightItems":["Meow","Bark","Moo"]}",
+        ],
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Match.",
+        "question_type": "matching",
+        "right_items": [
+          "Meow",
+          "Bark",
+          "Moo",
+        ],
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (matching)",
+        "question_type": "matching",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": {
+      "correctAnswer": "{"Cat":"Meow","Dog":"Bark"}",
+      "options": [
+        "{"leftItems":["Cat","Dog"],"rightItems":["Meow","Bark"]}",
+      ],
+      "questionText": "Match.",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": {
+        "Cat": "Meow",
+        "Dog": "Bark",
+      },
+      "left_items": [
+        "Cat",
+        "Dog",
+      ],
+      "question_text": "Match.",
+      "right_items": [
+        "Bark",
+        "Meow",
+      ],
+    },
+    "isAsAsked": false,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "{"Cat":"Meow","Dog":"Bark"}",
+        "duration_per_question": 60,
+        "left_items": [
+          "Cat",
+          "Dog",
+        ],
+        "negative_marks": 0.25,
+        "options": [
+          "{"leftItems":["Cat","Dog"],"rightItems":["Meow","Bark"]}",
+        ],
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Match.",
+        "question_type": "matching",
+        "right_items": [
+          "Meow",
+          "Bark",
+        ],
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (matching)",
+        "question_type": "matching",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": {
+      "correctAnswer": "{"Cat":"Meow","Dog":"Bark"}",
+      "options": [
+        "{"leftItems":["Cat","Dog"],"rightItems":["Meow","Bark"]}",
+      ],
+      "questionText": "Match.",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": "{"Cat":"Meow","Dog":"Bark"}",
+      "options": [
+        "{"leftItems":["Cat","Dog"],"rightItems":["Meow","Bark"]}",
+      ],
+      "question_text": "Match.",
+    },
+    "isAsAsked": false,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "{"Cat":"Meow","Dog":"Bark"}",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "{"leftItems":["Cat","Dog"],"rightItems":["Meow","Bark"]}",
+        ],
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Match.",
+        "question_type": "matching",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (matching)",
+        "question_type": "matching",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": null,
+    "finished": {
+      "left_items": [
+        "Cat",
+      ],
+      "question_text": "Match.",
+    },
+    "isAsAsked": false,
+    "isUsable": false,
+    "listed": [
+      {
+        "correct_answer": "",
+        "duration_per_question": 60,
+        "left_items": [
+          "Cat",
+        ],
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Match.",
+        "question_type": "matching",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (matching)",
+        "question_type": "matching",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+]
+`;
+
+exports[`matching > shows students the same before they submit 1`] = `
+[
+  [
+    "{"leftItems":["Cat","Dog","Cow"],"rightItems":["Bark","Meow","Moo"]}",
+  ],
+  [
+    "{"leftItems":["Cat","Dog"],"rightItems":["Bark","Meow"]}",
+  ],
+  [
+    "{"leftItems":["Cat","Dog"],"rightItems":["Bark","Meow"]}",
+  ],
+  null,
+]
+`;
+
+exports[`matching > tells the AI the same 1`] = `
+[
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: matching, exactly 3 pairs
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: matching, exactly 4 pairs
+
+RULES FOR THIS TYPE
+- matching: right_items[i] is the match for left_items[i], and fits no other item.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<what to match>","left_items":["<item 1>","<item 2>","<item 3>"],"right_items":["<match for item 1>","<match for item 2>","<match for item 3>"]},{"id":"Q2","question_text":"<what to match>","left_items":["<item 1>","<item 2>","<item 3>","<item 4>"],"right_items":["<match for item 1>","<match for item 2>","<match for item 3>","<match for item 4>"]}]}
+
+Now write exactly 2 questions (Q1–Q2) in English.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: matching, exactly 3 pairs
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: matching, exactly 4 pairs
+
+RULES FOR THIS TYPE
+- matching: right_items[i] is the match for left_items[i], and fits no other item.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<what to match>","left_items":["<item 1>","<item 2>","<item 3>"],"right_items":["<match for item 1>","<match for item 2>","<match for item 3>"]},{"id":"Q2","question_text":"<what to match>","left_items":["<item 1>","<item 2>","<item 3>","<item 4>"],"right_items":["<match for item 1>","<match for item 2>","<match for item 3>","<match for item 4>"]}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: matching, exactly 3 pairs
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: matching, exactly 4 pairs
+
+RULES FOR THIS TYPE
+- matching: right_items[i] is the match for left_items[i], and fits no other item.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","translations":{"ur":{"question_text":"<what to match in Urdu>","left_items":["<item 1 in Urdu>","<item 2 in Urdu>","<item 3 in Urdu>"],"right_items":["<match for item 1 in Urdu>","<match for item 2 in Urdu>","<match for item 3 in Urdu>"]},"en":{"question_text":"<what to match in English>","left_items":["<item 1 in English>","<item 2 in English>","<item 3 in English>"],"right_items":["<match for item 1 in English>","<match for item 2 in English>","<match for item 3 in English>"]},"ar":{"question_text":"<what to match in Arabic>","left_items":["<item 1 in Arabic>","<item 2 in Arabic>","<item 3 in Arabic>"],"right_items":["<match for item 1 in Arabic>","<match for item 2 in Arabic>","<match for item 3 in Arabic>"]},"fa":{"question_text":"<what to match in Persian>","left_items":["<item 1 in Persian>","<item 2 in Persian>","<item 3 in Persian>"],"right_items":["<match for item 1 in Persian>","<match for item 2 in Persian>","<match for item 3 in Persian>"]}}},{"id":"Q2","translations":{"ur":{"question_text":"<what to match in Urdu>","left_items":["<item 1 in Urdu>","<item 2 in Urdu>","<item 3 in Urdu>","<item 4 in Urdu>"],"right_items":["<match for item 1 in Urdu>","<match for item 2 in Urdu>","<match for item 3 in Urdu>","<match for item 4 in Urdu>"]},"en":{"question_text":"<what to match in English>","left_items":["<item 1 in English>","<item 2 in English>","<item 3 in English>","<item 4 in English>"],"right_items":["<match for item 1 in English>","<match for item 2 in English>","<match for item 3 in English>","<match for item 4 in English>"]},"ar":{"question_text":"<what to match in Arabic>","left_items":["<item 1 in Arabic>","<item 2 in Arabic>","<item 3 in Arabic>","<item 4 in Arabic>"],"right_items":["<match for item 1 in Arabic>","<match for item 2 in Arabic>","<match for item 3 in Arabic>","<match for item 4 in Arabic>"]},"fa":{"question_text":"<what to match in Persian>","left_items":["<item 1 in Persian>","<item 2 in Persian>","<item 3 in Persian>","<item 4 in Persian>"],"right_items":["<match for item 1 in Persian>","<match for item 2 in Persian>","<match for item 3 in Persian>","<match for item 4 in Persian>"]}}}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu, English, Arabic and Persian.",
+]
+`;
+
+exports[`multiple_choice > combines four languages the same 1`] = `
+{
+  "combined": {
+    "correct_answer": "[UR] ur2 | [EN] en2 | [AR] ar2 | [FA] fa2",
+    "id": "Q1",
+    "options": [
+      "[UR] ur1 | [EN] en1 | [AR] ar1 | [FA] fa1",
+      "[UR] ur2 | [EN] en2 | [AR] ar2 | [FA] fa2",
+      "[UR] ur3 | [EN] en3 | [AR] ar3 | [FA] fa3",
+      "[UR] ur4 | [EN] en4 | [AR] ar4 | [FA] fa4",
+    ],
+    "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+    "reason": "x",
+    "translations": {
+      "ar": {
+        "correct_answer": "ar2",
+        "options": [
+          "ar1",
+          "ar2",
+          "ar3",
+          "ar4",
+        ],
+        "question_text": "ar text",
+      },
+      "en": {
+        "correct_answer": "en2",
+        "options": [
+          "en1",
+          "en2",
+          "en3",
+          "en4",
+        ],
+        "question_text": "en text",
+      },
+      "fa": {
+        "correct_answer": "fa2",
+        "options": [
+          "fa1",
+          "fa2",
+          "fa3",
+          "fa4",
+        ],
+        "question_text": "fa text",
+      },
+      "ur": {
+        "correct_answer": "ur2",
+        "options": [
+          "ur1",
+          "ur2",
+          "ur3",
+          "ur4",
+        ],
+        "question_text": "ur text",
+      },
+    },
+  },
+  "finished": {
+    "correct_answer": "[UR] ur2 | [EN] en2 | [AR] ar2 | [FA] fa2",
+    "id": "Q1",
+    "options": [
+      "[UR] ur4 | [EN] en4 | [AR] ar4 | [FA] fa4",
+      "[UR] ur3 | [EN] en3 | [AR] ar3 | [FA] fa3",
+      "[UR] ur1 | [EN] en1 | [AR] ar1 | [FA] fa1",
+      "[UR] ur2 | [EN] en2 | [AR] ar2 | [FA] fa2",
+    ],
+    "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+    "translations": {
+      "ar": {
+        "correct_answer": "ar2",
+        "options": [
+          "ar4",
+          "ar3",
+          "ar1",
+          "ar2",
+        ],
+        "question_text": "ar text",
+      },
+      "en": {
+        "correct_answer": "en2",
+        "options": [
+          "en4",
+          "en3",
+          "en1",
+          "en2",
+        ],
+        "question_text": "en text",
+      },
+      "fa": {
+        "correct_answer": "fa2",
+        "options": [
+          "fa4",
+          "fa3",
+          "fa1",
+          "fa2",
+        ],
+        "question_text": "fa text",
+      },
+      "ur": {
+        "correct_answer": "ur2",
+        "options": [
+          "ur4",
+          "ur3",
+          "ur1",
+          "ur2",
+        ],
+        "question_text": "ur text",
+      },
+    },
+  },
+  "isAsAsked": true,
+  "listed": [
+    {
+      "correct_answer": "[UR] ur2 | [EN] en2 | [AR] ar2 | [FA] fa2",
+      "duration_per_question": 60,
+      "left_items": undefined,
+      "negative_marks": 0.25,
+      "options": [
+        "[UR] ur1 | [EN] en1 | [AR] ar1 | [FA] fa1",
+        "[UR] ur2 | [EN] en2 | [AR] ar2 | [FA] fa2",
+        "[UR] ur3 | [EN] en3 | [AR] ar3 | [FA] fa3",
+        "[UR] ur4 | [EN] en4 | [AR] ar4 | [FA] fa4",
+      ],
+      "positive_marks": 1,
+      "question_order": 1,
+      "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+      "question_type": "multiple_choice",
+      "right_items": undefined,
+      "translations": {
+        "ar": {
+          "correct_answer": "ar2",
+          "options": [
+            "ar1",
+            "ar2",
+            "ar3",
+            "ar4",
+          ],
+          "question_text": "ar text",
+        },
+        "en": {
+          "correct_answer": "en2",
+          "options": [
+            "en1",
+            "en2",
+            "en3",
+            "en4",
+          ],
+          "question_text": "en text",
+        },
+        "fa": {
+          "correct_answer": "fa2",
+          "options": [
+            "fa1",
+            "fa2",
+            "fa3",
+            "fa4",
+          ],
+          "question_text": "fa text",
+        },
+        "ur": {
+          "correct_answer": "ur2",
+          "options": [
+            "ur1",
+            "ur2",
+            "ur3",
+            "ur4",
+          ],
+          "question_text": "ur text",
+        },
+      },
+    },
+  ],
+}
+`;
+
+exports[`multiple_choice > marks the same 1`] = `
+[
+  {
+    "fits": true,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "Paris",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        " paris ",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Rome",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "none",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "Paris",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        " paris ",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Rome",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "perPair",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "Paris",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        " paris ",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Rome",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "allPairs",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "Paris",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        " paris ",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Rome",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "sameMeaning",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "Paris",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        " paris ",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Rome",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "exactWord",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "Paris",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        " paris ",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Rome",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "criteria",
+  },
+]
+`;
+
+exports[`multiple_choice > reads and checks replies the same 1`] = `
+[
+  {
+    "content": {
+      "correctAnswer": "Paris",
+      "options": [
+        "Paris",
+        "Rome",
+        "Oslo",
+        "Bern",
+      ],
+      "questionText": "Capital of France?",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": "Paris",
+      "options": [
+        "Bern",
+        "Oslo",
+        "Paris",
+        "Rome",
+      ],
+      "question_text": "Capital of France?",
+    },
+    "isAsAsked": true,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "Paris",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "Paris",
+          "Rome",
+          "Oslo",
+          "Bern",
+        ],
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Capital of France?",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "Option A",
+          "Option B",
+          "Option C",
+          "Option D",
+        ],
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (multiple_choice)",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": {
+      "correctAnswer": "B) Rome",
+      "options": [
+        "A) Paris",
+        "B) Rome",
+        "C) Oslo",
+        "D) Bern",
+      ],
+      "questionText": "Capital of France?",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": "Rome",
+      "options": [
+        "Bern",
+        "Oslo",
+        "Paris",
+        "Rome",
+      ],
+      "question_text": "Capital of France?",
+    },
+    "isAsAsked": true,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "b",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "A) Paris",
+          "B) Rome",
+          "C) Oslo",
+          "D) Bern",
+        ],
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Capital of France?",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "Option A",
+          "Option B",
+          "Option C",
+          "Option D",
+        ],
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (multiple_choice)",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": null,
+    "finished": {
+      "correct_answer": "Paris",
+      "options": [
+        "Paris",
+        "paris",
+        "Oslo",
+        "Bern",
+      ],
+      "question_text": "Two alike?",
+    },
+    "isAsAsked": false,
+    "isUsable": false,
+    "listed": [
+      {
+        "correct_answer": "Paris",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "Paris",
+          "paris",
+          "Oslo",
+          "Bern",
+        ],
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Two alike?",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "Option A",
+          "Option B",
+          "Option C",
+          "Option D",
+        ],
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (multiple_choice)",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": null,
+    "finished": {
+      "correct_answer": "Madrid",
+      "options": [
+        "Paris",
+        "Rome",
+        "Oslo",
+      ],
+      "question_text": "No key?",
+    },
+    "isAsAsked": false,
+    "isUsable": false,
+    "listed": [
+      {
+        "correct_answer": "Madrid",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "Paris",
+          "Rome",
+          "Oslo",
+        ],
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "No key?",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "Option A",
+          "Option B",
+          "Option C",
+          "Option D",
+        ],
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (multiple_choice)",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": null,
+    "finished": {
+      "correct_answer": "Paris",
+      "question_text": "No options?",
+    },
+    "isAsAsked": false,
+    "isUsable": false,
+    "listed": [
+      {
+        "correct_answer": "Paris",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "No options?",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": [
+          "Option A",
+          "Option B",
+          "Option C",
+          "Option D",
+        ],
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (multiple_choice)",
+        "question_type": "multiple_choice",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+]
+`;
+
+exports[`multiple_choice > shows students the same before they submit 1`] = `
+[
+  [
+    "Paris",
+    "Rome",
+    "Oslo",
+    "Bern",
+  ],
+  [
+    "A) Paris",
+    "B) Rome",
+    "C) Oslo",
+    "D) Bern",
+  ],
+  null,
+  null,
+  null,
+]
+`;
+
+exports[`multiple_choice > tells the AI the same 1`] = `
+[
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: multiple_choice, exactly 5 options
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: multiple_choice, exactly 4 options
+
+RULES FOR THIS TYPE
+- multiple_choice: Exactly one option is correct; an expert would call every other one wrong. Wrong options are believable mistakes on the same topic, alike in length and form. All options differ, without letters or numbers in front, and never "all of the above", "none of the above" or "both A and B". "correct_answer" repeats the correct option exactly.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<question>","options":["<option 1>","<option 2>","<option 3>","<option 4>","<option 5>"],"reason":"<why this answer is right, in English>","correct_answer":"<the correct option>"},{"id":"Q2","question_text":"<question>","options":["<option 1>","<option 2>","<option 3>","<option 4>"],"reason":"<why this answer is right, in English>","correct_answer":"<the correct option>"}]}
+
+Now write exactly 2 questions (Q1–Q2) in English.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: multiple_choice, exactly 5 options
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: multiple_choice, exactly 4 options
+
+RULES FOR THIS TYPE
+- multiple_choice: Exactly one option is correct; an expert would call every other one wrong. Wrong options are believable mistakes on the same topic, alike in length and form. All options differ, without letters or numbers in front, and never "all of the above", "none of the above" or "both A and B". "correct_answer" repeats the correct option exactly.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<question>","options":["<option 1>","<option 2>","<option 3>","<option 4>","<option 5>"],"reason":"<why this answer is right, in English>","correct_answer":"<the correct option>"},{"id":"Q2","question_text":"<question>","options":["<option 1>","<option 2>","<option 3>","<option 4>"],"reason":"<why this answer is right, in English>","correct_answer":"<the correct option>"}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: multiple_choice, exactly 5 options
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: multiple_choice, exactly 4 options
+
+RULES FOR THIS TYPE
+- multiple_choice: Exactly one option is correct; an expert would call every other one wrong. Wrong options are believable mistakes on the same topic, alike in length and form. All options differ, without letters or numbers in front, and never "all of the above", "none of the above" or "both A and B". "correct_answer" repeats the correct option exactly.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","reason":"<why this answer is right, in English>","translations":{"ur":{"question_text":"<question in Urdu>","options":["<option 1 in Urdu>","<option 2 in Urdu>","<option 3 in Urdu>","<option 4 in Urdu>","<option 5 in Urdu>"],"correct_answer":"<the correct option in Urdu>"},"en":{"question_text":"<question in English>","options":["<option 1 in English>","<option 2 in English>","<option 3 in English>","<option 4 in English>","<option 5 in English>"],"correct_answer":"<the correct option in English>"},"ar":{"question_text":"<question in Arabic>","options":["<option 1 in Arabic>","<option 2 in Arabic>","<option 3 in Arabic>","<option 4 in Arabic>","<option 5 in Arabic>"],"correct_answer":"<the correct option in Arabic>"},"fa":{"question_text":"<question in Persian>","options":["<option 1 in Persian>","<option 2 in Persian>","<option 3 in Persian>","<option 4 in Persian>","<option 5 in Persian>"],"correct_answer":"<the correct option in Persian>"}}},{"id":"Q2","reason":"<why this answer is right, in English>","translations":{"ur":{"question_text":"<question in Urdu>","options":["<option 1 in Urdu>","<option 2 in Urdu>","<option 3 in Urdu>","<option 4 in Urdu>"],"correct_answer":"<the correct option in Urdu>"},"en":{"question_text":"<question in English>","options":["<option 1 in English>","<option 2 in English>","<option 3 in English>","<option 4 in English>"],"correct_answer":"<the correct option in English>"},"ar":{"question_text":"<question in Arabic>","options":["<option 1 in Arabic>","<option 2 in Arabic>","<option 3 in Arabic>","<option 4 in Arabic>"],"correct_answer":"<the correct option in Arabic>"},"fa":{"question_text":"<question in Persian>","options":["<option 1 in Persian>","<option 2 in Persian>","<option 3 in Persian>","<option 4 in Persian>"],"correct_answer":"<the correct option in Persian>"}}}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu, English, Arabic and Persian.",
+]
+`;
+
+exports[`papers > prints the same in en 1`] = `
+[
+  [
+    {
+      "attempt": 1,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "A. Paris",
+          "body": "choices",
+          "correctIndex": 0,
+          "marks": 1,
+          "number": 1,
+          "options": [
+            "Paris",
+            "Rome",
+            "Oslo",
+            "Bern",
+          ],
+          "text": "Capital of France?",
+          "type": "multiple_choice",
+        },
+        {
+          "answer": "B. Rome",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 2,
+          "options": [
+            "Paris",
+            "Rome",
+            "Oslo",
+            "Bern",
+          ],
+          "text": "Capital of Italy?",
+          "type": "multiple_choice",
+        },
+      ],
+      "title": "Multiple Choice Questions",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "A. True",
+          "body": "true_false",
+          "correctIndex": 0,
+          "marks": 1,
+          "number": 3,
+          "options": [
+            "True",
+            "False",
+          ],
+          "text": "Water is wet.",
+          "type": "true_false",
+        },
+      ],
+      "title": "True / False",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "100",
+          "body": "gap",
+          "marks": 1,
+          "number": 4,
+          "options": [],
+          "text": "Water boils at 100 ________.",
+          "type": "fill_in_the_blank",
+        },
+      ],
+      "title": "Fill in the Blanks",
+    },
+    {
+      "attempt": undefined,
+      "marks": 5,
+      "questions": [
+        {
+          "answer": "Because.",
+          "body": "lines",
+          "marks": 5,
+          "number": 5,
+          "options": [],
+          "text": "Why?",
+          "type": "short_answer",
+        },
+      ],
+      "title": "Short Answer Questions",
+    },
+    {
+      "attempt": undefined,
+      "marks": 3,
+      "questions": [
+        {
+          "answer": "Cat -> B. Meow | Dog -> C. Bark | Cow -> A. Moo",
+          "body": "columns",
+          "marks": 3,
+          "matching": {
+            "answer": "Cat -> B. Meow | Dog -> C. Bark | Cow -> A. Moo",
+            "leftItems": [
+              "Cat",
+              "Dog",
+              "Cow",
+            ],
+            "rightItems": [
+              "Moo",
+              "Meow",
+              "Bark",
+            ],
+          },
+          "number": 6,
+          "options": [],
+          "text": "Match the sounds",
+          "type": "matching",
+        },
+      ],
+      "title": "Matching Questions",
+    },
+  ],
+  [
+    {
+      "attempt": 1,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "B. Rome",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 1,
+          "options": [
+            "Oslo",
+            "Rome",
+            "Paris",
+            "Bern",
+          ],
+          "text": "Capital of Italy?",
+          "type": "multiple_choice",
+        },
+        {
+          "answer": "B. Paris",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 2,
+          "options": [
+            "Rome",
+            "Paris",
+            "Bern",
+            "Oslo",
+          ],
+          "text": "Capital of France?",
+          "type": "multiple_choice",
+        },
+      ],
+      "title": "Multiple Choice Questions",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "A. True",
+          "body": "true_false",
+          "correctIndex": 0,
+          "marks": 1,
+          "number": 3,
+          "options": [
+            "True",
+            "False",
+          ],
+          "text": "Water is wet.",
+          "type": "true_false",
+        },
+      ],
+      "title": "True / False",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "100",
+          "body": "gap",
+          "marks": 1,
+          "number": 4,
+          "options": [],
+          "text": "Water boils at 100 ________.",
+          "type": "fill_in_the_blank",
+        },
+      ],
+      "title": "Fill in the Blanks",
+    },
+    {
+      "attempt": undefined,
+      "marks": 5,
+      "questions": [
+        {
+          "answer": "Because.",
+          "body": "lines",
+          "marks": 5,
+          "number": 5,
+          "options": [],
+          "text": "Why?",
+          "type": "short_answer",
+        },
+      ],
+      "title": "Short Answer Questions",
+    },
+    {
+      "attempt": undefined,
+      "marks": 3,
+      "questions": [
+        {
+          "answer": "Cat -> C. Meow | Dog -> A. Bark | Cow -> B. Moo",
+          "body": "columns",
+          "marks": 3,
+          "matching": {
+            "answer": "Cat -> C. Meow | Dog -> A. Bark | Cow -> B. Moo",
+            "leftItems": [
+              "Cat",
+              "Dog",
+              "Cow",
+            ],
+            "rightItems": [
+              "Bark",
+              "Moo",
+              "Meow",
+            ],
+          },
+          "number": 6,
+          "options": [],
+          "text": "Match the sounds",
+          "type": "matching",
+        },
+      ],
+      "title": "Matching Questions",
+    },
+  ],
+  [
+    {
+      "attempt": 1,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "B. Rome",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 1,
+          "options": [
+            "Oslo",
+            "Rome",
+            "Bern",
+            "Paris",
+          ],
+          "text": "Capital of Italy?",
+          "type": "multiple_choice",
+        },
+        {
+          "answer": "B. Paris",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 2,
+          "options": [
+            "Bern",
+            "Paris",
+            "Rome",
+            "Oslo",
+          ],
+          "text": "Capital of France?",
+          "type": "multiple_choice",
+        },
+      ],
+      "title": "Multiple Choice Questions",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "A. True",
+          "body": "true_false",
+          "correctIndex": 0,
+          "marks": 1,
+          "number": 3,
+          "options": [
+            "True",
+            "False",
+          ],
+          "text": "Water is wet.",
+          "type": "true_false",
+        },
+      ],
+      "title": "True / False",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "100",
+          "body": "gap",
+          "marks": 1,
+          "number": 4,
+          "options": [],
+          "text": "Water boils at 100 ________.",
+          "type": "fill_in_the_blank",
+        },
+      ],
+      "title": "Fill in the Blanks",
+    },
+    {
+      "attempt": undefined,
+      "marks": 5,
+      "questions": [
+        {
+          "answer": "Because.",
+          "body": "lines",
+          "marks": 5,
+          "number": 5,
+          "options": [],
+          "text": "Why?",
+          "type": "short_answer",
+        },
+      ],
+      "title": "Short Answer Questions",
+    },
+    {
+      "attempt": undefined,
+      "marks": 3,
+      "questions": [
+        {
+          "answer": "Cat -> A. Meow | Dog -> C. Bark | Cow -> B. Moo",
+          "body": "columns",
+          "marks": 3,
+          "matching": {
+            "answer": "Cat -> A. Meow | Dog -> C. Bark | Cow -> B. Moo",
+            "leftItems": [
+              "Cat",
+              "Dog",
+              "Cow",
+            ],
+            "rightItems": [
+              "Meow",
+              "Moo",
+              "Bark",
+            ],
+          },
+          "number": 6,
+          "options": [],
+          "text": "Match the sounds",
+          "type": "matching",
+        },
+      ],
+      "title": "Matching Questions",
+    },
+  ],
+]
+`;
+
+exports[`papers > prints the same in ur 1`] = `
+[
+  [
+    {
+      "attempt": 1,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "ا. Paris",
+          "body": "choices",
+          "correctIndex": 0,
+          "marks": 1,
+          "number": 1,
+          "options": [
+            "Paris",
+            "Rome",
+            "Oslo",
+            "Bern",
+          ],
+          "text": "Capital of France?",
+          "type": "multiple_choice",
+        },
+        {
+          "answer": "ب. Rome",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 2,
+          "options": [
+            "Paris",
+            "Rome",
+            "Oslo",
+            "Bern",
+          ],
+          "text": "Capital of Italy?",
+          "type": "multiple_choice",
+        },
+      ],
+      "title": "کثیر الانتخابی سوالات",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "ا. درست",
+          "body": "true_false",
+          "correctIndex": 0,
+          "marks": 1,
+          "number": 3,
+          "options": [
+            "درست",
+            "غلط",
+          ],
+          "text": "Water is wet.",
+          "type": "true_false",
+        },
+      ],
+      "title": "درست یا غلط",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "100",
+          "body": "gap",
+          "marks": 1,
+          "number": 4,
+          "options": [],
+          "text": "Water boils at 100 ________.",
+          "type": "fill_in_the_blank",
+        },
+      ],
+      "title": "خالی جگہ پُر کریں",
+    },
+    {
+      "attempt": undefined,
+      "marks": 5,
+      "questions": [
+        {
+          "answer": "Because.",
+          "body": "lines",
+          "marks": 5,
+          "number": 5,
+          "options": [],
+          "text": "Why?",
+          "type": "short_answer",
+        },
+      ],
+      "title": "مختصر جوابات کے سوالات",
+    },
+    {
+      "attempt": undefined,
+      "marks": 3,
+      "questions": [
+        {
+          "answer": "Cat -> ب. Meow | Dog -> ج. Bark | Cow -> ا. Moo",
+          "body": "columns",
+          "marks": 3,
+          "matching": {
+            "answer": "Cat -> ب. Meow | Dog -> ج. Bark | Cow -> ا. Moo",
+            "leftItems": [
+              "Cat",
+              "Dog",
+              "Cow",
+            ],
+            "rightItems": [
+              "Moo",
+              "Meow",
+              "Bark",
+            ],
+          },
+          "number": 6,
+          "options": [],
+          "text": "Match the sounds",
+          "type": "matching",
+        },
+      ],
+      "title": "کالم ملائیں",
+    },
+  ],
+  [
+    {
+      "attempt": 1,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "ب. Rome",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 1,
+          "options": [
+            "Oslo",
+            "Rome",
+            "Paris",
+            "Bern",
+          ],
+          "text": "Capital of Italy?",
+          "type": "multiple_choice",
+        },
+        {
+          "answer": "ب. Paris",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 2,
+          "options": [
+            "Rome",
+            "Paris",
+            "Bern",
+            "Oslo",
+          ],
+          "text": "Capital of France?",
+          "type": "multiple_choice",
+        },
+      ],
+      "title": "کثیر الانتخابی سوالات",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "ا. درست",
+          "body": "true_false",
+          "correctIndex": 0,
+          "marks": 1,
+          "number": 3,
+          "options": [
+            "درست",
+            "غلط",
+          ],
+          "text": "Water is wet.",
+          "type": "true_false",
+        },
+      ],
+      "title": "درست یا غلط",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "100",
+          "body": "gap",
+          "marks": 1,
+          "number": 4,
+          "options": [],
+          "text": "Water boils at 100 ________.",
+          "type": "fill_in_the_blank",
+        },
+      ],
+      "title": "خالی جگہ پُر کریں",
+    },
+    {
+      "attempt": undefined,
+      "marks": 5,
+      "questions": [
+        {
+          "answer": "Because.",
+          "body": "lines",
+          "marks": 5,
+          "number": 5,
+          "options": [],
+          "text": "Why?",
+          "type": "short_answer",
+        },
+      ],
+      "title": "مختصر جوابات کے سوالات",
+    },
+    {
+      "attempt": undefined,
+      "marks": 3,
+      "questions": [
+        {
+          "answer": "Cat -> ج. Meow | Dog -> ا. Bark | Cow -> ب. Moo",
+          "body": "columns",
+          "marks": 3,
+          "matching": {
+            "answer": "Cat -> ج. Meow | Dog -> ا. Bark | Cow -> ب. Moo",
+            "leftItems": [
+              "Cat",
+              "Dog",
+              "Cow",
+            ],
+            "rightItems": [
+              "Bark",
+              "Moo",
+              "Meow",
+            ],
+          },
+          "number": 6,
+          "options": [],
+          "text": "Match the sounds",
+          "type": "matching",
+        },
+      ],
+      "title": "کالم ملائیں",
+    },
+  ],
+  [
+    {
+      "attempt": 1,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "ب. Rome",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 1,
+          "options": [
+            "Oslo",
+            "Rome",
+            "Bern",
+            "Paris",
+          ],
+          "text": "Capital of Italy?",
+          "type": "multiple_choice",
+        },
+        {
+          "answer": "ب. Paris",
+          "body": "choices",
+          "correctIndex": 1,
+          "marks": 1,
+          "number": 2,
+          "options": [
+            "Bern",
+            "Paris",
+            "Rome",
+            "Oslo",
+          ],
+          "text": "Capital of France?",
+          "type": "multiple_choice",
+        },
+      ],
+      "title": "کثیر الانتخابی سوالات",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "ا. درست",
+          "body": "true_false",
+          "correctIndex": 0,
+          "marks": 1,
+          "number": 3,
+          "options": [
+            "درست",
+            "غلط",
+          ],
+          "text": "Water is wet.",
+          "type": "true_false",
+        },
+      ],
+      "title": "درست یا غلط",
+    },
+    {
+      "attempt": undefined,
+      "marks": 1,
+      "questions": [
+        {
+          "answer": "100",
+          "body": "gap",
+          "marks": 1,
+          "number": 4,
+          "options": [],
+          "text": "Water boils at 100 ________.",
+          "type": "fill_in_the_blank",
+        },
+      ],
+      "title": "خالی جگہ پُر کریں",
+    },
+    {
+      "attempt": undefined,
+      "marks": 5,
+      "questions": [
+        {
+          "answer": "Because.",
+          "body": "lines",
+          "marks": 5,
+          "number": 5,
+          "options": [],
+          "text": "Why?",
+          "type": "short_answer",
+        },
+      ],
+      "title": "مختصر جوابات کے سوالات",
+    },
+    {
+      "attempt": undefined,
+      "marks": 3,
+      "questions": [
+        {
+          "answer": "Cat -> ا. Meow | Dog -> ج. Bark | Cow -> ب. Moo",
+          "body": "columns",
+          "marks": 3,
+          "matching": {
+            "answer": "Cat -> ا. Meow | Dog -> ج. Bark | Cow -> ب. Moo",
+            "leftItems": [
+              "Cat",
+              "Dog",
+              "Cow",
+            ],
+            "rightItems": [
+              "Meow",
+              "Moo",
+              "Bark",
+            ],
+          },
+          "number": 6,
+          "options": [],
+          "text": "Match the sounds",
+          "type": "matching",
+        },
+      ],
+      "title": "کالم ملائیں",
+    },
+  ],
+]
+`;
+
+exports[`papers > writes the same Word files 1`] = `
+[
+  "405334f8a30b4cecce8d927dff7c6f661a73b600d51e05bd41fb75fab2a48786",
+  "3d55e581cf401d8f93539fa6e49226afaabbb025d085d6c2ef040dfc85880f6c",
+]
+`;
+
+exports[`short_answer > combines four languages the same 1`] = `
+{
+  "combined": {
+    "correct_answer": "[UR] ur answer | [EN] en answer | [AR] ar answer | [FA] fa answer",
+    "id": "Q1",
+    "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+    "reason": "x",
+    "rubric_points": [
+      "[UR] ur a | [EN] en a | [AR] ar a | [FA] fa a",
+      "[UR] ur b | [EN] en b | [AR] ar b | [FA] fa b",
+    ],
+    "translations": {
+      "ar": {
+        "correct_answer": "ar answer",
+        "question_text": "ar text",
+      },
+      "en": {
+        "correct_answer": "en answer",
+        "question_text": "en text",
+      },
+      "fa": {
+        "correct_answer": "fa answer",
+        "question_text": "fa text",
+      },
+      "ur": {
+        "correct_answer": "ur answer",
+        "question_text": "ur text",
+      },
+    },
+  },
+  "finished": {
+    "correct_answer": "[UR] ur answer | [EN] en answer | [AR] ar answer | [FA] fa answer",
+    "id": "Q1",
+    "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+    "rubric_points": [
+      "[UR] ur a | [EN] en a | [AR] ar a | [FA] fa a",
+      "[UR] ur b | [EN] en b | [AR] ar b | [FA] fa b",
+    ],
+    "translations": {
+      "ar": {
+        "correct_answer": "ar answer",
+        "question_text": "ar text",
+      },
+      "en": {
+        "correct_answer": "en answer",
+        "question_text": "en text",
+      },
+      "fa": {
+        "correct_answer": "fa answer",
+        "question_text": "fa text",
+      },
+      "ur": {
+        "correct_answer": "ur answer",
+        "question_text": "ur text",
+      },
+    },
+  },
+  "isAsAsked": true,
+  "listed": [
+    {
+      "correct_answer": "[UR] ur answer | [EN] en answer | [AR] ar answer | [FA] fa answer",
+      "duration_per_question": 60,
+      "left_items": undefined,
+      "negative_marks": 0.25,
+      "options": undefined,
+      "positive_marks": 1,
+      "question_order": 1,
+      "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+      "question_type": "short_answer",
+      "right_items": undefined,
+      "rubricPoints": [
+        "[UR] ur a | [EN] en a | [AR] ar a | [FA] fa a",
+        "[UR] ur b | [EN] en b | [AR] ar b | [FA] fa b",
+      ],
+      "translations": {
+        "ar": {
+          "correct_answer": "ar answer",
+          "question_text": "ar text",
+        },
+        "en": {
+          "correct_answer": "en answer",
+          "question_text": "en text",
+        },
+        "fa": {
+          "correct_answer": "fa answer",
+          "question_text": "fa text",
+        },
+        "ur": {
+          "correct_answer": "ur answer",
+          "question_text": "ur text",
+        },
+      },
+    },
+  ],
+}
+`;
+
+exports[`short_answer > marks the same 1`] = `
+[
+  {
+    "fits": true,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"Because of scattering","studentAnswer":"Scattering"}]}",
+    "grades": [
+      [
+        "because of scattering",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Scattering",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "none",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"Because of scattering","studentAnswer":"Scattering"}]}",
+    "grades": [
+      [
+        "because of scattering",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Scattering",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "perPair",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"Because of scattering","studentAnswer":"Scattering"}]}",
+    "grades": [
+      [
+        "because of scattering",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Scattering",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "allPairs",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"Because of scattering","studentAnswer":"Scattering"}]}",
+    "grades": [
+      [
+        "because of scattering",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Scattering",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "sameMeaning",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"Because of scattering","studentAnswer":"Scattering"}]}",
+    "grades": [
+      [
+        "because of scattering",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "Scattering",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "exactWord",
+  },
+  {
+    "fits": true,
+    "forAi": "{"items":[{"id":1,"maxPoints":3,"question":"Question?","rubricPoints":["a point"],"referenceAnswer":"Because of scattering","studentAnswer":"Scattering","criteria":[{"name":"Correct facts: what it says is right, and the important facts are there","maxPoints":1.8},{"name":"Style: Reads well","maxPoints":1.2}]}]}",
+    "grades": [
+      [
+        "because of scattering",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": {
+            "awardedScore": 3,
+            "criteria": [
+              {
+                "criterion": "Correct facts",
+                "key": "facts",
+                "marks": 1.8,
+                "maxMarks": 1.8,
+                "status": "met",
+              },
+              {
+                "criterion": "Style",
+                "description": "Reads well",
+                "marks": 1.2,
+                "maxMarks": 1.2,
+                "status": "met",
+              },
+            ],
+            "maxScore": 3,
+          },
+          "score": 3,
+        },
+      ],
+      [
+        "Scattering",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": true,
+    "name": "criteria",
+  },
+]
+`;
+
+exports[`short_answer > reads and checks replies the same 1`] = `
+[
+  {
+    "content": {
+      "correctAnswer": "Scattering.",
+      "options": null,
+      "questionText": "Why is the sky blue?",
+      "rubricPoints": [
+        "scattering (1)",
+        "blue light (1)",
+      ],
+    },
+    "finished": {
+      "correct_answer": "Scattering.",
+      "question_text": "Why is the sky blue?",
+      "rubric_points": [
+        "- scattering (1)",
+        "blue light (1)",
+        "blue light (1)",
+      ],
+    },
+    "isAsAsked": true,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "Scattering.",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Why is the sky blue?",
+        "question_type": "short_answer",
+        "right_items": undefined,
+        "rubricPoints": [
+          "scattering (1)",
+          "blue light (1)",
+        ],
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (short_answer)",
+        "question_type": "short_answer",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": {
+      "correctAnswer": "This.",
+      "options": null,
+      "questionText": "Only a reference?",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "question_text": "Only a reference?",
+      "reference_answer": "This.",
+    },
+    "isAsAsked": true,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "This.",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Only a reference?",
+        "question_type": "short_answer",
+        "referenceAnswer": "This.",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (short_answer)",
+        "question_type": "short_answer",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": null,
+    "finished": {
+      "correct_answer": "x",
+      "question_text": "",
+    },
+    "isAsAsked": true,
+    "isUsable": false,
+    "listed": [
+      {
+        "correct_answer": "x",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "",
+        "question_type": "short_answer",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "Model answer",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (short_answer)",
+        "question_type": "short_answer",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+]
+`;
+
+exports[`short_answer > shows students the same before they submit 1`] = `
+[
+  null,
+  null,
+  null,
+]
+`;
+
+exports[`short_answer > tells the AI the same 1`] = `
+[
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: short_answer, 1 mark each
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: short_answer, 4 marks each
+  Marked on: Correct facts 60%, Style 40% (Reads well). Give students a chance to earn each of these.
+
+RULES FOR THIS TYPE
+- short_answer: Answered in 1 to 3 sentences. "correct_answer" is a complete model answer. "rubric_points" are 2 to 5 separate things to look for, each with its marks, which add up to the marks of the question. Where "Marked on" is given, they are only the facts to look for, without marks.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<question>","correct_answer":"<model answer of 1 to 3 sentences>","rubric_points":["<first thing to look for (marks)>","<second thing to look for (marks)>"]}]}
+
+Now write exactly 2 questions (Q1–Q2) in English.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: short_answer, 1 mark each
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: short_answer, 4 marks each
+  Marked on: Correct facts 60%, Style 40% (Reads well). Give students a chance to earn each of these.
+
+RULES FOR THIS TYPE
+- short_answer: Answered in 1 to 3 sentences. "correct_answer" is a complete model answer. "rubric_points" are 2 to 5 separate things to look for, each with its marks, which add up to the marks of the question. Where "Marked on" is given, they are only the facts to look for, without marks.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<question>","correct_answer":"<model answer of 1 to 3 sentences>","rubric_points":["<first thing to look for (marks)>","<second thing to look for (marks)>"]}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: short_answer, 1 mark each
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: short_answer, 4 marks each
+  Marked on: Correct facts 60%, Style 40% (Reads well). Give students a chance to earn each of these.
+
+RULES FOR THIS TYPE
+- short_answer: Answered in 1 to 3 sentences. "correct_answer" is a complete model answer. "rubric_points" are 2 to 5 separate things to look for, each with its marks, which add up to the marks of the question. Where "Marked on" is given, they are only the facts to look for, without marks.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","translations":{"ur":{"question_text":"<question in Urdu>","correct_answer":"<model answer of 1 to 3 sentences in Urdu>","rubric_points":["<first thing to look for (marks) in Urdu>","<second thing to look for (marks) in Urdu>"]},"en":{"question_text":"<question in English>","correct_answer":"<model answer of 1 to 3 sentences in English>","rubric_points":["<first thing to look for (marks) in English>","<second thing to look for (marks) in English>"]},"ar":{"question_text":"<question in Arabic>","correct_answer":"<model answer of 1 to 3 sentences in Arabic>","rubric_points":["<first thing to look for (marks) in Arabic>","<second thing to look for (marks) in Arabic>"]},"fa":{"question_text":"<question in Persian>","correct_answer":"<model answer of 1 to 3 sentences in Persian>","rubric_points":["<first thing to look for (marks) in Persian>","<second thing to look for (marks) in Persian>"]}}}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu, English, Arabic and Persian.",
+]
+`;
+
+exports[`starts new assessments with the same numbers 1`] = `
+{
+  "attempts": 1,
+  "fillBlankMarks": 1,
+  "fillBlankSeconds": 45,
+  "graceSeconds": 120,
+  "matchingMarks": 2,
+  "matchingSeconds": 90,
+  "multipleChoiceMarks": 1,
+  "multipleChoiceSeconds": 60,
+  "passPercent": 40,
+  "shortAnswerMarks": 2,
+  "shortAnswerSeconds": 120,
+  "trueFalseMarks": 1,
+  "trueFalseSeconds": 30,
+  "weakPercent": 60,
+  "wrongAnswerMarks": 0,
+}
+`;
+
+exports[`true_false > combines four languages the same 1`] = `
+{
+  "combined": {
+    "correct_answer": "درست / True / صواب / صحیح",
+    "id": "Q1",
+    "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+    "reason": "x",
+    "translations": {
+      "ar": {
+        "correct_answer": "صواب",
+        "question_text": "ar text",
+      },
+      "en": {
+        "correct_answer": "True",
+        "question_text": "en text",
+      },
+      "fa": {
+        "correct_answer": "صحیح",
+        "question_text": "fa text",
+      },
+      "ur": {
+        "correct_answer": "درست",
+        "question_text": "ur text",
+      },
+    },
+  },
+  "finished": {
+    "correct_answer": "درست / True / صواب / صحیح",
+    "id": "Q1",
+    "options": [
+      "درست / True / صواب / صحیح",
+      "غلط / False / خطأ / غلط",
+    ],
+    "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+    "translations": {
+      "ar": {
+        "correct_answer": "صواب",
+        "question_text": "ar text",
+      },
+      "en": {
+        "correct_answer": "True",
+        "question_text": "en text",
+      },
+      "fa": {
+        "correct_answer": "صحیح",
+        "question_text": "fa text",
+      },
+      "ur": {
+        "correct_answer": "درست",
+        "question_text": "ur text",
+      },
+    },
+  },
+  "isAsAsked": true,
+  "listed": [
+    {
+      "correct_answer": "درست / True / صواب / صحیح",
+      "duration_per_question": 60,
+      "left_items": undefined,
+      "negative_marks": 0.25,
+      "options": undefined,
+      "positive_marks": 1,
+      "question_order": 1,
+      "question_text": "[اردو] ur text
+[English] en text
+[العربية] ar text
+[فارسی] fa text",
+      "question_type": "true_false",
+      "right_items": undefined,
+      "translations": {
+        "ar": {
+          "correct_answer": "صواب",
+          "question_text": "ar text",
+        },
+        "en": {
+          "correct_answer": "True",
+          "question_text": "en text",
+        },
+        "fa": {
+          "correct_answer": "صحیح",
+          "question_text": "fa text",
+        },
+        "ur": {
+          "correct_answer": "درست",
+          "question_text": "ur text",
+        },
+      },
+    },
+  ],
+}
+`;
+
+exports[`true_false > marks the same 1`] = `
+[
+  {
+    "fits": true,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "true",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "درست",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "false",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "maybe",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "none",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "true",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "درست",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "false",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "maybe",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "perPair",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "true",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "درست",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "false",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "maybe",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "allPairs",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "true",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "درست",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "false",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "maybe",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "sameMeaning",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "true",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "درست",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "false",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "maybe",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "exactWord",
+  },
+  {
+    "fits": false,
+    "forAi": "{"items":[]}",
+    "grades": [
+      [
+        "true",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "درست",
+        {
+          "isCorrect": true,
+          "rubricBreakdown": null,
+          "score": 3,
+        },
+      ],
+      [
+        "false",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "maybe",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": -0.5,
+        },
+      ],
+      [
+        "",
+        {
+          "isCorrect": false,
+          "rubricBreakdown": null,
+          "score": 0,
+        },
+      ],
+    ],
+    "isOpenEnded": false,
+    "name": "criteria",
+  },
+]
+`;
+
+exports[`true_false > reads and checks replies the same 1`] = `
+[
+  {
+    "content": {
+      "correctAnswer": "True",
+      "options": null,
+      "questionText": "Water is wet.",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": "True",
+      "options": [
+        "True",
+        "False",
+      ],
+      "question_text": "Water is wet.",
+    },
+    "isAsAsked": true,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "True",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Water is wet.",
+        "question_type": "true_false",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "True",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (true_false)",
+        "question_type": "true_false",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": {
+      "correctAnswer": "False",
+      "options": null,
+      "questionText": "پانی خشک ہے۔",
+      "rubricPoints": null,
+    },
+    "finished": {
+      "correct_answer": "غلط",
+      "options": [
+        "True",
+        "False",
+      ],
+      "questionText": "پانی خشک ہے۔",
+    },
+    "isAsAsked": false,
+    "isUsable": true,
+    "listed": [
+      {
+        "correct_answer": "غلط",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "پانی خشک ہے۔",
+        "question_type": "true_false",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "True",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (true_false)",
+        "question_type": "true_false",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+  {
+    "content": null,
+    "finished": {
+      "correct_answer": "maybe",
+      "options": [
+        "True",
+        "False",
+      ],
+      "question_text": "Unclear key.",
+    },
+    "isAsAsked": true,
+    "isUsable": false,
+    "listed": [
+      {
+        "correct_answer": "maybe",
+        "duration_per_question": 60,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 1,
+        "question_text": "Unclear key.",
+        "question_type": "true_false",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+      {
+        "correct_answer": "True",
+        "duration_per_question": 60,
+        "is_placeholder": true,
+        "left_items": undefined,
+        "negative_marks": 0.25,
+        "options": undefined,
+        "positive_marks": 1,
+        "question_order": 2,
+        "question_text": "Question 2 (true_false)",
+        "question_type": "true_false",
+        "right_items": undefined,
+        "translations": undefined,
+      },
+    ],
+  },
+]
+`;
+
+exports[`true_false > shows students the same before they submit 1`] = `
+[
+  null,
+  null,
+  null,
+]
+`;
+
+exports[`true_false > tells the AI the same 1`] = `
+[
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: true_false
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: true_false
+
+RULES FOR THIS TYPE
+- true_false: A statement, not a question, that is clearly true or clearly false, never a matter of opinion. Mix true and false ones.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<statement>","reason":"<why this answer is right, in English>","correct_answer":"<\\"True\\" or \\"False\\">"}]}
+
+Now write exactly 2 questions (Q1–Q2) in English.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: true_false
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: true_false
+
+RULES FOR THIS TYPE
+- true_false: A statement, not a question, that is clearly true or clearly false, never a matter of opinion. Mix true and false ones.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","question_text":"<statement>","reason":"<why this answer is right, in English>","correct_answer":"<\\"درست\\" or \\"غلط\\">"}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu.",
+  "EXAM
+Title: "Exam"
+
+QUESTIONS TO WRITE
+- Q1: true_false
+  Difficulty: hard (analysis, several steps of reasoning, less obvious applications)
+- Q2: true_false
+
+RULES FOR THIS TYPE
+- true_false: A statement, not a question, that is clearly true or clearly false, never a matter of opinion. Mix true and false ones.
+
+EXAMPLE REPLY (one of each kind; replace everything in <...>)
+{"questions":[{"id":"Q1","reason":"<why this answer is right, in English>","translations":{"ur":{"question_text":"<statement in Urdu>","correct_answer":"<\\"درست\\" or \\"غلط\\">"},"en":{"question_text":"<statement in English>","correct_answer":"<\\"True\\" or \\"False\\">"},"ar":{"question_text":"<statement in Arabic>","correct_answer":"<\\"صواب\\" or \\"خطأ\\">"},"fa":{"question_text":"<statement in Persian>","correct_answer":"<\\"صحیح\\" or \\"غلط\\">"}}}]}
+
+Now write exactly 2 questions (Q1–Q2) in Urdu, English, Arabic and Persian.",
+]
+`;

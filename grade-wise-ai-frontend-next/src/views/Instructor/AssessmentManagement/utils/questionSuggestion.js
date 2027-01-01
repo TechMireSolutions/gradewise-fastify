@@ -29,7 +29,7 @@ const TYPES = [
     weight: ({ terms, parts }) => 6 * strength(terms, parts),
     min: 1,
     // Every pair of a matching question needs its own term.
-    max: ({ terms }) => Math.floor(terms / getTypeMeta("matching").leftCount),
+    max: ({ terms }) => Math.floor(terms / getTypeMeta("matching").size.default),
   },
 ];
 
@@ -83,7 +83,7 @@ export function explainType(type, analysis) {
     case "short_answer":
       return `${plural(analysis.reasons, "sentence", "sentences")} about causes or results`;
     case "matching":
-      return analysis.terms < getTypeMeta("matching").leftCount ? `${terms}, too few to match` : terms;
+      return analysis.terms < getTypeMeta("matching").size.default ? `${terms}, too few to match` : terms;
     default:
       return "Suits most content";
   }
