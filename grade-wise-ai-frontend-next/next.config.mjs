@@ -7,6 +7,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIREBASE_AUTH_DOMAIN = "grade-wise-ai-v2.firebaseapp.com";
 
 const nextConfig = {
+  // A deploy builds into another folder, so that the running site keeps its files until the swap.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   turbopack: {
     root: __dirname,
   },
