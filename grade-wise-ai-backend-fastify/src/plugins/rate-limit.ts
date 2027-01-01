@@ -7,8 +7,11 @@ import { AppError } from "../utils/errors.js";
 
 const DEFAULT_WINDOW = "15 minutes";
 
+/** A number, or a function that reads it from the settings. */
+type Max = number | (() => Promise<number>);
+
 /** Route limit counted per client IP address. */
-export function perIpRateLimit(max: number, timeWindow = DEFAULT_WINDOW) {
+export function perIpRateLimit(max: Max, timeWindow = DEFAULT_WINDOW) {
   return { max, timeWindow };
 }
 
@@ -30,7 +33,7 @@ export function perUserRateLimit(max: number, timeWindow = DEFAULT_WINDOW) {
  * Counts tries for one account from one address. For use beside a wider per-IP
  * limit: the plugin runs only one route limit per request.
  */
-export function perAccountLimit(app: FastifyInstance, max: number, timeWindow = DEFAULT_WINDOW) {
+export function perAccountLimit(app: FastifyInstance, max: Max, timeWindow = DEFAULT_WINDOW) {
   const check = app.createRateLimit({
     max,
     timeWindow,

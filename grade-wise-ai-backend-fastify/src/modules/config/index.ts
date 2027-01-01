@@ -24,14 +24,14 @@ import {
   FetchProviderModelsSchema,
   ByokPolicySchema,
   EmailAccountSchema,
-  LimitsSchema,
+  NumbersSchemas,
   ContactSchema,
   RecaptchaSchema,
   GoogleSchema,
   SettingGroupSchema,
 } from "./config.schema.js";
 import { getByokPolicy, setByokPolicy } from "./byok.service.js";
-import { getSiteSettings, resetSettings, saveContact, saveGoogle, saveLimits, saveRecaptcha } from "./site-settings.service.js";
+import { getSiteSettings, resetSettings, saveContact, saveGoogle, saveNumbers, saveRecaptcha } from "./site-settings.service.js";
 import { getPublicSettings } from "./site-settings.js";
 import { getEmailSettings, removeEmailAccount, saveEmailAccount, sendTestEmailTo } from "./email-settings.service.js";
 
@@ -174,9 +174,19 @@ export default async function configModule(app: FastifyInstance) {
     return reply.send({ success: true, data: await getSiteSettings() });
   });
 
-  f.put("/settings/limits", { preHandler: requireSuperAdmin(), schema: { body: LimitsSchema } }, async (request, reply) => {
-    await saveLimits(request.body, request.user.id);
+  f.put("/settings/limits", { preHandler: requireSuperAdmin(), schema: { body: NumbersSchemas.limits } }, async (request, reply) => {
+    await saveNumbers("limits", request.body, request.user.id);
     return reply.send({ success: true, message: "Limits saved.", data: await getSiteSettings() });
+  });
+
+  f.put("/settings/protection", { preHandler: requireSuperAdmin(), schema: { body: NumbersSchemas.protection } }, async (request, reply) => {
+    await saveNumbers("protection", request.body, request.user.id);
+    return reply.send({ success: true, message: "Sign-in protection saved.", data: await getSiteSettings() });
+  });
+
+  f.put("/settings/exams", { preHandler: requireSuperAdmin(), schema: { body: NumbersSchemas.exams } }, async (request, reply) => {
+    await saveNumbers("exams", request.body, request.user.id);
+    return reply.send({ success: true, message: "Exam settings saved.", data: await getSiteSettings() });
   });
 
   f.put("/settings/contact", { preHandler: requireSuperAdmin(), schema: { body: ContactSchema } }, async (request, reply) => {

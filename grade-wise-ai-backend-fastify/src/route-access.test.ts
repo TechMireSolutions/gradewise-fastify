@@ -174,8 +174,10 @@ describe("API route access", () => {
       "POST /api/config/email/test",
       "PUT /api/config/email",
       "PUT /api/config/settings/contact",
+      "PUT /api/config/settings/exams",
       "PUT /api/config/settings/google",
       "PUT /api/config/settings/limits",
+      "PUT /api/config/settings/protection",
       "PUT /api/config/settings/recaptcha",
     ]);
   });

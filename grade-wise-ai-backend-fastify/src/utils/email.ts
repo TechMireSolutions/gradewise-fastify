@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { frontendOrigins, LOCAL_FRONTEND_URL } from "../config/env.js";
-import { getLimits } from "../modules/config/site-settings.js";
+import { getLimits, getSiteName } from "../modules/config/site-settings.js";
 import { getMailAccount, type MailAccount } from "../modules/config/mail-account.js";
 import { errorMessage } from "./errors.js";
 
@@ -128,17 +128,18 @@ async function sendLinkEmail(
   try {
     const account = await getMailAccount();
     if (!account) throw new Error("No mail account is set up");
-    await createTransport(account).sendMail({ ...message, from: `"GradeWise AI" <${account.address}>` });
+    await createTransport(account).sendMail({ ...message, from: { name: await getSiteName(), address: account.address } });
   } catch (err) {
     logEmailFailure(`Could not send "${content.subject}"`, err);
     throw err;
   }
 }
 
-export function sendVerificationEmail(email: string, name: string, token: string): Promise<void> {
+export async function sendVerificationEmail(email: string, name: string, token: string): Promise<void> {
+  const siteName = await getSiteName();
   return sendLinkEmail(email, {
-    subject: "Verify your GradeWise AI account",
-    heading: `Welcome to GradeWise AI, ${safeEmailName(name)}!`,
+    subject: `Verify your ${siteName} account`,
+    heading: `Welcome to ${safeEmailName(siteName)}, ${safeEmailName(name)}!`,
     intro: "Click the button below to verify your email address.",
     path: `/verify-email?token=${token}`,
     button: "Verify Email",
@@ -148,9 +149,10 @@ export function sendVerificationEmail(email: string, name: string, token: string
 
 export async function sendInvitationEmail(email: string, name: string, resetId: string): Promise<void> {
   const { invitationDays } = await getLimits();
+  const siteName = await getSiteName();
   return sendLinkEmail(email, {
-    subject: "Your GradeWise AI account is ready",
-    heading: `Welcome to GradeWise AI, ${safeEmailName(name)}!`,
+    subject: `Your ${siteName} account is ready`,
+    heading: `Welcome to ${safeEmailName(siteName)}, ${safeEmailName(name)}!`,
     intro: "Your instructor created an account for you. Click below to choose your password.",
     path: `/reset-password/${resetId}`,
     button: "Choose Password",
@@ -170,9 +172,10 @@ export async function sendStaffInvitationEmail(
 ): Promise<void> {
   const institute = safeEmailName(instituteName);
   const { invitationDays } = await getLimits();
+  const siteName = await getSiteName();
   return sendLinkEmail(email, {
-    subject: "You are invited to join an institute on GradeWise AI",
-    heading: `Join ${institute} on GradeWise AI`,
+    subject: `You are invited to join an institute on ${siteName}`,
+    heading: `Join ${institute} on ${safeEmailName(siteName)}`,
     intro: `Hi ${safeEmailName(name)}, ${institute} invites you to join as ${STAFF_ROLE_TEXT[role] ?? "a member of staff"}.`,
     path: `/institute-invitation/${token}`,
     button: "Join",
@@ -182,8 +185,9 @@ export async function sendStaffInvitationEmail(
 
 export async function sendPasswordResetEmail(email: string, name: string, resetId: string): Promise<void> {
   const { resetLinkHours } = await getLimits();
+  const siteName = await getSiteName();
   return sendLinkEmail(email, {
-    subject: "Reset your GradeWise AI password",
+    subject: `Reset your ${siteName} password`,
     heading: "Password Reset Request",
     intro: `Hi ${safeEmailName(name)}, click below to set a new password.`,
     path: `/reset-password/${resetId}`,
@@ -192,13 +196,14 @@ export async function sendPasswordResetEmail(email: string, name: string, resetI
   });
 }
 
-export function sendTestEmail(email: string): Promise<void> {
+export async function sendTestEmail(email: string): Promise<void> {
+  const siteName = await getSiteName();
   return sendLinkEmail(email, {
-    subject: "GradeWise AI can send emails",
+    subject: `${siteName} can send emails`,
     heading: "Email is working",
-    intro: "You asked for this test on the System page. Sign-up, password reset and invitation emails are sent from the same address.",
-    path: "/admin/system",
-    button: "Open System",
+    intro: "You asked for this test on the Settings page. Sign-up, password reset and invitation emails are sent from the same address.",
+    path: "/admin/settings",
+    button: "Open Settings",
     note: "You can delete this email.",
   });
 }

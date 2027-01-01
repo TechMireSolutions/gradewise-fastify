@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { isAiSetting, ProviderEnum, PurposeEnum } from "../../ai/constants.js";
 import { normalizeEmail } from "../../utils/credentials.js";
-import { LIMIT_NAMES, LIMITS, SETTING_GROUPS, type LimitName, type SettingGroup } from "./site-settings.js";
+import { hasTwoDecimals } from "../../schemas/common.js";
+import { type NumberGroup, type NumbersOf, numberSettings, SETTING_GROUPS, type SettingGroup } from "./site-settings.js";
 
 export const BulkUpdateConfigsSchema = z.object({
   configs: z.array(
@@ -69,15 +70,31 @@ export const EmailAccountSchema = z.object({
 });
 export type EmailAccountInput = z.infer<typeof EmailAccountSchema>;
 
-export const LimitsSchema = z.object(
-  Object.fromEntries(LIMIT_NAMES.map((name) => [name, z.number().int().min(LIMITS[name].min).max(LIMITS[name].max)])) as Record<
-    LimitName,
-    z.ZodNumber
-  >
-);
-export type LimitsInput = z.infer<typeof LimitsSchema>;
+/** Every number of a group, each within its bounds. */
+const numbersSchema = <Group extends NumberGroup>(group: Group) =>
+  z.object(
+    Object.fromEntries(
+      numberSettings(group).map(([name, { min, max, decimals }]) => {
+        const number = z.number().min(min).max(max);
+        return [name, decimals ? number.refine(hasTwoDecimals, "Use at most two decimals") : number.int()];
+      })
+    ) as unknown as Record<keyof NumbersOf<Group>, z.ZodNumber>
+  );
+
+export const NumbersSchemas = {
+  limits: numbersSchema("limits"),
+  protection: numbersSchema("protection"),
+  exams: numbersSchema("exams").refine(
+    (exams) => exams.wrongAnswerMarks <= Math.min(exams.multipleChoiceMarks, exams.trueFalseMarks, exams.matchingMarks),
+    { path: ["wrongAnswerMarks"], message: "A wrong answer cannot cost more than a right one gives" }
+  ),
+};
+
+/** It is put into email headers and page titles. */
+const SITE_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&'’-]*$/u;
 
 export const ContactSchema = z.object({
+  siteName: z.string().trim().min(2).max(40).regex(SITE_NAME, "Use letters, numbers and spaces"),
   supportEmail: z.string().trim().email().max(254),
   companyName: z.string().trim().min(2).max(100),
 });

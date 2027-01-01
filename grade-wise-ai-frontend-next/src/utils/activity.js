@@ -3,7 +3,7 @@ import { ROLE_LABELS } from "./roleDisplay.js";
 const PURPOSES = { text: "writing questions", pdf: "reading PDFs", grading: "grading" };
 const KEY_MODES = { optional: "optional", required: "required", disabled: "not allowed" };
 
-const SETTING_GROUPS = { limits: "limits and times", contact: "contact details", recaptcha: "reCAPTCHA keys", google: "Google sign-in" };
+const SETTING_GROUPS = { limits: "limits and times", protection: "sign-in protection", exams: "exams", contact: "name and contact details", recaptcha: "reCAPTCHA keys", google: "Google sign-in" };
 
 const keysFor = ({ provider, purpose }) => `${provider} (${PURPOSES[purpose] ?? purpose})`;
 

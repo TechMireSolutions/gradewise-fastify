@@ -5,19 +5,20 @@ import { useRouter, usePathname } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { Button, Modal } from "@/components/ui/index.js";
 import useAuthStore from "@/features/auth/store.js";
+import usePublicSettings from "@/hooks/usePublicSettings.js";
 import { getLoginPath } from "@/utils/redirectByRole.js";
 
-const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
 const WARNING_MS = 60 * 1000;
 const RESET_THROTTLE_MS = 30 * 1000;
 
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "wheel", "focus"];
 
-/** Signs an idle user out after an hour, with a warning one minute before. Any activity keeps the session. */
+/** Signs an idle user out after `idleMinutes` of the settings, with a warning one minute before. Any activity keeps the session. */
 export default function AutoLogout() {
   const router = useRouter();
   const pathname = usePathname();
   const authenticated = useAuthStore((state) => Boolean(state.user?.role));
+  const idleMs = usePublicSettings().times.idleMinutes * 60 * 1000;
   const [isWarning, setIsWarning] = useState(false);
   const pathnameRef = useRef(pathname);
 
@@ -59,8 +60,8 @@ export default function AutoLogout() {
       warningTimer = setTimeout(() => {
         warned = true;
         setIsWarning(true);
-      }, IDLE_TIMEOUT_MS - WARNING_MS);
-      logoutTimer = setTimeout(logoutIdle, IDLE_TIMEOUT_MS);
+      }, idleMs - WARNING_MS);
+      logoutTimer = setTimeout(logoutIdle, idleMs);
     };
 
     resetTimers();
@@ -71,7 +72,7 @@ export default function AutoLogout() {
       setIsWarning(false);
       for (const event of ACTIVITY_EVENTS) window.removeEventListener(event, resetTimers);
     };
-  }, [authenticated, router]);
+  }, [authenticated, idleMs, router]);
 
   return (
     <Modal

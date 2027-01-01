@@ -24,6 +24,7 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 ## State and data
 
 - New server data uses TanStack Query; Zustand is for auth, theme and UI state. The auth store persists `user` only.
+- What the super admin can change comes from `usePublicSettings()` (`getLoadedSettings()` outside React, `getServerSettings()` on the server). Write the site name with `SiteName`, never as text. Forms that start from a setting wait for it (`ExamDefaults`).
 - `apiClient` sends cookies (`withCredentials`), retries GETs and handles 401.
 - Never access `window` or `localStorage` at module top level. Use `useHydrated()` before reading persisted state.
 - When starting an exam returns `status: "generating"`, poll until `ready` (`features/student-assessment/store.js`).

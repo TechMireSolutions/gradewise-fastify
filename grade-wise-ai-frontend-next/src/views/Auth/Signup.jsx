@@ -1,5 +1,6 @@
 "use client";
 
+import SiteName from "@/components/SiteName.jsx";
 import { cn } from "@/lib/cn.js";
 import { card } from "@/lib/ui.js";
 import Link from "next/link";
@@ -27,7 +28,7 @@ function Signup() {
   return (
     <AuthPageLayout backLabel="Back to Home">
       <div className={cn(card, "p-5 sm:p-8")}>
-        <AuthCardHeader title="Create Student Account" subtitle="Join Gradewise AI as a student" />
+        <AuthCardHeader title="Create Student Account" subtitle={<>Join <SiteName /> as a student</>} />
 
         {/* Google Signup */}
         <div className="mb-6">

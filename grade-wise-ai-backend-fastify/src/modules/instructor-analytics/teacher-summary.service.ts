@@ -7,6 +7,7 @@ import type { AnalyticsQuery } from "../analytics/analytics.schema.js";
 import { byAssessment, byClass, needingHelp } from "../analytics/breakdowns.js";
 import { fromSource, getFigures, getMonthlyProgress, getWeakestQuestionTypes, inPeriod, latestResults } from "../analytics/results.js";
 import { isStudentAttempt } from "../analytics/shared.js";
+import { getExamSettings } from "../config/site-settings.js";
 import { isActiveMember, type Requester } from "../institutes/institute-access.js";
 
 /** Someone who left an institute sees nothing of it, as in `decideAssessmentAccess`. */
@@ -29,13 +30,14 @@ export async function getTeacherSummary({ source, period }: AnalyticsQuery, requ
       inPeriod(period)
     )
   );
+  const { weakPercent } = await getExamSettings();
   const [figures, progress, ownAssessments, classes, weakest, students] = await Promise.all([
     getFigures(results),
     getMonthlyProgress(results),
     byAssessment(results),
     byClass(results),
     getWeakestQuestionTypes(results),
-    needingHelp(results),
+    needingHelp(results, weakPercent),
   ]);
   return { ...figures, progress, assessments: ownAssessments, classes, weakest, needingHelp: students };
 }

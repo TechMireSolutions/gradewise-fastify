@@ -6,34 +6,41 @@ import { normalizeEmail } from "../../utils/credentials.js";
 import { encryptSecret, verifyGoogleIdToken } from "../../utils/crypto.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/errors.js";
 import { findUserById, type Transaction } from "../auth/user-accounts.js";
-import type { ContactInput, GoogleInput, LimitsInput, RecaptchaInput } from "./config.schema.js";
+import type { ContactInput, GoogleInput, RecaptchaInput } from "./config.schema.js";
 import { getConfigs } from "./config-cache.js";
 import { saveConfigs } from "./config-store.js";
 import {
   CONTACT_KEYS,
   getGoogleProjectId,
-  getLimitsFrom,
   getPublicSettings,
   GOOGLE_KEYS,
-  LIMIT_NAMES,
-  LIMITS,
+  type NumberGroup,
+  type NumbersOf,
+  numberSettings,
+  readNumbers,
   RECAPTCHA_KEYS,
   serverGoogleProjectId,
   SETTING_GROUPS,
   type SettingGroup,
 } from "./site-settings.js";
 
+function describeNumbers(configs: Record<string, string>, group: NumberGroup) {
+  return {
+    values: readNumbers(configs, group),
+    bounds: Object.fromEntries(numberSettings(group).map(([name, { min, max, decimals = 0 }]) => [name, { min, max, decimals }])),
+    isSaved: SETTING_GROUPS[group].some((key) => configs[key]),
+  };
+}
+
 /** Everything the page shows. Of the secret key only whether there is one. */
 export async function getSiteSettings() {
   const configs = await getConfigs();
   const { contact, recaptchaSiteKey, google } = await getPublicSettings();
   return {
-    limits: {
-      values: getLimitsFrom(configs),
-      bounds: Object.fromEntries(LIMIT_NAMES.map((name) => [name, { min: LIMITS[name].min, max: LIMITS[name].max }])),
-      isSaved: SETTING_GROUPS.limits.some((key) => configs[key]),
-    },
-    contact: { values: contact, isSaved: contact !== null },
+    limits: describeNumbers(configs, "limits"),
+    protection: describeNumbers(configs, "protection"),
+    exams: describeNumbers(configs, "exams"),
+    contact: { values: contact, isSaved: SETTING_GROUPS.contact.some((key) => configs[key]) },
     recaptcha: { siteKey: recaptchaSiteKey, isSaved: recaptchaSiteKey !== null, isOnServer: Boolean(process.env["RECAPTCHA_SECRET_KEY"]) },
     google: { projectId: google?.projectId ?? serverGoogleProjectId(), isSaved: google !== null, isOnServer: serverGoogleProjectId() !== null },
   };
@@ -44,8 +51,12 @@ const saved = (group: SettingGroup) => ({ action: "settings_saved", details: { g
 const toRows = <Name extends string>(keys: Record<Name, string>, values: Record<Name, string>) =>
   (Object.keys(keys) as Name[]).map((name) => ({ key: keys[name], value: values[name] }));
 
-export const saveLimits = (limits: LimitsInput, actorId: number): Promise<void> =>
-  saveConfigs(LIMIT_NAMES.map((name) => ({ key: LIMITS[name].key, value: String(limits[name]) })), actorId, saved("limits"));
+export const saveNumbers = <Group extends NumberGroup>(group: Group, values: NumbersOf<Group>, actorId: number): Promise<void> =>
+  saveConfigs(
+    numberSettings(group).map(([name, { key }]) => ({ key, value: String(values[name as keyof NumbersOf<Group>]) })),
+    actorId,
+    saved(group)
+  );
 
 export const saveContact = (contact: ContactInput, actorId: number): Promise<void> =>
   saveConfigs(toRows(CONTACT_KEYS, contact), actorId, saved("contact"));

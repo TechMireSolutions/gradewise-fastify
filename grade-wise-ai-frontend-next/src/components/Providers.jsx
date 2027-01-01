@@ -4,9 +4,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import ThemeProvider from "./theme/ThemeProvider.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
+import { PublicSettingsContext } from "@/hooks/usePublicSettings.js";
 import AutoLogout from "./auth/AutoLogout.jsx";
 
-export default function Providers({ children }) {
+/** `settings`: what the server drew the page with. */
+export default function Providers({ settings, children }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -22,10 +24,12 @@ export default function Providers({ children }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <ErrorBoundary>{children}</ErrorBoundary>
-      </ThemeProvider>
-      <AutoLogout />
+      <PublicSettingsContext value={settings}>
+        <ThemeProvider>
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </ThemeProvider>
+        <AutoLogout />
+      </PublicSettingsContext>
     </QueryClientProvider>
   );
 }

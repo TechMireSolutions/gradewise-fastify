@@ -49,3 +49,6 @@ export const AssessmentScopeQuerySchema = z.object({
   instituteId: positiveId.optional(),
 });
 export type AssessmentScopeQuery = z.infer<typeof AssessmentScopeQuerySchema>;
+
+/** The database keeps two decimals of marks; more would be rounded without telling anyone. */
+export const hasTwoDecimals = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;

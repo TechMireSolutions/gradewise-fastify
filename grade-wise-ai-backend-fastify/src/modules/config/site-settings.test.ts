@@ -17,9 +17,9 @@ vi.mock("../../utils/crypto.js", async (importOriginal) => ({
   verifyGoogleIdToken: mocks.verifyGoogleIdToken,
 }));
 
-import { LimitsSchema } from "./config.schema.js";
-import { getSiteSettings, resetSettings, saveGoogle, saveLimits, saveRecaptcha } from "./site-settings.service.js";
-import { getGoogleProjectId, getLimits, getPublicSettings, getRecaptchaSecret } from "./site-settings.js";
+import { ContactSchema, NumbersSchemas } from "./config.schema.js";
+import { getSiteSettings, resetSettings, saveGoogle, saveNumbers, saveRecaptcha } from "./site-settings.service.js";
+import { getExamSettings, getGoogleProjectId, getLimits, getProtection, getPublicSettings, getRecaptchaSecret, getSiteName } from "./site-settings.js";
 
 beforeEach(() => {
   vi.stubEnv("ENCRYPTION_KEY", "test-key");
@@ -43,6 +43,20 @@ describe("reading settings", () => {
     expect(await getLimits()).toMatchObject({ invitationsPerDay: 50, sessionHours: 0.25 });
     mocks.configs = { INVITE_DAILY_LIMIT: "70", SESSION_HOURS: "8", REMEMBER_DAYS: "9999", RESET_LINK_HOURS: "nonsense" };
     expect(await getLimits()).toMatchObject({ invitationsPerDay: 70, sessionHours: 8, rememberDays: 90, resetLinkHours: 1 });
+  });
+
+  it("reads zero and decimals of exam settings, and falls back when a value makes no sense", async () => {
+    mocks.configs = { EXAM_WRONG_ANSWER_MARKS: "0.25", EXAM_PASS_PERCENT: "0", EXAM_ATTEMPTS: "1.5", SIGN_UPS_PER_ADDRESS: "60" };
+    expect(await getExamSettings()).toMatchObject({ wrongAnswerMarks: 0.25, passPercent: 0, attempts: 1, multipleChoiceSeconds: 60 });
+    expect(await getProtection()).toMatchObject({ signUpsPerAddress: 60, triesPerAccount: 10 });
+  });
+
+  it("keeps contact details that were saved before there was a site name", async () => {
+    mocks.configs = { SUPPORT_EMAIL: "help@school.test", COMPANY_NAME: "School" };
+    expect((await getPublicSettings()).contact).toEqual({ supportEmail: "help@school.test", companyName: "School" });
+    expect(await getSiteName()).toBe("Gradewise AI");
+    mocks.configs["SITE_NAME"] = "City School";
+    expect(await getSiteName()).toBe("City School");
   });
 
   it("uses saved keys only as a complete pair, and the server's when they cannot be read", async () => {
@@ -71,12 +85,29 @@ describe("reading settings", () => {
 describe("saving settings", () => {
   it("keeps every limit within safe bounds", async () => {
     const limits = await getLimits();
-    expect(LimitsSchema.safeParse(limits).success).toBe(true);
+    expect(NumbersSchemas.limits.safeParse(limits).success).toBe(true);
     for (const wrong of [{ sessionHours: 169 }, { resetLinkHours: 0 }, { invitationsPerDay: 1.5 }, { rememberDays: 91 }]) {
-      expect(LimitsSchema.safeParse({ ...limits, ...wrong }).success).toBe(false);
+      expect(NumbersSchemas.limits.safeParse({ ...limits, ...wrong }).success).toBe(false);
     }
-    await saveLimits({ ...limits, sessionHours: 8 }, 4);
+    await saveNumbers("limits", { ...limits, sessionHours: 8 }, 4);
     expect(mocks.saveConfigs.mock.calls[0]?.[0]).toContainEqual({ key: "SESSION_HOURS", value: "8" });
+  });
+
+  it("keeps the exam settings usable", async () => {
+    const exams = await getExamSettings();
+    const isAccepted = (change: object) => NumbersSchemas.exams.safeParse({ ...exams, ...change }).success;
+    expect(isAccepted({})).toBe(true);
+    expect(isAccepted({ wrongAnswerMarks: 0.25, passPercent: 0 })).toBe(true);
+    for (const wrong of [{ wrongAnswerMarks: 1.5 }, { matchingMarks: 1.234 }, { trueFalseSeconds: 10 }, { attempts: 0 }]) {
+      expect(isAccepted(wrong)).toBe(false);
+    }
+  });
+
+  it("takes only a site name that is safe in an email header", () => {
+    const isAccepted = (siteName: string) =>
+      ContactSchema.safeParse({ siteName, supportEmail: "help@school.test", companyName: "School" }).success;
+    for (const name of ["City School", "St. Mary's Exams", "مدرسہ 1"]) expect(isAccepted(name)).toBe(true);
+    for (const name of ["A", "<b>School</b>", "School\nBcc: x", "School@evil.com"]) expect(isAccepted(name)).toBe(false);
   });
 
   const captcha = { siteKey: "new-site", secretKey: "new-secret", token: "token" };

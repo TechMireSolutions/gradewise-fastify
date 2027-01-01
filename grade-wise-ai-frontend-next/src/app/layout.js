@@ -3,6 +3,7 @@ import { Toaster } from "react-hot-toast";
 import Providers from "@/components/Providers.jsx";
 import { ThemeScript } from "@/components/theme";
 import SkipLink from "@/components/layout/SkipLink.jsx";
+import { getServerSettings, getTitles } from "@/lib/serverSettings.js";
 import "./globals.css";
 
 // Next.js puts a stand-in made from Arial or Times New Roman right after a font. Both have Arabic
@@ -48,13 +49,10 @@ const amiri = Amiri({
   preload: false,
 });
 
-export const metadata = {
-  title: {
-    default: "Gradewise AI - Assessment Platform",
-    template: "%s | Gradewise AI",
-  },
+export const generateMetadata = async () => ({
+  title: await getTitles(),
   description: "Build exams, give every student their own paper, and return marks with an explanation for each grade.",
-};
+});
 
 export const viewport = {
   width: "device-width",
@@ -67,7 +65,7 @@ export const viewport = {
   ],
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
   return (
     <html lang="en" className={`h-full antialiased ${plexSans.variable} ${plexArabic.variable} ${newsreader.variable} ${amiri.variable} ${nastaliq.variable}`} suppressHydrationWarning>
       <head>
@@ -75,7 +73,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans" suppressHydrationWarning>
         <SkipLink />
-        <Providers>{children}</Providers>
+        <Providers settings={await getServerSettings()}>{children}</Providers>
         <Toaster
           position="top-right"
           containerStyle={{ top: "4.5rem" }}

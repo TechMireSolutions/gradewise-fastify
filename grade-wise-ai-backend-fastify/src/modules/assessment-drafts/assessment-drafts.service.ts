@@ -2,15 +2,17 @@ import { and, eq, lt } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { assessmentDrafts } from "../../db/schema.js";
 import { ConflictError } from "../../utils/errors.js";
+import { getLimits } from "../config/site-settings.js";
 import type { SaveDraftInput } from "./assessment-drafts.schema.js";
 
-const DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
 
 const stateColumns = { revision: assessmentDrafts.revision, updatedAt: assessmentDrafts.updatedAt };
 
 /** The person's unfinished assessment, or null. Expired drafts of everyone are removed on the way. */
 export async function getDraftService(ownerId: number) {
-  await db.delete(assessmentDrafts).where(lt(assessmentDrafts.updatedAt, new Date(Date.now() - DRAFT_MAX_AGE_MS)));
+  const { draftDays } = await getLimits();
+  await db.delete(assessmentDrafts).where(lt(assessmentDrafts.updatedAt, new Date(Date.now() - draftDays * DAY_MS)));
   const [draft] = await db
     .select({ content: assessmentDrafts.content, ...stateColumns })
     .from(assessmentDrafts)

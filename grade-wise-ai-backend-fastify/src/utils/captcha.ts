@@ -1,6 +1,6 @@
 import axios from "axios";
 import { isDevelopment } from "../config/env.js";
-import { getRecaptchaSecret } from "../modules/config/site-settings.js";
+import { getProtection, getRecaptchaSecret } from "../modules/config/site-settings.js";
 import { AppError } from "./errors.js";
 
 const RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
@@ -9,18 +9,16 @@ function shouldSkipCaptcha(): boolean {
   return process.env["SKIP_CAPTCHA"] === "true" || isDevelopment();
 }
 
-/** reCAPTCHA v3: a lower score is probably a robot. */
-const MIN_SCORE = 0.4;
-
-/** Asks Google about a token. `score` is missing for keys that are not v3. */
+/** Asks Google about a token. reCAPTCHA v3 gives a score: a low one is probably a robot. `score` is missing for keys that are not v3. */
 export async function checkCaptcha(token: string, secret: string): Promise<{ success: boolean; score?: number }> {
+  const { captchaPercent } = await getProtection();
   try {
     const { data } = await axios.post<{ success: boolean; score?: number }>(
       RECAPTCHA_VERIFY_URL,
       null,
       { params: { secret, response: token }, timeout: 8000 }
     );
-    return { success: data.success && (data.score ?? 1) >= MIN_SCORE, score: data.score };
+    return { success: data.success && (data.score ?? 1) * 100 >= captchaPercent, score: data.score };
   } catch {
     throw new AppError(
       "CAPTCHA_UNAVAILABLE",

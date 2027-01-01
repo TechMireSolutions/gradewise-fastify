@@ -1,14 +1,14 @@
-/** The question types an assessment can have, and what a new block of each starts with. */
+import { getLoadedSettings } from "../../../../lib/publicSettings.js";
+
+/** The question types an assessment can have. `settings` starts the names of its defaults in the dashboard. */
 
 export const QUESTION_TYPE_META = {
   multiple_choice: {
     value: "multiple_choice",
+    settings: "multipleChoice",
     label: "Multiple Choice",
     shortLabel: "MCQ",
     defaultCount: 5,
-    defaultDuration: 60,
-    defaultPositiveMarks: 1,
-    defaultNegativeMarks: 0,
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
@@ -22,12 +22,11 @@ export const QUESTION_TYPE_META = {
   },
   short_answer: {
     value: "short_answer",
+    settings: "shortAnswer",
+    isGradedByAI: true,
     label: "Short Answer",
     shortLabel: "Short",
     defaultCount: 3,
-    defaultDuration: 120,
-    defaultPositiveMarks: 2,
-    defaultNegativeMarks: 0,
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
@@ -41,12 +40,10 @@ export const QUESTION_TYPE_META = {
   },
   true_false: {
     value: "true_false",
+    settings: "trueFalse",
     label: "True / False",
     shortLabel: "T/F",
     defaultCount: 5,
-    defaultDuration: 30,
-    defaultPositiveMarks: 1,
-    defaultNegativeMarks: 0,
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
@@ -60,12 +57,11 @@ export const QUESTION_TYPE_META = {
   },
   fill_in_the_blank: {
     value: "fill_in_the_blank",
+    settings: "fillBlank",
+    isGradedByAI: true,
     label: "Fill in the Blank",
     shortLabel: "Blank",
     defaultCount: 4,
-    defaultDuration: 45,
-    defaultPositiveMarks: 1,
-    defaultNegativeMarks: 0,
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
@@ -79,12 +75,10 @@ export const QUESTION_TYPE_META = {
   },
   matching: {
     value: "matching",
+    settings: "matching",
     label: "Matching",
     shortLabel: "Match",
     defaultCount: 2,
-    defaultDuration: 90,
-    defaultPositiveMarks: 2,
-    defaultNegativeMarks: 0,
     numOptions: 4,
     leftCount: 4,
     rightCount: 4,
@@ -111,7 +105,17 @@ export const DURATION_PRESETS = [
 ];
 
 
-export const getTypeMeta = (type) => QUESTION_TYPE_META[type] || QUESTION_TYPE_META.multiple_choice;
+/** A type with what a new block of it starts with. Only answers that the app marks itself can cost marks. */
+export function getTypeMeta(type) {
+  const meta = QUESTION_TYPE_META[type] || QUESTION_TYPE_META.multiple_choice;
+  const { exams } = getLoadedSettings();
+  return {
+    ...meta,
+    defaultDuration: exams[`${meta.settings}Seconds`],
+    defaultPositiveMarks: exams[`${meta.settings}Marks`],
+    defaultNegativeMarks: meta.isGradedByAI ? 0 : -exams.wrongAnswerMarks || 0,
+  };
+}
 
 let fallbackCounter = 0;
 

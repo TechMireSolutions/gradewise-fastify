@@ -7,9 +7,6 @@ import { db } from "../../db/index.js";
 import { assessmentAttempts, assessments, enrollments, generatedQuestions, studentAnswers } from "../../db/schema.js";
 import type { Period } from "./analytics.schema.js";
 
-/** Below this, a student should study the subject again, and may need help. */
-export const LOW_SCORE_PERCENT = 60;
-
 const PERIOD_DAYS: Record<Exclude<Period, "all">, number> = { "30d": 30, "90d": 90, "365d": 365 };
 const MONTHS_SHOWN = 12;
 

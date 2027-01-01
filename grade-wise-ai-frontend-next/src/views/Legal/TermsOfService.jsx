@@ -1,3 +1,4 @@
+import SiteName from "@/components/SiteName.jsx";
 import LegalPage from "./LegalPage.jsx";
 import { CompanyName } from "./SettingText.jsx";
 import SupportEmailLink from "./SupportEmailLink.jsx";
@@ -5,7 +6,7 @@ import SupportEmailLink from "./SupportEmailLink.jsx";
 const summary = (
   <p>
     These Terms are an agreement between you and <CompanyName /> (&quot;we&quot;, &quot;us&quot;),
-    which operates Gradewise AI. By creating an account or using Gradewise AI, you agree to them. If you do not agree,
+    which operates <SiteName />. By creating an account or using <SiteName />, you agree to them. If you do not agree,
     please do not use the service.
   </p>
 );
@@ -13,7 +14,7 @@ const summary = (
 const sections = [
   {
     id: "who-can-use",
-    title: "Who can use Gradewise AI",
+    title: "Who can use the site",
     content: (
       <ul>
         <li>You must be at least 13 years old, or older if the law where you live requires it.</li>
@@ -52,7 +53,7 @@ const sections = [
     content: (
       <>
         <p>
-          Gradewise AI uses artificial intelligence to write questions, and to grade written answers and explain those
+          <SiteName /> uses artificial intelligence to write questions, and to grade written answers and explain those
           grades. AI can be wrong, incomplete or unfair.
         </p>
         <ul>
@@ -88,10 +89,10 @@ const sections = [
         <p>
           You keep any rights you have in what you add, such as assessment instructions, source links and answers. You
           allow us to store, process and display it, and to share it with the service providers named in our Privacy
-          Policy, only as needed to run, secure and support Gradewise AI.
+          Policy, only as needed to run, secure and support <SiteName />.
         </p>
         <p>
-          Only link to material you have the right to use. We, or our licensors, own the Gradewise AI software, name and
+          Only link to material you have the right to use. We, or our licensors, own the <SiteName /> software, name and
           design.
         </p>
       </>
@@ -103,7 +104,7 @@ const sections = [
     content: (
       <p>
         You may be able to save your own Google Gemini API key. If you do, you are responsible for that key, for any
-        charges from Google, and for following Google&apos;s terms. Gradewise AI also depends on services run by other
+        charges from Google, and for following Google&apos;s terms. <SiteName /> also depends on services run by other
         companies, and we are not responsible for services we do not control.
       </p>
     ),
@@ -123,7 +124,7 @@ const sections = [
     title: "Ending your use",
     content: (
       <p>
-        You can stop using Gradewise AI at any time and ask for your account to be deleted, as the Privacy Policy explains. We may stop or remove an
+        You can stop using <SiteName /> at any time and ask for your account to be deleted, as the Privacy Policy explains. We may stop or remove an
         account that breaks these Terms, puts others at risk, or must be removed by law. Where reasonable, we will tell
         you first and explain why.
       </p>
@@ -135,7 +136,7 @@ const sections = [
     content: (
       <>
         <p>
-          As far as the law allows, Gradewise AI is provided &quot;as is&quot; and &quot;as available&quot;, without
+          As far as the law allows, <SiteName /> is provided &quot;as is&quot; and &quot;as available&quot;, without
           warranties of any kind, and we are not liable for indirect or consequential losses, or for lost profits, data
           or opportunities.
         </p>

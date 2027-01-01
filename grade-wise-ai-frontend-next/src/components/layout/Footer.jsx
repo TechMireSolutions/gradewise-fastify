@@ -1,5 +1,6 @@
 "use client";
 
+import SiteName from "@/components/SiteName.jsx";
 import usePublicSettings from "@/hooks/usePublicSettings.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing, nav } from "@/lib/ui.js";
@@ -36,7 +37,7 @@ function Footer() {
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             <BrandMark className="size-6" />
-            <span className="font-semibold text-foreground">Gradewise AI</span>
+            <span className="font-semibold text-foreground"><SiteName /></span>
             <span aria-hidden="true">·</span>
             <span>© {currentYear}</span>
           </div>
@@ -71,7 +72,7 @@ function Footer() {
             <div className="flex items-center justify-center md:justify-start gap-2.5 mb-2">
               <BrandMark className="size-7" />
               <span className={cn("text-lg font-semibold text-foreground")}>
-                Gradewise AI
+                <SiteName />
               </span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-md mx-auto md:mx-0 text-pretty">
@@ -94,7 +95,7 @@ function Footer() {
               <LegalLinks />
             </div>
             <p className="text-xs text-muted-foreground">
-              © {currentYear} Gradewise AI. All rights reserved.
+              © {currentYear} <SiteName />. All rights reserved.
             </p>
           </div>
         </div>

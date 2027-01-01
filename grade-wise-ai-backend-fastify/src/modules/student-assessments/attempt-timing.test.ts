@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 
 import {
   computeRemainingSeconds,
-  SUBMISSION_GRACE_SECONDS,
   computeTotalDurationSeconds,
   resolveEffectiveStartTime,
   isAttemptExpired,
@@ -80,23 +79,23 @@ describe("student-attempts duration and deadline helpers", () => {
 
     it("returns false while within allotted duration", () => {
       const now = new Date(start.getTime() + 500 * 1000);
-      expect(isAttemptExpired(start, 600, now)).toBe(false);
+      expect(isAttemptExpired(start, 600, now, 120)).toBe(false);
     });
 
     it("returns false within the grace window after duration ends", () => {
-      const now = new Date(start.getTime() + (600 + SUBMISSION_GRACE_SECONDS - 1) * 1000);
-      expect(isAttemptExpired(start, 600, now)).toBe(false);
+      const now = new Date(start.getTime() + (600 + 120 - 1) * 1000);
+      expect(isAttemptExpired(start, 600, now, 120)).toBe(false);
     });
 
     it("returns true after duration plus grace window", () => {
-      const now = new Date(start.getTime() + (600 + SUBMISSION_GRACE_SECONDS + 1) * 1000);
-      expect(isAttemptExpired(start, 600, now)).toBe(true);
+      const now = new Date(start.getTime() + (600 + 120 + 1) * 1000);
+      expect(isAttemptExpired(start, 600, now, 120)).toBe(true);
     });
 
     it("returns false when totalDurationSeconds is zero or negative", () => {
       const wayLater = new Date(start.getTime() + 999_999 * 1000);
-      expect(isAttemptExpired(start, 0, wayLater)).toBe(false);
-      expect(isAttemptExpired(start, -60, wayLater)).toBe(false);
+      expect(isAttemptExpired(start, 0, wayLater, 120)).toBe(false);
+      expect(isAttemptExpired(start, -60, wayLater, 120)).toBe(false);
     });
   });
 });
@@ -117,7 +116,7 @@ describe("closing time", () => {
   it("caps the remaining time and rejects answers after the grace period", () => {
     expect(computeRemainingSeconds(at("09:50"), 3600, at("09:55"), at("10:00"))).toBe(300);
     expect(computeRemainingSeconds(at("09:50"), 120, at("09:51"), at("10:00"))).toBe(60);
-    expect(isAttemptExpired(at("09:50"), 3600, at("10:01"), undefined, at("10:00"))).toBe(false);
-    expect(isAttemptExpired(at("09:50"), 3600, at("10:03"), undefined, at("10:00"))).toBe(true);
+    expect(isAttemptExpired(at("09:50"), 3600, at("10:01"), 120, at("10:00"))).toBe(false);
+    expect(isAttemptExpired(at("09:50"), 3600, at("10:03"), 120, at("10:00"))).toBe(true);
   });
 });

@@ -3,7 +3,8 @@ import { and, desc, eq, type SQL } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { assessments, exams, institutes, users } from "../../db/schema.js";
 import { signInNameColumn } from "../auth/sign-in-name.js";
-import { fromSource, getFigures, latestResults, LOW_SCORE_PERCENT, percentageOf } from "./results.js";
+import { getExamSettings } from "../config/site-settings.js";
+import { fromSource, getFigures, latestResults, percentageOf } from "./results.js";
 import { visibleAttemptsOf } from "./shared.js";
 
 const MAX_TO_STUDY = 5;
@@ -34,6 +35,7 @@ export async function getStudentReport(studentId: number, source: string, condit
       .leftJoin(institutes, eq(institutes.id, assessments.instituteId))
       .orderBy(desc(results.completedAt), desc(results.attemptId)),
   ]);
+  const { weakPercent } = await getExamSettings();
   const known = rows.flatMap((row) => (row.percentage === null ? [] : [{ ...row, percentage: row.percentage }]));
   return {
     student: student ?? null,
@@ -48,7 +50,7 @@ export async function getStudentReport(studentId: number, source: string, condit
     })),
     /** Lowest first. */
     toStudy: known
-      .filter(({ percentage }) => percentage < LOW_SCORE_PERCENT)
+      .filter(({ percentage }) => percentage < weakPercent)
       .sort((a, b) => a.percentage - b.percentage)
       .slice(0, MAX_TO_STUDY)
       .map(({ assessmentId, title, percentage }) => ({ assessmentId, title, percentage })),

@@ -51,7 +51,7 @@ export async function downloadReportCard({ report, instituteName }) {
   const { summary, exams, results } = buildReportCard({ report, instituteName });
   const { doc, writeLine, addTable, finish } = await createReport({
     text: [name, instituteName, ...exams.flat(), ...results.flat()].join(" "),
-    heading: "Gradewise AI - Report Card",
+    heading: "Report Card",
   });
   writeLine(name, 55, 16, BLACK);
   const about = [signInName, instituteName].filter(Boolean).join(" - ");

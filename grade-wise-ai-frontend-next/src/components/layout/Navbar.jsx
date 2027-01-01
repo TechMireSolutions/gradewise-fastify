@@ -1,5 +1,6 @@
 "use client";
 
+import SiteName from "@/components/SiteName.jsx";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -119,7 +120,7 @@ function Navbar() {
                   "text-lg font-semibold whitespace-nowrap text-foreground"
                 )}
               >
-                Gradewise AI
+                <SiteName />
               </span>
             </Link>
           </div>

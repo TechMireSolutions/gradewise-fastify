@@ -2,12 +2,10 @@ import { z } from "zod";
 import { LANGUAGE_CODES } from "../../constants/languages.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../constants/question-blocks.js";
 import { BLOCK_DIFFICULTIES, questionTypeEnum } from "../../db/schema.js";
+import { hasTwoDecimals } from "../../schemas/common.js";
 
 const MAX_BLOCK_INSTRUCTIONS = 1000;
 const PageNumberSchema = z.number().int().min(1).max(10_000).nullish();
-
-/** The database keeps two decimals; more would be rounded without telling anyone. */
-const hasTwoDecimals = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
 
 export const QuestionBlockSchema = z
   .object({

@@ -3,7 +3,7 @@ import { decryptSecret } from "../../utils/crypto.js";
 import { errorMessage } from "../../utils/errors.js";
 import { getConfigs } from "./config-cache.js";
 
-// ─── Limits and times ─────────────────────────────────────────────────────────
+// ─── Numbers ──────────────────────────────────────────────────────────────────
 
 /** Hours in a duration such as "24h" or "15m", the form of JWT_EXPIRES_IN. */
 function hoursIn(duration: string | undefined): number | undefined {
@@ -17,29 +17,94 @@ const positiveInteger = (value: string | undefined): number | undefined => {
   return Number.isInteger(number) && number > 0 ? number : undefined;
 };
 
-/** The one list of limits: their row in `system_configs`, what may be chosen, and what counts without a choice. */
-export const LIMITS = {
-  invitationsPerDay: { key: "INVITE_DAILY_LIMIT", min: 1, max: 2000, default: 400, fromServer: () => positiveInteger(process.env["INVITE_DAILY_LIMIT"]) },
-  newStudentsPerDay: { key: "STUDENT_DAILY_LIMIT", min: 1, max: 10_000, default: 1000 },
-  sessionHours: { key: "SESSION_HOURS", min: 1, max: 168, default: 24, fromServer: () => hoursIn(process.env["JWT_EXPIRES_IN"]) },
-  rememberDays: { key: "REMEMBER_DAYS", min: 1, max: 90, default: 30 },
-  temporaryPasswordDays: { key: "TEMPORARY_PASSWORD_DAYS", min: 1, max: 90, default: 30 },
-  invitationDays: { key: "INVITATION_DAYS", min: 1, max: 30, default: 7 },
-  resetLinkHours: { key: "RESET_LINK_HOURS", min: 1, max: 24, default: 1 },
-} satisfies Record<string, { key: string; min: number; max: number; default: number; fromServer?: () => number | undefined }>;
+interface NumberSetting {
+  /** Its row in `system_configs`. */
+  key: string;
+  min: number;
+  max: number;
+  /** Counts when neither the dashboard nor the server has a value. */
+  default: number;
+  /** Marks may have two decimals. Everything else is whole. */
+  decimals?: 2;
+  fromServer?: () => number | undefined;
+}
 
-export type LimitName = keyof typeof LIMITS;
-export type Limits = Record<LimitName, number>;
-export const LIMIT_NAMES = Object.keys(LIMITS) as LimitName[];
+const seconds = (key: string, usual: number): NumberSetting => ({ key, min: 30, max: 600, default: usual });
+const marks = (key: string, usual: number): NumberSetting => ({ key, min: 0.25, max: 100, default: usual, decimals: 2 });
+
+/** The one list of the numbers that can be chosen, by the card that shows them. */
+export const NUMBER_GROUPS = {
+  limits: {
+    invitationsPerDay: { key: "INVITE_DAILY_LIMIT", min: 1, max: 2000, default: 400, fromServer: () => positiveInteger(process.env["INVITE_DAILY_LIMIT"]) },
+    newStudentsPerDay: { key: "STUDENT_DAILY_LIMIT", min: 1, max: 10_000, default: 1000 },
+    sessionHours: { key: "SESSION_HOURS", min: 1, max: 168, default: 24, fromServer: () => hoursIn(process.env["JWT_EXPIRES_IN"]) },
+    idleMinutes: { key: "IDLE_MINUTES", min: 5, max: 480, default: 60 },
+    rememberDays: { key: "REMEMBER_DAYS", min: 1, max: 90, default: 30 },
+    temporaryPasswordDays: { key: "TEMPORARY_PASSWORD_DAYS", min: 1, max: 90, default: 30 },
+    invitationDays: { key: "INVITATION_DAYS", min: 1, max: 30, default: 7 },
+    resetLinkHours: { key: "RESET_LINK_HOURS", min: 1, max: 24, default: 1 },
+    draftDays: { key: "DRAFT_DAYS", min: 7, max: 180, default: 30 },
+  },
+  /** Tries count for 15 minutes. A whole school can share one internet address. */
+  protection: {
+    triesPerAccount: { key: "SIGN_IN_TRIES_PER_ACCOUNT", min: 3, max: 50, default: 10 },
+    signInsPerAddress: { key: "SIGN_INS_PER_ADDRESS", min: 20, max: 5000, default: 100 },
+    quickSignInsPerAddress: { key: "QUICK_SIGN_INS_PER_ADDRESS", min: 20, max: 5000, default: 20 },
+    signUpsPerAddress: { key: "SIGN_UPS_PER_ADDRESS", min: 5, max: 1000, default: 10 },
+    captchaPercent: { key: "RECAPTCHA_MIN_PERCENT", min: 10, max: 90, default: 40 },
+  },
+  /** What the form of a new exam starts with, and how results are judged. */
+  exams: {
+    multipleChoiceSeconds: seconds("EXAM_MULTIPLE_CHOICE_SECONDS", 60),
+    multipleChoiceMarks: marks("EXAM_MULTIPLE_CHOICE_MARKS", 1),
+    trueFalseSeconds: seconds("EXAM_TRUE_FALSE_SECONDS", 30),
+    trueFalseMarks: marks("EXAM_TRUE_FALSE_MARKS", 1),
+    fillBlankSeconds: seconds("EXAM_FILL_BLANK_SECONDS", 45),
+    fillBlankMarks: marks("EXAM_FILL_BLANK_MARKS", 1),
+    matchingSeconds: seconds("EXAM_MATCHING_SECONDS", 90),
+    matchingMarks: marks("EXAM_MATCHING_MARKS", 2),
+    shortAnswerSeconds: seconds("EXAM_SHORT_ANSWER_SECONDS", 120),
+    shortAnswerMarks: marks("EXAM_SHORT_ANSWER_MARKS", 2),
+    wrongAnswerMarks: { key: "EXAM_WRONG_ANSWER_MARKS", min: 0, max: 100, default: 0, decimals: 2 },
+    attempts: { key: "EXAM_ATTEMPTS", min: 1, max: 20, default: 1 },
+    passPercent: { key: "EXAM_PASS_PERCENT", min: 0, max: 100, default: 40 },
+    weakPercent: { key: "WEAK_RESULT_PERCENT", min: 1, max: 100, default: 60 },
+    graceSeconds: { key: "EXAM_GRACE_SECONDS", min: 30, max: 600, default: 120 },
+  },
+} satisfies Record<string, Record<string, NumberSetting>>;
+
+export type NumberGroup = keyof typeof NUMBER_GROUPS;
+export type NumbersOf<Group extends NumberGroup> = Record<keyof (typeof NUMBER_GROUPS)[Group], number>;
+export const isNumberGroup = (group: string): group is NumberGroup => Object.hasOwn(NUMBER_GROUPS, group);
+export const numberSettings = (group: NumberGroup): [string, NumberSetting][] => Object.entries(NUMBER_GROUPS[group]);
+
+function readNumber(configs: Record<string, string>, setting: NumberSetting): number {
+  const saved = configs[setting.key];
+  const number = saved ? Number(saved) : NaN;
+  if (Number.isFinite(number) && (setting.decimals || Number.isInteger(number))) {
+    return Math.min(Math.max(number, setting.min), setting.max);
+  }
+  return setting.fromServer?.() ?? setting.default;
+}
+
+export const readNumbers = <Group extends NumberGroup>(configs: Record<string, string>, group: Group) =>
+  Object.fromEntries(numberSettings(group).map(([name, setting]) => [name, readNumber(configs, setting)])) as NumbersOf<Group>;
+
+export const getLimits = async () => readNumbers(await getConfigs(), "limits");
+export const getProtection = async () => readNumbers(await getConfigs(), "protection");
+export const getExamSettings = async () => readNumbers(await getConfigs(), "exams");
 
 // ─── Groups ───────────────────────────────────────────────────────────────────
 
-export const CONTACT_KEYS = { supportEmail: "SUPPORT_EMAIL", companyName: "COMPANY_NAME" } as const;
+export const CONTACT_KEYS = { siteName: "SITE_NAME", supportEmail: "SUPPORT_EMAIL", companyName: "COMPANY_NAME" } as const;
+const DEFAULT_SITE_NAME = "Gradewise AI";
 export const RECAPTCHA_KEYS = { siteKey: "RECAPTCHA_SITE_KEY", secretKey: "RECAPTCHA_SECRET_KEY" } as const;
 export const GOOGLE_KEYS = { apiKey: "FIREBASE_API_KEY", projectId: "FIREBASE_PROJECT_ID", appId: "FIREBASE_APP_ID" } as const;
 
 export const SETTING_GROUPS = {
-  limits: LIMIT_NAMES.map((name) => LIMITS[name].key),
+  limits: numberSettings("limits").map(([, { key }]) => key),
+  protection: numberSettings("protection").map(([, { key }]) => key),
+  exams: numberSettings("exams").map(([, { key }]) => key),
   contact: Object.values(CONTACT_KEYS),
   recaptcha: Object.values(RECAPTCHA_KEYS),
   google: Object.values(GOOGLE_KEYS),
@@ -66,17 +131,11 @@ function readRecaptcha(configs: Record<string, string>) {
   return { siteKey: null, secretKey: process.env["RECAPTCHA_SECRET_KEY"] || null, isSaved: false };
 }
 
-function readLimit(configs: Record<string, string>, name: LimitName): number {
-  const limit: { key: string; min: number; max: number; default: number; fromServer?: () => number | undefined } = LIMITS[name];
-  const saved = positiveInteger(configs[limit.key]);
-  if (saved !== undefined) return Math.min(Math.max(saved, limit.min), limit.max);
-  return limit.fromServer?.() ?? limit.default;
-}
+/** What is saved of the contact details. Each counts alone, so that one added later needs no new save. */
+const readContact = (configs: Record<string, string>): Partial<Record<keyof typeof CONTACT_KEYS, string>> =>
+  Object.fromEntries(Object.entries(CONTACT_KEYS).flatMap(([name, key]) => (configs[key] ? [[name, configs[key]]] : [])));
 
-export const getLimitsFrom = (configs: Record<string, string>): Limits =>
-  Object.fromEntries(LIMIT_NAMES.map((name) => [name, readLimit(configs, name)])) as Limits;
-
-export const getLimits = async (): Promise<Limits> => getLimitsFrom(await getConfigs());
+export const getSiteName = async (): Promise<string> => (await getConfigs())[CONTACT_KEYS.siteName] || DEFAULT_SITE_NAME;
 
 export const getRecaptchaSecret = async (): Promise<string | null> => readRecaptcha(await getConfigs()).secretKey;
 
@@ -88,16 +147,18 @@ export async function getGoogleProjectId(): Promise<string | null> {
 export const serverGoogleProjectId = (): string | null => process.env["FIREBASE_PROJECT_ID"] || null;
 
 /**
- * What every visitor's browser needs. Null where nothing is saved: the web app then uses the values
+ * What every visitor's browser needs. Null or missing where nothing is saved: the web app then uses the values
  * it was built with. Never add a secret.
  */
 export async function getPublicSettings() {
   const configs = await getConfigs();
   const google = readGroup(configs, GOOGLE_KEYS);
-  const { sessionHours, rememberDays, temporaryPasswordDays, invitationDays, resetLinkHours } = getLimitsFrom(configs);
+  const { sessionHours, idleMinutes, rememberDays, temporaryPasswordDays, invitationDays, resetLinkHours } = readNumbers(configs, "limits");
+  const { graceSeconds: _graceSeconds, ...exams } = readNumbers(configs, "exams");
   return {
-    times: { sessionHours, rememberDays, temporaryPasswordDays, invitationDays, resetLinkHours },
-    contact: readGroup(configs, CONTACT_KEYS),
+    times: { sessionHours, idleMinutes, rememberDays, temporaryPasswordDays, invitationDays, resetLinkHours },
+    exams,
+    contact: readContact(configs),
     recaptchaSiteKey: readRecaptcha(configs).siteKey,
     // Always the project's own sign-in domain: the one under our address belongs to the project of the build.
     google: google && { ...google, authDomain: `${google.projectId}.firebaseapp.com` },

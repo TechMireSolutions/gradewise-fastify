@@ -33,6 +33,7 @@ import { assertExamIsOpen, EXAM_CLOSED_MESSAGE, loadExamRules } from "../assessm
 import { takePreparedExam } from "./prepared-exams.js";
 import { isUsedAttempt } from "../analytics/shared.js";
 import type { Transaction } from "../auth/user-accounts.js";
+import { getExamSettings } from "../config/site-settings.js";
 import { findInstituteAccess, isStaffRole } from "../institutes/institute-access.js";
 
 const useAsyncJobs = () =>
@@ -58,12 +59,12 @@ type ExamStart = { attemptId: number; status: string; language: string } & (
   | { questions: [] }
 );
 
-export function isExamExpired(attempt: AttemptTimes, questions: GeneratedQuestion[], window: ExamWindow): boolean {
+export async function isExamExpired(attempt: AttemptTimes, questions: GeneratedQuestion[], window: ExamWindow): Promise<boolean> {
   return isAttemptExpired(
     resolveEffectiveStartTime(attempt.startedAt, questions),
     computeTotalDurationSeconds(questions),
-    undefined,
-    undefined,
+    new Date(),
+    (await getExamSettings()).graceSeconds,
     resolveForcedEnd(attempt.closesAt, window)
   );
 }
@@ -196,7 +197,7 @@ export async function startAssessmentService(
 
   const existingQuestions = await loadAttemptQuestions(attemptId);
   if (existingQuestions.length > 0) {
-    if (isExamExpired(attempt, existingQuestions, rules)) {
+    if (await isExamExpired(attempt, existingQuestions, rules)) {
       await abandonAttempt(attemptId);
       throw new AppError(
         "ATTEMPT_EXPIRED",
