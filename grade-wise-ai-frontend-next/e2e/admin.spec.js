@@ -127,7 +127,7 @@ test("the super admin changes admins and erases a stopped account", async ({ pag
   await expect(page.getByRole("dialog")).toContainText("This cannot be undone");
   await page.getByRole("button", { name: "Erase for ever" }).click();
   await expect(rowOf(page, "Ali Student")).toHaveCount(0);
-  expect(changes.map(([path]) => path)).toEqual(["/admin/users/7/stop", "/admin/users/7/erase"]);
+  await expect.poll(() => changes.map(([path]) => path)).toEqual(["/admin/users/7/stop", "/admin/users/7/erase"]);
 });
 
 test("the super admin hands the role over with their password", async ({ page, context, baseURL }) => {

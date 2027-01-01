@@ -10,6 +10,7 @@ import Input from "./Input.jsx";
 import Label from "./Label.jsx";
 import PasswordInput from "./PasswordInput.jsx";
 import Select from "./Select.jsx";
+import Textarea from "./Textarea.jsx";
 
 function Field({ field, value, error, onChange }) {
   const { name, label, hint, options, isHalf, ...props } = field;
@@ -35,6 +36,8 @@ function Field({ field, value, error, onChange }) {
         </Select>
       ) : props.type === "password" ? (
         <PasswordInput {...shared} {...props} />
+      ) : props.rows ? (
+        <Textarea {...shared} {...props} />
       ) : (
         <Input hasIcon={false} autoComplete="off" {...shared} {...props} />
       )}
@@ -50,7 +53,7 @@ function Field({ field, value, error, onChange }) {
 
 /**
  * A dialog with a small form. `fields` is `[{ name, label, hint, options, ...input props }]`;
- * with `options` a field is a list to choose from, with `type: "password"` its text can be shown, and two fields with `isHalf` share a line. `onSubmit(values)` saves and closes, and what
+ * with `options` a field is a list to choose from, with `type: "password"` its text can be shown, with `rows` it holds several lines, and two fields with `isHalf` share a line. `onSubmit(values)` saves and closes, and what
  * it rejects with is shown in the dialog. Show it only while it is open.
  */
 export default function FormDialog({ title, subtitle, icon, fields, schema, initialValues, submitLabel, onSubmit, onClose, children }) {

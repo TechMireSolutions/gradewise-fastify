@@ -194,7 +194,7 @@ test("a student who has not signed in gets a new temporary password", async ({ p
   const dialog = page.getByRole("dialog", { name: "New way to sign in" });
   await dialog.getByLabel("Give out temporary passwords").check();
   await dialog.getByRole("button", { name: "Make password" }).click();
-  expect(server.reissues).toEqual([{ studentIds: [3], signInMethod: "temporary_password" }]);
+  await expect.poll(() => server.reissues).toEqual([{ studentIds: [3], signInMethod: "temporary_password" }]);
 
   // Closing asks first, because the password was not downloaded.
   await dialog.getByRole("button", { name: "Done" }).click();

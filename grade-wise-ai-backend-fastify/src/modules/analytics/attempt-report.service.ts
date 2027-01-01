@@ -51,8 +51,9 @@ export function summarizeAnswers(questions: AnsweredQuestion[]) {
     else marksLost -= marks;
     if (isCorrect) counts.correct++;
     else if (isCorrect === null && studentAnswer !== null) counts.grading++;
-    else if (isBlank(studentAnswer)) counts.blank++;
+    // Before blank: a teacher may give marks for an empty answer.
     else if (marks > 0) counts.partial++;
+    else if (isBlank(studentAnswer)) counts.blank++;
     else counts.wrong++;
   }
   return {

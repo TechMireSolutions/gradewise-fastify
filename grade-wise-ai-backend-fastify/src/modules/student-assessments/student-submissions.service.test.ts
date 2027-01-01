@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const mocks = vi.hoisted(() => ({ select: vi.fn(), getAttemptReport: vi.fn() }));
+const mocks = vi.hoisted(() => ({ select: vi.fn(), getAttemptReport: vi.fn(), loadMarkChanges: vi.fn(async () => new Map<number, unknown[]>()) }));
 
 vi.mock("../../db/index.js", async () => {
   const schema = await import("../../db/schema.js");
   return { ...schema, db: { select: mocks.select } };
 });
 
+vi.mock("../analytics/mark-changes.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../analytics/mark-changes.js")>()),
+  loadMarkChanges: mocks.loadMarkChanges,
+}));
 vi.mock("../analytics/attempt-report.service.js", () => ({ getAttemptReport: mocks.getAttemptReport }));
 
 import { getSubmissionDetailsService } from "./student-submissions.service.js";
@@ -113,10 +117,14 @@ describe("getSubmissionDetailsService — student visibility", () => {
       .mockReturnValueOnce(attemptChain({ isVisible: true }))
       .mockReturnValueOnce(questionChain([question]))
       .mockReturnValueOnce(answerChain([answer]));
+    const change = { score: "2.00", previousScore: "1.00", reason: "Good example", changedAt: new Date(), changedBy: "Sara Khan" };
+    mocks.loadMarkChanges.mockResolvedValueOnce(new Map([[501, [change]]]));
 
     const result = await getSubmissionDetailsService(1, 99, "student");
     const reviewed = result.results[0] as Record<string, unknown>;
 
+    // Never the old mark, nor who changed it.
+    expect(reviewed["teacherMark"]).toEqual({ reason: "Good example" });
     expect(reviewed["correctAnswer"]).toBe("A consistent snapshot per transaction.");
     expect(reviewed["rubricPoints"]).toEqual(question.rubricPoints);
     expect(reviewed["rubricBreakdown"]).toEqual(answer.rubricBreakdown);

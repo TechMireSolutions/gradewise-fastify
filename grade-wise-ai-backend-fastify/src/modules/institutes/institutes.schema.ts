@@ -35,6 +35,7 @@ export const UpdateInstituteSchema = z.object({
   name: InstituteNameSchema.optional(),
   teacherStudentAccess: z.enum(TEACHER_STUDENT_ACCESS).optional(),
   teachersCanCreate: z.boolean().optional(),
+  teachersCanChangeMarks: z.boolean().optional(),
   adminAssessmentAccess: z.enum(ADMIN_ASSESSMENT_ACCESS).optional(),
   allowsPrivateUse: z.boolean().optional(),
   endsAtClose: z.boolean().optional(),

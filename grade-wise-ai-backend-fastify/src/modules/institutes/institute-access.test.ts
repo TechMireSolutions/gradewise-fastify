@@ -6,6 +6,7 @@ import {
   canManageStaff,
   isManager,
   isOwner,
+  mayChangeMarks,
   mayCreateAssessments,
   mayHandOverTo,
   seesOwnClassesOnly,
@@ -21,6 +22,7 @@ const institute: Institute = {
   code: "CITY",
   teacherStudentAccess: "institute",
   teachersCanCreate: true,
+  teachersCanChangeMarks: true,
   adminAssessmentAccess: "edit",
   allowsPrivateUse: false, endsAtClose: true, teachersCanChangeMarking: true,
   createdBy: null,
@@ -73,6 +75,13 @@ describe("rights in an institute", () => {
     expect(allowed(as("admin"))).toEqual(["teacher"]);
     expect(allowed(as("teacher"))).toEqual([]);
     expect([isManager(as("student")), isManager(as(null)), isOwner(as("admin"))]).toEqual([false, false, false]);
+  });
+
+  it("lets the institute leave marks to its owner and admins", () => {
+    const managersOnly = { teachersCanChangeMarks: false };
+    expect(mayChangeMarks(as("teacher"))).toBe(true);
+    expect(mayChangeMarks(as("teacher", managersOnly))).toBe(false);
+    expect([as("owner", managersOnly), as("admin", managersOnly), as("teacher", managersOnly, true)].every(mayChangeMarks)).toBe(true);
   });
 
   it("follows the switch for assessments by teachers", () => {

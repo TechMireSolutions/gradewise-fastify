@@ -36,6 +36,15 @@ const SWITCHES = [
     ],
   },
   {
+    name: "teachersCanChangeMarks",
+    legend: "May teachers change the marks of an answer?",
+    hint: "This is for correcting the AI, in their own assessments and in their subjects of shared exams. Every change is recorded.",
+    options: [
+      { value: true, label: "Yes" },
+      { value: false, label: "No, only owners and admins change marks" },
+    ],
+  },
+  {
     name: "adminAssessmentAccess",
     legend: "What may admins do with teachers' assessments?",
     isForOwner: true,

@@ -4,7 +4,7 @@ import { instructor, mockApi, student } from "./mock-api.js";
 const school = {
   id: 7, name: "City School", code: "CITY", role: "owner", canManage: true, isOwner: true, canCreateAssessments: true, endsAtClose: true,
   aiKey: { hasGeminiApiKey: true, problem: null, problemAt: null },
-  settings: { teacherStudentAccess: "institute", teachersCanCreate: true, adminAssessmentAccess: "edit", allowsPrivateUse: false, endsAtClose: true },
+  settings: { teacherStudentAccess: "institute", teachersCanCreate: true, teachersCanChangeMarks: true, adminAssessmentAccess: "edit", allowsPrivateUse: false, endsAtClose: true },
 };
 const subject = (id, title, extra = {}) => ({
   id, title, teacherId: 11, teacherName: "Sara Khan", passPercent: 40, maxAttempts: 1, isReady: true, isExecuted: false, totalMarks: 10,

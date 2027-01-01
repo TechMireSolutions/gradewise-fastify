@@ -165,6 +165,11 @@ export function normalizeQuestionResult(raw = {}) {
     maxScore: Number.isFinite(maxScore) && maxScore > 0 ? maxScore : 1,
     rubricPoints,
     rubricBreakdown: normalizeRubricBreakdown(pick(raw, "rubricBreakdown", "rubric_breakdown")),
+    /** `{ reason }` once a teacher has changed the mark. */
+    teacherMark: raw.teacherMark ?? null,
+    // Only staff get these two: the changes, newest first, and what each criterion can earn.
+    markChanges: raw.markChanges ?? [],
+    criteriaToMark: raw.criteriaToMark ?? [],
   };
 }
 

@@ -75,3 +75,11 @@ test("each criterion has its marks, and built-in ones are in the exam's language
   assert.equal(valueOf(bodyIn("ur"), "Style"), "0 / 1");
   assert.equal(valueOf(bodyIn("en"), en.feedback), "Say more.");
 });
+
+test("a mark that a teacher changed says so, with the reason", () => {
+  const build = (teacherMark) => buildStudentReport({ report, questions: [{ ...questions[2], teacherMark }], language: "en" }).questions[0].body;
+  assert.equal(valueOf(build({ reason: "Good example" }), en.markedBy), "Teacher");
+  assert.equal(valueOf(build({ reason: "Good example" }), en.markReason), "Good example");
+  assert.equal(valueOf(build({ reason: null }), en.markReason), undefined);
+  assert.equal(valueOf(build(null), en.markedBy), undefined);
+});

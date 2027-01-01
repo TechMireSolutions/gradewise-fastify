@@ -8,6 +8,7 @@ import {
   findInstituteAccess,
   isManager,
   isStaffRole,
+  mayChangeMarks,
   requireInstituteStaff,
   type InstituteAccess,
   type Reader,
@@ -74,8 +75,22 @@ export async function assessmentsInScope(
   return undefined;
 }
 
+const VIEW_ONLY_MESSAGE = "Your institute lets admins see this assessment, but not change it.";
+
+/**
+ * Why this person may not change marks in the assessment, or null when they may. Teachers of an
+ * assigned subject may as well, unless the institute leaves marks to its owner and admins.
+ */
+export async function findMarkRefusal(assessment: OwnedAssessment, requester: Requester): Promise<string | null> {
+  const institute = assessment.instituteId ? await findInstituteAccess(assessment.instituteId, requester) : null;
+  const access = decideAssessmentAccess(assessment, requester, institute);
+  if (access === "none") return "Access denied to this assessment";
+  if (access === "view") return VIEW_ONLY_MESSAGE;
+  return institute && !mayChangeMarks(institute) ? "In your institute, only its owner and admins change marks." : null;
+}
+
 function assertMayChange(access: AssessmentAccess): void {
-  if (access === "view") throw new ForbiddenError("Your institute lets admins see this assessment, but not change it.");
+  if (access === "view") throw new ForbiddenError(VIEW_ONLY_MESSAGE);
   if (access === "none") throw new ForbiddenError("Access denied to this assessment");
 }
 

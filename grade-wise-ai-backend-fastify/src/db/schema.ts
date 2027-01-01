@@ -199,6 +199,8 @@ export const institutes = pgTable(
       .default("institute"),
     /** Whether teachers may create assessments themselves. */
     teachersCanCreate: boolean("teachers_can_create").notNull().default(true),
+    /** Whether teachers may change the marks of answers in the assessments they teach. */
+    teachersCanChangeMarks: boolean("teachers_can_change_marks").notNull().default(true),
     adminAssessmentAccess: text("admin_assessment_access", { enum: ADMIN_ASSESSMENT_ACCESS })
       .notNull()
       .default("edit"),
@@ -594,6 +596,27 @@ export const studentAnswers = pgTable(
     index("student_answers_attempt_idx").on(t.attemptId),
     index("student_answers_question_idx").on(t.questionId),
   ]
+);
+
+/** Every mark that a person changed. An answer listed here is never graded by the app again. */
+export const markChanges = pgTable(
+  "mark_changes",
+  {
+    id: serial("id").primaryKey(),
+    answerId: integer("answer_id")
+      .notNull()
+      .references(() => studentAnswers.id, { onDelete: "cascade" }),
+    changedBy: integer("changed_by").references(() => users.id, { onDelete: "set null" }),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+    score: numeric("score", { precision: 5, scale: 2 }).notNull(),
+    /** Shown to the student. */
+    reason: text("reason"),
+    /** The grade before this change. Null while it awaited grading, and when nothing was handed in. */
+    previousScore: numeric("previous_score", { precision: 5, scale: 2 }),
+    previousIsCorrect: boolean("previous_is_correct"),
+    previousBreakdown: jsonb("previous_breakdown").$type<RubricBreakdown | null>(),
+  },
+  (t) => [index("mark_changes_answer_idx").on(t.answerId)]
 );
 
 export const systemConfigs = pgTable(

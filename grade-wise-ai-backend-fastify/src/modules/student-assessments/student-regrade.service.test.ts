@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -67,13 +69,14 @@ describe("sweepUngradedAnswers", () => {
 
     mocks.generateContent.mockResolvedValue('{"results":[{"id":5,"score":4,"feedback":"Good."}]}');
     const updates: Array<Record<string, unknown>> = [];
+    const conditions: SQL[] = [];
     mocks.transaction.mockImplementation(async (run: (trx: unknown) => Promise<void>) =>
       run({
         select: () => query([{ score: "4.00" }]),
         update: () => ({
           set: (values: Record<string, unknown>) => {
             updates.push(values);
-            return query([]);
+            return { where: async (condition: SQL) => void conditions.push(condition) };
           },
         }),
       })
@@ -82,6 +85,8 @@ describe("sweepUngradedAnswers", () => {
 
     expect(updates[0]).toMatchObject({ isCorrect: false, score: "4" });
     expect(updates[1]).toEqual({ score: "4.00" });
+    // A mark that a teacher gave while the AI was working stays.
+    expect(new PgDialect().sqlToQuery(conditions[0]!).sql).toContain('"is_correct" is null');
   });
 
   it("never falls back to the platform for an institute without a working key", async () => {
