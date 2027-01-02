@@ -1,5 +1,6 @@
-import { FiAlertTriangle, FiCheckCircle, FiFileText, FiGlobe, FiLoader } from "react-icons/fi";
+import { FiAlertTriangle, FiCheckCircle, FiFileText, FiGlobe, FiLoader, FiMic } from "react-icons/fi";
 import { cn } from "@/lib/cn.js";
+import { SOURCE_KINDS } from "@/config/sourceKinds.js";
 import { getSourceLinkKind } from "@/utils/sourceLinks.js";
 
 const TONES = {
@@ -23,16 +24,26 @@ function describeContent({ analysis, skippedPages = 0 }) {
 function describe(url, result) {
   if (result === "checking") return { icon: FiLoader, tone: "neutral", text: "Checking whether this link can be read…", isBusy: true };
   if (result?.ok) {
-    if (result.type === "text") return { icon: FiCheckCircle, tone: "success", text: `“${result.name}” · web page, can be read${describeContent(result)}` };
-    const { name, pageCount, readablePages, picturePages = 0 } = result;
+    const { name, kind, type, minutes, pageCount, readablePages, picturePages = 0 } = result;
+    const label = SOURCE_KINDS[kind] ?? "source";
+    if (type === "recording") {
+      return {
+        icon: FiMic,
+        tone: "success",
+        text:
+          `“${name}” · ${label}${minutes ? `, ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : ""}. After you save, the AI writes down what is said and shown. ` +
+          "This needs a Gemini key, and long recordings cost more than text.",
+      };
+    }
+    if (type === "text") return { icon: FiCheckCircle, tone: "success", text: `“${name}” · ${label}, can be read${describeContent(result)}` };
     const pages = `${pageCount} ${pageCount === 1 ? "page" : "pages"}`;
     if (picturePages > 0) {
       return {
         icon: FiAlertTriangle,
         tone: "warning",
         text:
-          `“${name}” · ${pages}. The letters of ${picturePages === pageCount ? "all of them" : picturePages} are damaged in the file, ` +
-          "so the AI will read pictures of these pages instead. Look at the sample questions before students start.",
+          `“${name}” · ${kind === "picture" ? label : pages}. ${picturePages === pageCount ? "The text" : `The text of ${picturePages} of them`} is a picture or has damaged letters. ` +
+          "After you save, the AI reads it from pictures, which uses the AI key. Review the text before students start.",
       };
     }
     const isPartial = readablePages < pageCount;
@@ -43,9 +54,15 @@ function describe(url, result) {
     };
   }
   if (result) return { icon: FiAlertTriangle, tone: "warning", text: result.message };
-  const labels = { drive_file: "Google Drive file", google_doc: "Google Docs document" };
+  const labels = {
+    drive_file: "Google Drive file",
+    google_doc: "Google Docs document",
+    google_slides: "Google Slides presentation",
+    google_sheet: "Google Sheets spreadsheet",
+    youtube: "YouTube video",
+  };
   const kind = getSourceLinkKind(url);
-  return { icon: labels[kind] ? FiFileText : FiGlobe, tone: "neutral", text: `${labels[kind] ?? "Web page or PDF"} · not checked yet` };
+  return { icon: labels[kind] ? FiFileText : FiGlobe, tone: "neutral", text: `${labels[kind] ?? "Web page or file"} · not checked yet` };
 }
 
 export default function LinkCheckResult({ id, url, result }) {

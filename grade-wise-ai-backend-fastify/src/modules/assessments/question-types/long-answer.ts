@@ -1,6 +1,6 @@
 import type { BlockSettings } from "../../../db/schema.js";
 import type { QuestionTypeDefinition } from "./types.js";
-import { combineWritten, readWritten } from "./written-answer.js";
+import { combineWritten, completeWritten, hideOptions, readWritten } from "./written-answer.js";
 
 const DEFAULT_WORD_LIMIT = 300;
 const getWordLimit = (settings?: BlockSettings | null): number => settings?.wordLimit ?? DEFAULT_WORD_LIMIT;
@@ -28,6 +28,8 @@ export const longAnswer = {
     },
   }),
 
+  complete: completeWritten,
   read: readWritten,
   combine: combineWritten,
+  toStudentOptions: hideOptions,
 } as const satisfies QuestionTypeDefinition;

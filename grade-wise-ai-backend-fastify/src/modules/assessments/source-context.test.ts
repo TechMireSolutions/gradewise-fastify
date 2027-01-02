@@ -1,14 +1,18 @@
 import { expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ links: [] as string[], card: vi.fn(), read: vi.fn() }));
+const mocks = vi.hoisted(() => ({ links: [] as string[], stored: new Map<string, unknown>(), prompt: null as string | null, ask: vi.fn(), card: vi.fn(), read: vi.fn() }));
 vi.mock("../../db/index.js", () => ({
-  db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ externalLinks: mocks.links }] }) }) }) },
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ externalLinks: mocks.links, prompt: mocks.prompt }] }) }) }) },
 }));
+vi.mock("../../ai/generate.js", () => ({ generateContent: mocks.ask }));
+vi.mock("../../lib/redis.js", () => ({ getRedis: () => null }));
 vi.mock("./book-identity.service.js", () => ({ getExternalBookIdentity: mocks.card }));
 vi.mock("./source-links.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./source-links.js")>()),
   readSourceLinkForExam: mocks.read,
 }));
+
+vi.mock("./source-store.js", () => ({ loadStoredSources: async () => mocks.stored }));
 
 import { gatherAssessmentContext } from "./source-context.js";
 
@@ -43,8 +47,39 @@ it("tells the instructor which damaged pages were left out, and why", async () =
   const key = { provider: "gemini", apiKey: "k", model: "m" } as const;
   const { assignments, coverage } = await gatherAssessmentContext(1, [{ questionCount: 1 }], key);
   expect(assignments).toMatchObject([{ pageNumber: 1 }]);
-  expect(coverage.warning).toContain("“canva.pdf”: the letters of 3 pages: 2–4 are damaged");
+  expect(coverage.warning).toContain("“canva.pdf”: pages 2–4 are pictures or have damaged letters");
   expect(coverage.warning).toContain("needs a Gemini, OpenAI, Claude or Mistral key");
   // Whoever pays for the exam also pays for reading its pages.
   expect(mocks.read).toHaveBeenLastCalledWith("https://a.example/canva.pdf", key);
+});
+
+it("writes only from the pages that the instructions ask for, in any language", async () => {
+  const lesson = (topic: string) => `${topic} is explained here. `.repeat(12).trim();
+  const pages = ["Heat", "Fasting", "Ice", "Fasting", "Light"].map(lesson);
+  mocks.links = ["https://a.example/topics.pdf"];
+  mocks.prompt = "صرف روزے کے بارے میں";
+  mocks.card.mockResolvedValue(null);
+  mocks.read.mockResolvedValue({ type: "pages", name: "topics.pdf", pages, cleanPages: pages, skippedPages: 0, unreadPages: [] });
+  const key = { provider: "gemini", apiKey: "k", model: "m" } as const;
+  mocks.ask.mockResolvedValue('{"exam":{"topics":[{"about":"Fasting","count":null,"pages":["P2","P4"]}],"avoid":[],"connect":1}}');
+
+  const { assignments, focus, coverage } = await gatherAssessmentContext(1, [{ questionCount: 2 }], key);
+  expect(assignments.map(({ pageNumber }) => pageNumber)).toEqual([2, 4]);
+  expect(focus).toEqual([{}, { isConnected: true }]);
+  expect(coverage.warning).toBeUndefined();
+  expect(mocks.ask).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("صرف روزے"), expect.objectContaining({ ephemeralProvider: key }));
+});
+
+it("writes from what was stored, and leaves out what is still being read", async () => {
+  const lesson = "Heat moves from warm to cold places. ".repeat(10).trim();
+  mocks.links = ["https://a.example/book.docx", "https://b.example/lesson.mp3"];
+  mocks.read.mockClear();
+  mocks.stored = new Map<string, unknown>([
+    ["https://a.example/book.docx", { content: { type: "text", kind: "word", name: "book.docx", text: lesson } }],
+    ["https://b.example/lesson.mp3", { failed: { url: "https://b.example/lesson.mp3", reason: "still_reading", message: "", isTemporary: true } }],
+  ]);
+  const { assignments, failedLinks } = await gatherAssessmentContext(1, [{ questionCount: 1 }]);
+  expect(assignments[0]).toMatchObject({ sourceName: "book.docx", text: lesson });
+  expect(failedLinks).toMatchObject([{ isTemporary: true }]);
+  expect(mocks.read).not.toHaveBeenCalled();
 });

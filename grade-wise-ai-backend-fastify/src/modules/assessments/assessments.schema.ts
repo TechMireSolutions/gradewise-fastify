@@ -10,7 +10,7 @@ import {
   type BlockMarking,
   type BlockSettings,
 } from "../../db/schema.js";
-import { hasTwoDecimals } from "../../schemas/common.js";
+import { hasTwoDecimals, IdParamSchema } from "../../schemas/common.js";
 import { MarkingSchema, markingFitsType } from "./marking.js";
 import { findQuestionType, maxSecondsOf } from "./question-types/index.js";
 import { checkPassages, MAX_BLOCKS, PageNumberSchema, PaperPassagesSchema, PassagePositionSchema, PassagesSchema, PassageTextSchema } from "./passages.schema.js";
@@ -127,6 +127,18 @@ const SourceLinksSchema = z
   .array(SourceLinkSchema)
   .max(MAX_SOURCE_LINKS, `An assessment can have at most ${MAX_SOURCE_LINKS} links`)
   .transform((links) => [...new Set(links)]);
+
+export const SourceParamSchema = IdParamSchema.extend({ sourceId: z.coerce.number().int().positive() });
+
+export const SourcePartsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  show: z.enum(["all", "used", "left_out"]).default("all"),
+});
+
+export const SourceChoicesSchema = z.object({
+  partIds: z.array(z.number().int().min(0)).min(1).max(5_000),
+  use: z.boolean(),
+});
 
 export const CheckLinkSchema = z.object({ url: z.string().trim().min(1).max(2_000) });
 

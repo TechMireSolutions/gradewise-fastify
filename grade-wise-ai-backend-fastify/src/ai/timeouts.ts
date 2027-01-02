@@ -13,3 +13,6 @@ export const AI_TIMEOUTS_MS: Record<PurposeType, { call: number; giveUpAfter: nu
 };
 
 export const AI_KEY_TEST_TIMEOUT_MS = 20_000;
+
+/** Writing down twenty minutes of speech. Nobody waits for it. */
+export const RECORDING_TIMEOUTS_MS = { section: 10 * 60_000, upload: 30 * 60_000, processing: 15 * 60_000 };

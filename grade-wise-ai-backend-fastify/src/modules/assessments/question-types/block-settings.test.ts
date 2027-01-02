@@ -154,7 +154,7 @@ describe("extra items in matching", () => {
 it("tells the AI the thinking level", () => {
   const promptFor = (extra: Partial<QuestionBlockLike>) => {
     const block = blockOf("short_answer", {}, extra);
-    return buildQuestionPrompt({ title: "Cells", requests: [{ index: 0, block }], language: "en" }).prompt;
+    return buildQuestionPrompt({ title: "Cells", requests: [{ index: 0, place: 0, block }], language: "en" }).prompt;
   };
   expect(promptFor({ thinkingLevel: "application", difficulty: "hard" })).toMatch(/Difficulty: hard\n\s*Thinking level: application \(/);
   expect(promptFor({ difficulty: "hard" })).not.toContain("Thinking level");

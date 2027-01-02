@@ -13,7 +13,7 @@ vi.mock("../../lib/redis.js", () => ({
   getRedis: () => ({ get: async (key: string) => mocks.redis.get(key) ?? null, set: async (key: string, value: string) => mocks.redis.set(key, value) }),
 }));
 
-import { MAX_PAGES_AT_ONCE, readPagePictures, readPictureReply } from "./page-pictures.js";
+import { MAX_PAGES_AT_ONCE, openPhoto, readPagePictures, readPictureReply } from "./page-pictures.js";
 
 const PICTURE = (n: number) => new Uint8Array([n]);
 const pagesTo = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
@@ -93,5 +93,21 @@ describe("readPagePictures", () => {
     expect(first.texts.size).toBe(MAX_PAGES_AT_ONCE);
     expect(Math.max(...first.texts.keys())).toBeGreaterThan(95);
     expect(await readPagePictures(buffer, pagesTo(100), { askAi: true })).toMatchObject({ texts: { size: 100 } });
+  });
+
+  it("reads a whole book at once when nobody is waiting, and stores it in between", async () => {
+    const onProgress = vi.fn();
+    const book = await readPagePictures(newFile(), pagesTo(170), { askAi: true, isBackground: true, onProgress });
+    expect(book).toMatchObject({ texts: { size: 170 } });
+    expect(book.unreadReason).toBeUndefined();
+    expect(onProgress).toHaveBeenCalledTimes(3);
+    expect(onProgress).toHaveBeenLastCalledWith(1);
+  });
+
+  it("sends a photo as it is", async () => {
+    const photo = newFile();
+    const { texts } = await readPagePictures(photo, [1], { askAi: true }, openPhoto);
+    expect(texts.get(1)).toBe(`صفحہ ${photo[0]}`);
+    expect(mocks.draw).not.toHaveBeenCalled();
   });
 });

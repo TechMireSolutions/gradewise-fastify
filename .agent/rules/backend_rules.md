@@ -58,7 +58,7 @@ trigger: glob
 - Multi-table writes use `db.transaction()`. Changes to accounts, AI keys and institutes call `logActivity(trx, …)` in the same transaction.
 - `numeric` columns come back as strings: wrap in `Number()` before math.
 - Combine dashboard counts and averages with conditional aggregation (`count(case when … then 1 end)`) instead of sequential queries.
-- No pgvector, embeddings or file storage. Source links live in `assessments.external_links` and are fetched at generation time.
+- No pgvector, embeddings or file storage. Source links live in `assessments.external_links`, and what was read from them in `assessment_sources`. Its `content` can be a whole book: select only the columns you need (`loadSourceDetails`).
 
 ## AI
 
@@ -69,6 +69,8 @@ trigger: glob
 - Emails are sent only through `utils/email.ts`, which logs why one failed, without the address or the link. `getEmailStatus()` reports whether the mail account accepts the login, for `/api/health` and the System page. Replies to people stay neutral, so nobody learns who has an account. The account comes from `getMailAccount()` (`config/mail-account.ts`): the one the super admin saved in the dashboard, else `EMAIL_USER` and `EMAIL_PASS`. It is saved only when Gmail accepts it.
 - Invitation emails go through `queue/invitations.ts` (ids only, one a second, `invitationsPerDay` of the settings), so they cannot use up the mail account that password resets need.
 - Exams that open soon are written by `queue/exam-preparation.ts`, in its own queue so that students who press Start never wait behind it.
+- Sources are read by `queue/source-reading.ts`: one queue for files and pages, one for recordings (one at a time, because they take minutes and fill the disk). A sweep every five minutes finds what was forgotten. Without Redis or `USE_ASYNC_JOBS`, the API reads them itself.
+- Downloads from links go through `utils/safe-url.ts`, which checks every address and redirect: `safeFetchFile` for files in memory, `safeDownload` for large ones on disk.
 - Long AI work goes through BullMQ when `USE_ASYNC_JOBS=true`, with a synchronous fallback when Redis is unavailable.
 
 ## Tests

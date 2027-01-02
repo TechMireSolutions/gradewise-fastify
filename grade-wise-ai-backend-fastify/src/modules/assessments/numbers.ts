@@ -1,12 +1,11 @@
 /** Reads numbers as people and models write them, and works out simple calculations. */
+import { toLatinDigits } from "../../utils/digits.js";
 
 const SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 
 /** Urdu, Arabic and Persian digits, other minus signs and raised digits, in plain characters. */
 const toPlainCharacters = (text: string): string =>
-  text
-    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/[\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+  toLatinDigits(text)
     .replace(/\u066B/g, ".")
     .replace(/[\u2212\u2013\u2014]/g, "-")
     .replace(/([⁺⁻]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, sign: string, digits: string) =>

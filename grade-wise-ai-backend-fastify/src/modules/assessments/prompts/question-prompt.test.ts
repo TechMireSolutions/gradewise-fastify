@@ -15,8 +15,8 @@ const page = (pageNumber: number, extra: Partial<SourcePage> = {}): SourcePage =
 
 const build = (blocks: QuestionBlockLike[], extra: Partial<QuestionPromptInput> = {}, pages: SourcePage[] = []) => {
   const requests = blocks
-    .flatMap((block) => Array.from({ length: block.questionCount }, () => block))
-    .map((block, index) => ({ index, block, page: pages[index] }));
+    .flatMap((block) => Array.from({ length: block.questionCount }, (_, place) => ({ block, place })))
+    .map((slot, index) => ({ ...slot, index, page: pages[index] }));
   return buildQuestionPrompt({ title: "Cells", instructions: "Be fair", language: "en", requests, ...extra });
 };
 const exampleOf = (prompt: string) =>
@@ -69,7 +69,7 @@ describe("the question prompt", () => {
   });
 
   it("does not ask for a mix of difficulties in one question", () => {
-    expect(build([{ ...mcq, difficulty: "mixed" }]).prompt).toContain("Difficulty: mixed");
+    expect(build([{ ...mcq, difficulty: "mixed" }]).prompt).toMatch(/Difficulty: Q1 easy \(.*\), Q2 hard \(/);
     expect(build([{ ...mcq, difficulty: "mixed", questionCount: 1 }]).prompt).not.toContain("Difficulty");
   });
 
@@ -85,8 +85,8 @@ describe("the question prompt", () => {
       title: "T",
       language: "en",
       requests: [
-        { index: 0, block: mcq, page: first },
-        { index: 1, block: mcq, page: first, connectWith: second },
+        { index: 0, place: 0, block: mcq, page: first },
+        { index: 1, place: 1, block: mcq, page: first, connectWith: second },
       ],
     });
     expect(prompt.match(/Book: Book/g)).toHaveLength(1);
@@ -98,7 +98,7 @@ describe("the question prompt", () => {
     const connected = buildQuestionPrompt({
       title: "T",
       language: "en",
-      requests: [{ index: 0, block: mcq, page: first, connectWith: "chapter_map" }],
+      requests: [{ index: 0, place: 0, block: mcq, page: first, connectWith: "chapter_map" }],
     });
     expect(connected.prompt).toContain("- 1: Start");
   });
@@ -108,7 +108,7 @@ describe("the question prompt", () => {
     expect(prompt.match(/<\/source>/g)).toHaveLength(1);
   });
 
-  it.each([["en", 3_700], ["ur", 3_800], ["ar", 3_800], ["fa", 3_800], ["all", 7_200]])(
+  it.each([["en", 4_000], ["ur", 4_100], ["ar", 4_100], ["fa", 4_100], ["all", 7_450]])(
     "stays short, because every exam pays for it (%s)",
     (language, limit) => {
       const blocks = TYPES.map((questionType) => ({ questionType, questionCount: 2 }));
@@ -116,6 +116,46 @@ describe("the question prompt", () => {
       expect(system.length + prompt.length).toBeLessThan(limit);
     }
   );
+
+  it("goes from easy to hard over the whole block, in whichever call a question is written", () => {
+    const block: QuestionBlockLike = { ...mcq, questionCount: 25, difficulty: "mixed", thinkingLevel: "understanding" };
+    const write = (from: number, to: number) =>
+      buildQuestionPrompt({ title: "T", language: "ur", totalQuestions: 25, requests: Array.from({ length: to - from + 1 }, (_, i) => ({ index: from + i - 1, place: from + i - 1, block })) }).prompt;
+    expect(write(1, 10)).toContain("Difficulty: Q1–Q6 easy, Q7–Q10 medium\n");
+    expect(write(21, 25)).toContain("- Q21–Q25 (of Q1–Q25): multiple_choice");
+    expect(write(21, 25)).toContain("Difficulty: hard\n");
+    // Asked for again, alone.
+    expect(write(12, 12)).toContain("Difficulty: medium\n");
+  });
+
+  it("tells each part how to follow numbers that are for the whole exam", () => {
+    const numbers = "An exact number";
+    expect(build([mcq], { totalQuestions: 40 }, [page(1), page(2)]).prompt).toContain(numbers);
+    expect(build([mcq], { totalQuestions: 40, instructions: "" }).prompt).not.toContain(numbers);
+    expect(build([mcq], {}).prompt).not.toContain(numbers);
+  });
+
+  it("names the questions that a topic is asked for, and lists a shared source for both of its questions", () => {
+    const [first, second] = [page(1), page(2)];
+    const { prompt } = buildQuestionPrompt({
+      title: "Clone of Clone of Cells",
+      language: "en",
+      requests: [
+        { index: 0, place: 0, block: mcq, page: first, topic: "Osmosis" },
+        { index: 1, place: 1, block: mcq, page: second, connectWith: first },
+      ],
+    });
+    expect(prompt).toContain("  Q1 must be about: Osmosis");
+    expect(prompt).toContain('<source id="S1" for="Q1–Q2">');
+    expect(prompt).toContain('Title: "Cells"');
+  });
+
+  it("ranks the chosen difficulty above the general instructions, and lets verses stay as they are", () => {
+    const { system } = build([mcq], { language: "ur" });
+    expect(system).toMatch(/4\. Their difficulty and thinking level\. 5\. Instructions for the whole exam/);
+    expect(system).toContain("copied letter by letter from the source");
+    expect(system).toContain("or they only name topics");
+  });
 
   it("says so when it is one part of a longer exam", () => {
     expect(build([mcq], { totalQuestions: 40 }).prompt).toContain("one part of an exam of 40 questions");

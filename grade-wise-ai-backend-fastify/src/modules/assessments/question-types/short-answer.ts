@@ -1,5 +1,5 @@
 import type { QuestionTypeDefinition } from "./types.js";
-import { combineWritten, readWritten } from "./written-answer.js";
+import { combineWritten, completeWritten, hideOptions, readWritten } from "./written-answer.js";
 
 export const shortAnswer = {
   settingsName: "shortAnswer",
@@ -20,6 +20,8 @@ export const shortAnswer = {
     },
   }),
 
+  complete: completeWritten,
   read: readWritten,
   combine: combineWritten,
+  toStudentOptions: hideOptions,
 } as const satisfies QuestionTypeDefinition;

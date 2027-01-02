@@ -7,10 +7,14 @@ import { type PageCoverage, type PageRange, type SourcePage, assignPagesToBlocks
 import { toParagraphs } from "./passage-excerpts.js";
 import type { Passage } from "../../db/schema.js";
 import { splitWebPage } from "./content-chunks.js";
-import { MAX_PAGES_AT_ONCE, type UnreadReason } from "./page-pictures.js";
+import type { UnreadReason } from "./page-pictures.js";
 import { getExternalBookIdentity } from "./book-identity.service.js";
+import { type QuestionFocus, findContentFocus } from "./instruction-focus.js";
 import { runWithConcurrency } from "../../utils/concurrency.js";
-import { type FailedLink, type SourceContent, readSourceLinkForExam, toFailedLink } from "./source-links.js";
+import type { SourceContent } from "./source-content.js";
+import { type FailedLink, toFailedLink } from "./source-failures.js";
+import { readSourceLinkForExam } from "./source-links.js";
+import { loadStoredSources } from "./source-store.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import { errorMessage } from "../../utils/errors.js";
 import { formatRuns } from "../../utils/number-runs.js";
@@ -22,6 +26,8 @@ export interface AssessmentContext {
   coverage: PageCoverage;
   /** The part of a page each question is written from, in question order. Empty without readable links. */
   assignments: SourcePage[];
+  /** What the instructions ask of each of these questions. */
+  focus: QuestionFocus[];
   /** For each passage, the texts it may be taken from. */
   passageTexts: string[][];
   /** Links that could not be read, for the instructor. */
@@ -50,19 +56,19 @@ function readForPassage(content: SourceContent, range: PageRange): string {
 
 const UNREAD_HINTS: Record<UnreadReason, string> = {
   no_reader: "The AI can read them from pictures, but that needs a Gemini, OpenAI, Claude or Mistral key.",
-  failed: "The AI could not read them from pictures just now. Try again in a few minutes.",
-  too_many: `The AI reads at most ${MAX_PAGES_AT_ONCE} of them from pictures at a time. Link to single chapters, or come back later to have more of them read.`,
+  failed: "The AI could not read them from pictures just now. Have this source read again in a few minutes.",
+  too_many: "These are more than the AI reads from pictures. Link to single chapters instead.",
   not_asked: "",
 };
 
-/** Tells the instructor which pages no question can come from, because their letters are damaged in the file. */
+/** Tells the instructor which pages no question can come from, because they have no readable text. */
 function describeUnreadPages(content: SourceContent): string[] {
   if (content.type === "text" || content.unreadPages.length === 0) return [];
   const { name, unreadPages, unreadReason = "failed" } = content;
   const count = unreadPages.length;
   return [
-    `“${name}”: the letters of ${count === 1 ? "page" : `${count} pages:`} ${formatRuns(unreadPages)} are damaged in the file, ` +
-      `so no question comes from ${count === 1 ? "it" : "them"}. ${UNREAD_HINTS[unreadReason]}`,
+    `“${name}”: ${count === 1 ? "page" : "pages"} ${formatRuns(unreadPages)} ${count === 1 ? "is a picture or has" : "are pictures or have"} ` +
+      `damaged letters, so no question comes from ${count === 1 ? "it" : "them"}. ${UNREAD_HINTS[unreadReason]}`,
   ];
 }
 
@@ -83,11 +89,12 @@ function findPassageTexts(contents: SourceContent[], passages: ReadonlyArray<Pag
 /**
  * Collects reference material for an assessment. The pages of every linked PDF
  * and the parts of every web page join one pool, and distinct ones are drawn
- * from it at random, within each block's page range.
+ * from it at random, within each block's page range and the topics that the
+ * instructions ask for.
  */
 export async function gatherAssessmentContext(
   assessmentId: number,
-  allBlocks: Array<PageRange & { questionCount: number; passage?: number | null }>,
+  allBlocks: Array<PageRange & { questionCount: number; passage?: number | null; instructions?: string | null }>,
   ephemeralProvider?: EphemeralProviderConfig,
   passages: ReadonlyArray<PageRange & Pick<Passage, "source">> = []
 ): Promise<AssessmentContext> {
@@ -95,15 +102,23 @@ export async function gatherAssessmentContext(
   const needsLinks = blocks.length > 0 || passages.some(({ source }) => source !== "pasted");
   // External links stored on the assessment: Drive PDFs join the page pool.
   const [assessmentData] = await db
-    .select({ externalLinks: assessments.externalLinks })
+    .select({ externalLinks: assessments.externalLinks, prompt: assessments.prompt })
     .from(assessments)
     .where(eq(assessments.id, assessmentId))
     .limit(1);
 
   const links = needsLinks ? (assessmentData?.externalLinks ?? []) : [];
+  const stored = links.length > 0 ? await loadStoredSources(assessmentId) : new Map<string, never>();
   const contents: Array<SourceContent | null> = links.map(() => null);
   const failures: Array<FailedLink | null> = links.map(() => null);
   await runWithConcurrency(links, LINKS_READ_AT_ONCE, async (url, index) => {
+    const source = stored.get(url);
+    if (source) {
+      if ("content" in source) contents[index] = source.content;
+      else failures[index] = source.failed;
+      return;
+    }
+    // Saved before sources were stored: it is read now.
     try {
       contents[index] = await readSourceLinkForExam(url, ephemeralProvider);
     } catch (error) {
@@ -116,13 +131,15 @@ export async function gatherAssessmentContext(
   const readable = contents.filter((content) => content !== null);
   // Learning about a book costs an AI call, and only questions of their own need it.
   const sources = blocks.length > 0 ? await Promise.all(readable.map((content) => toSourcePages(content, ephemeralProvider))) : [];
-  const { assignments, coverage } = assignPagesToBlocks(sources.flat(), blocks);
+  const pages = sources.flat().filter(({ text }) => text.trim());
+  const { wishes, questions: focus, warning: focusWarning } = await findContentFocus(pages, blocks, assessmentData?.prompt, ephemeralProvider);
+  const { assignments, coverage } = assignPagesToBlocks(pages, blocks, Math.random, wishes);
   const { passageTexts, warnings: passageWarnings } = findPassageTexts(readable, passages);
-  const warnings = [...passageWarnings, ...readable.flatMap(describeUnreadPages)];
+  const warnings = [...(focusWarning ? [focusWarning] : []), ...passageWarnings, ...readable.flatMap(describeUnreadPages)];
   if (warnings.length > 0) coverage.warning = [coverage.warning, ...warnings].filter(Boolean).join(" ");
   if (coverage.warning) {
     console.warn(`[PageSelection] Assessment ${assessmentId}: ${coverage.warning}`);
   }
 
-  return { coverage, assignments, passageTexts, failedLinks };
+  return { coverage, assignments, focus, passageTexts, failedLinks };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { finishQuestion, isAsAsked, isUsable, matchReplies } from "./question-checks.js";
 
 const block = (questionType: string, extra = {}) => ({ questionType, questionCount: 1, ...extra });
-const request = (index: number, questionType = "short_answer") => ({ index, block: block(questionType) });
+const request = (index: number, questionType = "short_answer") => ({ index, place: index, block: block(questionType) });
 
 describe("matchReplies", () => {
   const reply = (id: unknown, question_type = "short_answer") => ({ id, question_type });

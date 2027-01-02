@@ -18,7 +18,7 @@ describe("long answers", () => {
   });
 
   it("tell the AI how long the answer may be", () => {
-    const { prompt } = buildQuestionPrompt({ title: "Biology", language: "en", requests: [{ index: 0, block }] });
+    const { prompt } = buildQuestionPrompt({ title: "Biology", language: "en", requests: [{ index: 0, place: 0, block }] });
     expect(prompt).toContain("answered in at most 800 words");
   });
 

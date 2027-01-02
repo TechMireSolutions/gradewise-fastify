@@ -10,7 +10,7 @@ vi.mock("./assessments-common.js", () => ({
   ],
 }));
 vi.mock("./source-context.js", () => ({
-  gatherAssessmentContext: async () => ({ assignments: [{ pageNumber: 1, text: "Cells are small.", isWebPage: true }], failedLinks: [] }),
+  gatherAssessmentContext: async () => ({ assignments: [{ pageNumber: 1, text: "Cells are small.", isWebPage: true }], focus: [{}], failedLinks: [] }),
 }));
 vi.mock("../config/byok.service.js", () => ({ getInstructorEphemeralProvider: mocks.provider }));
 vi.mock("../../ai/generate.js", async (importOriginal) => ({
@@ -27,7 +27,7 @@ const answer = (...texts: string[]) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.load.mockResolvedValue({ id: 1, instructorId: 9, prompt: "Biology" });
+  mocks.load.mockResolvedValue({ id: 1, instructorId: 9, title: "Cells", prompt: "Biology" });
   mocks.provider.mockResolvedValue(null);
 });
 

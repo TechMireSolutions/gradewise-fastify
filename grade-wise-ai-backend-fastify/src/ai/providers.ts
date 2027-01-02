@@ -116,6 +116,17 @@ async function getPictureProviders(): Promise<ProviderInstance[]> {
 
 export const hasPictureProvider = async (): Promise<boolean> => (await getPictureProviders()).length > 0;
 
+/** Only Gemini can listen and watch, through calls of its own. Without a PDF key its text key does it. */
+export async function getGeminiAccess(): Promise<Array<{ apiKey: string; model: string }>> {
+  const configs = await getConfigs();
+  for (const purpose of ["pdf", "text"] as const) {
+    const model = normalizeProviderModel("gemini", readSetting(configs, purpose, "gemini", "MODEL") || AI_DEFAULT_MODELS.gemini);
+    const keys = splitKeyList(readSetting(configs, purpose, "gemini", "KEYS"));
+    if (keys.length > 0) return keys.map((key) => ({ apiKey: decryptSecret(key), model }));
+  }
+  return [];
+}
+
 const POOLS: Record<PurposeType, () => Promise<ProviderInstance[]>> = {
   text: getTextProviders,
   grading: getGradingProviders,

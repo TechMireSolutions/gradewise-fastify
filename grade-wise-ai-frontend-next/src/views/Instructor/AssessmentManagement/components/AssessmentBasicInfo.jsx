@@ -2,8 +2,6 @@
 
 import { detectUrdu } from "@/utils/translations.js";
 import { formatDateTime } from "@/utils/formatDate.js";
-import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
 
 const NO_LIMIT = "No limit";
 
@@ -19,7 +17,7 @@ function describeTimes(assessment) {
   ].filter(Boolean);
 }
 
-/** The AI instructions, the links and the times. The title is that of the page. */
+/** The AI instructions and the times. The title is that of the page. */
 export default function AssessmentBasicInfo({ assessment }) {
   if (!assessment) return null;
 
@@ -31,25 +29,6 @@ export default function AssessmentBasicInfo({ assessment }) {
           <p dir="auto" lang={detectUrdu(assessment.prompt)} className="mt-2 max-w-prose whitespace-pre-line break-words leading-relaxed text-secondary-foreground">
             {assessment.prompt}
           </p>
-        </section>
-      )}
-      {assessment.external_links?.length > 0 && (
-        <section>
-          <h2 className="text-lg font-semibold text-foreground">Resource Links</h2>
-          <ul className="mt-1">
-            {assessment.external_links.map((link) => (
-              <li key={link}>
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn("inline-flex min-h-11 items-center rounded-lg text-sm font-medium break-all text-primary underline-offset-2 hover:underline", focusRing)}
-                >
-                  {link}
-                </a>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
       <section>

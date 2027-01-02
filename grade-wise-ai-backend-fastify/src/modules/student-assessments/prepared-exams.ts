@@ -15,6 +15,7 @@ import { isAsyncJobsRequested } from "../../config/env.js";
 import { LANGUAGE_CODES } from "../../constants/languages.js";
 import { isRedisEnabled } from "../../lib/redis.js";
 import { loadQuestionBlocks } from "../assessments/assessments-common.js";
+import { hasUnreadSources, loadSourceVersions } from "../assessments/source-store.js";
 import { loadPassages } from "../assessments/passages.service.js";
 import { hasNotStarted } from "../assessments/assessments-enrollment.service.js";
 import { getExamFingerprint } from "./exam-fingerprint.js";
@@ -37,7 +38,9 @@ export type PreparationJob = { assessmentId: number; studentId: number };
 
 async function loadFingerprint(assessmentId: number): Promise<string | null> {
   const [assessment] = await db.select().from(assessments).where(eq(assessments.id, assessmentId)).limit(1);
-  return assessment ? getExamFingerprint(assessment, await loadQuestionBlocks(assessmentId), await loadPassages(assessmentId)) : null;
+  if (!assessment) return null;
+  const blocks = await loadQuestionBlocks(assessmentId);
+  return getExamFingerprint(assessment, blocks, await loadPassages(assessmentId), await loadSourceVersions(assessmentId));
 }
 
 /** Students whose exam opens soon and is not written yet. The owner is left out: they are always enrolled. */
@@ -58,6 +61,8 @@ export async function findExamsToPrepare(now = new Date()): Promise<PreparationJ
 
   const jobs: PreparationJob[] = [];
   for (const { id } of due) {
+    // They would be written again as soon as the last source is ready.
+    if (await hasUnreadSources(id)) continue;
     const fingerprint = (await loadFingerprint(id)) ?? "";
     const missing = await db
       .select({ assessmentId: enrollments.assessmentId, studentId: enrollments.studentId })
@@ -180,11 +185,9 @@ export async function countPreparedExams(
 ): Promise<number | null> {
   const opensIn = (assessment.opensAt?.getTime() ?? 0) - now;
   if (opensIn <= 0 || opensIn > PREPARE_AHEAD_MS || !isAsyncJobsRequested() || !isRedisEnabled()) return null;
+  const fingerprint = getExamFingerprint(assessment, blocks, passages, await loadSourceVersions(assessment.id));
   return db.$count(
     preparedExams,
-    and(
-      eq(preparedExams.assessmentId, assessment.id),
-      eq(preparedExams.fingerprint, getExamFingerprint(assessment, blocks, passages))
-    )
+    and(eq(preparedExams.assessmentId, assessment.id), eq(preparedExams.fingerprint, fingerprint))
   );
 }

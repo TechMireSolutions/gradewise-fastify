@@ -33,6 +33,23 @@ export const checkLinkApi = (url) =>
   apiClient.post("/assessments/check-link", { url }, { timeout: 60_000 });
 
 /* =========================
+   Sources: what was read from the links
+========================= */
+
+export const fetchSourcesApi = (assessmentId) => apiClient.get(`/assessments/${assessmentId}/sources`);
+
+/** `params`: `page`, and `show` as "all", "used" or "left_out". */
+export const fetchSourcePartsApi = (assessmentId, sourceId, params) =>
+  apiClient.get(`/assessments/${assessmentId}/sources/${sourceId}/parts`, { params });
+
+/** Uses the parts in exams, or leaves them out. */
+export const chooseSourcePartsApi = (assessmentId, sourceId, partIds, use) =>
+  apiClient.put(`/assessments/${assessmentId}/sources/${sourceId}/choices`, { partIds, use });
+
+export const readSourceAgainApi = (assessmentId, sourceId) =>
+  apiClient.post(`/assessments/${assessmentId}/sources/${sourceId}/read-again`);
+
+/* =========================
    My templates and draft
 ========================= */
 

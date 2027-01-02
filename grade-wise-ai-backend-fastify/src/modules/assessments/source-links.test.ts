@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../../utils/errors.js";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), pages: vi.fn(), pictures: vi.fn() }));
-vi.mock("./page-pictures.js", () => ({ readPagePictures: mocks.pictures }));
+vi.mock("./page-pictures.js", () => ({ readPagePictures: mocks.pictures, openPhoto: "photo" }));
 vi.mock("../../utils/safe-url.js", () => ({ safeFetchFile: mocks.fetch }));
 vi.mock("pdf-parse", () => ({
   PDFParse: class {
@@ -31,6 +31,7 @@ describe("checkSourceLink", () => {
     expect(check).toEqual({
       ok: true,
       type: "pages",
+      kind: "pdf",
       name: "My Book.pdf",
       pageCount: 3,
       readablePages: 2,
@@ -44,7 +45,7 @@ describe("checkSourceLink", () => {
     mocks.fetch.mockResolvedValue(file("%PDF-1.7", "application/pdf", 'attachment; filename="Notes.pdf"'));
     mocks.pages.mockResolvedValue({ pages: [{ text: "a" }] });
     const check = await checkSourceLink("https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit");
-    expect(check).toMatchObject({ ok: true, name: "Notes.pdf", pageCount: 1 });
+    expect(check).toMatchObject({ ok: true, kind: "google_doc", name: "Notes.pdf", pageCount: 1 });
   });
 
   it("names a web page by its title, and never returns its text", async () => {
@@ -52,6 +53,7 @@ describe("checkSourceLink", () => {
     expect(await checkSourceLink("https://site.example/")).toEqual({
       ok: true,
       type: "text",
+      kind: "web_page",
       name: "Cells & tissue",
       analysis: { parts: 1, words: 33, terms: 0, facts: 0, reasons: 0 },
     });
@@ -68,7 +70,8 @@ describe("checkSourceLink", () => {
 
   it.each([
     ["https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp", "folder"],
-    ["https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOp/edit", "unsupported"],
+    ["https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOp/viewform", "unsupported"],
+    ["https://www.youtube.com/@school", "unsupported"],
     ["not a link", "invalid"],
   ])("refuses %s without downloading anything", async (url, reason) => {
     expect(await checkSourceLink(url)).toMatchObject({ ok: false, reason, isTemporary: false });
@@ -88,8 +91,30 @@ describe("checkSourceLink", () => {
   it("does not accept an empty page or another kind of file", async () => {
     mocks.fetch.mockResolvedValueOnce(file("<div id=root></div>", "text/html"));
     expect(await checkSourceLink("https://site.example/")).toMatchObject({ ok: false, reason: "no_text" });
-    mocks.fetch.mockResolvedValueOnce(file("PNG", "image/png"));
+    // Whatever the website says, this is no text.
+    mocks.fetch.mockResolvedValueOnce(file(Buffer.from([1, 0, 2, 0, 3]), "text/html"));
     expect(await checkSourceLink("https://site.example/")).toMatchObject({ ok: false, reason: "unsupported" });
+    mocks.fetch.mockResolvedValueOnce(file(Buffer.from("\xd0\xcf\x11\xe0", "latin1"), "application/msword"));
+    expect(await checkSourceLink("https://site.example/")).toMatchObject({ ok: false, message: expect.stringContaining(".docx") });
+  });
+
+  it("does not take the page that refuses programs for a lesson", async () => {
+    mocks.fetch.mockResolvedValue(file(`<title>Client Challenge</title><p>${"A required part of this site couldn’t load. ".repeat(4)}</p>`, "text/html"));
+    expect(await checkSourceLink("https://site.example/")).toMatchObject({ ok: false, reason: "private" });
+  });
+
+  it("recognises a recording without loading or hearing it", async () => {
+    mocks.fetch.mockResolvedValue({ ...file("ID3", "application/octet-stream", 'attachment; filename="lesson.mp3"'), isPartial: true, size: 90_000_000 });
+    expect(await checkSourceLink("https://site.example/a")).toEqual({ ok: true, type: "recording", kind: "recording", name: "lesson.mp3" });
+    await expect(readSourceLink("https://site.example/a", { askAi: true })).rejects.toMatchObject({ code: "RECORDING_NOT_READ" });
+  });
+
+  it("knows the title and the length of a public video, and refuses a private one", async () => {
+    mocks.fetch.mockResolvedValueOnce(file('{"title":"Cells"}', "application/json"));
+    mocks.fetch.mockResolvedValueOnce(file('{"lengthSeconds":"1119"}', "text/html"));
+    expect(await checkSourceLink("https://youtu.be/aircAruvnKk")).toEqual({ ok: true, type: "recording", kind: "recording", name: "Cells", minutes: 19 });
+    mocks.fetch.mockRejectedValue(new AppError("URL_PRIVATE", "raw"));
+    expect(await checkSourceLink("https://youtu.be/aircAruvnKk")).toMatchObject({ ok: false, message: expect.stringContaining("public YouTube videos") });
   });
 });
 
@@ -144,5 +169,31 @@ describe("pages with damaged letters", () => {
     open("Good page", "سورہ عصر میں اللہ نے زمانے کی قسم کھائی ہے۔");
     expect(await readSourceLinkForExam("https://site.example/good.pdf")).toMatchObject({ unreadPages: [] });
     expect(mocks.pictures).not.toHaveBeenCalled();
+  });
+});
+
+describe("scans and photos", () => {
+  it("are read from pictures, and a scan in between only when nobody is waiting", async () => {
+    mocks.fetch.mockResolvedValue(file("%PDF-1.7", "application/pdf"));
+    mocks.pages.mockResolvedValue({ pages: [{ text: "Typed page" }, { text: "" }] });
+    mocks.pictures.mockResolvedValue({ texts: new Map([[2, "Scanned page"]]) });
+    expect(await readSourceLink("https://site.example/a.pdf", { askAi: true })).toMatchObject({ pages: ["Typed page", ""], unreadPages: [] });
+    expect(mocks.pictures).not.toHaveBeenCalled();
+    expect(await readSourceLink("https://site.example/a.pdf", { askAi: true, isBackground: true })).toMatchObject({ pages: ["Typed page", "Scanned page"] });
+  });
+
+  it("cost nothing in a link check, which says that AI is needed", async () => {
+    mocks.fetch.mockResolvedValue(file("%PDF-1.7", "application/pdf"));
+    mocks.pages.mockResolvedValue({ pages: [{ text: "" }, { text: " " }] });
+    mocks.pictures.mockResolvedValue({ texts: new Map(), unreadReason: "not_asked" });
+    expect(await checkSourceLink("https://site.example/scan.pdf")).toMatchObject({ ok: true, pageCount: 2, readablePages: 0, picturePages: 2 });
+  });
+
+  it("explain which key is missing", async () => {
+    mocks.fetch.mockResolvedValue(file(Buffer.from("\xff\xd8\xff", "latin1"), "image/jpeg"));
+    mocks.pictures.mockResolvedValue({ texts: new Map(), unreadReason: "no_reader" });
+    await expect(readSourceLink("https://site.example/page.jpg", { askAi: true })).rejects.toMatchObject({ code: "PDF_NO_TEXT" });
+    mocks.pictures.mockResolvedValue({ texts: new Map([[1, "Photographed page"]]) });
+    expect(await readSourceLink("https://site.example/page.jpg", { askAi: true })).toMatchObject({ kind: "picture", pages: ["Photographed page"] });
   });
 });

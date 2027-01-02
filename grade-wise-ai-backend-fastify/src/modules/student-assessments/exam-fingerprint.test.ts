@@ -37,3 +37,11 @@ it("throws away exams that were prepared from badly read links, and no others", 
   const links = ["https://a.example/book.pdf"];
   expect(getExamFingerprint({ ...exam, externalLinks: links }, [], [])).not.toBe(withoutVersion(links));
 });
+
+it("changes when a source is read or changed, but not for links without stored text", () => {
+  const linked = { ...exam, externalLinks: ["https://a.example/book.pdf"] };
+  const before = getExamFingerprint(linked, [], []);
+  expect(getExamFingerprint(linked, [], [], [])).toBe(before);
+  expect(getExamFingerprint(linked, [], [], ["a"])).not.toBe(before);
+  expect(getExamFingerprint(linked, [], [], ["a"])).not.toBe(getExamFingerprint(linked, [], [], ["b"]));
+});

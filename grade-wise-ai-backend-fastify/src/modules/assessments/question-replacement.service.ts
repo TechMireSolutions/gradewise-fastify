@@ -9,8 +9,7 @@ import { explainNothingToWriteFrom, hasSomethingToWriteFrom } from "./exam-sourc
 import { writeQuestions } from "./question-writer.js";
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
 import type { QuestionBlockLike } from "./question-types/types.js";
-import { gatherAssessmentContext } from "./source-context.js";
-import type { SourcePage } from "./source-pages.js";
+import { type AssessmentContext, gatherAssessmentContext } from "./source-context.js";
 
 /** Writes one new question of the asked type that is not among `existing`. */
 export async function replaceQuestionService(
@@ -32,11 +31,11 @@ export async function replaceQuestionService(
     passage: passage ? 0 : null,
   };
 
-  const page = passage ? undefined : await pickPage(assessment, block, { existing, provider });
+  const source = passage ? undefined : await pickSource(assessment, block, { existing, provider });
   const { questions, error } = await writeQuestions({
     assessment,
     blocks: [block],
-    context: { assignments: page ? [page] : [] },
+    context: source ?? { assignments: [] },
     language,
     passages: passage && [passage],
     ephemeralProvider: provider,
@@ -49,16 +48,17 @@ export async function replaceQuestionService(
   return normalizeQuestionsForBlocks(questions, [block])[0] as object;
 }
 
-/** A page for the new question, or none when it is written from the instructions. */
-async function pickPage(
+/** A page for the new question and what it has to follow, or nothing when it is written from the instructions. */
+async function pickSource(
   assessment: Assessment,
   block: QuestionBlockLike,
   { existing, provider }: { existing: string[]; provider: EphemeralProviderConfig | undefined }
-): Promise<SourcePage | undefined> {
+): Promise<Pick<AssessmentContext, "assignments" | "focus">> {
   // The sources are spread over as many questions as the paper has, and a random
   // share of them is used, so that asking twice does not ask about the same page.
   const shares = Math.max(1, existing.length);
   const context = await gatherAssessmentContext(assessment.id, [{ ...block, questionCount: shares }], provider);
   if (!hasSomethingToWriteFrom(assessment, [block], context)) throw explainNothingToWriteFrom(context);
-  return context.assignments[Math.floor(Math.random() * context.assignments.length)];
+  const place = Math.floor(Math.random() * context.assignments.length);
+  return { assignments: context.assignments.slice(place, place + 1), focus: context.focus.slice(place, place + 1) };
 }

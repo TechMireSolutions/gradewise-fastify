@@ -122,8 +122,8 @@ describe.each(TYPES)("%s", (type) => {
         title: "Exam",
         language,
         requests: [
-          { index: 0, block: block(type, { difficulty: "hard", numOptions: 5, leftCount: 3 }) },
-          { index: 1, block: block(type, { positiveMarks: 4, marking: type === "short_answer" ? MARKINGS["criteria"] : null }) },
+          { index: 0, place: 0, block: block(type, { difficulty: "hard", numOptions: 5, leftCount: 3 }) },
+          { index: 1, place: 1, block: block(type, { positiveMarks: 4, marking: type === "short_answer" ? MARKINGS["criteria"] : null }) },
         ],
       }).prompt
     );

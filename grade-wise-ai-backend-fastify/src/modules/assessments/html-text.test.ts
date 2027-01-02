@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlTitle, htmlToText } from "./html-text.js";
+import { htmlTitle, htmlToText, isBlockPage, wholeHtmlText } from "./html-text.js";
 
 const body = "<p>Cells are the smallest unit of life. Most of them are far too small to see.</p>".repeat(10);
 
@@ -56,17 +56,72 @@ describe("htmlToText", () => {
     expect(htmlToText(html)).toContain("The history of cells");
   });
 
+  it("leaves out boxes that are marked as menus, adverts or hidden, with all that is inside them", () => {
+    const html = `<div class="cookie-banner"><div>We use cookies</div>Accept</div><div role="navigation">Home</div>
+      <div class="page has-ads"><p hidden>Secret</p>${body}<section class="related-rates">Related rates are derivatives.</section></div>
+      <ul class="ad-slot"><li>Buy now</li></ul><p>Last line.</p>`;
+    const text = htmlToText(html);
+    expect(text).not.toMatch(/cookies|Accept|Home|Secret|Buy now/);
+    expect(text).toMatch(/Cells are[^]*Related rates are[^]*Last line/);
+  });
+
+  it("does not hide the rest of a page behind a box that never ends", () => {
+    expect(htmlToText(`<div class="modal">${body}`)).toContain("Cells are");
+  });
+
+  it("removes a menu in one line, but not a sentence full of links", () => {
+    const links = ["HTML", "CSS", "SQL", "PHP", "JAVA", "GO"].map((name) => `<a href="/x">${name}</a>`);
+    const text = htmlToText(`${links.join(" ")}<p>❮</p>${body}<p>We teach ${links.join(", ")}.</p>`);
+    expect(text).not.toMatch(/HTML CSS|❮/);
+    expect(text).toContain("We teach HTML, CSS, SQL");
+  });
+
+  it.each([
+    "Copyright 1999-2026 by W3Schools.",
+    "© BBC",
+    "All Rights Reserved.",
+    "جملہ حقوق بحق ناشر محفوظ ہیں",
+    "جميع الحقوق محفوظة",
+    "کلیه حقوق این سایت محفوظ است",
+    "You accept our terms of use, cookies and privacy policy.",
+  ])("leaves out the legal line %s", (line) => {
+    expect(htmlToText(`${body}<p>${line}</p>`)).not.toContain(line);
+  });
+
+  it("leaves out the banner above the title and headings without anything below them", () => {
+    const text = htmlToText(`<p>Sign in</p><h1>Cells</h1><h2>Parts</h2><h3>Walls</h3>${body}<h4>Top tutorials</h4><h4>Top examples</h4>`);
+    expect(text).toMatch(/^# Cells\n## Parts\n### Walls\nCells are/);
+    expect(text).not.toMatch(/Sign in|Top/);
+    expect(htmlToText(`${body}<h1>Shop</h1><p>Buy</p>`)).toContain("Cells are");
+  });
+
+  it("keeps a lesson about copyright", () => {
+    const line = "Copyright is the right of an author to decide who may copy a work.";
+    expect(htmlToText(`${body}<p>${line}</p>`)).toContain(line);
+  });
+
+  it("can show what a visitor saw", () => {
+    expect(wholeHtmlText(`<nav>Home</nav><script>x()</script>${body}`)).toMatch(/^Home\nCells/);
+  });
+
+  it("knows a page that only refuses programs", () => {
+    expect(isBlockPage("Client Challenge\nA required part of this site couldn’t load.")).toBe(true);
+    expect(isBlockPage("Verify you are human by completing the action below.")).toBe(true);
+    expect(isBlockPage(`To run this, enable JavaScript. ${"Functions take arguments. ".repeat(80)}`)).toBe(false);
+  });
+
   it("keeps the lines of a text file", () => {
     expect(htmlToText("One\nTwo &amp; three")).toBe("One\nTwo & three");
   });
 
-  it.each(["<nav>", "<!--", "<", "<title>", "&a", "<script", "<p>References</p>", "<h2>See also</h2>x", "<a>x</a>", '<p a="', "[1", "<sup>"])(
+  it.each(["<nav>", "<!--", "<", "<title>", "&a", "<script", "<p>References</p>", "<h2>See also</h2>x", "<a>x</a>", '<p a="', "[1", "<sup>", "<div class='ad'>", "<div hidden></div>", "<p class=", "© "])(
     "stays fast on a page full of %s",
     (piece) => {
       const html = piece.repeat(2_000_000 / piece.length);
       const start = performance.now();
       htmlToText(html);
       htmlTitle(html);
+      wholeHtmlText(html);
       expect(performance.now() - start).toBeLessThan(2_000);
     }
   );

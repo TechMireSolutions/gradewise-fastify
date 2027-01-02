@@ -12,6 +12,9 @@ import {
   PhysicalPaperSchema,
   ReplaceQuestionSchema,
   CheckLinkSchema,
+  SourceChoicesSchema,
+  SourceParamSchema,
+  SourcePartsQuerySchema,
 } from "./assessments.schema.js";
 import {
   createAssessmentService,
@@ -35,6 +38,12 @@ import {
 
 import { replaceQuestionService } from "./question-replacement.service.js";
 import { checkSourceLink } from "./source-links.js";
+import {
+  chooseSourcePartsService,
+  getSourcePartsService,
+  getSourcesService,
+  readSourceAgainService,
+} from "./source-review.service.js";
 import { perUserRateLimit } from "../../plugins/rate-limit.js";
 import { PAGE_COVERAGE_WARNING_HEADER, UNPRINTABLE_TEXT_HEADER } from "../../constants/headers.js";
 import { AssessmentScopeQuerySchema, IdParamSchema, IdStudentIdParamSchema } from "../../schemas/common.js";
@@ -199,6 +208,42 @@ export default async function assessmentsModule(app: FastifyInstance) {
     const user = request.user;
     const data = await getEnrolledStudentsService(request.params.id, user.id, user.role);
     return reply.send({ success: true, data });
+  });
+
+  // GET /api/assessments/:id/sources: what was read from each link
+  f.get("/:id/sources", {
+    preHandler: requireInstructor(),
+    schema: { params: IdParamSchema },
+  }, async ({ params, user }, reply) => {
+    return reply.send({ success: true, data: await getSourcesService(params.id, user) });
+  });
+
+  // GET /api/assessments/:id/sources/:sourceId/parts
+  f.get("/:id/sources/:sourceId/parts", {
+    preHandler: requireInstructor(),
+    schema: { params: SourceParamSchema, querystring: SourcePartsQuerySchema },
+  }, async ({ params, query, user }, reply) => {
+    return reply.send({ success: true, data: await getSourcePartsService(params.id, params.sourceId, query, user) });
+  });
+
+  // PUT /api/assessments/:id/sources/:sourceId/choices: leave parts out, or bring them back
+  f.put("/:id/sources/:sourceId/choices", {
+    preHandler: requireInstructor(),
+    schema: { params: SourceParamSchema, body: SourceChoicesSchema },
+  }, async ({ params, body, user }, reply) => {
+    await chooseSourcePartsService(params.id, params.sourceId, body, user);
+    return reply.send({ success: true, message: body.use ? "Brought back." : "Left out." });
+  });
+
+  // POST /api/assessments/:id/sources/:sourceId/read-again
+  f.post("/:id/sources/:sourceId/read-again", {
+    preHandler: requireInstructor(),
+    // Every call can be many paid AI requests.
+    config: { rateLimit: perUserRateLimit(20) },
+    schema: { params: SourceParamSchema },
+  }, async ({ params, user }, reply) => {
+    await readSourceAgainService(params.id, params.sourceId, user);
+    return reply.send({ success: true, message: "Reading this source again." });
   });
 
   // GET /api/assessments/:id/preview-questions

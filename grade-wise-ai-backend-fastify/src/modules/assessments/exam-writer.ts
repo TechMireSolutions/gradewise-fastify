@@ -10,7 +10,7 @@ interface ExamInput {
   assessment: Pick<Assessment, "title" | "prompt">;
   blocks: QuestionBlockLike[];
   passages: Passage[];
-  context: Pick<AssessmentContext, "assignments" | "passageTexts">;
+  context: Pick<AssessmentContext, "assignments" | "passageTexts"> & Partial<Pick<AssessmentContext, "focus">>;
   language: string;
   ephemeralProvider?: EphemeralProviderConfig;
 }

@@ -87,6 +87,16 @@ export function describePageRange({ pageFrom, pageTo }: PageRange): string {
   return pageFrom === pageTo ? `page ${pageTo}` : `pages ${pageFrom || 1}-${pageTo}`;
 }
 
+/** What the instructions say about the pages of some questions. */
+export interface PageWish {
+  /** What the questions are about, in words for the instructor. */
+  about?: string;
+  /** The pages about it. Empty when there are none. */
+  pages?: ReadonlySet<SourcePage>;
+  /** Pages to leave out while there are others. */
+  except?: ReadonlySet<SourcePage>;
+}
+
 interface PageWithParts {
   page: SourcePage;
   parts: SourcePage[];
@@ -133,60 +143,90 @@ function pickParts(
   return { picked: allParts.filter((part) => picked.has(part)), isRepeated: false };
 }
 
+/** The pages that fit a wish, or all of them when none does. */
+function findWished(allowed: PageWithParts[], wish?: PageWish): { pool: PageWithParts[]; isFound: boolean } {
+  const about = wish?.pages ? allowed.filter(({ page }) => wish.pages?.has(page)) : allowed;
+  const base = about.length > 0 ? about : allowed;
+  const rest = base.filter(({ page }) => !wish?.except?.has(page));
+  return { pool: rest.length > 0 ? rest : base, isFound: about.length > 0 };
+}
+
+interface Repeats {
+  /** Different parts there are. */
+  available: number;
+  count: number;
+  names: string;
+  range: PageRange;
+  about?: string;
+}
+
+function explainRepeats({ available, count, names, range, about }: Repeats): string {
+  const isOne = available === 1;
+  if (about) {
+    return (
+      `Only ${available} part${isOne ? "" : "s"} of the content seem${isOne ? "s" : ""} to be about “${about}”, which your instructions ask for, ` +
+      `but ${count} questions should be, so some of it is used more than once.`
+    );
+  }
+  return hasPageRange(range)
+    ? `${names}: there is not enough separate text on ${describePageRange(range)} for ${count} questions, so some of it is used more than once.`
+    : `The linked content has only enough text for about ${available} separate question${isOne ? "" : "s"}, ` +
+        `but ${count} are needed, so some of it is used more than once. Add more content or ask fewer questions.`;
+}
+
 /**
  * Returns the part each question is written from (index = question order).
- * Each block's questions come from its own page range. A range without readable
- * pages falls back to all content with a warning, because a mistyped number must
- * not stop a student's exam.
+ * Each block's questions come from its own page range, and from the pages that
+ * its instructions ask for (`wishes`, by question). Without such a page they come
+ * from all content, with a warning, because that must not stop a student's exam.
  */
 export function assignPagesToBlocks(
   pages: SourcePage[],
   blocks: Array<PageRange & { questionCount: number }>,
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  wishes: ReadonlyArray<PageWish | undefined> = []
 ): { assignments: SourcePage[]; coverage: PageCoverage } {
   const all = pages.filter((page) => page.text.trim()).map((page) => ({ page, parts: page.isWebPage ? [page] : splitPage(page) }));
   const partCount = all.reduce((sum, { parts }) => sum + parts.length, 0);
-  const warnings: string[] = [];
-  const ranges = Map.groupBy(
-    blocks.map((block, index) => ({ block, index })),
-    ({ block }) => `${block.pageFrom || 1}-${block.pageTo || ""}`
-  );
-  const groups = [...ranges.values()].map((members) => {
-    const range = members[0]?.block ?? {};
-    const names = `${members.length > 1 ? "Blocks" : "Block"} ${members.map(({ index }) => index + 1).join(" and ")}`;
-    const count = members.reduce((sum, { block }) => sum + block.questionCount, 0);
+  const warnings = new Set<string>();
+  const questions = blocks
+    .flatMap((block, place) => Array.from({ length: block.questionCount }, () => ({ block, place })))
+    .map((question, index) => ({ ...question, index, wish: wishes[index] }));
+
+  // Questions that may come from the same pages choose together.
+  const byRange = Map.groupBy(questions, ({ block }) => `${block.pageFrom || 1}-${block.pageTo || ""}`);
+  const groups = [...byRange.values()].flatMap((inGroup) => {
+    const range = inGroup[0]?.block ?? {};
+    const places = [...new Set(inGroup.map(({ place }) => place + 1))];
+    const names = `${places.length > 1 ? "Blocks" : "Block"} ${places.join(" and ")}`;
     const inRange = hasPageRange(range) ? all.filter(({ page }) => isInPageRange(page, range)) : all;
     if (inRange.length === 0 && all.length > 0) {
-      warnings.push(
-        `${names}: there is no readable PDF text on ${describePageRange(range)}, so all of the content is used instead.`
-      );
+      warnings.add(`${names}: there is no readable PDF text on ${describePageRange(range)}, so all of the content is used instead.`);
     }
-    return { members, range, names, count, pool: inRange.length > 0 ? inRange : all };
+    const allowed = inRange.length > 0 ? inRange : all;
+    return [...Map.groupBy(inGroup, ({ wish }) => wish)].map(([wish, members]) => {
+      const { pool, isFound } = findWished(allowed, wish);
+      if (!isFound && all.length > 0) {
+        warnings.add(`No page${hasPageRange(range) ? ` on ${describePageRange(range)}` : ""} seems to be about “${wish?.about}”, which your instructions ask for, so other pages are used instead.`);
+      }
+      return { members, range, names, pool, about: isFound ? wish?.about : undefined };
+    });
   });
 
-  // The narrowest range chooses first: the others have more pages to turn to.
+  // The narrowest choice comes first: the others have more pages to turn to.
   const used = new Set<SourcePage>();
-  const partsByBlock: SourcePage[][] = [];
-  for (const { members, range, names, count, pool } of all.length > 0 ? groups.sort((a, b) => a.pool.length - b.pool.length) : []) {
+  const assignments: SourcePage[] = [];
+  for (const { members, range, names, pool, about } of all.length > 0 ? groups.sort((a, b) => a.pool.length - b.pool.length) : []) {
+    const count = members.length;
     const { picked, isRepeated } = pickParts(pool, count, used, random);
-    if (isRepeated) {
-      const available = pool.reduce((sum, { parts }) => sum + parts.length, 0);
-      warnings.push(
-        hasPageRange(range)
-          ? `${names}: there is not enough separate text on ${describePageRange(range)} for ${count} questions, so some of it is used more than once.`
-          : `The linked content has only enough text for about ${available} separate question${available === 1 ? "" : "s"}, ` +
-              `but ${count} are needed, so some of it is used more than once. Add more content or ask fewer questions.`
-      );
-    }
-    for (const part of picked) used.add(part);
-    let start = 0;
-    for (const { block, index } of members) {
-      partsByBlock[index] = picked.slice(start, start + block.questionCount);
-      start += block.questionCount;
-    }
+    if (isRepeated) warnings.add(explainRepeats({ available: pool.reduce((sum, { parts }) => sum + parts.length, 0), count, names, range, about }));
+    members.forEach(({ index }, i) => {
+      const part = picked[i] as SourcePage;
+      used.add(part);
+      assignments[index] = part;
+    });
   }
 
-  const assignments = partsByBlock.flat();
   const isByPage = assignments.length <= all.length && !pages.some((page) => page.isWebPage);
   return {
     assignments,
@@ -195,7 +235,7 @@ export function assignPagesToBlocks(
       available: isByPage ? all.length : partCount,
       used: used.size,
       questionsRequested: assignments.length,
-      ...(warnings.length > 0 && { warning: warnings.join(" ") }),
+      ...(warnings.size > 0 && { warning: [...warnings].join(" ") }),
     },
   };
 }

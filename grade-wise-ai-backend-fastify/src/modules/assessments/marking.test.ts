@@ -54,7 +54,7 @@ describe("the marking rules of a block", () => {
       buildQuestionPrompt({
         title: "Cells",
         language: "en",
-        requests: [{ index: 0, block: { questionType: "short_answer", questionCount: 1, positiveMarks: 2, marking } }],
+        requests: [{ index: 0, place: 0, block: { questionType: "short_answer", questionCount: 1, positiveMarks: 2, marking } }],
       }).prompt;
     expect(promptFor({ criteria })).toContain("Marked on: Correct facts 50%, Use of examples 50%");
     expect(promptFor({ criteria })).toContain("<first fact to look for>");

@@ -12,6 +12,7 @@ import {
 } from "../../db/schema.js";
 import { and, eq } from "drizzle-orm";
 import { AppError, NotFoundError, ServiceUnavailableError, errorMessage } from "../../utils/errors.js";
+import { loadSourceVersions } from "../assessments/source-store.js";
 import { gatherAssessmentContext } from "../assessments/source-context.js";
 import { NOTHING_TO_WRITE_FROM, hasSomethingToWriteFrom } from "../assessments/exam-sources.js";
 import { writePassagesAndQuestions } from "../assessments/exam-writer.js";
@@ -106,6 +107,8 @@ export async function writeExam(
   if (!assessment[0]) throw new NotFoundError("Assessment");
 
   const ephemeralProvider = await resolveExamKey(assessment[0]);
+  // Before the sources are used: one that becomes ready in between makes this exam outdated.
+  const sources = await loadSourceVersions(assessmentId);
   const context = await gatherAssessmentContext(assessmentId, blocks, ephemeralProvider, passages);
   if (!hasSomethingToWriteFrom(assessment[0], blocks, context, passages)) {
     // The reasons are in the log and in the instructor's preview, never here.
@@ -148,7 +151,7 @@ export async function writeExam(
   if (rows.length < slots.length) throw new ServiceUnavailableError(TRY_AGAIN_MESSAGE);
   // A passage without text has no questions either, so none is missing here.
   const written = texts.filter((text) => text !== null);
-  return { questions: rows, passages: written, fingerprint: getExamFingerprint(assessment[0], blocks, passages) };
+  return { questions: rows, passages: written, fingerprint: getExamFingerprint(assessment[0], blocks, passages, sources) };
 }
 
 export async function generateQuestionsForAttempt(input: {
