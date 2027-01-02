@@ -4,6 +4,9 @@ import { ROLE_LABELS } from "../../utils/roleDisplay.js";
 
 export { ROLE_LABELS };
 
+/** On wide screens this is in the account menu, not in the header. */
+export const PROFILE_LINK = { id: "profile", name: "Profile", shortName: "Profile", href: "/profile", iconKey: "user" };
+
 export function getBrandHref(user) {
   if (!user?.role) return "/";
   return getDestinationRoute(user.role);
@@ -22,14 +25,6 @@ export function getNavItems(user, pathname, institutes = []) {
     ];
   }
 
-  const profileLink = {
-    id: "profile",
-    name: "Profile",
-    shortName: "Profile",
-    href: "/profile",
-    iconKey: "user",
-  };
-
   switch (getActiveDashboardRole(user.role, pathname)) {
     case "super_admin":
     case "admin":
@@ -40,7 +35,7 @@ export function getNavItems(user, pathname, institutes = []) {
         { id: "analytics", name: "Analytics", shortName: "Analytics", href: "/admin/analytics", iconKey: "chart" },
         { id: "api-config", name: "AI Keys", shortName: "AI Keys", href: "/admin/api-config", iconKey: "key" },
         { id: "system", name: "System", shortName: "System", href: "/admin/system", iconKey: "health" },
-        profileLink,
+        PROFILE_LINK,
       ];
     case "instructor":
       return [
@@ -57,16 +52,16 @@ export function getNavItems(user, pathname, institutes = []) {
               iconKey: "institutes",
             }]
           : []),
-        profileLink,
+        PROFILE_LINK,
       ];
     case "student":
       return [
         { id: "dashboard", name: "Dashboard", shortName: "Dashboard", href: "/student/dashboard", iconKey: "dashboard" },
         { id: "analytics", name: "My Results", shortName: "Results", href: "/student/analytics", iconKey: "chart" },
-        profileLink,
+        PROFILE_LINK,
       ];
     default:
-      return [profileLink];
+      return [PROFILE_LINK];
   }
 }
 

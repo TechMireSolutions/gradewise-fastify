@@ -70,7 +70,7 @@ test("admins and the super admin have the same menu", async ({ page, context, ba
     await expect(menu.filter({ hasText: "System" })).toBeVisible();
     menus.push(await menu.allInnerTexts());
   }
-  expect(menus[0]).toEqual(["Dashboard", "Users", "Institutes", "Analytics", "AI Keys", "System", "Profile"]);
+  expect(menus[0]).toEqual(["Dashboard", "Users", "Institutes", "Analytics", "AI Keys", "System"]);
   expect(menus[1]).toEqual(menus[0]);
 });
 

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { FaCheck, FaChevronDown } from "react-icons/fa";
+import { usePathname } from "next/navigation";
+import { FaCheck, FaChevronDown, FaUser } from "react-icons/fa";
 import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
 import { getDashboardRoles } from "@/config/roles.js";
 import { cn } from "@/lib/cn.js";
@@ -10,38 +11,54 @@ import { focusRing } from "@/lib/ui.js";
 import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 import { getDestinationRoute } from "@/utils/redirectByRole.js";
 import { ROLE_LABELS } from "@/utils/roleDisplay.js";
+import { PROFILE_LINK, isActiveNavPath } from "./navLinks.js";
+
+function MenuLink({ href, icon: Icon, current, itemRole, onNavigate, children }) {
+  return (
+    <Link
+      href={href}
+      role={itemRole}
+      tabIndex={itemRole ? -1 : undefined}
+      aria-current={current || undefined}
+      onClick={onNavigate}
+      className={cn(
+        "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+        focusRing,
+        current
+          ? "bg-surface-elevated text-foreground"
+          : "text-secondary-foreground hover:bg-surface-elevated hover:text-foreground"
+      )}
+    >
+      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      {children}
+    </Link>
+  );
+}
 
 /** Links to every dashboard `role` may use. `activeRole` is the one that is open. */
 export function DashboardLinks({ role, activeRole, onNavigate, itemRole }) {
   return getDashboardRoles(role).map((dashboard) => {
-    const Icon = ROLE_ICON_MAP[dashboard];
     const isActive = dashboard === activeRole;
     return (
-      <Link
+      <MenuLink
         key={dashboard}
         href={getDestinationRoute(dashboard)}
-        role={itemRole}
-        tabIndex={itemRole ? -1 : undefined}
-        aria-current={isActive ? "true" : undefined}
-        onClick={onNavigate}
-        className={cn(
-          "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-          focusRing,
-          isActive
-            ? "bg-surface-elevated text-foreground"
-            : "text-secondary-foreground hover:bg-surface-elevated hover:text-foreground"
-        )}
+        icon={ROLE_ICON_MAP[dashboard]}
+        current={isActive && "true"}
+        itemRole={itemRole}
+        onNavigate={onNavigate}
       >
-        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="flex-1">{ROLE_LABELS[dashboard]}</span>
         {isActive && <FaCheck className="h-3 w-3 shrink-0" aria-hidden="true" />}
-      </Link>
+      </MenuLink>
     );
   });
 }
 
-/** The button around `children` that opens the list of dashboards. */
-export default function DashboardSwitcher({ role, activeRole, className, children }) {
+/** The button around `children` that opens the list of dashboards, if there are several, and the profile. */
+export default function AccountMenu({ role, activeRole, className, children }) {
+  const pathname = usePathname();
+  const canSwitch = getDashboardRoles(role).length > 1;
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
   const buttonRef = useRef(null);
@@ -73,8 +90,8 @@ export default function DashboardSwitcher({ role, activeRole, className, childre
         onClick={() => setIsOpen((open) => !open)}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={`Switch dashboard. Now: ${ROLE_LABELS[activeRole]}`}
-        title="Switch dashboard"
+        aria-label={canSwitch ? `Account menu. Dashboard: ${ROLE_LABELS[activeRole]}` : "Account menu"}
+        title="Account menu"
         className={cn(className, "min-h-11 cursor-pointer text-start hover:bg-surface-elevated", focusRing)}
       >
         {children}
@@ -84,11 +101,25 @@ export default function DashboardSwitcher({ role, activeRole, className, childre
         <div
           ref={menuRef}
           role="menu"
-          aria-label="Dashboards"
+          aria-label="Account"
           onKeyDown={handleKeyDown}
           className="absolute end-0 top-full z-50 mt-2 w-52 rounded-lg border border-border bg-card p-1.5 shadow-lg"
         >
-          <DashboardLinks role={role} activeRole={activeRole} itemRole="menuitem" onNavigate={() => setIsOpen(false)} />
+          {canSwitch && (
+            <>
+              <DashboardLinks role={role} activeRole={activeRole} itemRole="menuitem" onNavigate={() => setIsOpen(false)} />
+              <div role="separator" className="my-1.5 border-t border-border" />
+            </>
+          )}
+          <MenuLink
+            href={PROFILE_LINK.href}
+            icon={FaUser}
+            current={isActiveNavPath(pathname, PROFILE_LINK.href) && "page"}
+            itemRole="menuitem"
+            onNavigate={() => setIsOpen(false)}
+          >
+            {PROFILE_LINK.name}
+          </MenuLink>
         </div>
       )}
     </div>

@@ -72,31 +72,31 @@ for (const [rank, role] of LOWEST_FIRST.entries()) {
     await page.goto(HOME[role]);
     // The super admin works in the same dashboard as the admins, so it is listed once.
     const lower = LOWEST_FIRST.slice(0, rank + 1).reverse().filter((name) => role !== "super_admin" || name !== "admin");
-    const switcher = page.getByRole("button", { name: /Switch dashboard/ });
+    const accountMenu = page.getByRole("button", { name: /Account menu/ });
     if (role === "student") {
-      await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
-      await expect(switcher).toHaveCount(0);
+      await accountMenu.click();
+      await expect(page.getByRole("menuitem")).toHaveText(["Profile"]);
       return;
     }
     for (const dashboard of lower) {
-      await switcher.click();
-      await expect(page.getByRole("menuitem")).toHaveText(lower.map((name) => DASHBOARD_NAMES[name]));
+      await accountMenu.click();
+      await expect(page.getByRole("menuitem")).toHaveText([...lower.map((name) => DASHBOARD_NAMES[name]), "Profile"]);
       await page.getByRole("menuitem", { name: DASHBOARD_NAMES[dashboard], exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${HOME[dashboard]}$`));
-      await expect(switcher).toHaveAccessibleName(`Switch dashboard. Now: ${DASHBOARD_NAMES[dashboard]}`);
+      await expect(accountMenu).toHaveAccessibleName(`Account menu. Dashboard: ${DASHBOARD_NAMES[dashboard]}`);
       await expect(page.getByRole("navigation", { name: "Primary" }).locator(`a[href="${HOME[dashboard]}"]`)).toBeVisible();
     }
   });
 }
 
-test("the switcher works with the keyboard and fits every width", async ({ page, context, baseURL }) => {
+test("the account menu works with the keyboard and fits every width", async ({ page, context, baseURL }) => {
   await mockApi({ page, context, baseURL }, emptyApi, { ...superAdmin, name: "Muhammad Abdul Rahman Siddiqui" });
   // Windows and Linux show a scrollbar of up to 17px that takes room from the page. A Mac hides it.
   for (const [width, scrollbar] of [[1024, 0], [1024, 17], [1280, 0], [1280, 17], [1440, 0]]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/admin/dashboard");
-    const switcher = page.getByRole("button", { name: /Switch dashboard/ });
-    await expect(switcher).toBeVisible();
+    const accountMenu = page.getByRole("button", { name: /Account menu/ });
+    await expect(accountMenu).toBeVisible();
     await page.evaluate((space) => { document.documentElement.style.paddingInlineEnd = `${space}px`; }, scrollbar);
     const overflow = await page.evaluate(() => {
       const header = document.querySelector("header > div > div");
@@ -113,15 +113,20 @@ test("the switcher works with the keyboard and fits every width", async ({ page,
     expect(overflow.end, `header at ${width}, scrollbar ${scrollbar}`).toBeLessThanOrEqual(1);
     expect(overflow.overlap, `brand at ${width}, scrollbar ${scrollbar}`).toBeLessThanOrEqual(0);
   }
-  const switcher = page.getByRole("button", { name: /Switch dashboard/ });
-  await switcher.press("Enter");
+  const accountMenu = page.getByRole("button", { name: /Account menu/ });
+  await accountMenu.press("Enter");
   await expect(page.getByRole("menuitem", { name: "Super Admin" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(switcher).toBeFocused();
-  await switcher.press("Enter");
+  await expect(accountMenu).toBeFocused();
+  await accountMenu.press("Enter");
   await page.keyboard.press("End");
+  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/student\/dashboard$/);
+  await accountMenu.press("Enter");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/profile$/);
 });
 
 test("a phone has the dashboards in its menu", async ({ page, context, baseURL }) => {

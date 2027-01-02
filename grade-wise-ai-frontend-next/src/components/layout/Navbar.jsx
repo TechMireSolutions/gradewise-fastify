@@ -11,12 +11,13 @@ import { getRoleBadgeColor } from "@/utils/roleDisplay.js";
 import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
 import { getDashboardRoles } from "@/config/roles.js";
 import { getActiveDashboardRole } from "@/utils/redirectByRole.js";
-import DashboardSwitcher, { DashboardLinks } from "./DashboardSwitcher.jsx";
+import AccountMenu, { DashboardLinks } from "./AccountMenu.jsx";
 import useAuthStore from "@/features/auth/store.js";
 import { useMyInstitutes } from "@/hooks/useInstitutes.js";
 import BrandMark from "./BrandMark.jsx";
 import { ThemeToggle } from "@/components/theme";
 import {
+  PROFILE_LINK,
   ROLE_LABELS,
   getBrandHref,
   getNavItems,
@@ -86,8 +87,9 @@ function Navbar() {
   const brandHref = getBrandHref(user);
   const { institutes } = useMyInstitutes();
   const navLinks = getNavItems(user, pathname, institutes);
+  const headerLinks = navLinks.filter(({ id }) => id !== PROFILE_LINK.id);
   // The menu of the admins has no room for icons beside the logo. Text is wider on Linux than on a Mac.
-  const isLongMenu = navLinks.length > 6;
+  const isLongMenu = headerLinks.length > 5;
   const activeRole = user && getActiveDashboardRole(user.role, pathname);
   const canSwitch = getDashboardRoles(user?.role).length > 1;
   const roleLabel = user ? (ROLE_LABELS[user.role] ?? user.role) : "";
@@ -131,7 +133,7 @@ function Navbar() {
             className="hidden lg:flex items-center gap-1 flex-1 justify-end min-w-0"
           >
             <div className="flex items-center gap-0.5 xl:gap-1">
-              {navLinks.map((link) => {
+              {headerLinks.map((link) => {
                 const isActive = isActiveNavPath(pathname, link.href);
                 return (
                   <Link
@@ -157,19 +159,17 @@ function Navbar() {
 
             {user && (
               <div className="flex items-center gap-2 ps-2.5 ms-1 border-s border-border shrink-0">
-                {canSwitch ? (
-                  <DashboardSwitcher role={user.role} activeRole={activeRole} className={userChip}>
+                <AccountMenu role={user.role} activeRole={activeRole} className={userChip}>
+                  {canSwitch ? (
                     <UserSummary user={user} icon={ROLE_ICON_MAP[activeRole]} detail={`${ROLE_LABELS[activeRole]} dashboard`} />
-                  </DashboardSwitcher>
-                ) : (
-                  <div title={`${user.name} (${roleLabel})`} className={userChip}>
+                  ) : (
                     <UserSummary
                       user={user}
                       icon={UserRoleIcon}
                       detail={user.name?.trim().toLowerCase() === roleLabel.toLowerCase() ? getSignInName(user) || roleLabel : roleLabel}
                     />
-                  </div>
-                )}
+                  )}
+                </AccountMenu>
                 <button
                   type="button"
                   onClick={handleLogout}
