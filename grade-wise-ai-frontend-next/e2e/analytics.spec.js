@@ -163,6 +163,8 @@ for (const [path, user] of [["/admin/analytics", admin], ["/admin/analytics", su
     await page.goto(path);
     await expect(page.getByRole("region", { name: "By institute" }).getByRole("row", { name: /Private assessments/ })).toContainText("51%");
     await expect(page.getByRole("region", { name: "By teacher" })).toContainText("sara@example.test");
+    // No assessment here has a pass mark.
+    await expect(page.getByText("Pass rate")).toHaveCount(0);
   });
 }
 

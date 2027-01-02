@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FaArrowRight } from "react-icons/fa";
 import { sectionLink } from "@/lib/ui.js";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
-import { formatPercent } from "@/utils/analytics.js";
+import { formatAverage, formatPercent } from "@/utils/analytics.js";
 import ProgressChart from "./ProgressChart.jsx";
 
 /**
@@ -12,8 +12,9 @@ import ProgressChart from "./ProgressChart.jsx";
 export default function ResultsSnapshot({ title, figures, points, chart, href, linkText = "All analytics" }) {
   if (!figures?.completed) return null;
   const facts = [
-    ["Average", formatPercent(figures.average)],
-    ["Pass rate", formatPercent(figures.passRate)],
+    ["Average", formatAverage(figures.average)],
+    // Most assessments have no pass mark.
+    ...(figures.passRate == null ? [] : [["Pass rate", formatPercent(figures.passRate)]]),
     ["Finished assessments", figures.completed],
   ];
   return (
@@ -27,7 +28,7 @@ export default function ResultsSnapshot({ title, figures, points, chart, href, l
       }
     >
       <div className="grid gap-6 lg:grid-cols-[12rem_1fr]">
-        <dl className="grid grid-cols-3 gap-4 lg:grid-cols-1">
+        <dl className="grid auto-cols-fr grid-flow-col gap-4 lg:grid-flow-row lg:content-start lg:gap-6">
           {facts.map(([label, value]) => (
             <div key={label}>
               <dt className="text-sm text-muted-foreground text-pretty">{label}</dt>

@@ -1,9 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTableCsv, FIGURE_COLUMNS, findNearest, formatPercent, getChartGeometry, toMonthPoints, toResultPoints } from "./analytics.js";
+import { buildTableCsv, FIGURE_COLUMNS, findNearest, formatAverage, formatPercent, getChartGeometry, toMonthPoints, toResultPoints } from "./analytics.js";
 
 test("an unknown percentage is a dash, and zero is not", () => {
   assert.deepEqual([null, undefined, 0, 61.67].map(formatPercent), ["—", "—", "0%", "61.67%"]);
+});
+
+test("an average has at most one decimal, and an unknown one is a dash", () => {
+  assert.deepEqual([null, 0, 41.89, 50, 99.96].map(formatAverage), ["—", "0%", "41.9%", "50%", "100%"]);
+  assert.equal(toMonthPoints([{ month: "2026-12", average: 41.89, completed: 2 }])[0].value, 41.9);
 });
 
 test("months keep the gap of those without results, over the end of a year too", () => {

@@ -26,5 +26,7 @@ test("the card leaves out exams that are not released", () => {
   assert.deepEqual(own.exams.map(([title]) => title.trim()), ["Mid-Term", "Biology", "Maths"]);
   assert.equal(own.exams[1][1], "8 / 10, passed");
   assert.equal(own.results[0][1], "City School");
+  assert.deepEqual(own.summary.map(([label]) => label), ["Average", "Finished assessments"]);
+  assert.deepEqual(buildReportCard({ report: { ...report, passRate: 50 } }).summary[1], ["Pass rate", "50%"]);
   assert.equal(buildReportCard({ report, instituteName: "City School" }).results[0][1], "Sara");
 });

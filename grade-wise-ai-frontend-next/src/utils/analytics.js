@@ -13,6 +13,11 @@ export const PERIODS = [
 /** A dash stands for "not known", which is not the same as 0%. */
 export const formatPercent = (value) => (value == null ? "—" : `${value}%`);
 
+const toOneDecimal = (value) => Math.round(value * 10) / 10;
+
+/** An average of several results, with at most one decimal. A student's own result keeps both of its own. */
+export const formatAverage = (value) => formatPercent(value == null ? null : toOneDecimal(value));
+
 const MONTH = { month: "short", year: "numeric", day: undefined, timeZone: "UTC" };
 
 /** Points for `ProgressChart` from the server's `[{ month: "2027-01", average, completed }]`. Months without results keep their gap. */
@@ -22,7 +27,7 @@ export const toMonthPoints = (progress = []) =>
     return {
       x: year * 12 + number,
       label: formatDate(`${month}-01T00:00:00Z`, MONTH),
-      value: average,
+      value: toOneDecimal(average),
       detail: `${completed} finished`,
     };
   });
@@ -78,12 +83,10 @@ export const buildTableCsv = (columns, rows) =>
   toCsv([columns.map(({ header }) => header), ...rows.map((row) => columns.map(({ value }) => value(row) ?? ""))]);
 
 const number = (header, key) => ({ header, value: (row) => row[key], isNumber: true });
-const percent = (header, key) => ({ ...number(header, key), render: (row) => formatPercent(row[key]) });
-
-/** The columns that every table of results ends with. */
+/** The columns that every table of results ends with. The pass rate goes when no row has one: most assessments have no pass mark. */
 export const FIGURE_COLUMNS = [
   number("Finished", "completed"),
-  percent("Average", "average"),
-  percent("Pass rate", "passRate"),
+  { ...number("Average", "average"), render: ({ average }) => formatAverage(average) },
+  { ...number("Pass rate", "passRate"), render: ({ passRate }) => formatPercent(passRate), isHiddenWhenEmpty: true },
 ];
 export const STUDENT_COUNT_COLUMN = number("Students", "studentCount");

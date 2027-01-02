@@ -7,6 +7,7 @@ import { card, focusRing, statusTone, tableHead, tableHeadCell } from "@/lib/ui.
 import { useExamResults } from "@/hooks/useExams.js";
 import { DashboardStatCard, DashboardStatGrid, TableSkeleton } from "@/components/dashboard/shared/index.js";
 import { Button, EmptyState, ErrorState, Label, Select, StatusBadge } from "@/components/ui/index.js";
+import { formatAverage } from "@/utils/analytics.js";
 import { buildExamCsv, describeSubjectResult, describeVerdict, getReleaseWarning, sortByResult } from "@/utils/exams.js";
 import { downloadCsv } from "@/utils/exportCsv.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
@@ -37,7 +38,7 @@ export default function ExamResultsPanel({ exam }) {
     <>
       <DashboardStatGrid columns={4} className="mb-6 sm:mb-6">
         <DashboardStatCard label="Students" value={results.students.length} />
-        <DashboardStatCard label="Average" value={results.average == null ? null : `${results.average}%`} />
+        <DashboardStatCard label="Average" value={results.average == null ? null : formatAverage(results.average)} />
         <DashboardStatCard label="Passed every subject" value={results.passed} />
         <DashboardStatCard label="Failed a subject" value={results.failed} />
       </DashboardStatGrid>

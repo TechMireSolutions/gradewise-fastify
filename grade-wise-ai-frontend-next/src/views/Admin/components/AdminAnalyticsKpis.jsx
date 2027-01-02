@@ -1,4 +1,5 @@
 import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/shared/index.js";
+import { formatAverage } from "@/utils/analytics.js";
 
 export default function AdminAnalyticsKpis({
   assessments,
@@ -22,7 +23,7 @@ export default function AdminAnalyticsKpis({
       />
       <DashboardStatCard
         label="Average Score"
-        value={`${attempts.averageScore}%`}
+        value={formatAverage(attempts.averageScore)}
       />
     </DashboardStatGrid>
   );
