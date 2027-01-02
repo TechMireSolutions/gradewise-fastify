@@ -33,7 +33,7 @@ export default function AssessmentExternalLinks({
           <h3 id="links-title" className="text-sm font-medium text-secondary-foreground">
             Resource links
           </h3>
-          <p className="text-xs text-muted-foreground text-pretty">PDFs on Google Drive or a website, Google Docs, and web pages</p>
+          <p className="text-xs text-muted-foreground text-pretty">Web pages, PDF, Word, PowerPoint and Excel files, Google Docs, Slides and Sheets, photos, YouTube videos, and audio or video files</p>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge variant={filledCount > 0 ? "info" : "neutral"}>
@@ -119,7 +119,7 @@ export default function AssessmentExternalLinks({
       )}
 
       <p className="text-xs text-muted-foreground text-pretty">
-        Links must be open to everyone. They are read when questions are written, and the files are not kept.
+        Links must be open to everyone. They are read once after you save, and the cleaned text is kept with the assessment. The files and recordings are not.
       </p>
     </section>
   );

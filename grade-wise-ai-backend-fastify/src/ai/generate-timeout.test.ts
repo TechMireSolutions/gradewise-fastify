@@ -26,14 +26,14 @@ describe("AI call timeouts", () => {
 
 it("sends pictures after the question about them", async () => {
   generateText.mockReset().mockResolvedValue({ text: "ok", usage: undefined });
-  const pictures = [new Uint8Array([1]), new Uint8Array([2])];
+  const pictures = [Buffer.from("\x89PNG\r\n", "latin1"), Buffer.from("\xff\xd8\xff", "latin1")];
   await generateContent("Copy the text.", { purpose: "pdf", pictures });
   const [options] = generateText.mock.calls[0] ?? [];
   expect(options).not.toHaveProperty("prompt");
   expect(options.messages).toEqual([
     {
       role: "user",
-      content: [{ type: "text", text: "Copy the text." }, ...pictures.map((data) => ({ type: "file", data, mediaType: "image/png" }))],
+      content: [{ type: "text", text: "Copy the text." }, ...pictures.map((data, i) => ({ type: "file", data, mediaType: ["image/png", "image/jpeg"][i] }))],
     },
   ]);
 });

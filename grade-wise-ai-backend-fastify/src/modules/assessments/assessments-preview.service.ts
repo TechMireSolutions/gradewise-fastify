@@ -1,7 +1,7 @@
 import type { Assessment, Passage, PassageText, QuestionBlock } from "../../db/schema.js";
 import { mapLanguageCode, type EphemeralProviderConfig } from "../../ai/generate.js";
 import { gatherAssessmentContext } from "./source-context.js";
-import type { FailedLink } from "./source-links.js";
+import type { FailedLink } from "./source-failures.js";
 import { normalizeQuestionsForBlocks } from "./question-parsing.js";
 import { type PageCoverage } from "./source-pages.js";
 import { explainNothingToWriteFrom, hasSomethingToWriteFrom } from "./exam-sources.js";

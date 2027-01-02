@@ -63,6 +63,14 @@ describe("writeQuestions", () => {
     expect((await write([block("short_answer", 2)])).questions).toEqual([same, same]);
   });
 
+  it("asks again for a question with its own difficulty, as part of the whole exam", async () => {
+    mocks.generate.mockResolvedValueOnce(JSON.stringify({ questions: reply(4).map((question, i) => ({ ...question, id: `Q${i + 1}` })) })).mockResolvedValue(JSON.stringify(reply(1)));
+    await write([block("short_answer", 5, { difficulty: "mixed" })]);
+    expect(promptOf(1)).toContain("- Q5 (of Q1–Q5): short_answer");
+    expect(promptOf(1)).toMatch(/Difficulty: hard \(/);
+    expect(promptOf(1)).toContain("one part of an exam of 5 questions");
+  });
+
   it("reports what could not be written", async () => {
     mocks.generate.mockResolvedValue("not json");
     expect((await write([block("short_answer", 2)])).questions).toEqual([null, null]);

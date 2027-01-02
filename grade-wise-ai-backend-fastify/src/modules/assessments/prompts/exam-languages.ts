@@ -130,7 +130,7 @@ export function trueFalseOptions(language: PromptLanguage): [string, string] {
 
 export function describeLanguage(language: PromptLanguage): string {
   const keep =
-    "Names, formulas, code and technical terms may stay in another script when students know them so.";
+    "Names, formulas, code and technical terms may stay in another script when students know them so. Verses, Hadith and poetry may stay in their own language, copied letter by letter from the source; without a source, only if you know them word for word.";
   if (language !== "all") {
     return `Write everything except "reason" in ${LANGUAGE_NAMES[language]}, even if the sources or instructions are in another language: ${LANGUAGE_GUIDES[language].style}. ${keep}`;
   }

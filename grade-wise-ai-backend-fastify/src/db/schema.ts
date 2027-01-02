@@ -588,6 +588,70 @@ export type WrittenQuestion = Pick<
   | "positiveMarks" | "negativeMarks" | "marking" | "durationPerQuestion" | "wordLimit" | "passage"
 >;
 
+/** `waiting` and `reading` become `ready` or `failed` in the background. */
+export const SOURCE_STATUSES = ["waiting", "reading", "ready", "failed"] as const;
+/** Why a part of a source is left out. "rules" are the program's own, the others are what the AI check says. */
+export const DROP_REASONS = ["rules", "menu", "advert", "legal", "references", "greeting", "not_lesson"] as const;
+export type DropReason = (typeof DROP_REASONS)[number];
+
+export interface SourcePart {
+  /** Its place in the source. The instructor's choices name it. */
+  id: number;
+  /** From 1. 0 in sources without pages. */
+  page: number;
+  text: string;
+  dropped?: DropReason;
+}
+
+/** The text of a source, in the parts that an instructor can leave out or bring back. */
+export interface StoredSource {
+  parts: SourcePart[];
+  /** The text of each page before the cleaning, which tells most about a book. Missing in sources without pages. */
+  pages?: string[];
+  unreadPages?: number[];
+  unreadReason?: string;
+  /** The AI check wanted to leave out nearly everything, so nothing was left out. */
+  isDoubtful?: boolean;
+}
+
+/** What was read from each link of an assessment, kept until the link or the assessment is removed. */
+export const assessmentSources = pgTable(
+  "assessment_sources",
+  {
+    id: serial("id").primaryKey(),
+    assessmentId: integer("assessment_id")
+      .notNull()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    status: text("status", { enum: SOURCE_STATUSES }).notNull().default("waiting"),
+    /** One of `SOURCE_KINDS`, once it is known. */
+    kind: text("kind"),
+    name: text("name"),
+    /** In percent, while it is being read. */
+    progress: integer("progress").notNull().default(0),
+    /** The code of what went wrong, which `describeFailure` explains. */
+    failure: text("failure"),
+    /** The length of a recording. */
+    minutes: integer("minutes"),
+    /** Goes up each time the instructor has it read again. */
+    readCount: integer("read_count").notNull().default(0),
+    /** How often this reading was begun. A file that stops the program every time is given up. */
+    tries: integer("tries").notNull().default(0),
+    content: jsonb("content").$type<StoredSource>(),
+    /** What the instructor decided about parts, by their id. */
+    choices: jsonb("choices").$type<Record<string, "keep" | "drop">>().notNull().default({}),
+    /** Changes with the text that questions are written from. */
+    textHash: text("text_hash"),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // Addresses can be longer than an index allows.
+    uniqueIndex("assessment_sources_assessment_url_idx").on(t.assessmentId, sql`md5(${t.url})`),
+    index("assessment_sources_status_idx").on(t.status),
+  ]
+);
+export type AssessmentSource = typeof assessmentSources.$inferSelect;
+
 /** Exams written before they open, one per student, so that a whole class can start in the same minute. */
 export const preparedExams = pgTable(
   "prepared_exams",

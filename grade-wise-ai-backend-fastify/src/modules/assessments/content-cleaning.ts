@@ -15,7 +15,7 @@ export interface CleanedPages {
  * Raise this when sources are read better than before. Exams that were prepared from the
  * old text are then written again.
  */
-export const SOURCE_TEXT_VERSION = 2;
+export const SOURCE_TEXT_VERSION = 3;
 
 /** Headers and footers are among this many lines at the top and bottom of a page. */
 const EDGE_LINES = 3;

@@ -1,5 +1,6 @@
 /** Turns a web page into plain text. Every step is linear, because the page can come from anyone. */
 import { MIN_ENTRY_SHARE, entryShare, isBackMatterHeading, isLinksHeading } from "./back-matter.js";
+import { removeMarkedParts } from "./html-marked-parts.js";
 import { tidyText } from "./text-excerpts.js";
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -9,6 +10,8 @@ const NAMED_ENTITIES: Record<string, string> = {
 
 /** Parts of a page that are never its content. */
 const HIDDEN_PART = /<!--|<(script|style|svg|noscript|nav|header|footer|iframe|aside|form|button|select|template)\b/g;
+/** Of these not even a visitor sees the text. */
+const NEVER_TEXT = /<!--|<(script|style|svg|noscript|iframe|select|template)\b/g;
 /** Tags inside a sentence. All others end a line. */
 const INLINE_TAG =
   /^(?:a|abbr|b|bdi|bdo|big|cite|code|data|del|dfn|em|font|i|img|ins|kbd|label|mark|q|rp|rt|ruby|s|samp|small|span|strong|sub|sup|time|tt|u|var|wbr)$/;
@@ -18,16 +21,19 @@ const CELL_TAG = /^t[dh]$/;
 const SUPERSCRIPT = "\u0001";
 const LINK_START = "\u0002";
 const LINK_END = "\u0003";
+const LINK_TEXT = /\u0002[^\u0003]*\u0003?/g;
 const MARKS = /[\u0001-\u0003]/g;
 
 /** The content part of a page is used only when it has at least this much text. */
 const MIN_MAIN_LENGTH = 500;
 /** This many lines in a row that are only links are a menu. */
 const MENU_LINES = 3;
+/** So are this many links side by side, without a word between them. */
+const MENU_LINKS = 6;
 /** A wrong guess must never leave an exam without content. */
 const MIN_KEPT = 0.3;
 
-function decodeEntity(entity: string, body: string): string {
+export function decodeEntity(entity: string, body: string): string {
   if (!body.startsWith("#")) return NAMED_ENTITIES[body.toLowerCase()] ?? " ";
   const code = /^#x/i.test(body) ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
@@ -36,12 +42,12 @@ function decodeEntity(entity: string, body: string): string {
 // ASCII letters only: other letters can change length in lower case and shift the positions.
 const toLowerAscii = (html: string): string => html.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
 
-function removeHiddenParts(html: string): string {
+function removeHiddenParts(html: string, parts: RegExp): string {
   const lower = toLowerAscii(html);
   const unclosed = new Set<string>();
   let text = "";
   let from = 0;
-  for (const match of lower.matchAll(HIDDEN_PART)) {
+  for (const match of lower.matchAll(parts)) {
     if (match.index < from) continue;
     const end = match[1] ? `</${match[1]}` : "-->";
     if (unclosed.has(end)) continue;
@@ -113,17 +119,34 @@ function replaceTags(html: string): string {
   return pieces.join("");
 }
 
-/** Menus and lists of related pages are lines that hold nothing but links. */
+const HAS_TEXT = /[\p{L}\p{Nd}]/u;
+/** A line that is only about who owns the page. A lesson on copyright has none of these forms. */
+const LEGAL_LINE =
+  /(?:\bcopyright|©|\(c\))\s*(?:©|\(c\)|[12]\p{Nd}{3})|^©|\ball rights reserved\b|جملہ حقوق.{0,40}محفوظ|جميع الحقوق محفوظة|(?:کلیه|کلیهٔ|تمامی|همه) حقوق.{0,80}(?:محفوظ|متعلق)/iu;
+const LEGAL_PAGE = /\b(?:terms (?:of|and) (?:use|service|conditions)|privacy (?:policy|notice)|cookies?(?: policy)?)\b/gi;
+const MAX_LEGAL_LINE = 400;
+
+const isLegal = (line: string): boolean =>
+  line.length <= MAX_LEGAL_LINE && (LEGAL_LINE.test(line) || (line.match(LEGAL_PAGE)?.length ?? 0) >= 2);
+
+/** Menus and lists of related pages are lines that hold nothing but links, with symbols between them. */
 function removeMenus(lines: string[]): string[] {
-  const isOnlyLinks = lines.map((line) => {
-    if (!line.includes(LINK_START)) return false;
-    return !/[\p{L}\p{Nd}]/u.test(line.replace(/\u0002[^\u0003]*\u0003?/g, ""));
+  const links = lines.map((line) => {
+    const count = line.split(LINK_START).length - 1;
+    if (HAS_TEXT.test(line.replace(LINK_TEXT, ""))) return -1;
+    return count;
   });
   const kept: string[] = [];
   for (let i = 0; i < lines.length; ) {
     let end = i;
-    while (isOnlyLinks[end]) end++;
-    if (end - i < MENU_LINES) kept.push(...lines.slice(i, Math.max(end, i + 1)));
+    let linkLines = 0;
+    let most = 0;
+    while (end < lines.length && (links[end] ?? -1) >= 0) {
+      if (links[end]) linkLines += 1;
+      most = Math.max(most, links[end] ?? 0);
+      end += 1;
+    }
+    if (linkLines < MENU_LINES && most < MENU_LINKS) kept.push(...lines.slice(i, Math.max(end, i + 1)));
     i = Math.max(end, i + 1);
   }
   return kept;
@@ -163,8 +186,8 @@ function removeBackSections(lines: string[]): string[] {
   });
 }
 
-function toLines(html: string): string[] {
-  return replaceTags(removeHiddenParts(html.replace(MARKS, " ")))
+function toLines(html: string, hidden = HIDDEN_PART): string[] {
+  return replaceTags(removeHiddenParts(html.replace(MARKS, " "), hidden))
     .replace(/&(#?[a-z0-9]{1,10});/gi, decodeEntity)
     .replace(/https?:\/\/[^\s\u0001-\u0003]+/g, " ")
     .replace(/\b[a-f0-9]{24,}\b/gi, " ")
@@ -185,20 +208,63 @@ function toPlainText(lines: string[]): string {
   return tidyText(text);
 }
 
-function readPart(html: string): string {
+const plainLine = (line: string): string => line.replace(MARKS, "").trim();
+
+/** What stands above the title of the page is its banner. Sure is only a title that the browser tab shows as well. */
+function removeBanner(lines: string[], pageTitle: string): string[] {
+  const titles = lines.map((line) => (headingLevel(plainLine(line)) === 1 ? plainLine(line).replace(/^#\s*/, "") : ""));
+  const named = titles.findIndex((title) => title.length > 2 && pageTitle.includes(title));
+  const start = named >= 0 ? named : titles.findIndex((title) => HAS_TEXT.test(title));
+  if (start <= 0) return lines;
+  const size = (part: string[]) => part.reduce((sum, line) => sum + plainLine(line).length, 0);
+  const share = size(lines.slice(start)) / size(lines);
+  return share >= (named >= 0 ? MIN_KEPT : 0.5) ? lines.slice(start) : lines;
+}
+
+/** Headings whose menu or list was removed. One above a smaller heading is a chapter. */
+const removeEmptyHeadings = (lines: string[]): string[] =>
+  lines.filter((line, i) => {
+    const level = headingLevel(plainLine(line));
+    const next = lines[i + 1];
+    const nextLevel = next === undefined ? 1 : headingLevel(plainLine(next));
+    return level <= 1 || nextLevel === 0 || nextLevel > level;
+  });
+
+const readWithout = (lines: string[], pageTitle: string): string =>
+  toPlainText(removeEmptyHeadings(removeBackSections(removeMenus(removeBanner(lines, pageTitle))).filter((line) => !isLegal(plainLine(line)))));
+
+function readPart(html: string, title: string): string {
   // Without tags it is a text file, whose line breaks count.
   if (!/<[a-z!/]/i.test(html)) return toPlainText(html.replace(/&(#?[a-z0-9]{1,10});/gi, decodeEntity).split("\n"));
   const lines = toLines(html);
   const whole = toPlainText(lines);
-  const cleaned = toPlainText(removeBackSections(removeMenus(lines)));
-  return cleaned.length < whole.length * MIN_KEPT ? whole : cleaned;
+  // Some pages are mostly menus, so the text of links does not count as lost.
+  const ownText = lines.reduce((sum, line) => sum + line.replace(LINK_TEXT, "").trim().length, 0);
+  const isEnough = (text: string) => text.length >= Math.max(ownText * MIN_KEPT, Math.min(whole.length * MIN_KEPT, MIN_MAIN_LENGTH));
+  // Some websites give their content the same names as others give their adverts.
+  const strict = readWithout(toLines(removeMarkedParts(html)), title);
+  if (isEnough(strict)) return strict;
+  const cleaned = readWithout(lines, title);
+  return isEnough(cleaned) ? cleaned : whole;
 }
 
 export function htmlToText(html: string): string {
   const main = findMainPart(html);
-  const text = main && readPart(main);
-  return text && text.length >= MIN_MAIN_LENGTH ? text : readPart(html);
+  const title = htmlTitle(html);
+  const text = main && readPart(main, title);
+  return text && text.length >= MIN_MAIN_LENGTH ? text : readPart(html, title);
 }
+
+/** All of the text that a visitor sees, with menus and adverts, to show what was left out of it. */
+export const wholeHtmlText = (html: string): string => (/<[a-z!/]/i.test(html) ? toPlainText(toLines(html, NEVER_TEXT)) : "");
+
+/** What a website shows to programs instead of the page. */
+const BLOCK_PAGE =
+  /\b(?:(?:verify|confirm|prove)(?: that)? you(?:'|’)?(?: a)?re (?:a |not a )?(?:human|robot)|checking your browser|(?:enable|requires?|turn on) javascript|javascript (?:is|and cookies) (?:disabled|required|to continue)|client challenge|just a moment|attention required|access (?:to this page has been )?denied|unusual traffic|are you a robot|required part of this site couldn(?:'|’)t load|complete the captcha)\b/i;
+/** A lesson that mentions such a sentence is longer. */
+const MAX_BLOCK_PAGE = 1_500;
+
+export const isBlockPage = (text: string): boolean => text.length <= MAX_BLOCK_PAGE && BLOCK_PAGE.test(text);
 
 export function htmlTitle(html: string): string {
   const start = html.search(/<title\b/i);

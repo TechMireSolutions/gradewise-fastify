@@ -1,4 +1,5 @@
 import { db } from "../../db/index.js";
+import { titleOfCopy } from "./assessment-title.js";
 import {
   type Assessment,
   questionBlocks,
@@ -41,6 +42,8 @@ import { enrollOwner } from "./assessments-enrollment.service.js";
 import { countPreparedExams } from "../student-assessments/prepared-exams.js";
 import { mapBlock, mapBlockForStudent, saveBlocks, toBlockRows } from "./question-blocks.service.js";
 import { assertHasSource } from "./exam-sources.js";
+import { startReadingSources } from "../../queue/source-reading.js";
+import { copySources, syncSources } from "./source-store.js";
 import { loadPassages, mapPassage, savePassages, toPassageRows } from "./passages.service.js";
 
 /** The longest title the assessment form accepts. */
@@ -66,7 +69,7 @@ export async function createAssessmentService(input: CreateAssessmentInput, requ
   assertHasSource({ prompt, externalLinks, blocks, passages: texts });
   assertValidWindow(input);
 
-  return db.transaction(async (trx) => {
+  const created = await db.transaction(async (trx) => {
     const [assessment] = await trx
       .insert(assessments)
       .values({
@@ -94,9 +97,12 @@ export async function createAssessmentService(input: CreateAssessmentInput, requ
       await trx.insert(questionBlocks).values(toBlockRows(marked, assessment.id, instructorId));
     }
 
+    if (hasLinks) await syncSources(trx, assessment.id, externalLinks);
     await enrollOwner(trx, assessment.id, instructorId);
     return mapAssessment(assessment);
   });
+  if (hasLinks) await startReadingSources(created.id);
+  return created;
 }
 
 // ─── Clone ────────────────────────────────────────────────────────────────────
@@ -111,13 +117,15 @@ export async function cloneAssessmentService(
   // A copy stays in the institute, so its questions do not end up in someone's private work.
   if (source.instituteId) await assertMayCreateIn(source.instituteId, requester);
 
-  return db.transaction(async (trx) => {
-    const title = `Clone of ${source.title}`.slice(0, MAX_FORM_TITLE_LENGTH).trim();
-    return mapAssessment(await copyAssessment(trx, source, { title, ownerId: userId, instituteId: source.instituteId }));
+  const copy = await db.transaction(async (trx) => {
+    const title = titleOfCopy(source.title).slice(0, MAX_FORM_TITLE_LENGTH).trim();
+    return copyAssessment(trx, source, { title, ownerId: userId, instituteId: source.instituteId });
   });
+  if (copy.externalLinks?.length) await startReadingSources(copy.id);
+  return mapAssessment(copy);
 }
 
-/** Copies the details, passages and question blocks, without students, results, papers or dates: a copy is for another day. */
+/** Copies the details, sources, passages and question blocks, without students, results, papers or dates: a copy is for another day. */
 export async function copyAssessment(
   trx: Transaction,
   source: Assessment,
@@ -147,6 +155,8 @@ export async function copyAssessment(
   if (blocks.length > 0) {
     await trx.insert(questionBlocks).values(toBlockRows(blocks, copy.id, ownerId));
   }
+
+  if (source.externalLinks?.length) await copySources(trx, source.id, copy.id, source.externalLinks);
 
   await enrollOwner(trx, copy.id, ownerId);
   return copy;
@@ -334,6 +344,7 @@ export async function updateAssessmentService(
 
     if (!updated) throw new NotFoundError("Assessment");
 
+    if (input.externalLinks !== undefined) await syncSources(trx, assessmentId, input.externalLinks ?? []);
     if (input.questionBlocks) {
       const marked = await applyMarkingSets(trx, input.questionBlocks, {
         instituteId: existing.instituteId,
@@ -344,6 +355,7 @@ export async function updateAssessmentService(
     }
   });
 
+  if (input.externalLinks?.length) await startReadingSources(assessmentId);
   return getAssessmentService(assessmentId, userId, role ?? "instructor");
 }
 

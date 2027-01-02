@@ -1,5 +1,5 @@
 /**
- * Reads pages whose text has missing letters by letting a model look at pictures of them.
+ * Reads scans, photos and pages whose text has missing letters by letting a model look at pictures of them.
  * Pictures and not the PDF itself: providers also read the broken text inside a PDF.
  */
 import { createHash } from "node:crypto";
@@ -17,6 +17,8 @@ import { pickStratifiedDistinct } from "./source-pages.js";
 
 /** Every page costs money and time, and a student may be waiting. The next time reads other pages. */
 export const MAX_PAGES_AT_ONCE = 80;
+/** When nobody is waiting, so that a whole scanned book can be read. */
+export const MAX_PAGES_IN_BACKGROUND = 300;
 const PAGES_PER_CALL = 4;
 const CALLS_AT_ONCE = 5;
 /** Room for four pages full of Arabic with all its vowel marks. */
@@ -72,13 +74,22 @@ async function loadTexts(hash: string): Promise<Map<number, string>> {
   return new Map(Object.entries(stored).flatMap(([page, text]) => (typeof text === "string" ? [[Number(page), text]] : [])));
 }
 
+/** Draws the pages of a PDF. A photo is its own picture. */
+type OpenPictures = (buffer: Buffer) => ReturnType<typeof openPdfPictures>;
+
+export const openPhoto: OpenPictures = (buffer) => ({
+  draw: async (pageNumbers) => pageNumbers.map(() => new Uint8Array(buffer)),
+  close: async () => {},
+});
+
 async function askForTexts(
+  open: OpenPictures,
   buffer: Buffer,
   pageNumbers: number[],
   texts: Map<number, string>,
   ephemeralProvider?: EphemeralProviderConfig
 ): Promise<void> {
-  const pictures = openPdfPictures(buffer);
+  const pictures = open(buffer);
   let failedCalls = 0;
   try {
     await runWithConcurrency(inGroups(pageNumbers, PAGES_PER_CALL), CALLS_AT_ONCE, async (group) => {
@@ -103,11 +114,22 @@ async function askForTexts(
   }
 }
 
-/** The texts of the given pages. With `askAi: false` only those that were read before, which costs nothing. */
+export interface PictureOptions {
+  /** Without it, only the texts that were read before are returned, which costs nothing. */
+  askAi: boolean;
+  ephemeralProvider?: EphemeralProviderConfig;
+  /** Nobody is waiting: read on for longer. */
+  isBackground?: boolean;
+  /** Told the share of the pages that is done, from 0 to 1. */
+  onProgress?: (share: number) => void;
+}
+
+/** The texts of the given pages. */
 export async function readPagePictures(
   buffer: Buffer,
   pageNumbers: number[],
-  { askAi, ephemeralProvider }: { askAi: boolean; ephemeralProvider?: EphemeralProviderConfig }
+  { askAi, ephemeralProvider, isBackground = false, onProgress }: PictureOptions,
+  open: OpenPictures = openPdfPictures
 ): Promise<PictureTexts> {
   const hash = createHash("sha256").update(buffer).digest("hex");
   const texts = await readFiles.getOrCreate(hash, () => loadTexts(hash));
@@ -118,10 +140,15 @@ export async function readPagePictures(
   const canRead = ephemeralProvider ? canSeePictures(ephemeralProvider.provider) : await hasPictureProvider();
   if (!canRead) return { texts, unreadReason: "no_reader" };
 
-  const asked = pickStratifiedDistinct(missing, MAX_PAGES_AT_ONCE);
-  const countBefore = texts.size;
-  await askForTexts(buffer, asked, texts, ephemeralProvider);
-  if (texts.size > countBefore) await storeJson(storageKey(hash), Object.fromEntries(texts), TEXT_TTL_MS);
+  const asked = pickStratifiedDistinct(missing, isBackground ? MAX_PAGES_IN_BACKGROUND : MAX_PAGES_AT_ONCE);
+  // What is read is stored after each group, so that an interrupted book is not paid for twice.
+  for (const [i, group] of inGroups(asked, MAX_PAGES_AT_ONCE).entries()) {
+    const countBefore = texts.size;
+    await askForTexts(open, buffer, group, texts, ephemeralProvider);
+    if (texts.size === countBefore) break;
+    await storeJson(storageKey(hash), Object.fromEntries(texts), TEXT_TTL_MS);
+    onProgress?.(Math.min(1, ((i + 1) * MAX_PAGES_AT_ONCE) / asked.length));
+  }
   if (asked.some((page) => !texts.has(page))) return { texts, unreadReason: "failed" };
   return missing.length > asked.length ? { texts, unreadReason: "too_many" } : { texts };
 }

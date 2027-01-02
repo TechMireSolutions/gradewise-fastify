@@ -3,6 +3,7 @@ import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { assessments, exams, instituteInvitations, instituteMembers, institutes, users } from "../../db/schema.js";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../utils/errors.js";
+import { startReadingSources } from "../../queue/source-reading.js";
 import { copyAssessment } from "../assessments/assessments-crud.service.js";
 import { enrollOwner } from "../assessments/assessments-enrollment.service.js";
 import type { Transaction } from "../auth/user-accounts.js";
@@ -146,7 +147,8 @@ export async function removeStaffService(
   requester: Requester
 ): Promise<{ handedOver: number }> {
   const access = await requireInstituteManager(instituteId, requester);
-  return db.transaction(async (trx) => {
+  const copiesWithSources: number[] = [];
+  const result = await db.transaction(async (trx) => {
     const member = await findStaffToChange(trx, access, userId);
     if (member.role === "owner") await assertAnotherOwner(trx, instituteId, userId);
 
@@ -167,7 +169,8 @@ export async function removeStaffService(
         );
       }
       for (const assessment of written.filter(({ isReady }) => isReady)) {
-        await copyAssessment(trx, assessment, { title: assessment.title, ownerId: userId, instituteId: null });
+        const copy = await copyAssessment(trx, assessment, { title: assessment.title, ownerId: userId, instituteId: null });
+        if (copy.externalLinks?.length) copiesWithSources.push(copy.id);
       }
       await trx.update(assessments).set({ instructorId: successor.userId }).where(isTheirs);
       // An exam of their own holds only assessments of theirs, so it goes to the same person.
@@ -180,4 +183,6 @@ export async function removeStaffService(
     await endMembership(trx, member);
     return { handedOver: written.length };
   });
+  for (const id of copiesWithSources) await startReadingSources(id);
+  return result;
 }

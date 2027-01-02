@@ -10,6 +10,7 @@ describe("classifySourceLink", () => {
   it.each(cases)("$url is $kind", ({ url, kind }) => {
     const link = classifySourceLink(url);
     expect(link.kind).toBe(kind);
-    expect(link.fileId).toBe(["drive_file", "google_doc"].includes(kind) ? "1AbCdEfGhIjKlMnOp" : undefined);
+    const isGoogleFile = ["drive_file", "google_doc", "google_slides", "google_sheet"].includes(kind);
+    expect(link.fileId).toBe(isGoogleFile ? "1AbCdEfGhIjKlMnOp" : kind === "youtube" ? "aircAruvnKk" : undefined);
   });
 });

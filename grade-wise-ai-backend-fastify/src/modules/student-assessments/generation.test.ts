@@ -14,6 +14,7 @@ vi.mock("../../ai/generate.js", () => ({
   mapLanguageCode: () => "English",
 }));
 vi.mock("../config/byok.service.js", () => ({ getInstructorEphemeralProvider: async () => null }));
+vi.mock("../assessments/source-store.js", () => ({ loadSourceVersions: async () => [] }));
 vi.mock("../assessments/source-context.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../assessments/source-context.js")>()),
   gatherAssessmentContext: async () => ({

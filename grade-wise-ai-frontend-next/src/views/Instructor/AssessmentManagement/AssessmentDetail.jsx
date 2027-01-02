@@ -12,6 +12,7 @@ import useAssessmentDetail from "./hooks/useAssessmentDetail.js";
 import AssessmentDetailHeader from "./components/AssessmentDetailHeader.jsx";
 import AssessmentBasicInfo from "./components/AssessmentBasicInfo.jsx";
 import AssessmentBlocksDisplay from "./components/AssessmentBlocksDisplay.jsx";
+import AssessmentSources from "./components/AssessmentSources.jsx";
 import AssessmentPassages from "./components/AssessmentPassages.jsx";
 import AssessmentDialogs from "./components/AssessmentDialogs.jsx";
 
@@ -63,6 +64,7 @@ export default function AssessmentDetail() {
         <div className={cn(card, "divide-y divide-border *:p-4 sm:*:p-6")}>
           <AssessmentBlocksDisplay blocks={currentAssessment.question_blocks} />
           <AssessmentPassages passages={currentAssessment.passages} />
+          <AssessmentSources assessment={currentAssessment} />
           <AssessmentBasicInfo assessment={currentAssessment} />
         </div>
       </MainLandmark>

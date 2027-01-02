@@ -1,6 +1,7 @@
 /** Plans an exam's questions: the page each is written from, and which are asked for together. */
 import { questionsPerReply } from "./generation-limits.js";
 import { findRelatedPage } from "./related-pages.js";
+import type { QuestionFocus } from "./instruction-focus.js";
 import type { PassageText } from "../../db/schema.js";
 import type { QuestionRequest } from "./prompts/question-prompt.js";
 import type { QuestionBlockLike } from "./question-types/types.js";
@@ -8,15 +9,6 @@ import { type SourcePage, hasPageRange, isInPageRange } from "./source-pages.js"
 
 /** Fewer when there are pages, so that each page's text can stay long. */
 const QUESTIONS_WITH_PAGES = 10;
-/** How many questions at the end of an exam or block connect chapters. */
-const CONNECTED_QUESTIONS = 2;
-
-const CONNECTION_REQUEST_RE =
-  /\b(synthesis|synthesi[sz]e|synthesi[sz]ing|cross[- ]chapter|across chapters|compare|comparison|connect|connection|integrat\w*|interdisciplinary|theme)\b/i;
-
-/** True when the instructions ask for questions that connect chapters. */
-export const asksForConnections = (instructions?: string | null): boolean =>
-  CONNECTION_REQUEST_RE.test(instructions ?? "");
 
 /**
  * Another page of the same group that is about the same things, from a different chapter if there
@@ -27,6 +19,12 @@ function findPartner({ page: own, block }: QuestionRequest, group: QuestionReque
   const pages = [...new Set(group.flatMap(({ page }) => (page && page !== own && isInPageRange(page, block) ? [page] : [])))];
   const elsewhere = pages.filter((page) => page.chapterIndex !== own.chapterIndex);
   return findRelatedPage(own, elsewhere) ?? findRelatedPage(own, pages);
+}
+
+/** The page to connect with among those that the instructions name. They were asked for, so sharing words is only a preference. */
+function findNamedPartner({ page: own, block }: QuestionRequest, partners: readonly SourcePage[]): SourcePage | undefined {
+  const others = partners.filter((page) => page.text !== own?.text && (!hasPageRange(block) || isInPageRange(page, block)));
+  return (own && findRelatedPage(own, others)) ?? others[0];
 }
 
 export const inGroups = <T>(items: readonly T[], size: number): T[][] =>
@@ -41,16 +39,19 @@ interface ExamPlan {
   blocks: readonly QuestionBlockLike[];
   /** One page for each question, or nothing for an exam without readable links. */
   assignments: readonly SourcePage[];
-  instructions?: string | null;
+  /** What the instructions ask of each question that is about no passage. */
+  focus?: readonly QuestionFocus[];
   language: string;
   passages?: ReadonlyArray<PassageText | null>;
 }
 
 export function planQuestions({ blocks, passages = [], language, ...sources }: ExamPlan): QuestionRequest[][] {
-  const slots = blocks.flatMap((block) => Array.from({ length: block.questionCount }, () => block)).map((block, index) => ({ block, index }));
-  const aboutPassages = slots.flatMap(({ block, index }) => {
-    const passage = passages[block.passage ?? -1];
-    return passage ? [{ index, block, passage }] : [];
+  const slots = blocks
+    .flatMap((block) => Array.from({ length: block.questionCount }, (_, place) => ({ block, place })))
+    .map((slot, index) => ({ ...slot, index }));
+  const aboutPassages = slots.flatMap((slot) => {
+    const passage = passages[slot.block.passage ?? -1];
+    return passage ? [{ ...slot, passage }] : [];
   });
   return [
     ...planFromPages(slots.filter(({ block }) => block.passage == null), { ...sources, language }),
@@ -61,29 +62,20 @@ export function planQuestions({ blocks, passages = [], language, ...sources }: E
 /** The questions that are about no passage: from the linked pages, or from the instructions alone. */
 function planFromPages(
   slots: QuestionRequest[],
-  { assignments, instructions, language }: Pick<ExamPlan, "assignments" | "instructions" | "language">
+  { assignments, focus = [], language }: Pick<ExamPlan, "assignments" | "focus" | "language">
 ): QuestionRequest[][] {
-  const requests = slots.map((slot, i) => ({ ...slot, page: assignments[i] }) as QuestionRequest);
-  const blocks = new Set(slots.map(({ block }) => block));
+  const requests = slots.map((slot, i): QuestionRequest => ({ ...slot, page: assignments[i], topic: focus[i]?.topic }));
   const limit = questionsPerReply(language);
   if (assignments.length === 0) return inGroups(requests, limit);
 
-  const hasChapterMap = assignments.some((page) => (page.bookIdentity?.chapterMap.length ?? 0) > 0);
-  const isAskedFor = asksForConnections(instructions);
-  const connected = new Set(isAskedFor || hasChapterMap ? requests.slice(-CONNECTED_QUESTIONS) : []);
-  // A block that asks for it gets it in its own last questions.
-  for (const block of [...blocks].filter((candidate) => asksForConnections(candidate.instructions))) {
-    for (const request of requests.filter((candidate) => candidate.block === block).slice(-CONNECTED_QUESTIONS)) {
-      connected.add(request);
-    }
-  }
-
+  const connected = new Map(requests.flatMap((request, i) => (focus[i]?.isConnected ? [[request, focus[i].partners ?? []] as const] : [])));
   const groups = inGroups(requests, Math.min(QUESTIONS_WITH_PAGES, limit));
   for (const group of groups) {
     for (const request of group.filter((candidate) => connected.has(candidate))) {
-      // The list of chapters says little about each, so it is used only for instructors who ask for connections.
-      const mayUseChapters = hasChapterMap && !hasPageRange(request.block) && (isAskedFor || asksForConnections(request.block.instructions));
-      request.connectWith = findPartner(request, group) ?? (mayUseChapters ? "chapter_map" : undefined);
+      // The list of chapters says little about each, so it is used only when no page fits.
+      const hasChapters = (request.page?.bookIdentity?.chapterMap.length ?? 0) > 0 && !hasPageRange(request.block);
+      request.connectWith =
+        findNamedPartner(request, connected.get(request) ?? []) ?? findPartner(request, group) ?? (hasChapters ? "chapter_map" : undefined);
     }
   }
   return groups;

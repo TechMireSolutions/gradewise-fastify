@@ -8,6 +8,7 @@ import { isProduction } from "../config/env.js";
 import { LANGUAGE_NAMES } from "../constants/languages.js";
 import { redactApiKey } from "../utils/api-keys.js";
 import { errorMessage } from "../utils/errors.js";
+import { detectFile } from "../utils/file-kind.js";
 
 /**
  * Optional per-request provider credentials supplied by a student (BYOK).
@@ -40,12 +41,12 @@ interface GenerateOptions {
    * Grading can target its own cheaper tier with "grading"; "pdf" is for models that see pictures.
    */
   purpose?: PurposeType;
-  /** PNG pictures that the prompt is about, in order. Only with the purpose "pdf". */
+  /** Pictures (PNG, JPEG or WebP) that the prompt is about, in order. Only with the purpose "pdf". */
   pictures?: Uint8Array[];
 }
 
 /** One log line per AI call so real token spend can be checked in the logs. */
-function logAiUsage(line: string): void {
+export function logAiUsage(line: string): void {
   if (!isProduction() || process.env["LOG_AI_USAGE"] === "true") {
     process.stdout.write(`${line}\n`);
   }
@@ -84,7 +85,11 @@ async function runModel(
             role: "user" as const,
             content: [
               { type: "text" as const, text: prompt },
-              ...pictures.map((data) => ({ type: "file" as const, data, mediaType: "image/png" })),
+              ...pictures.map((data) => ({
+                type: "file" as const,
+                data,
+                mediaType: detectFile(Buffer.from(data)).mediaType ?? "image/png",
+              })),
             ],
           },
         ],

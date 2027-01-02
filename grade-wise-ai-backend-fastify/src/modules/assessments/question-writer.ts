@@ -37,7 +37,7 @@ type ExamDetails = Pick<Assessment, "title" | "prompt">;
 interface ExamInput {
   assessment: ExamDetails;
   blocks: QuestionBlockLike[];
-  context: Pick<AssessmentContext, "assignments">;
+  context: Pick<AssessmentContext, "assignments"> & Partial<Pick<AssessmentContext, "focus">>;
   language: string;
   /** The text of each passage that blocks refer to. Questions about a missing one are not written. */
   passages?: ReadonlyArray<PassageText | null>;
@@ -55,8 +55,8 @@ interface ExamCall extends PlannedCall {
 
 /** The AI calls that write an exam, before anything is asked again. */
 export function planExamCalls(exam: ExamInput, existing: string[] = []): ExamCall[] {
-  const { assessment, blocks, context, language, passages } = exam;
-  const groups = planQuestions({ ...context, blocks, instructions: assessment.prompt, language, passages });
+  const { blocks, context, language, passages } = exam;
+  const groups = planQuestions({ ...context, blocks, language, passages });
   const totalQuestions = groups.reduce((sum, group) => sum + group.length, 0);
   return groups.map((requests) => buildCall(exam, requests, existing, totalQuestions));
 }
@@ -65,7 +65,7 @@ function buildCall(
   { assessment, language }: Pick<ExamInput, "assessment" | "language">,
   requests: QuestionRequest[],
   existing: string[],
-  totalQuestions?: number
+  totalQuestions: number
 ): ExamCall {
   const prompt = buildQuestionPrompt({
     title: assessment.title,
@@ -173,7 +173,7 @@ export async function writeQuestions(input: WriteInput): Promise<WrittenQuestion
       ...existing,
       ...questions.flatMap((question) => (question ? [String(rawQuestionText(question))] : [])),
     ];
-    await run(groupByPassage(missing).flatMap((group) => inGroups(group, callSize)).map((group) => buildCall(input, group, written)));
+    await run(groupByPassage(missing).flatMap((group) => inGroups(group, callSize)).map((group) => buildCall(input, group, written, requests.length)));
     if (missing.every(({ index }) => !questions[index] && !spares[index])) break;
   }
 

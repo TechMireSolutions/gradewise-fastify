@@ -1,5 +1,6 @@
 /** The prompt for a passage that the AI writes before its questions. */
 import type { Assessment, Passage } from "../../../db/schema.js";
+import { subjectOfTitle } from "../assessment-title.js";
 import { COMBINED_ORDER, describeLanguage, languageName, normalizeLang } from "./exam-languages.js";
 import { asSource, type QuestionPrompt } from "./question-prompt.js";
 
@@ -43,7 +44,7 @@ One JSON object and nothing else: ${JSON.stringify(example)}`;
   const instructions = passage.instructions?.trim();
   const prompt = [
     source && `SOURCE\n<source>\n${asSource(source)}\n</source>`,
-    `EXAM\nTitle: "${assessment.title}"${assessment.prompt?.trim() ? `\nInstructions for its questions: "${assessment.prompt.trim()}"` : ""}`,
+    `EXAM\nTitle: "${subjectOfTitle(assessment.title)}"${assessment.prompt?.trim() ? `\nInstructions for its questions: "${assessment.prompt.trim()}"` : ""}`,
     instructions && `INSTRUCTIONS FOR THIS PASSAGE\n"${instructions}"`,
     passage.title && `The passage has this title already: "${passage.title}"`,
     place && place.total > 1 && `This is passage ${place.number} of ${place.total}. The others are written separately, so choose a different subject than the most obvious one.`,

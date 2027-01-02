@@ -5,15 +5,17 @@ import type { Passage } from "../../db/schema.js";
 import type { QuestionBlockLike } from "./question-types/types.js";
 import { isAsAsked } from "./question-checks.js";
 import { writePassagesAndQuestions } from "./exam-writer.js";
+import { findContentFocus } from "./instruction-focus.js";
 import { rawCorrectAnswer, rawQuestionText } from "./raw-question.js";
 
 /**
  * Writes one small exam in each language with the real AI, to judge a change
- * to the prompts. It saves nothing.
+ * to the prompts, and checks that instructions are understood. It saves no exam.
  *
- *   npm run prompts:check
+ *   npm run prompts:check             every language
+ *   npm run prompts:check -- ur en    only these, such as with a free key that allows few calls a minute
  *
- * Needs a TEXT_..._KEYS value in .env or a key saved in the app. Makes 8 to 24
+ * Needs a TEXT_..._KEYS value in .env or a key saved in the app. Makes 15 to 31
  * paid AI calls.
  */
 const PAGES = [
@@ -67,7 +69,33 @@ const PASSAGES: Passage[] = [
 const SLOTS = BLOCKS.flatMap((block) => Array.from({ length: block.questionCount }, () => block));
 
 let hasFailed = false;
-for (const language of LANGUAGE_CODES) {
+
+/** What the AI should find in instructions for 4 questions about PAGES: pages about it, how many questions come from these pages and not from all, and how many connect two parts. */
+const INSTRUCTIONS: Array<{ text: string; pages?: number[]; about: number; connected?: number }> = [
+  { text: "Focus on conceptual understanding rather than rote memorization. Ground questions in practical real-world examples.", about: 0 },
+  { text: "صرف انزائمز (خامروں) کے بارے میں سوال بنائیں۔", pages: [5], about: 4 },
+  { text: "Exactly one question about osmosis.", pages: [4], about: 1 },
+  { text: "Do not compare topics with each other. Connect questions to everyday life.", about: 0 },
+  { text: "قارن بين البناء الضوئي والتنفس الخلوي في سؤالين.", pages: [1], about: 2, connected: 2 },
+  { text: "دو سوالوں میں اوسموسس اور ڈفیوژن کا موازنہ کریں۔", pages: [4], about: 2, connected: 2 },
+  { text: "No questions about ribosomes or DNA.", about: 0 },
+];
+console.log("===== Understanding of instructions =====");
+for (const { text, pages = [], about, connected = 0 } of INSTRUCTIONS) {
+  const { wishes, questions, warning } = await findContentFocus(PAGES, [{ questionCount: 4 }], text);
+  const wanted = new Set(wishes.flatMap((wish) => [...(wish?.pages ?? [])].map(({ pageNumber }) => pageNumber)));
+  const isRight =
+    !warning &&
+    pages.every((page) => wanted.has(page)) &&
+    wishes.filter((wish) => wish?.pages && wish.pages.size < PAGES.length).length === about &&
+    questions.filter(({ isConnected }) => isConnected).length === connected;
+  if (!isRight) hasFailed = true;
+  const left = new Set(wishes.flatMap((wish) => [...(wish?.except ?? [])].map(({ pageNumber }) => pageNumber)));
+  console.log(`\n${isRight ? "ok" : "NOT UNDERSTOOD"}: ${text}\n  ${warning ?? `pages asked for: ${[...wanted].join(", ") || "any"}; left out: ${[...left].join(", ") || "none"}; connected: ${questions.filter(({ isConnected }) => isConnected).length}`}`);
+}
+
+const chosen = process.argv.slice(2);
+for (const language of LANGUAGE_CODES.filter((code) => chosen.length === 0 || chosen.includes(code))) {
   const { questions, passages, error } = await writePassagesAndQuestions({
     assessment: { title: "Cell biology", prompt: "For 16-year-old students. Ask about processes, not definitions." },
     blocks: BLOCKS,
@@ -93,5 +121,5 @@ for (const language of LANGUAGE_CODES) {
   });
   if (error) console.log(`\nFirst AI error: ${errorMessage(error)}`);
 }
-console.log(hasFailed ? "\nSome questions were not written, or not as asked." : "\nEvery question was written as asked. Read them to judge the quality.");
+console.log(hasFailed ? "\nSome instructions were not understood, or some questions were not written or not as asked." : "\nEvery question was written as asked. Read them to judge the quality.");
 process.exit(hasFailed ? 1 : 0);

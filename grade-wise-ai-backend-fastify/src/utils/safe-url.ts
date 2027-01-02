@@ -1,10 +1,14 @@
 import axios, { type AxiosResponse } from "axios";
+import { createHash } from "node:crypto";
+import { createWriteStream } from "node:fs";
+import { type Readable, Transform, addAbortSignal } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { Agent as HttpAgent } from "node:http";
 import { Agent as HttpsAgent } from "node:https";
 import { lookup as dnsLookup } from "node:dns";
 import { lookup as dnsLookupPromise } from "node:dns/promises";
 import net, { type LookupFunction } from "node:net";
-import { AppError, errorMessage } from "./errors.js";
+import { AppError } from "./errors.js";
 
 const MAX_REDIRECTS = 5;
 const BLOCKED_HOSTNAMES = new Set(["localhost", "metadata.google.internal"]);
@@ -158,6 +162,8 @@ interface SafeFetchOptions {
   timeoutMs?: number;
   maxBytes?: number;
   headers?: Record<string, string>;
+  /** Looks at the first bytes of a file. When it returns true, the rest is not downloaded. */
+  stopAfterHead?: (head: Buffer, contentType: string) => boolean;
 }
 
 export interface FetchedFile {
@@ -165,6 +171,10 @@ export interface FetchedFile {
   buffer: Buffer;
   contentType: string;
   contentDisposition?: string;
+  /** Set when `stopAfterHead` ended the download: `buffer` holds only the beginning. */
+  isPartial?: boolean;
+  /** The size in bytes, if the website told it. */
+  size?: number;
 }
 
 const REFUSED_STATUSES = new Set([401, 403]);
@@ -181,62 +191,127 @@ function statusError(status: number): AppError {
   return new AppError("URL_FETCH_FAILED", `Could not fetch the provided URL (status ${status}).`, 502);
 }
 
-/**
- * Downloads a public URL, validating every redirect hop and rejecting
- * private-network destinations.
- */
-export async function safeFetchFile(
-  rawUrl: string,
-  options: SafeFetchOptions = {}
-): Promise<FetchedFile> {
-  let currentUrl = rawUrl;
-  const timeout = options.timeoutMs ?? 8000;
-  const maxBytes = options.maxBytes ?? 2_000_000;
+type OpenResponse = { url: string; response: AxiosResponse<Readable> };
 
+/** Opens a public URL, validating every redirect hop and rejecting private-network destinations. */
+async function openPublicUrl(rawUrl: string, signal: AbortSignal, headers: Record<string, string> = {}): Promise<OpenResponse> {
+  let currentUrl = rawUrl;
   for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount++) {
     const safeUrl = await assertPublicHttpUrl(currentUrl);
-
-    let response: AxiosResponse<ArrayBuffer | Buffer>;
+    let response: AxiosResponse<Readable>;
     try {
-      response = await axios.get<ArrayBuffer | Buffer>(safeUrl.toString(), {
-        responseType: "arraybuffer",
+      response = await axios.get<Readable>(safeUrl.toString(), {
+        responseType: "stream",
         maxRedirects: 0,
         validateStatus: () => true,
-        timeout,
-        maxContentLength: maxBytes,
-        maxBodyLength: maxBytes,
+        signal,
         httpAgent: safeHttpAgent,
         httpsAgent: safeHttpsAgent,
         headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          // Websites that check for browsers refuse a program that pretends to be one.
+          "User-Agent": "Mozilla/5.0 (compatible; GradeWiseAI/1.0)",
           Accept: "text/html,application/xhtml+xml,application/pdf,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.5",
-          ...options.headers,
+          ...headers,
         },
       });
-    } catch (err) {
-      if (/maxContentLength/.test(errorMessage(err))) {
-        throw new AppError("URL_TOO_LARGE", "The file at this URL is too large.", 422);
-      }
+    } catch {
       throw new AppError("URL_FETCH_FAILED", "Could not fetch the provided URL.", 502);
     }
 
     if (response.status >= 300 && response.status < 400) {
+      response.data.destroy();
       const location = response.headers?.["location"];
       if (!location || redirectCount === MAX_REDIRECTS) break;
       currentUrl = new URL(String(location), safeUrl).toString();
       continue;
     }
-    if (response.status < 200 || response.status >= 300) throw statusError(response.status);
-
-    const { data, headers } = response;
-    return {
-      url: safeUrl.toString(),
-      buffer: Buffer.isBuffer(data) ? data : Buffer.from(data ?? ""),
-      contentType: String(headers?.["content-type"] ?? ""),
-      contentDisposition: headers?.["content-disposition"] as string | undefined,
-    };
+    if (response.status < 200 || response.status >= 300) {
+      response.data.destroy();
+      throw statusError(response.status);
+    }
+    return { url: safeUrl.toString(), response };
   }
-
   throw new AppError("TOO_MANY_REDIRECTS", "The URL redirected too many times.", 400);
+}
+
+const tooLarge = (): AppError => new AppError("URL_TOO_LARGE", "The file at this URL is too large.", 422);
+
+const toFetchError = (err: unknown): AppError =>
+  err instanceof AppError ? err : new AppError("URL_FETCH_FAILED", "Could not fetch the provided URL.", 502);
+
+/** What a website says about a file's size. Packed text is larger than it says. */
+function readSize({ headers }: AxiosResponse): number | undefined {
+  const size = Number(headers?.["content-length"]);
+  return size > 0 && !headers?.["content-encoding"] ? size : undefined;
+}
+
+/** Enough to recognise every kind of file. */
+const HEAD_LENGTH = 4_096;
+
+/** Downloads a public URL into memory. */
+export async function safeFetchFile(rawUrl: string, options: SafeFetchOptions = {}): Promise<FetchedFile> {
+  const maxBytes = options.maxBytes ?? 2_000_000;
+  const signal = AbortSignal.timeout(options.timeoutMs ?? 8000);
+  const { url, response } = await openPublicUrl(rawUrl, signal, options.headers);
+  const contentType = String(response.headers?.["content-type"] ?? "");
+  const size = readSize(response);
+  const toFile = (chunks: Buffer[], isPartial: boolean): FetchedFile => ({
+    url,
+    buffer: Buffer.concat(chunks),
+    contentType,
+    contentDisposition: response.headers?.["content-disposition"] as string | undefined,
+    ...(isPartial && { isPartial }),
+    ...(size && { size }),
+  });
+
+  const chunks: Buffer[] = [];
+  let length = 0;
+  let isHeadChecked = !options.stopAfterHead;
+  try {
+    for await (const chunk of addAbortSignal(signal, response.data)) {
+      const bytes = Buffer.from(chunk as Uint8Array);
+      chunks.push(bytes);
+      length += bytes.length;
+      if (!isHeadChecked && length >= HEAD_LENGTH) {
+        isHeadChecked = true;
+        if (options.stopAfterHead?.(Buffer.concat(chunks), contentType)) return toFile(chunks, true);
+      }
+      if (length > maxBytes) throw tooLarge();
+    }
+  } catch (err) {
+    throw toFetchError(err);
+  } finally {
+    response.data.destroy();
+  }
+  return toFile(chunks, false);
+}
+
+/**
+ * Downloads a public URL to a file on disk, for what is too large for memory. Returns its size and a
+ * hash of its content. Whoever calls it deletes the file, also after an error.
+ */
+export async function safeDownload(
+  rawUrl: string,
+  path: string,
+  { timeoutMs, maxBytes, headers }: { timeoutMs: number; maxBytes: number; headers?: Record<string, string> }
+): Promise<{ size: number; hash: string }> {
+  const signal = AbortSignal.timeout(timeoutMs);
+  const { response } = await openPublicUrl(rawUrl, signal, headers);
+  const hash = createHash("sha256");
+  let size = 0;
+  const counter = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      size += chunk.length;
+      hash.update(chunk);
+      done(size > maxBytes ? tooLarge() : null, chunk);
+    },
+  });
+  try {
+    if ((readSize(response) ?? 0) > maxBytes) throw tooLarge();
+    await pipeline(response.data, counter, createWriteStream(path, { flags: "wx", mode: 0o600 }), { signal });
+  } catch (err) {
+    response.data.destroy();
+    throw toFetchError(err);
+  }
+  return { size, hash: hash.digest("hex") };
 }

@@ -3,8 +3,7 @@
  *
  * A Book Identity Card is generated from ONLY the table of contents (when
  * detected), first two pages and last two pages of an external Drive PDF. Cards
- * are kept by content hash, in memory and in Redis, so that the API, the worker
- * and a restarted app do not pay for the same book again.
+ * are kept by content hash.
  */
 import crypto from "node:crypto";
 import {
@@ -18,20 +17,12 @@ import {
   selectBookIdentitySource,
   type BookIdentityCard,
 } from "./book-identity-card.js";
-import { TtlPromiseCache } from "./preview-cache.js";
+import { KeptAnswers } from "./kept-answers.js";
 import type { SourcePage } from "./source-pages.js";
 import { errorMessage } from "../../utils/errors.js";
-import { readStoredJson, storeJson } from "../../utils/stored-json.js";
 
-const CARD_TTL_MS = 30 * 24 * 60 * 60_000;
-const RETRY_AFTER_MS = 10 * 60_000;
 const MAX_CARDS = 50;
-
-const cards = new TtlPromiseCache<BookIdentityCard | null>({ ttlMs: CARD_TTL_MS, maxEntries: MAX_CARDS });
-/** Books that just failed. Exams go on without a card instead of paying for another try each time. */
-const failures = new TtlPromiseCache<null>({ ttlMs: RETRY_AFTER_MS, maxEntries: MAX_CARDS });
-
-const redisKey = (hash: string): string => `book-card:${hash}`;
+const cards = new KeptAnswers<BookIdentityCard>("book-card", (stored) => normalizeBookIdentityCard(stored), MAX_CARDS);
 
 /** Content hash used as the cache key for an external PDF's book identity. */
 export function hashSourcePages(pages: SourcePage[]): string {
@@ -84,19 +75,5 @@ export async function getExternalBookIdentity(
   ephemeralProvider?: EphemeralProviderConfig
 ): Promise<BookIdentityCard | null> {
   if (pages.length === 0) return null;
-  const hash = hashSourcePages(pages);
-  if (failures.has(hash)) return null;
-
-  return cards.getOrCreate(
-    hash,
-    async () => {
-      const stored = normalizeBookIdentityCard(await readStoredJson(redisKey(hash)));
-      if (stored) return stored;
-      const card = await generateBookIdentityCard(title, pages, ephemeralProvider);
-      if (card) await storeJson(redisKey(hash), card, CARD_TTL_MS);
-      else void failures.getOrCreate(hash, async () => null);
-      return card;
-    },
-    (card) => card !== null
-  );
+  return cards.getOrAsk(hashSourcePages(pages), () => generateBookIdentityCard(title, pages, ephemeralProvider));
 }
