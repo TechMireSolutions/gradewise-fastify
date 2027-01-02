@@ -1,5 +1,6 @@
 import { FaAward } from "react-icons/fa";
 import { StatusBadge } from "@/components/ui/index.js";
+import { formatAverage } from "@/utils/analytics.js";
 import { AnalyticsCard, FigureTile, RatioBar } from "./AdminAnalyticsParts.jsx";
 
 export default function AdminAnalyticsAttemptsCard({ attempts, completionRate }) {
@@ -26,7 +27,7 @@ export default function AdminAnalyticsAttemptsCard({ attempts, completionRate })
             labelClassName="text-emerald-700 dark:text-emerald-400"
           />
           <FigureTile
-            value={`${attempts.averageScore}%`}
+            value={formatAverage(attempts.averageScore)}
             label="Average Score"
             labelClassName="text-primary"
           />

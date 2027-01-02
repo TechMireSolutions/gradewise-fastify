@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn.js";
 import { redPen } from "@/lib/ui.js";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import { ErrorState, StatusBadge } from "@/components/ui/index.js";
+import { formatAverage } from "@/utils/analytics.js";
 import { describeOwnSubject } from "@/utils/exams.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import { getSource } from "@/utils/studentAssessments.js";
@@ -19,7 +20,7 @@ function Figures({ exam }) {
   const figures = [
     ["Total", exam.percentage == null ? null : `${exam.percentage}% (${exam.score} / ${exam.totalMarks})`],
     ["Your rank", exam.rank && `${exam.rank} of ${exam.rankedCount}`],
-    ["Class average", exam.classAverage == null ? null : `${exam.classAverage}%`],
+    ["Class average", exam.classAverage == null ? null : formatAverage(exam.classAverage)],
   ];
   return (
     <dl className="mt-4 grid gap-4 sm:grid-cols-3">

@@ -13,14 +13,16 @@ const PAGE_SIZE = 10;
 
 /**
  * A titled table with search, pages and CSV, hidden when there are no rows. `columns` are
- * `{ header, value(row), render?(row), isNumber? }`: `value` is the plain text for the CSV and the
- * search. The first column names the row. `getKey(row)` when rows have no `id`.
+ * `{ header, value(row), render?(row), isNumber?, isHiddenWhenEmpty? }`: `value` is the plain text for
+ * the CSV and the search. The first column names the row. `getKey(row)` when rows have no `id`.
  */
-export default function AnalyticsTable({ title, subtitle, columns, rows, fileName, getKey = (row) => row.id }) {
+export default function AnalyticsTable({ title, subtitle, columns: allColumns, rows, fileName, getKey = (row) => row.id }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   if (rows.length === 0) return null;
 
+  // On screen only: the CSV always has the same columns.
+  const columns = allColumns.filter(({ value, isHiddenWhenEmpty }) => !isHiddenWhenEmpty || rows.some((row) => value(row) != null));
   const term = search.trim().toLowerCase();
   const textColumns = columns.filter(({ isNumber }) => !isNumber);
   const matches = term
@@ -49,7 +51,7 @@ export default function AnalyticsTable({ title, subtitle, columns, rows, fileNam
             />
           )}
           {fileName && (
-            <Button type="button" variant="secondary" onClick={() => downloadCsv(buildTableCsv(columns, matches), fileName)} aria-label={`Download ${title} as CSV`}>
+            <Button type="button" variant="secondary" onClick={() => downloadCsv(buildTableCsv(allColumns, matches), fileName)} aria-label={`Download ${title} as CSV`}>
               <FaDownload aria-hidden="true" />
               CSV
             </Button>

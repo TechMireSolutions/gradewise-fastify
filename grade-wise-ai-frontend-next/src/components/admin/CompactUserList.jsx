@@ -14,10 +14,10 @@ export default function CompactUserList({ users, renderActions }) {
         <table className="w-full text-start text-xs border-collapse">
           <thead>
             <tr className="border-b border-border bg-input/40 text-muted-foreground text-xs">
-              <th scope="col" className="py-3 px-4 text-start font-semibold">User</th>
-              <th scope="col" className="py-3 px-4 text-start font-semibold">Role</th>
-              <th scope="col" className="py-3 px-4 text-start font-semibold hidden md:table-cell">Joined</th>
-              <th scope="col" className="py-3 px-4 text-end font-semibold">Actions</th>
+              <th scope="col" className="px-4 py-3 sm:px-6 text-start font-semibold">User</th>
+              <th scope="col" className="px-4 py-3 sm:px-6 text-start font-semibold">Role</th>
+              <th scope="col" className="px-4 py-3 sm:px-6 text-start font-semibold hidden md:table-cell">Joined</th>
+              <th scope="col" className="px-4 py-3 sm:px-6 text-end font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -27,7 +27,7 @@ export default function CompactUserList({ users, renderActions }) {
                 className="hover:bg-surface-elevated/50 transition-colors"
                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 60px" }}
               >
-                <td className="py-3 px-4">
+                <td className="px-4 py-3 sm:px-6">
                   <div className="flex items-center gap-3">
                     <UserAvatar userData={userData} className="w-8 h-8 text-xs" />
                     <div className="min-w-0">
@@ -37,18 +37,18 @@ export default function CompactUserList({ users, renderActions }) {
                   </div>
                 </td>
 
-                <td className="py-3 px-4">
+                <td className="px-4 py-3 sm:px-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <RoleBadge role={userData.role} className="px-2 py-0.5 border" />
                     {userData.stoppedAt && <AccountStatusBadge userData={userData} size="sm" />}
                   </div>
                 </td>
 
-                <td className="py-3 px-4 text-muted-foreground hidden md:table-cell">
+                <td className="px-4 py-3 sm:px-6 text-muted-foreground hidden md:table-cell">
                   {joinedDate(userData)}
                 </td>
 
-                <td className="py-3 px-4 text-end">
+                <td className="px-4 py-3 sm:px-6 text-end">
                   {renderActions(userData, "justify-end")}
                 </td>
               </tr>

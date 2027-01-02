@@ -10,7 +10,7 @@ import { FilterRow, FilterSelect, PeriodSelect } from "@/components/analytics/An
 import { CLASS_COLUMNS, STUDENT_CLASS_COLUMN, STUDENT_COLUMN, TEACHER_COLUMN, TITLE_COLUMN } from "@/components/analytics/assessmentColumns.jsx";
 import { useInstituteAnalytics } from "@/hooks/useAnalytics.js";
 import { useInstituteClasses } from "@/hooks/useInstitutes.js";
-import { FIGURE_COLUMNS, formatPercent, STUDENT_COUNT_COLUMN } from "@/utils/analytics.js";
+import { FIGURE_COLUMNS, formatAverage, STUDENT_COUNT_COLUMN } from "@/utils/analytics.js";
 import { getClassLabel } from "@/utils/institutes.js";
 import ReportCardDialog from "./ReportCardDialog.jsx";
 
@@ -32,7 +32,7 @@ const EXAM_COLUMNS = [
   },
   count("Subjects", "subjects"),
   count("Students", "students"),
-  { ...count("Average", "average"), render: ({ average }) => formatPercent(average) },
+  { ...count("Average", "average"), render: ({ average }) => formatAverage(average) },
   count("Passed", "passed"),
   count("Failed", "failed"),
 ];

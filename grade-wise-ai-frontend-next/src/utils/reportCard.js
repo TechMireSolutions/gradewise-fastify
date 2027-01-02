@@ -1,4 +1,4 @@
-import { formatPercent } from "./analytics.js";
+import { formatAverage, formatPercent } from "./analytics.js";
 import { describeOwnSubject, describeVerdict } from "./exams.js";
 import { formatDate } from "./formatDate.js";
 import { sanitizeFileName } from "./paperUtils.js";
@@ -17,7 +17,7 @@ export function describeExam(exam) {
   return [
     `${formatPercent(exam.percentage)} (${exam.score} / ${exam.totalMarks})`,
     exam.rank && `rank ${exam.rank} of ${exam.rankedCount}`,
-    exam.classAverage != null && `class average ${exam.classAverage}%`,
+    exam.classAverage != null && `class average ${formatAverage(exam.classAverage)}`,
     verdict !== "—" && verdict.toLowerCase(),
   ].filter(Boolean).join(", ");
 }
@@ -27,8 +27,8 @@ export function buildReportCard({ report, instituteName }) {
   const exams = (report.exams ?? []).filter(({ isReleased }) => isReleased);
   return {
     summary: [
-      ["Average", formatPercent(report.average)],
-      ["Pass rate", formatPercent(report.passRate)],
+      ["Average", formatAverage(report.average)],
+      ...(report.passRate == null ? [] : [["Pass rate", formatPercent(report.passRate)]]),
       ["Finished assessments", String(report.completed)],
     ],
     exams: exams.flatMap((exam) => [
