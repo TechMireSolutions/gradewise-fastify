@@ -17,15 +17,20 @@ export default function useAssessmentAudience(chosen) {
   const institute = options.find(({ id }) => String(id) === wanted) ?? null;
   // Private is only assumed once it is known which institutes there are to choose from.
   const isPrivate = wanted === PRIVATE && (chosen === PRIVATE || hasLoaded);
+  const isSettled = isPrivate || institute !== null;
+  // While the list loads, only a wanted institute shows that there is anything to ask.
+  const isShown = options.length > 0 || hasFailed || wanted !== PRIVATE;
   return {
     options,
     institute,
     value: institute || isPrivate ? wanted : "",
     /** False while the institutes are loading or the wanted one cannot be used, so that nothing becomes private by mistake. */
-    isSettled: isPrivate || institute !== null,
+    isSettled,
     isLoading: query.isLoading,
-    /** Whether there is anything to ask. While the list loads, only a wanted institute shows that there is. */
-    isShown: options.length > 0 || hasFailed || wanted !== PRIVATE,
+    /** Whether there is anything to ask. */
+    isShown,
+    /** By input id, for the form's own errors. Empty while there is nothing to choose from yet. */
+    errors: isShown && !isSettled && !query.isLoading ? { audience: "Choose “Private” or one of your institutes." } : {},
     hasFailed,
     isRetrying: query.isFetching,
     retry: query.refetch,

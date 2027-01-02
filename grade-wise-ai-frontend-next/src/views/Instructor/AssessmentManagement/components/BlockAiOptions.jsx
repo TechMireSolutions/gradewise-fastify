@@ -28,7 +28,7 @@ function LevelSelect({ id, label, levels, value, hint, onChange, disabled }) {
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
       >
-        <option value="">Not set</option>
+        <option value="">No preference</option>
         {levels.map((level) => (
           <option key={level.value} value={level.value}>
             {level.label}

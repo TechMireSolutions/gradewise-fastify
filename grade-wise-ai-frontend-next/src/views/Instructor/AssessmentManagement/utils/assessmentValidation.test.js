@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ASSESSMENT_LIMITS } from "../../../../config/assessmentRules.js";
-import { toggleSuggestion } from "./aiSuggestions.js";
+import { PROMPT_DIRECTIVE_CHIPS, toggleSuggestion } from "./aiSuggestions.js";
 import { makeBlockEntry } from "./assessmentFormValues.js";
 import { ASSESSMENT_PRESETS } from "./assessmentPresets.js";
-import { computeAssessmentSummary, describeBlockFocus, formatDuration, hasUsableSource } from "./assessmentSummary.js";
+import { computeAssessmentSummary, describeBlockFocus, formatDuration, hasOnlyGeneralInstructions, hasUsableSource } from "./assessmentSummary.js";
 import { getFieldKey, getPageRangeWarning, validateAssessmentBuilder } from "./assessmentValidation.js";
 import { createBlockForType } from "./questionBlockTypes.js";
 
@@ -183,7 +183,7 @@ test("marks are added up per thinking level once a block has one", () => {
   assert.deepEqual(levelsOf(block(2, "analysis"), block(4, ""), block(1, "knowledge"), block(1, "analysis")), [
     ["Knowledge", 1.5],
     ["Analysis and above", 4.5],
-    ["Not set", 6],
+    ["No preference", 6],
   ]);
 });
 
@@ -203,4 +203,33 @@ test("a long answer may take hours, and needs a word limit", () => {
   assert.deepEqual(check({ durationPerQuestion: 10_801 }), ["duration-0"]);
   for (const wordLimit of ["", 49, 3001, 99.5]) assert.deepEqual(check({ settings: { wordLimit } }), ["wordLimit-0"]);
   assert.deepEqual(check({ questionType: "matching", durationPerQuestion: 601 }), ["duration-0"]);
+});
+
+test("the form's own phrases name no subject, and anything typed may", () => {
+  const blocks = [createBlockForType()];
+  const isGeneral = (prompt, own = {}, list = blocks) => hasOnlyGeneralInstructions({ title: "Midterm", prompt, externalLinks: [], ...own }, list);
+  for (const { starterPrompt } of ASSESSMENT_PRESETS) assert.equal(isGeneral(starterPrompt), true, starterPrompt);
+  const general = [ASSESSMENT_PRESETS[0].starterPrompt, ...PROMPT_DIRECTIVE_CHIPS].join("\n");
+  assert.equal(isGeneral(general), true);
+  assert.equal(isGeneral(`${general}\nنظریہ اضافیت`), false);
+  assert.equal(isGeneral("Newton's laws"), false);
+  // Nothing at all is an error of its own.
+  assert.equal(isGeneral("  "), false);
+
+  assert.equal(isGeneral(general, { externalLinks: [DRIVE_FILE] }), false);
+  assert.equal(isGeneral(general, { externalLinks: [DRIVE_FOLDER] }), true);
+  assert.equal(isGeneral(general, {}, [{ ...blocks[0], instructions: "Use cases" }]), false);
+  assert.equal(isGeneral(general, {}, [{ ...blocks[0], passage: "p1" }]), false);
+  assert.equal(isGeneral(general, {}, [{ ...blocks[0], passage: "p1" }, blocks[0]]), true);
+});
+
+test("what the page finds itself is in the list too, in the order of the page", () => {
+  const form = { title: "", prompt: "", maxAttempts: 0, externalLinks: [] };
+  const blocks = [createBlockForType(), createBlockForType()];
+  const extra = { "markingSet-1": "Choose a set.", audience: "Choose." };
+  const { errors } = validateAssessmentBuilder(form, blocks, [], extra);
+  assert.deepEqual(Object.keys(errors), ["title", "audience", "prompt", "markingSet-1", "maxAttempts"]);
+  const complete = { title: "Physics", prompt: "Waves", maxAttempts: 1, externalLinks: [] };
+  assert.equal(validateAssessmentBuilder(complete, blocks, [], extra).firstErrorId, "audience");
+  assert.equal(validateAssessmentBuilder(complete, blocks).valid, true);
 });

@@ -3,7 +3,7 @@ export const shortAnswer = {
   aliases: ["essay"],
   label: "Short Answer",
   shortLabel: "Short",
-  description: "Conceptual answers evaluated semantically",
+  description: "Answers of a few sentences, marked by AI",
   barClass: "bg-series-2",
   defaults: { count: 3, seconds: 120, marks: 2 },
   suggestions: [

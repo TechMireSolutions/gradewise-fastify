@@ -8,7 +8,7 @@ import { ATTEMPT_PRESETS } from "../utils/aiSuggestions.js";
 export default function AttemptsField({ value, error, onChange, onBlur, disabled }) {
   return (
     <div>
-      <Label htmlFor="maxAttempts">Number of Attempts</Label>
+      <Label htmlFor="maxAttempts">Number of attempts</Label>
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-20 sm:w-28">
           <Input

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   applyTemplate,
   createEmptyValues,
+  describeTemplateChanges,
   fromAssessment,
   fromDraftContent,
   isWorthKeeping,
@@ -99,4 +100,20 @@ test("when long answers are shown is saved, kept in drafts, and sent by a teache
   assert.equal(release(fromDraftContent(toDraftContent(values))), "after_review");
   assert.equal(release(fromDraftContent({ formState: { longAnswerRelease: "x" } })), "at_once");
   assert.equal(toAssignedSubmission(toSubmission(values)).longAnswerRelease, "after_review");
+});
+
+test("a template tells what it changed out of sight, and what a wrong answer costs", () => {
+  const describe = (values, template) => describeTemplateChanges(values.formState, applyTemplate(values, template).formState, template);
+  const empty = createEmptyValues();
+  assert.equal(describe(empty, first), " It also filled in the AI instructions and set the number of attempts to 2.");
+  const own = { ...empty, formState: { ...empty.formState, prompt: "My rules" } };
+  assert.equal(describe(own, { ...first, maxAttempts: empty.formState.maxAttempts }), " Your own instructions for the exam were kept.");
+  assert.equal(describe(applyTemplate(empty, first), first), "");
+  assert.equal(describe(applyTemplate(empty, first), { ...first, prompt: "" }), " It also cleared the AI instructions.");
+
+  const penaltiesOf = (...blocks) => summarizeTemplate(blocks).penalties;
+  const choice = { questionType: "multiple_choice", questionCount: 2, negativeMarks: -0.25 };
+  assert.deepEqual(penaltiesOf(choice, choice, { questionType: "true_false", negativeMarks: 0 }), ["-0.25 per wrong MCQ"]);
+  // The AI never takes marks off.
+  assert.deepEqual(penaltiesOf({ questionType: "short_answer", negativeMarks: -1 }), []);
 });

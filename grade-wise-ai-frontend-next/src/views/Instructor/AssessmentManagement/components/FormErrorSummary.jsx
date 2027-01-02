@@ -3,14 +3,15 @@ import { focusRing } from "@/lib/ui.js";
 import { focusField } from "../utils/focusField.js";
 
 const FIELD_LABELS = {
-  title: "Assessment Title",
-  maxAttempts: "Number of Attempts",
+  title: "Assessment title",
+  audience: "Who it is for",
+  maxAttempts: "Number of attempts",
   opensAt: "Opening date",
   "opensAt-time": "Opening time",
   closesAt: "Closing date",
   "closesAt-time": "Closing time",
-  prompt: "AI Instructions",
-  questionBlocks: "Question Blocks",
+  prompt: "AI instructions",
+  questionBlocks: "Question blocks",
 };
 
 const PASSAGE_FIELDS = {
@@ -18,33 +19,34 @@ const PASSAGE_FIELDS = {
   passageSource: "Source",
   passageTitle: "Title",
   passageText: "Text",
-  passageInstructions: "AI Instructions",
+  passageInstructions: "AI instructions",
   passageLength: "Length",
-  passagePageFrom: "First PDF Page",
-  passagePageTo: "Last PDF Page",
+  passagePageFrom: "From PDF page",
+  passagePageTo: "To PDF page",
 };
 
 function formatErrorLabel(fieldId) {
   if (FIELD_LABELS[fieldId]) return FIELD_LABELS[fieldId];
   const linkMatch = /^external-link-(\d+)$/.exec(fieldId);
-  if (linkMatch) return `Resource Link ${Number(linkMatch[1]) + 1}`;
+  if (linkMatch) return `Resource link ${Number(linkMatch[1]) + 1}`;
   const passageMatch = /^(passage\w*)-(\d+)$/.exec(fieldId);
   if (passageMatch) return `Passage ${Number(passageMatch[2]) + 1} · ${PASSAGE_FIELDS[passageMatch[1]]}`;
-  const blockMatch = /^(questionCount|duration|options|left-count|positiveMarks|negativeMarks|criteria|margin|wordLimit|instructions|pageFrom|pageTo)-(\d+)$/.exec(fieldId);
+  const blockMatch = /^(questionCount|duration|options|left-count|positiveMarks|negativeMarks|markingSet|criteria|margin|wordLimit|instructions|pageFrom|pageTo)-(\d+)$/.exec(fieldId);
   if (blockMatch) {
     const names = {
       questionCount: "Questions",
-      duration: "Duration",
-      options: "Choices",
-      "left-count": "Matching Pairs",
-      positiveMarks: "Marks",
-      negativeMarks: "Negative Marks",
-      criteria: "Marking Criteria",
-      margin: "Accepted Numbers",
-      wordLimit: "Most Words",
-      instructions: "AI Instructions",
-      pageFrom: "First PDF Page",
-      pageTo: "Last PDF Page",
+      duration: "Time per question",
+      options: "Options per question",
+      "left-count": "Pairs per question",
+      positiveMarks: "Marks each",
+      negativeMarks: "Marks lost for a wrong answer",
+      markingSet: "Marking set",
+      criteria: "Marking criteria",
+      margin: "Accepted numbers",
+      wordLimit: "Most words in an answer",
+      instructions: "AI instructions",
+      pageFrom: "From PDF page",
+      pageTo: "To PDF page",
     };
     return `Block ${Number(blockMatch[2]) + 1} · ${names[blockMatch[1]] || blockMatch[1]}`;
   }

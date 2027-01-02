@@ -4,7 +4,7 @@ import { getMarginError } from "../../../../config/questionTypes/numerical.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getScheduleErrors } from "./assessmentSchedule.js";
 import { getCriteriaError } from "./blockMarking.js";
-import { hasUsableSource } from "./assessmentSummary.js";
+import { formatDuration, hasUsableSource } from "./assessmentSummary.js";
 import { getPassageErrors, groupBlocks } from "./passages.js";
 
 /** Checks the assessment form. The limits are the backend's. No React here. */
@@ -52,7 +52,7 @@ function getBlockErrors(block) {
     block.durationPerQuestion,
     LIMITS.MIN_DURATION,
     maxSeconds,
-    `Enter ${LIMITS.MIN_DURATION} to ${maxSeconds.toLocaleString("en")} seconds, as a whole number.`
+    `Enter ${formatDuration(LIMITS.MIN_DURATION)} to ${formatDuration(maxSeconds)}, in whole seconds.`
   );
   const size = findQuestionType(block.questionType)?.size;
   if (size && !getFixedSize(block)) checkWhole(size.inputId, getSize(size, block), size.min, size.max);
@@ -89,14 +89,18 @@ function getLinkErrors(links) {
   return errors;
 }
 
-/** Errors by input id, in the order of the page, so that the first one can get the focus. */
-export function validateAssessmentBuilder(formData, questionBlocks = [], passages = []) {
+/**
+ * Errors by input id, in the order of the page, so that the first one can get the focus.
+ * `extraErrors` are those that need more than the form to find: of `audience` and of `markingSet-<n>`.
+ */
+export function validateAssessmentBuilder(formData, questionBlocks = [], passages = [], extraErrors = {}) {
   const errors = {};
   const title = String(formData?.title || "").trim();
   const prompt = String(formData?.prompt || "");
 
   if (title.length < LIMITS.MIN_TITLE) errors.title = `Title must be at least ${LIMITS.MIN_TITLE} characters.`;
   else if (title.length > LIMITS.MAX_TITLE) errors.title = `Title cannot exceed ${LIMITS.MAX_TITLE} characters.`;
+  if (extraErrors.audience) errors.audience = extraErrors.audience;
 
   Object.assign(errors, getLinkErrors(formData?.externalLinks ?? []));
   if (prompt.length > LIMITS.MAX_PROMPT) {
@@ -112,7 +116,11 @@ export function validateAssessmentBuilder(formData, questionBlocks = [], passage
   const addErrors = (found, index) => {
     for (const [field, message] of Object.entries(found)) errors[`${field}-${index}`] = message;
   };
-  const addBlockErrors = (blocks) => blocks.forEach(({ block, index }) => addErrors(getBlockErrors(block), index));
+  const addBlockErrors = (blocks) => 
+    blocks.forEach(({ block, index }) => {
+      const markingSet = extraErrors[`markingSet-${index}`];
+      addErrors({ ...getBlockErrors(block), ...(markingSet && { markingSet }) }, index);
+    });
   const { plain, groups } = groupBlocks(questionBlocks, passages);
   addBlockErrors(plain);
   groups.forEach(({ passage, blocks }, index) => {

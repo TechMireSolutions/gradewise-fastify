@@ -19,9 +19,9 @@ function TypeListButton({ onAdd, disabled }) {
     <>
       <Button type="button" variant="secondary" onClick={() => setIsOpen(true)} disabled={disabled} className="w-full">
         <FiPlus aria-hidden="true" />
-        Add a question
+        Add a question block
       </Button>
-      <DialogShell isOpen={isOpen} onClose={() => setIsOpen(false)} title="Add a question" maxWidth="max-w-md">
+      <DialogShell isOpen={isOpen} onClose={() => setIsOpen(false)} title="Add a question block" maxWidth="max-w-md">
         <ul className="p-2">
           {QUESTION_TYPE_LIST.map(({ value, label: name, description, barClass }) => (
             <li key={value}>

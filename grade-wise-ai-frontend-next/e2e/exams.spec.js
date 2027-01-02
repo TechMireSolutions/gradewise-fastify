@@ -127,7 +127,7 @@ test("a teacher writes the assigned subject, and cannot change what the institut
   await expect(page.getByRole("link", { name: "Enroll in Biology" })).toHaveCount(0);
   await work.getByRole("link", { name: "Write the questions of Biology" }).click();
 
-  await expect(page.getByLabel(/Assessment Title/)).toBeDisabled();
+  await expect(page.getByLabel(/Assessment title/)).toBeDisabled();
   await expect(page.getByLabel("Opening date")).toBeDisabled();
   await page.locator("#prompt").fill("Cells and tissues");
   await page.getByRole("button", { name: "Save Changes" }).click();

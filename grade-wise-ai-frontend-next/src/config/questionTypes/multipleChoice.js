@@ -4,7 +4,7 @@ export const multipleChoice = {
   settingsName: "multipleChoice",
   label: "Multiple Choice",
   shortLabel: "MCQ",
-  description: "Single-best-answer choices (A–F)",
+  description: "One right answer from 2 to 6 choices",
   barClass: "bg-series-1",
   defaults: { count: 5, seconds: 60, marks: 1 },
   suggestions: [
@@ -15,7 +15,7 @@ export const multipleChoice = {
   size: {
     fields: { numOptions: "num_options" },
     inputId: "options",
-    label: "Options per Question",
+    label: "Options per question",
     hint: `Standard is 4 choices (A, B, C, D). Range: ${LIMITS.MIN_OPTIONS}–${LIMITS.MAX_OPTIONS}.`,
     missing: "Number of options is required for multiple choice questions",
     min: LIMITS.MIN_OPTIONS,

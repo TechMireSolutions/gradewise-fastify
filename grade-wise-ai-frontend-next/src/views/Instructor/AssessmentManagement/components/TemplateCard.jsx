@@ -3,9 +3,11 @@ import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { summarizeTemplate } from "../utils/assessmentFormData.js";
 
-/** Fills the form with a template. `children` are buttons shown beside it. */
-export default function TemplateCard({ label, description, blocks, isActive, onApply, disabled, children }) {
-  const { totalQuestions, formattedDuration } = summarizeTemplate(blocks);
+const badge = "rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-secondary-foreground";
+
+/** Fills the form with a template, and says what it sets. `children` are buttons shown beside it. */
+export default function TemplateCard({ label, description, blocks, maxAttempts, isActive, onApply, disabled, children }) {
+  const { totalQuestions, formattedDuration, penalties } = summarizeTemplate(blocks);
   return (
     <div
       className={cn(
@@ -36,8 +38,20 @@ export default function TemplateCard({ label, description, blocks, isActive, onA
           )}
         </span>
         <span className="mb-2.5 block text-xs text-muted-foreground text-pretty">{description}</span>
-        <span className="inline-flex items-center self-start rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-          {totalQuestions} Qs · {formattedDuration}
+        <span className="flex flex-wrap gap-1.5 tabular-nums">
+          <span className={badge}>
+            {totalQuestions} Qs · {formattedDuration}
+          </span>
+          {maxAttempts > 0 && (
+            <span className={badge}>
+              {maxAttempts} {Number(maxAttempts) === 1 ? "attempt" : "attempts"}
+            </span>
+          )}
+          {penalties.map((penalty) => (
+            <span key={penalty} className={badge}>
+              {penalty}
+            </span>
+          ))}
         </span>
       </button>
       {children}

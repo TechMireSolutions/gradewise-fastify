@@ -8,25 +8,8 @@ import LongAnswerRelease from "./LongAnswerRelease.jsx";
 import QuestionBlockList from "./QuestionBlockList.jsx";
 import SuggestedQuestions from "./SuggestedQuestions.jsx";
 import useOnlyMarkingSet from "../hooks/useOnlyMarkingSet.js";
-import { computeAssessmentSummary, hasInstructions } from "../utils/assessmentSummary.js";
-import { combineAnalyses } from "../utils/questionSuggestion.js";
-import { getLinkError, looksLikePdf } from "@/utils/sourceLinks.js";
-
-/** What the checked links say about the form as a whole. */
-function readLinkChecks(urls, linkChecks) {
-  const filled = [...new Set(urls.map((url) => url.trim()).filter(Boolean))];
-  const results = filled.map((url) => linkChecks.getResult(url));
-  const pdfs = results.filter((result) => result?.ok && result.type === "pages");
-  return {
-    analysis: combineAnalyses(results),
-    isChecking: results.includes("checking"),
-    unchecked: filled.filter((url, index) => !results[index] && !getLinkError(url)),
-    pdfs,
-    hasPdf: pdfs.length > 0 || filled.some(looksLikePdf),
-    allFailed:
-      filled.length > 0 && filled.every((url, index) => getLinkError(url) || (results[index]?.ok === false && !results[index].isTemporary)),
-  };
-}
+import { computeAssessmentSummary, hasOnlyGeneralInstructions } from "../utils/assessmentSummary.js";
+import { hasNothingToRead, readLinkChecks } from "../utils/linkChecks.js";
 
 /**
  * Enter in a field must not create an assessment that is still being filled in. Buttons keep their Enter, and so do
@@ -69,6 +52,7 @@ export default function AssessmentFormSections({
   onMovePassage,
   onRemovePassage,
   onUseSuggestion,
+  /** Leaves the form without saving. Left out where nothing is lost by leaving. */
   onCancel,
   onSubmit,
   /** Asks who a new assessment is for, below the title. */
@@ -81,7 +65,7 @@ export default function AssessmentFormSections({
   institute = null,
   /** Whether a manager decides the title, attempts and times, and this teacher only the questions. */
   isAssigned = false,
-  /** Buttons beside Cancel. */
+  /** Buttons below the form. */
   extraAction,
   /** Shown in the bar, such as the state of the draft. */
   status,
@@ -91,7 +75,7 @@ export default function AssessmentFormSections({
   submittingLabel,
 }) {
   const { analysis, isChecking, unchecked, pdfs, hasPdf, allFailed } = readLinkChecks(formData.externalLinks, linkChecks);
-  const summary = computeAssessmentSummary({}, questionBlocks);
+  const summary = computeAssessmentSummary(formData, questionBlocks);
   useOnlyMarkingSet({ questionBlocks, choices: markingChoices, onChange: onBlockChange });
   return (
     <form onSubmit={onSubmit} onKeyDown={ignoreEnterInFields} noValidate className="space-y-6">
@@ -116,7 +100,8 @@ export default function AssessmentFormSections({
           onToggleDirective={onToggleDirective}
           linkEntries={linkEntries}
           linkChecks={linkChecks}
-          hasNothingToRead={allFailed && !hasInstructions(formData.prompt, questionBlocks)}
+          hasNothingToRead={hasNothingToRead(formData, questionBlocks, linkChecks)}
+          hasNoTopic={hasOnlyGeneralInstructions(allFailed ? { ...formData, externalLinks: [] } : formData, questionBlocks)}
           onLinkChange={onLinkChange}
           onAddLink={onAddLink}
           onRemoveLink={onRemoveLink}
@@ -175,13 +160,15 @@ export default function AssessmentFormSections({
           disabled={isProcessing}
         />
 
-        <AssessmentBlueprintSummary formData={formData} questionBlocks={questionBlocks} />
+        <AssessmentBlueprintSummary summary={summary} />
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           {extraAction}
-          <Button type="button" variant="secondary" onClick={onCancel} disabled={isProcessing} className="w-full sm:w-auto">
-            Cancel
-          </Button>
+          {onCancel && (
+            <Button type="button" variant="secondary" onClick={onCancel} disabled={isProcessing} className="w-full sm:w-auto">
+              Cancel
+            </Button>
+          )}
         </div>
       </div>
 

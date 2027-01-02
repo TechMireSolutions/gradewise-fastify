@@ -1,6 +1,8 @@
 import { ASSESSMENT_LIMITS, BLOCK_DIFFICULTIES, THINKING_LEVELS } from "../../../../config/assessmentRules.js";
 import { describeSettings } from "../../../../config/questionTypes/index.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
+import { PROMPT_DIRECTIVE_CHIPS } from "./aiSuggestions.js";
+import { ASSESSMENT_PRESETS } from "./assessmentPresets.js";
 import { getTypeMeta } from "./questionBlockTypes.js";
 
 /** Figures and short descriptions of the assessment being built. No React here. */
@@ -64,10 +66,20 @@ const hasText = (value) => Boolean(String(value ?? "").trim());
 export const hasInstructions = (prompt, blocks) =>
   hasText(prompt) || (blocks.length > 0 && blocks.every((block) => block.passage || hasText(block.instructions)));
 
+const hasUsableLink = (formData) => (formData?.externalLinks ?? []).some((url) => hasText(url) && !getLinkError(url));
+
 /** Whether the AI would have anything to write questions from. */
-export const hasUsableSource = (formData, blocks) =>
-  hasInstructions(formData?.prompt, blocks) ||
-  (formData?.externalLinks ?? []).some((url) => hasText(url) && !getLinkError(url));
+export const hasUsableSource = (formData, blocks) => hasInstructions(formData?.prompt, blocks) || hasUsableLink(formData);
+
+/** What the form itself offers as instructions. It says how to ask, never what about. */
+const GENERAL_PHRASES = [...ASSESSMENT_PRESETS.map(({ starterPrompt }) => starterPrompt), ...PROMPT_DIRECTIVE_CHIPS];
+
+/** Whether all that the AI is told is how to ask, so that only the title could name the subject. */
+export function hasOnlyGeneralInstructions(formData, blocks) {
+  if (!hasText(formData?.prompt) || hasUsableLink(formData)) return false;
+  if (blocks.some((block) => hasText(block.instructions)) || blocks.every((block) => block.passage)) return false;
+  return !hasText(GENERAL_PHRASES.reduce((rest, phrase) => rest.replaceAll(phrase, ""), formData.prompt));
+}
 
 /** Computes live assessment blueprint statistics, type breakdown, and readiness. */
 export function computeAssessmentSummary(formData, questionBlocks = []) {
@@ -109,7 +121,7 @@ export function computeAssessmentSummary(formData, questionBlocks = []) {
     /** Empty until a block has a level. Marks without one are last. */
     thinkingBreakdown:
       byThinking.size > (byThinking.has("") ? 1 : 0)
-        ? [...THINKING_LEVELS, { value: "", label: "Not set" }]
+        ? [...THINKING_LEVELS, { value: "", label: "No preference" }]
             .filter(({ value }) => byThinking.get(value) > 0)
             .map(({ value, label }) => ({ value, label, marks: byThinking.get(value) }))
         : [],

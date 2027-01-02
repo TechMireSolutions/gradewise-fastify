@@ -19,7 +19,7 @@ export const multipleSelect = {
   size: {
     fields: { numOptions: "num_options" },
     inputId: "options",
-    label: "Options per Question",
+    label: "Options per question",
     hint: "At least two are right. Students are not told how many.",
     missing: "Number of options is required for multiple select questions",
     min: MIN_OPTIONS,

@@ -92,6 +92,9 @@ test("where the institute decides, a teacher can only pick its sets", async ({ p
   await expect(list.locator("option")).toHaveText(["Choose a set", "Definitions", "Essay style"]);
   await page.getByRole("button", { name: "Create Assessment" }).click();
   await expect(list).toBeFocused();
+  await page.getByRole("button", { name: "1 issue to fix" }).click();
+  await page.locator("#form-errors").getByRole("button", { name: /^Block 1 · Marking set/ }).click();
+  await expect(list).toBeFocused();
   expect(sent.filter(({ path }) => path === "/assessments")).toHaveLength(0);
 
   await list.selectOption({ label: "Essay style" });

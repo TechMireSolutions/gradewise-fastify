@@ -121,7 +121,7 @@ export default function SuggestedQuestions({
     <FormSectionCard
       id="suggested-questions-title"
       icon={FiZap}
-      title="Suggested Questions"
+      title="Suggested questions"
       padding="p-4 sm:p-8"
       description={
         <span role="status">
