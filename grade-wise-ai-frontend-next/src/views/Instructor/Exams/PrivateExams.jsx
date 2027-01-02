@@ -12,7 +12,6 @@ export default function PrivateExams() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Instructor Portal"
           title="Exams with several subjects"
           description="Put your own assessments together, so that students get one total for all of them."
         >

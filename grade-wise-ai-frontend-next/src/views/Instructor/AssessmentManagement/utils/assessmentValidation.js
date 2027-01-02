@@ -4,7 +4,8 @@ import { getMarginError } from "../../../../config/questionTypes/numerical.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getScheduleErrors } from "./assessmentSchedule.js";
 import { getCriteriaError } from "./blockMarking.js";
-import { formatDuration, hasUsableSource } from "./assessmentSummary.js";
+import { formatDuration } from "../../../../utils/formatDate.js";
+import { hasUsableSource } from "./assessmentSummary.js";
 import { getPassageErrors, groupBlocks } from "./passages.js";
 
 /** Checks the assessment form. The limits are the backend's. No React here. */

@@ -38,7 +38,6 @@ export default function AdminSettings() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Administration"
           title="Settings"
           description="Only you see and change these. A change counts for the whole site within a minute."
         >

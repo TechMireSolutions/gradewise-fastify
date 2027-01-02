@@ -6,7 +6,6 @@ import { card, focusRing, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHo
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { getAssessmentStatus } from "@/utils/assessmentStatus.js";
 import { describeWindow, formatDate } from "@/utils/formatDate.js";
-import { FaClipboardList, FaCalendarAlt } from "react-icons/fa";
 import AssessmentActionButtons from "./AssessmentActionButtons.jsx";
 
 export default function AssessmentTable({
@@ -44,48 +43,40 @@ export default function AssessmentTable({
           <tbody className="divide-y divide-border bg-card/40">
             {assessments.map((assessment) => (
               <tr key={assessment.id} className={tableRowHover}>
-                <td className="px-6 py-4 text-sm font-semibold text-foreground">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-primary/10 border border-primary/25 shrink-0">
-                      <FaClipboardList className="w-4 h-4 text-primary" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <Link
-                        href={`/instructor/assessments/${assessment.id}`}
-                        className={cn(
-                          "inline-flex min-h-11 min-w-0 items-center rounded-md hover:text-primary hover:underline underline-offset-2",
-                          focusRing
-                        )}
-                      >
-                        <span className="truncate max-w-sm">{assessment.title}</span>
-                      </Link>
-                      {showInstitute && assessment.institute_name && (
-                        <bdi className="block max-w-sm truncate text-xs font-normal text-muted-foreground">{assessment.institute_name}</bdi>
+                <td className="px-6 py-2.5 text-sm font-semibold text-foreground">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/instructor/assessments/${assessment.id}`}
+                      className={cn(
+                        "inline-flex min-h-11 min-w-0 items-center rounded-md hover:text-primary hover:underline underline-offset-2",
+                        focusRing
                       )}
-                      {assessment.exam_title && (
-                        <p className="max-w-sm truncate text-xs font-normal text-muted-foreground">
-                          Exam: <bdi>{assessment.exam_title}</bdi>
-                        </p>
-                      )}
-                      {describeWindow(assessment) && (
-                        <p className="text-xs font-normal text-muted-foreground">{describeWindow(assessment)}</p>
-                      )}
-                    </div>
+                    >
+                      <span className="truncate max-w-sm">{assessment.title}</span>
+                    </Link>
+                    {showInstitute && assessment.institute_name && (
+                      <bdi className="block max-w-sm truncate text-xs font-normal text-muted-foreground">{assessment.institute_name}</bdi>
+                    )}
+                    {assessment.exam_title && (
+                      <p className="max-w-sm truncate text-xs font-normal text-muted-foreground">
+                        Exam: <bdi>{assessment.exam_title}</bdi>
+                      </p>
+                    )}
+                    {describeWindow(assessment) && (
+                      <p className="text-xs font-normal text-muted-foreground">{describeWindow(assessment)}</p>
+                    )}
                   </div>
                 </td>
                 {showOwner && (
-                  <td className="px-6 py-4 text-sm text-secondary-foreground">{assessment.instructor_name}</td>
+                  <td className="px-6 py-2.5 text-sm text-secondary-foreground">{assessment.instructor_name}</td>
                 )}
-                <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <FaCalendarAlt className="w-3.5 h-3.5 shrink-0 opacity-70" aria-hidden="true" />
-                    <span>{formatDate(assessment.created_at || assessment.createdAt)}</span>
-                  </div>
+                <td className="px-6 py-2.5 text-sm text-muted-foreground whitespace-nowrap">
+                  {formatDate(assessment.created_at || assessment.createdAt)}
                 </td>
-                <td className="px-6 py-4 text-sm whitespace-nowrap">
+                <td className="px-6 py-2.5 text-sm whitespace-nowrap">
                   <StatusBadge {...getAssessmentStatus(assessment)} />
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-2.5">
                   <AssessmentActionButtons
                     assessment={assessment}
                     mode="chips"

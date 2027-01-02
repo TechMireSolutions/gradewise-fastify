@@ -70,7 +70,6 @@ export default function EnrollStudents() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Instructor Portal"
           title="Enroll Students"
           description={
             assessment?.institute_id

@@ -47,7 +47,6 @@ export default function AdminApiConfig() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Administration"
           title="AI Keys"
           description="Provider keys and models for reading PDFs, writing questions and grading."
         >

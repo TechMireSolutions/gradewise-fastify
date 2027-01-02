@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { accentPanel, card, cardHeader, chip, chipTone, focusRing, iconBadge, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
+import { accentPanel, card, cardHeader, chip, chipTone, focusRing, tableHead, tableHeadCell, tableHeadCellEnd, tableRowHover } from "@/lib/ui.js";
 import { ErrorState, LoadingSpinner, SearchField } from "@/components/ui";
 import StaffBadge from "@/components/ui/StaffBadge.jsx";
 import { hasRole } from "@/config/roles.js";
@@ -37,12 +37,10 @@ export default function EnrolledRosterTable({
       <div className={cardHeader}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className={iconBadge}>
-              <FaUsers className="text-sm" aria-hidden="true" />
-            </div>
+            <FaUsers className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div>
-              <h2 className="text-xl font-semibold text-foreground text-balance">Enrolled Roster</h2>
-              {!error && <p className="text-xs text-muted-foreground">{totalCount} {totalCount === 1 ? "student" : "students"} enrolled</p>}
+              <h2 className="text-lg font-semibold text-foreground text-balance">Enrolled Roster</h2>
+              {!error && <p className="text-sm text-muted-foreground">{totalCount} {totalCount === 1 ? "student" : "students"} enrolled</p>}
             </div>
           </div>
 

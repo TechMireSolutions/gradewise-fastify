@@ -33,8 +33,8 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 ## Reuse first
 
 - `@/components/ui`: `Button` (use `size`, not padding classes: `cn` does not merge them), `SubmitButton`, `Input`, `IconField` (label, icon, input and error), `PasswordInput`, `Select`, `Textarea`, `Label`, `FormFieldError`, `SearchField`, `EmptyState`, `ErrorState` (failed load, with Try again), `Pagination`, `StatusBadge`, `Modal`, `NoticeModal` (renders `useModal`), `ActionMenu` (a ⋯ button with a menu), `DialogShell`, `DialogActions`, `FormDialog` (a dialog with a few fields and a Zod schema), `PageLoader`, `BusyNotice` and `TabList` with `TabPanel` (import these from their files). A dialog built on Radix directly also needs `hooks/useReturnFocus.js` and `hooks/useAreaAboveKeyboard.js`.
-- `@/components/dashboard/shared`: `DashboardStatCard`, `DashboardStatGrid`, `DashboardSectionCard`, `DashboardQuickActions`, skeletons.
-- Roles: `ProtectedRoute requiredRole="instructor"` and `hasRole(role, minimum)` also accept higher roles. Admins and the super admin share `/admin` and `views/Admin/`; only `getAssignableRoles`, `HandOverCard` and erasing differ. `AccountMenu` in the header moves between dashboards and leads to the profile; `getActiveDashboardRole` tells which one is open, and the menu follows it. `useAssessmentScope` with `AssessmentScopeSwitch` holds "My exams / each institute / All instructors".
+- `@/components/dashboard/shared`: `DashboardStatGrid` with `DashboardStatCard` (figures in one ruled strip), `DashboardSectionCard` (pass `bodyClassName=""` and use `divide-y` rows: no cards inside cards), skeletons.
+- Roles: `ProtectedRoute requiredRole="instructor"` and `hasRole(role, minimum)` also accept higher roles. Admins and the super admin share `/admin` and `views/Admin/`; only `getAssignableRoles`, `HandOverCard` and erasing differ. `AccountMenu` in the header moves between dashboards, leads to the profile and logs out; `getActiveDashboardRole` tells which one is open, and the menu follows it. `useAssessmentScope` with `AssessmentScopeSwitch` holds "My exams / each institute / All instructors".
 - `@/components/layout`: `MainLandmark`, `PageHeader` (page title, description and buttons), `StatusPage`, `AuthPageLayout`, `BrandMark` (the logo).
 - `@/components/enrollment`: `StudentPicker` with `useStudentPicker` to find, tick and enroll students. Invalidate `CANDIDATES_KEY` when enrollments change elsewhere.
 - `@/components/student-import`: `StudentImport` with `useStudentImport` (keep the hook above any tabs), `ReissueDialog`, `TemporaryPasswords`. Files are read in the browser by `utils/readStudentList.js` and never uploaded.
@@ -42,6 +42,8 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 - Institutes: `useMyInstitutes` and the other hooks in `hooks/useInstitutes.js` read, `useInstituteActions` saves, reports and refreshes. `InstituteKeyNotice` warns about the AI key. Ask `canManage`, `isOwner` and `canCreateAssessments` from the server, never a role name.
 - Exams with several subjects: the hooks in `hooks/useExams.js` read, `useExamActions` saves (both action hooks are `useSaveActions` with their query keys), and `utils/exams.js` holds the wording. Ask `can_manage` and `can_edit` of an assessment before offering an action, and `canSeeResults` before linking a student to a result.
 - Opening and closing times: `utils/examWindow.js` with `useNow` for students (it counts from the seconds the server sends, because the device clock may be wrong) and `utils/assessmentSchedule.js` for the form.
+- Students' exams: `groupExams` and `getExamState` in `utils/studentExams.js` decide what comes first and what can be opened. Marks are listed with `MarkedRow`.
+- Choices of a question, in the exam and its preview: `choice` with `choiceOn` or `choiceOff` from `lib/ui.js`, and `ChoiceMark`.
 - `useDebouncedCallback` for searching while typing.
 - Auth: `GoogleAuthButton`, `useLoginForm`, `useSignupForm`, `NewPasswordField`, `ConfirmPasswordField`, `AuthCardHeader`, `BackToLoginLink`.
 - Assessment form: `useAssessmentForm` with `AssessmentFormSections` for Create and Edit. The whole form is one value, converted in `utils/assessmentFormData.js`. Offer `useUndo` with `UndoNotice` instead of asking before an action that can be taken back.
@@ -54,15 +56,16 @@ Next.js 16 differs from older versions. For framework APIs you are unsure of, ch
 
 ## Styling
 
-The look is an exam paper: plain paper surfaces, fountain-pen ink (`primary`) for actions and selection, and the red margin line (`marginLine`) beside page titles. To review or redesign a screen, use the `unslop` skill.
+The look is an exam paper: plain paper surfaces, fountain-pen ink (`primary`) for actions and selection, and the red margin line (`marginLine`) beside page titles and exam questions. A mark that a student got is written in red pen (`redPen`), and nothing else is. To review or redesign a screen, use the `ui-ux` skill.
 
 - No gradients, glows, blurred backgrounds, colored shadows, uppercase tracked labels, greeting titles ("Welcome back"), exclamation marks or icons in colored tiles. Shadows only on things that float: menus and dialogs.
 - `primary` is the only accent. Green, amber and red mean a result, a warning or a problem, never decoration. Roles and AI providers get neutral badges. Question types use `series-1` to `series-10`, one each.
-- `font-display` (Newsreader) is for page titles and the home page only. Everything else is IBM Plex Sans, weights 400 to 600.
+- `font-display` (Newsreader) is for page titles, marks in red pen and the home page only. Everything else is IBM Plex Sans, weights 400 to 600.
 - Fonts in `app/layout.js` need `adjustFontFallback: false`: the stand-in that Next.js adds is Arial, which has Arabic letters and would be used before our own fonts.
 - Questions, choices and answers take `examText` (`examTextSmall` for 14px and less, `examInput` or `examInputSmall` for one-line text boxes) from `lib/ui.js`, with the exam's language as `lang` on or around them. It draws Urdu in Nastaliq and leaves other languages alone. Screens that are not told the language use `detectUrdu`.
 - Radius: cards and dialogs `rounded-xl`, controls and panels `rounded-lg`, badges `rounded-md`.
 - Figures in `DashboardStatCard` are a label and a number, with no icon or color.
+- Each screen starts with what its reader has to do. A page title names the thing itself, without a line above it that repeats the area ("Instructor Portal"). At most two or three buttons are shown for an item, the rest go in `ActionMenu`.
 - Order of preference: UI primitive, then a token from `lib/ui.js`, then Tailwind utilities. Repeated patterns become a new `ui.js` export, never a CSS class. `globals.css` holds tokens and animations only.
 - Import `cn` from `lib/cn.js`.
 - Semantic colors only (`bg-primary`, `bg-background`, `bg-card`, `bg-input`, `text-foreground`, `text-muted-foreground`, `border-border`). Never `indigo-*`, `violet-*`, `purple-*`, `teal-*`, `sky-*`, `slate-*`, `gray-*`, `zinc-*`, `neutral-*` or `stone-*`.

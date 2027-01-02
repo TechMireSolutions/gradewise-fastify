@@ -46,7 +46,7 @@ function QuestionOptionsEditor({ question, index, language, editor, t }) {
               placeholder={`${names.one} ${getName(optIdx)}`}
               dir={isRtl ? "rtl" : "ltr"}
               className={cn(
-                "flex-1 min-w-0 rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-none focus:border-primary",
+                "flex-1 min-w-0 rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-foreground focus:outline-hidden focus:border-primary",
                 focusRing,
                 examInputSmall
               )}
@@ -101,7 +101,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
             aria-label={`${t("questionType")} ${number}`}
             onChange={(e) => editor.changeType(index, e.target.value)}
             className={cn(
-              "rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-xs font-semibold text-foreground focus:outline-none focus:border-primary",
+              "rounded-lg border border-border bg-input px-3 py-2 min-h-11 sm:min-h-10 text-base sm:text-xs font-semibold text-foreground focus:outline-hidden focus:border-primary",
               focusRing
             )}
           >
@@ -128,7 +128,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
               value={question.marks}
               onChange={(e) => editor.update(index, { marks: e.target.value })}
               className={cn(
-                "w-20 rounded-lg border border-border bg-input px-2.5 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-center font-semibold text-foreground focus:outline-none focus:border-primary",
+                "w-20 rounded-lg border border-border bg-input px-2.5 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm text-center font-semibold text-foreground focus:outline-hidden focus:border-primary",
                 focusRing
               )}
             />
@@ -150,7 +150,7 @@ export default function PaperQuestionCard({ question, index, language, editor, s
           placeholder={t("questionText")}
           dir={isRtl ? "rtl" : "ltr"}
           className={cn(
-            "w-full [field-sizing:content] min-h-[4.5rem] max-h-[16rem] resize-y rounded-lg border border-border bg-input px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition",
+            "w-full [field-sizing:content] min-h-[4.5rem] max-h-[16rem] resize-y rounded-lg border border-border bg-input px-3.5 py-2.5 text-base sm:text-sm text-foreground placeholder:text-subtle-foreground focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition",
             focusRing,
             isRtl && "text-lg sm:text-base",
             examText

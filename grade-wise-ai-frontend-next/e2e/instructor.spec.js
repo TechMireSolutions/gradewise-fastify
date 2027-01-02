@@ -53,6 +53,22 @@ test("missing paper details are shown at their fields", async ({ page, context, 
   expect(loads).toHaveLength(0);
 });
 
+test("the focused control keeps an outline in high contrast mode, and only that one", async ({ page, context, baseURL }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await openPaper({ page, context, baseURL });
+  const outlined = () => page.locator("input, textarea, select, button, a, main").evaluateAll((elements) =>
+    elements.filter((element) => getComputedStyle(element).outlineStyle !== "none").map((element) => element.id || element.textContent.trim()));
+
+  await page.locator("#paperDuration").focus();
+  await expect.poll(outlined).toEqual(["paperDuration"]);
+  // Moving there with the keyboard, because buttons show focus for the keyboard only.
+  const preview = page.getByRole("button", { name: "Preview Paper" });
+  for (let i = 0; i < 40 && !(await preview.evaluate((button) => button === document.activeElement)); i += 1) {
+    await page.keyboard.press("Tab");
+  }
+  await expect.poll(outlined).toEqual(["Preview Paper"]);
+});
+
 test("a paper is previewed and downloaded with its layout, and its key apart", async ({ page, context, baseURL }) => {
   const { prints, loads } = await openPaper({ page, context, baseURL });
   await fillSchool(page);
@@ -435,7 +451,8 @@ test("an assessment can be deleted from its own page", async ({ page, context, b
 
   await page.goto("/instructor/assessments/5");
   await expect(page.getByRole("link", { name: "Analytics" }).last()).toBeVisible();
-  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: /^More actions for/ }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /delete/i }).click();
   await expect(page).toHaveURL(/\/instructor\/assessments$/);
 });

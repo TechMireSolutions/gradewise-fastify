@@ -13,13 +13,12 @@ import useInstructorDashboard from "./hooks/useInstructorDashboard.js";
 import AssignedWork from "./components/AssignedWork.jsx";
 import InstructorHeader from "./components/InstructorHeader.jsx";
 import InstructorStats from "./components/InstructorStats.jsx";
-import InstructorQuickActions from "./components/InstructorQuickActions.jsx";
 import InstructorRecentAssessments from "./components/InstructorRecentAssessments.jsx";
 import AssessmentDialogs from "./AssessmentManagement/components/AssessmentDialogs.jsx";
 
+/** What needs the teacher first, then their assessments, then how their students do. */
 function InstructorDashboard() {
   const {
-    user,
     assessments,
     overview,
     isInitialLoading,
@@ -40,10 +39,11 @@ function InstructorDashboard() {
   return (
     <div className={page}>
       <MainLandmark className={pageInner}>
-        <InstructorHeader userName={user?.name} />
+        <InstructorHeader />
         {institutes.map((institute) => (
           <InstituteKeyNotice key={institute.id} institute={institute} showName className="mb-6" />
         ))}
+        <AssignedWork assessments={assessments} />
 
         {overviewFailed ? (
           <ErrorState
@@ -57,16 +57,6 @@ function InstructorDashboard() {
           <InstructorStats overview={overview} loading={isInitialLoading} />
         )}
 
-        <AssignedWork assessments={assessments} />
-        <ResultsSnapshot
-          title="Results of your students"
-          figures={summary}
-          points={toMonthPoints(summary?.progress)}
-          chart={MONTHLY_CHART}
-          href="/instructor/analytics"
-        />
-        <InstructorQuickActions />
-
         <InstructorRecentAssessments
           assessments={assessments}
           loading={isInitialLoading}
@@ -75,6 +65,13 @@ function InstructorDashboard() {
           retrying={isRetrying}
           onOpenDelete={dialogs.requestDelete}
           onOpenPaper={dialogs.openPaper}
+        />
+        <ResultsSnapshot
+          title="Results of your students"
+          figures={summary}
+          points={toMonthPoints(summary?.progress)}
+          chart={MONTHLY_CHART}
+          href="/instructor/analytics"
         />
       </MainLandmark>
 

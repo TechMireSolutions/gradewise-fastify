@@ -1,16 +1,12 @@
 import Link from "next/link";
-import { cn } from "@/lib/cn.js";
-import { btn, focusRing } from "@/lib/ui.js";
+import { btn, sectionLink } from "@/lib/ui.js";
 import EmptyState from "@/components/ui/EmptyState.jsx";
 import ErrorState from "@/components/ui/ErrorState.jsx";
 import {
   DashboardSectionCard,
   TableSkeleton,
 } from "@/components/dashboard/shared/index.js";
-import {
-  FaPen,
-  FaClipboardList,
-} from "react-icons/fa";
+import { FaArrowRight, FaPen } from "react-icons/fa";
 import AssessmentGrid from "../AssessmentManagement/components/AssessmentGrid.jsx";
 import AssessmentTable from "../AssessmentManagement/components/AssessmentTable.jsx";
 
@@ -30,24 +26,21 @@ export default function InstructorRecentAssessments({
   return (
     <DashboardSectionCard
       title="Recent Assessments"
-      icon={FaClipboardList}
+      bodyClassName=""
       actions={
         <Link
           href="/instructor/assessments"
-          className={cn(
-            "min-h-11 py-2 px-1 rounded-md inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-hover transition-colors",
-            focusRing
-          )}
+          className={sectionLink}
         >
           View All Assessments
-          <span aria-hidden="true">→</span>
+          <FaArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
         </Link>
       }
     >
       {loading ? (
         <TableSkeleton rows={5} />
       ) : error ? (
-        <ErrorState title="Could not load your assessments" message={error} onRetry={onRetry} retrying={retrying} />
+        <ErrorState title="Could not load your assessments" message={error} onRetry={onRetry} retrying={retrying} className="border-0" />
       ) : displayedAssessments.length === 0 ? (
         <EmptyState
           icon={FaPen}
@@ -59,6 +52,7 @@ export default function InstructorRecentAssessments({
               Create your first assessment
             </Link>
           }
+          className="border-0"
         />
       ) : (
         <>
@@ -68,11 +62,12 @@ export default function InstructorRecentAssessments({
               onOpenPaper={onOpenPaper}
               onRequestDelete={onOpenDelete}
               label="Recent assessments table"
-              className="overflow-hidden rounded-lg border border-border"
+              className=""
             />
           </div>
           <div className="lg:hidden">
             <AssessmentGrid
+              isFlush
               assessments={displayedAssessments}
               onOpenPaper={onOpenPaper}
               onRequestDelete={onOpenDelete}

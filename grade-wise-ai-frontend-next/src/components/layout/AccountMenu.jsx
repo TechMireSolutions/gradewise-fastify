@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FaCheck, FaChevronDown, FaUser } from "react-icons/fa";
+import { FaCheck, FaChevronDown, FaSignOutAlt, FaUser } from "react-icons/fa";
 import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
 import { getDashboardRoles } from "@/config/roles.js";
 import { cn } from "@/lib/cn.js";
@@ -13,16 +13,18 @@ import { getDestinationRoute } from "@/utils/redirectByRole.js";
 import { ROLE_LABELS } from "@/utils/roleDisplay.js";
 import { PROFILE_LINK, isActiveNavPath } from "./navLinks.js";
 
+/** One row: a link when `href` is given, otherwise a button. */
 function MenuLink({ href, icon: Icon, current, itemRole, onNavigate, children }) {
+  const Component = href ? Link : "button";
   return (
-    <Link
-      href={href}
+    <Component
+      {...(href ? { href } : { type: "button" })}
       role={itemRole}
       tabIndex={itemRole ? -1 : undefined}
       aria-current={current || undefined}
       onClick={onNavigate}
       className={cn(
-        "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+        "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-start text-sm font-medium transition-colors",
         focusRing,
         current
           ? "bg-surface-elevated text-foreground"
@@ -31,7 +33,7 @@ function MenuLink({ href, icon: Icon, current, itemRole, onNavigate, children })
     >
       <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       {children}
-    </Link>
+    </Component>
   );
 }
 
@@ -55,8 +57,8 @@ export function DashboardLinks({ role, activeRole, onNavigate, itemRole }) {
   });
 }
 
-/** The button around `children` that opens the list of dashboards, if there are several, and the profile. */
-export default function AccountMenu({ role, activeRole, className, children }) {
+/** The button around `children` that opens the list of dashboards, if there are several, the profile and the logout. */
+export default function AccountMenu({ role, activeRole, onLogout, className, children }) {
   const pathname = usePathname();
   const canSwitch = getDashboardRoles(role).length > 1;
   const [isOpen, setIsOpen] = useState(false);
@@ -119,6 +121,17 @@ export default function AccountMenu({ role, activeRole, className, children }) {
             onNavigate={() => setIsOpen(false)}
           >
             {PROFILE_LINK.name}
+          </MenuLink>
+          <div role="separator" className="my-1.5 border-t border-border" />
+          <MenuLink
+            icon={FaSignOutAlt}
+            itemRole="menuitem"
+            onNavigate={() => {
+              setIsOpen(false);
+              onLogout();
+            }}
+          >
+            Logout
           </MenuLink>
         </div>
       )}

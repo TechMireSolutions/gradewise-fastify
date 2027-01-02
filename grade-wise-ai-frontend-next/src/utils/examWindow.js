@@ -26,9 +26,3 @@ export function getShortenedSeconds({ closesOn, endsAtClose, durationSeconds } =
   const left = Math.max(0, Math.floor((closesOn - now) / 1000));
   return left < durationSeconds ? left : null;
 }
-
-/** Exams with a time that can still be started, the next one first. */
-export const getTimetable = (assessments, now = Date.now()) =>
-  assessments
-    .filter((exam) => (exam.opensAt || exam.closesAt) && !exam.isLocked && getWindowState(exam, now) !== "closed")
-    .sort((a, b) => (a.opensOn ?? a.closesOn) - (b.opensOn ?? b.closesOn));

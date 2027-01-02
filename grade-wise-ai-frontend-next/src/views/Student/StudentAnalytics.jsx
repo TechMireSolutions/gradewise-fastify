@@ -1,8 +1,9 @@
 "use client";
 
-import { page, pageInner } from "@/lib/ui.js";
+import { page, pageInnerNarrow } from "@/lib/ui.js";
 import { ErrorState } from "@/components/ui/index.js";
 import { CardListSkeleton } from "@/components/dashboard/shared/index.js";
+import ReportCardButton from "@/components/analytics/ReportCardButton.jsx";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import { useMyExams, useMyReport } from "@/hooks/useAnalytics.js";
@@ -19,6 +20,7 @@ import StudentRecommendations from "./components/StudentRecommendations.jsx";
 
 const asList = (data) => (Array.isArray(data) ? data : []);
 
+/** The marks first, with the answers of the chosen exam right below them, then totals and progress. */
 export default function StudentAnalytics() {
   const analytics = useStudentAnalytics();
   // One filter for the whole page, so that all figures on it are about the same exams.
@@ -30,33 +32,24 @@ export default function StudentAnalytics() {
 
   return (
     <div className={page}>
-      <MainLandmark className={pageInner}>
-        <div className="max-w-5xl mx-auto">
-          <PageHeader
-            eyebrow="Student Portal"
-            title="My Results"
-            description="See your scores, review your answers and download your report card."
-          />
-        </div>
+      <MainLandmark className={pageInnerNarrow}>
+        <PageHeader title="My Results" description="See your scores, review your answers and download your report card.">
+          {filter.sources.length > 1 && <SourceFilter id="results-source" filter={filter} />}
+          {Boolean(report.data?.completed) && <ReportCardButton report={{ ...report.data, exams }} />}
+        </PageHeader>
 
-        {filter.sources.length > 1 && (
-          <div className="mx-auto mb-6 max-w-5xl">
-            <SourceFilter id="results-source" filter={filter} />
-          </div>
-        )}
-        <StudentProgress report={report.data} exams={exams} query={report} />
-        <StudentExamResults exams={exams} query={examQuery} />
         {analytics.listError ? (
           <ErrorState
             title="Could not load your assessments"
             message={analytics.listError}
             onRetry={analytics.retryList}
             retrying={analytics.listRetrying}
-            className="max-w-5xl mx-auto"
+            className="mb-8"
           />
         ) : (
           <StudentAnalyticsList
             assessments={filter.shown}
+            results={report.data?.results}
             selectedAttemptId={attemptId}
             onSelect={analytics.selectAttempt}
             loading={analytics.listLoading}
@@ -71,7 +64,7 @@ export default function StudentAnalytics() {
                 message={detailsError}
                 onRetry={analytics.retryDetails}
                 retrying={analytics.detailsRetrying}
-                className="mt-10 max-w-5xl mx-auto"
+                className="mb-8"
               />
             ) : details ? (
               <>
@@ -79,11 +72,13 @@ export default function StudentAnalytics() {
                 <StudentQuestionReview results={details.results} passages={details.passages} language={details.language} />
               </>
             ) : (
-              <CardListSkeleton count={2} className="mt-10 max-w-5xl mx-auto" />
+              <CardListSkeleton count={2} className="mb-8" />
             )}
           </section>
         )}
 
+        <StudentExamResults exams={exams} query={examQuery} />
+        <StudentProgress report={report.data} query={report} />
         <StudentRecommendations items={report.data?.toStudy} />
       </MainLandmark>
     </div>

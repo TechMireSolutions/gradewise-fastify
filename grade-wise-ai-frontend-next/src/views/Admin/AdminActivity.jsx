@@ -22,7 +22,6 @@ export default function AdminActivity() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Administration"
           title="Activity log"
           description="Who changed accounts, AI keys and institutes, and when. Nobody can change or delete an entry."
         />

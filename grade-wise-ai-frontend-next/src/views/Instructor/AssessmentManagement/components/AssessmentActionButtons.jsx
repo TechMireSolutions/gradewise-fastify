@@ -70,7 +70,7 @@ export default function AssessmentActionButtons({
   // An institute may let its admins only look at what teachers made.
   if (assessment.can_edit === false) {
     return (
-      <div className={cn("flex gap-2", isGrid && "border-t border-border/60 pt-2", className)}>
+      <div className={cn("flex gap-1.5", className)}>
         {["view", assessment.is_executed && "analytics"].filter(Boolean).map((action) => (
           <ActionChip key={action} action={action} assessment={assessment} className={cn(isGrid && "flex-1")} />
         ))}
@@ -86,73 +86,25 @@ export default function AssessmentActionButtons({
   const canClone = Boolean(onClone);
   const isCloning = cloningId === assessment.id;
 
-  // Mobile & Card Grid layout — keeps Delete isolated at the bottom
-  if (isGrid) {
-    return (
-      <div className={cn("space-y-2 pt-2 border-t border-border/60 text-sm", className)}>
-        <div className="grid grid-cols-2 gap-2">
-          <ActionChip action="view" assessment={assessment} className="min-h-11 justify-center" />
-          {canManage && <ActionChip action="enroll" assessment={assessment} className="min-h-11 justify-center" />}
-          <ActionChip action="edit" assessment={assessment} className="min-h-11 justify-center" />
-          {isReady && <ActionChip action="preview" assessment={assessment} className="min-h-11 justify-center" />}
+  // A card's title already opens the assessment, so its two buttons can be wider.
+  const wide = isGrid && "flex-1";
 
-          {assessment.is_executed && (
-            <ActionChip
-              action="analytics"
-              label="Student Analytics"
-              assessment={assessment}
-              className="col-span-2 min-h-11 justify-center"
-            />
-          )}
-
-          {canPaper && (
-            <ActionChip
-              action="paper"
-              assessment={assessment}
-              onClick={() => onOpenPaper(assessment)}
-              className={cn("min-h-11 justify-center", !canClone && "col-span-2")}
-            />
-          )}
-
-          {canClone && (
-            <ActionChip
-              action="clone"
-              label={isCloning ? "Cloning..." : undefined}
-              assessment={assessment}
-              onClick={() => onClone(assessment.id)}
-              disabled={isCloning}
-              className={cn("min-h-11 justify-center", !canPaper && "col-span-2")}
-            />
-          )}
-        </div>
-
-        {canDelete && (
-          <div className="pt-2 border-t border-border/60">
-            <ActionChip
-              action="delete"
-              assessment={assessment}
-              onClick={() => onRequestDelete(assessment)}
-              className="w-full min-h-11 justify-center"
-            />
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // Desktop Table row layout — primary actions inline + More (⋯) overflow menu
   return (
     <div className={cn("flex items-center gap-1.5 whitespace-nowrap", className)}>
-      <ActionChip action="view" assessment={assessment} />
-      {canManage && <ActionChip action="enroll" assessment={assessment} />}
-      {isReady && <ActionChip action={assessment.is_executed ? "analytics" : "preview"} assessment={assessment} />}
+      {!isGrid && <ActionChip action="view" assessment={assessment} />}
+      {canManage && <ActionChip action="enroll" assessment={assessment} className={wide} />}
+      {isReady ? (
+        <ActionChip action={assessment.is_executed ? "analytics" : "preview"} assessment={assessment} className={wide} />
+      ) : (
+        isGrid && <ActionChip action="edit" assessment={assessment} className={wide} />
+      )}
 
       <ActionMenu
         label={`More actions for ${assessment.title}`}
         className={cn(chip, "min-w-11 px-2.5")}
         items={[
-          menuItem("edit", { href: actionHref("edit", assessment) }),
-          assessment.is_executed && menuItem("preview", { href: actionHref("preview", assessment) }),
+          (isReady || !isGrid) && menuItem("edit", { href: actionHref("edit", assessment) }),
+          assessment.is_executed && isReady && menuItem("preview", { href: actionHref("preview", assessment) }),
           canPaper && menuItem("paper", { label: "Physical Paper", onSelect: () => onOpenPaper(assessment) }),
           canClone &&
             menuItem("clone", { ...(isCloning && { label: "Cloning..." }), disabled: isCloning, onSelect: () => onClone(assessment.id) }),

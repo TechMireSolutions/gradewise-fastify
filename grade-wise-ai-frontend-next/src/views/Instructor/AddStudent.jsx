@@ -79,7 +79,6 @@ export default function AddStudent() {
           {/* Page header */}
           <div className="mb-6">
             <PageHeader
-              eyebrow="Student Management"
               title={TITLES[mode]}
               description="Register one student or a whole list, or enroll existing students in an assessment."
             />

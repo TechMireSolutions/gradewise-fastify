@@ -6,7 +6,7 @@ import { toDisplayText } from "@/utils/displayText.js";
 import { FormulaRun } from "./FormulaText.jsx";
 
 const FIELD =
-  "mx-1.5 inline-block max-w-full min-h-11 border-0 border-b-2 border-primary/60 bg-transparent px-2 py-1.5 text-center font-semibold text-primary placeholder:text-muted-foreground/75 focus:border-primary focus:outline-none align-baseline transition";
+  "mx-1.5 inline-block max-w-full min-h-11 border-0 border-b-2 border-primary/60 bg-transparent px-2 py-1.5 text-center font-semibold text-primary placeholder:text-muted-foreground/75 focus:border-primary focus:outline-hidden align-baseline transition";
 
 /**
  * Question text with a text box in place of each blank, or a list when there are `words` to choose from.

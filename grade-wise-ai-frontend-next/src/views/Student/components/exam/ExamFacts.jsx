@@ -1,5 +1,3 @@
-import { panel } from "@/lib/ui.js";
-import { cn } from "@/lib/cn.js";
 import { formatTime } from "@/utils/examSession.js";
 import { getShortenedSeconds, getWindowState } from "@/utils/examWindow.js";
 import { formatDateTime } from "@/utils/formatDate.js";
@@ -30,11 +28,11 @@ export default function ExamFacts({ assessment, language, now }) {
 
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="flex flex-wrap gap-x-10 gap-y-4 border-y border-border py-4">
         {facts.map(([key, value]) => (
-          <div key={key} className={cn(panel, "text-center")}>
-            <dt className="text-xs font-semibold text-muted-foreground">{getExamTranslation(language, key)}</dt>
-            <dd className="mt-1 text-xl font-semibold text-foreground tabular-nums" dir="ltr">{value}</dd>
+          <div key={key}>
+            <dt className="text-sm text-muted-foreground">{getExamTranslation(language, key)}</dt>
+            <dd className="mt-0.5 text-lg font-medium text-foreground tabular-nums"><bdi>{value}</bdi></dd>
           </div>
         ))}
       </dl>

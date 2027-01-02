@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canSeeResults, countAssessments, getResultsPath, getSource, hasResults, listSources } from "./studentAssessments.js";
+import { canSeeResults, getResultsPath, getSource, hasResults, listSources } from "./studentAssessments.js";
 
 const finished = { attemptId: 7, completedAt: "2026-01-15T10:00:00Z", status: "completed" };
 const retaking = { ...finished, status: "pending" };
@@ -9,11 +9,6 @@ const untouched = { attemptId: null, completedAt: null, status: null };
 
 test("only a submitted attempt has results, even while a retake is open", () => {
   assert.deepEqual([finished, retaking, started, untouched].map(hasResults), [true, true, false, false]);
-});
-
-test("countAssessments splits enrolled assessments into completed and pending", () => {
-  assert.deepEqual(countAssessments([finished, retaking, started, untouched]), { total: 4, completed: 2, pending: 2 });
-  assert.deepEqual(countAssessments([]), { total: 0, completed: 0, pending: 0 });
 });
 
 test("getResultsPath links to the attempt when it is known", () => {

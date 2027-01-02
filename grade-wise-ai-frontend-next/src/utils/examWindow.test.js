@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getShortenedSeconds, getTimetable, getWindowState, withLocalTimes } from "./examWindow.js";
+import { getShortenedSeconds, getWindowState, withLocalTimes } from "./examWindow.js";
 
 const NOW = 1_000_000;
 const exam = (id, opensInSeconds, closesInSeconds, extra) =>
@@ -21,9 +21,4 @@ test("only an exam that ends at closing can be shorter", () => {
   assert.equal(getShortenedSeconds(exam(1, 0, 300, facts), NOW), 300);
   assert.equal(getShortenedSeconds(exam(1, 0, 900, facts), NOW), null);
   assert.equal(getShortenedSeconds(exam(1, 0, 300, { ...facts, endsAtClose: false }), NOW), null);
-});
-
-test("the timetable lists what can still be started, the next first", () => {
-  const list = [exam(1, 500, null), exam(2, null, 90), exam(3, null, null), exam(4, 0, 0), exam(5, 10, null, { isLocked: true })];
-  assert.deepEqual(getTimetable(list, NOW).map(({ id }) => id), [2, 1]);
 });

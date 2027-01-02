@@ -4,7 +4,8 @@ import { ASSESSMENT_LIMITS } from "../../../../config/assessmentRules.js";
 import { PROMPT_DIRECTIVE_CHIPS, toggleSuggestion } from "./aiSuggestions.js";
 import { makeBlockEntry } from "./assessmentFormValues.js";
 import { ASSESSMENT_PRESETS } from "./assessmentPresets.js";
-import { computeAssessmentSummary, describeBlockFocus, formatDuration, hasOnlyGeneralInstructions, hasUsableSource } from "./assessmentSummary.js";
+import { computeAssessmentSummary, describeBlockFocus, hasOnlyGeneralInstructions, hasUsableSource } from "./assessmentSummary.js";
+import { formatDuration } from "../../../../utils/formatDate.js";
 import { getFieldKey, getPageRangeWarning, validateAssessmentBuilder } from "./assessmentValidation.js";
 import { createBlockForType } from "./questionBlockTypes.js";
 

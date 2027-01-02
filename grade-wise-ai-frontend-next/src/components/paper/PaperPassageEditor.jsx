@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn.js";
 import { examInputSmall, examText, focusRing } from "@/lib/ui.js";
 import { detectLanguage } from "@/utils/translations.js";
 
-const FIELD = "w-full rounded-lg border border-border bg-input px-3.5 py-2.5 text-base text-foreground focus:border-primary focus:outline-none sm:text-sm";
+const FIELD = "w-full rounded-lg border border-border bg-input px-3.5 py-2.5 text-base text-foreground focus:border-primary focus:outline-hidden sm:text-sm";
 
 /** The title and text of one passage, above the questions about it. */
 export default function PaperPassageEditor({ passage, number, onChange, error, t }) {

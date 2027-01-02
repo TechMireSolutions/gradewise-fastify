@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { FaArrowLeft } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
-import { card, focusRing, panel } from "@/lib/ui.js";
+import { card, focusRing, marginLine, pageTitle } from "@/lib/ui.js";
 import { Button, Label, Select } from "@/components/ui";
 import useNow from "@/hooks/useNow.js";
 import { getWindowState } from "@/utils/examWindow.js";
 import ExamFacts from "./ExamFacts.jsx";
 import ExamMarkingRules from "./ExamMarkingRules.jsx";
-import { EXAM_LANGUAGES, getExamTranslation, isRTLLanguage, translations } from "@/utils/translations.js";
+import { detectUrdu, EXAM_LANGUAGES, getExamTranslation, isRTLLanguage, translations } from "@/utils/translations.js";
 
 export default function ExamLanguageSelector({
   assessment,
@@ -23,7 +23,6 @@ export default function ExamLanguageSelector({
   // An exam already started can be reopened: the server knows whether its time is over.
   const isOpen = Boolean(assessment?.hasPendingAttempt) || getWindowState(assessment, now) === "open";
   const isRTL = isRTLLanguage(selectedLanguage);
-  const welcomeText = getExamTranslation(selectedLanguage, "welcome");
   const selectLangLabel = getExamTranslation(selectedLanguage, "selectLanguage");
   const startBtnText = loading
     ? getExamTranslation(selectedLanguage, "starting")
@@ -47,15 +46,10 @@ export default function ExamLanguageSelector({
           </Link>
         </div>
 
-        <div className="text-center">
-          <h1 className="text-2xl sm:text-3xl font-semibold text-foreground text-balance">
-            {welcomeText}
+        <div className={marginLine}>
+          <h1 className={cn(pageTitle, "break-words")}>
+            <bdi lang={detectUrdu(assessment?.title)}>{assessment?.title || getExamTranslation(selectedLanguage, "welcome")}</bdi>
           </h1>
-          {assessment?.title && (
-            <p className="text-muted-foreground mt-1 text-pretty" dir="auto">
-              {assessment.title}
-            </p>
-          )}
         </div>
 
         <ExamFacts assessment={assessment} language={selectedLanguage} now={now} />
@@ -79,8 +73,8 @@ export default function ExamLanguageSelector({
         </div>
 
         {instructionsList && instructionsList.length > 0 && (
-          <div className={cn(panel, "p-4 space-y-2 text-start")}>
-            <h2 className="text-xs font-semibold text-muted-foreground">
+          <div className="space-y-2">
+            <h2 className="text-sm font-medium text-secondary-foreground">
               {instructionsTitle}
             </h2>
             <ul className="text-sm space-y-1.5 text-secondary-foreground list-disc ps-5">

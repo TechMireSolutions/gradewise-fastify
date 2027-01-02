@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn.js";
-import { examInputSmall, examText, examTextSmall, focusRing } from "@/lib/ui.js";
+import { choice, choiceOff, choiceOn, examInputSmall, examText, examTextSmall, focusRing } from "@/lib/ui.js";
 import { Input, Label, Textarea } from "@/components/ui";
 import { findQuestionType } from "@/config/questionTypes/index.js";
 import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
 import { toDisplayText } from "@/utils/displayText.js";
 import { getExamTranslation } from "@/utils/translations.js";
 import { SHARED_ANSWERS } from "./answers/index.js";
+import ChoiceMark from "./ChoiceMark.jsx";
 import FormulaText from "./FormulaText.jsx";
 import MatchingPreview from "./MatchingPreview.jsx";
 
@@ -18,25 +19,10 @@ function PreviewOption({ optionKey, selected, onSelect, className, children }) {
       type="button"
       onClick={() => onSelect(optionKey)}
       aria-pressed={selected}
-      className={cn(
-        "group w-full flex items-center gap-3 p-3 rounded-lg border transition duration-150 cursor-pointer text-start",
-        focusRing,
-        selected
-          ? "bg-primary/10 border-primary/60"
-          : "bg-input border-border hover:bg-surface-elevated hover:border-primary/30"
-      )}
+      className={cn(choice, selected ? choiceOn : choiceOff, focusRing)}
     >
-      <span
-        className={cn(
-          "w-8 h-8 border-2 rounded-full flex items-center justify-center font-semibold flex-shrink-0 transition",
-          selected
-            ? "border-primary bg-primary text-primary-foreground"
-            : "border-border group-hover:border-primary/50 text-secondary-foreground"
-        )}
-      >
-        {optionKey}
-      </span>
-      <span className={cn("text-secondary-foreground", examText, className)}>{children}</span>
+      <ChoiceMark isOn={selected} />
+      <span className={cn("min-w-0", examText, className)}>{children}</span>
     </button>
   );
 }
@@ -46,7 +32,7 @@ function ChoicesPreview({ options, dir }) {
   const entries = normalizeQuestionOptionEntries(options);
   if (entries.length === 0) return null;
   return (
-    <div className="space-y-2" dir={dir}>
+    <div className="space-y-2.5" dir={dir}>
       {entries.map(([key, text]) => (
         <PreviewOption
           key={key}
@@ -55,6 +41,7 @@ function ChoicesPreview({ options, dir }) {
           onSelect={setAnswer}
           className="break-words whitespace-pre-line"
         >
+          <span className="me-1.5 font-semibold">{key}.</span>
           <FormulaText text={toDisplayText(text)} />
         </PreviewOption>
       ))}
@@ -65,9 +52,9 @@ function ChoicesPreview({ options, dir }) {
 function TrueFalsePreview({ lang, dir }) {
   const [answer, setAnswer] = useState("");
   return (
-    <div className="space-y-3" dir={dir}>
+    <div className="grid grid-cols-2 gap-2.5" dir={dir}>
       {[["T", "trueVal"], ["F", "falseVal"]].map(([key, label]) => (
-        <PreviewOption key={key} optionKey={key} selected={answer === key} onSelect={setAnswer} className="font-medium">
+        <PreviewOption key={key} optionKey={key} selected={answer === key} onSelect={setAnswer}>
           {getExamTranslation(lang, label)}
         </PreviewOption>
       ))}

@@ -1,7 +1,7 @@
 "use client";
 
-import { FaLayerGroup } from "react-icons/fa";
-import { panel } from "@/lib/ui.js";
+import { cn } from "@/lib/cn.js";
+import { redPen } from "@/lib/ui.js";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import { ErrorState, StatusBadge } from "@/components/ui/index.js";
 import { describeOwnSubject } from "@/utils/exams.js";
@@ -23,10 +23,10 @@ function Figures({ exam }) {
   ];
   return (
     <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-      {figures.map(([label, value]) => (
+      {figures.map(([label, value], index) => (
         <div key={label}>
           <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="mt-0.5 text-lg font-medium text-foreground tabular-nums">{value ?? "—"}</dd>
+          <dd className={cn("mt-0.5 text-lg", index === 0 && value ? redPen : "font-medium text-foreground tabular-nums")}>{value ?? "—"}</dd>
         </div>
       ))}
     </dl>
@@ -36,7 +36,7 @@ function Figures({ exam }) {
 function ExamResult({ exam }) {
   const badge = getBadge(exam);
   return (
-    <li className={`${panel} p-4 sm:p-5`}>
+    <li className="p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="font-semibold text-foreground break-words">
@@ -70,7 +70,7 @@ export default function StudentExamResults({ exams, query }) {
         message={getErrorMessage(query.error)}
         onRetry={query.refetch}
         retrying={query.isFetching}
-        className="mx-auto mb-8 max-w-5xl"
+        className="mb-8"
       />
     );
   }
@@ -79,10 +79,9 @@ export default function StudentExamResults({ exams, query }) {
     <DashboardSectionCard
       title="Exams"
       subtitle="Your total in exams with several subjects"
-      icon={FaLayerGroup}
-      className="mx-auto max-w-5xl"
+      bodyClassName=""
     >
-      <ul className="space-y-4">
+      <ul className="divide-y divide-border">
         {exams.map((exam) => (
           <ExamResult key={exam.id} exam={exam} />
         ))}

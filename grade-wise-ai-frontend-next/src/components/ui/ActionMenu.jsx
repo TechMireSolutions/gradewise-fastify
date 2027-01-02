@@ -9,29 +9,30 @@ import { focusRing } from "@/lib/ui.js";
 import { moveFocusWithArrows } from "@/utils/arrowKeys.js";
 
 const WIDTH = 200;
+const WIDTH_WITH_HINTS = 260;
 const EDGE = 8;
 
 /**
  * Where the menu goes: below its button, or above it when there is no room, and never outside the screen. Null when
  * the button itself is out of view.
  */
-function getPlace(button, itemCount) {
+function getPlace(button, { itemCount, width }) {
   const rect = button.getBoundingClientRect();
   if (rect.bottom < 0 || rect.top > window.innerHeight) return null;
   const height = itemCount * 44 + 30;
   const isAbove = window.innerHeight - rect.bottom < height && rect.top > height;
-  const start = document.dir === "rtl" ? rect.left : rect.right - WIDTH;
+  const start = document.dir === "rtl" ? rect.left : rect.right - width;
   return {
     position: "fixed",
-    width: WIDTH,
+    width,
     top: isAbove ? rect.top - EDGE : rect.bottom + EDGE,
-    left: Math.max(EDGE, Math.min(start, window.innerWidth - WIDTH - EDGE)),
+    left: Math.max(EDGE, Math.min(start, window.innerWidth - width - EDGE)),
     transform: isAbove ? "translateY(-100%)" : undefined,
   };
 }
 
 /** One row: a link when `href` is given, otherwise a button. */
-function MenuItem({ icon: Icon, label, href, tone, disabled, onSelect }) {
+function MenuItem({ icon: Icon, label, hint, href, tone, disabled, onSelect }) {
   const Component = href ? Link : "button";
   const isDanger = tone === "danger";
   return (
@@ -49,15 +50,18 @@ function MenuItem({ icon: Icon, label, href, tone, disabled, onSelect }) {
         )}
       >
         <Icon className={cn("w-3.5 h-3.5 shrink-0", !isDanger && "text-primary")} aria-hidden="true" />
-        <span>{label}</span>
+        <span>
+          {label}
+          {hint && <span className="mt-0.5 block text-xs font-normal text-muted-foreground text-pretty">{hint}</span>}
+        </span>
       </Component>
     </>
   );
 }
 
 /**
- * A ⋯ button that opens a menu. `items` is `[{ key, label, icon, href or onSelect, disabled, tone }]`; empty places
- * are left out, and `tone: "danger"` sets an item apart. `onSelect` runs after the menu has closed.
+ * A ⋯ button that opens a menu. `items` is `[{ key, label, hint, icon, href or onSelect, disabled, tone }]`; empty
+ * places are left out, and `tone: "danger"` sets an item apart. `onSelect` runs after the menu has closed.
  */
 export default function ActionMenu({ label, items, disabled, className }) {
   const [place, setPlace] = useState(null);
@@ -65,7 +69,10 @@ export default function ActionMenu({ label, items, disabled, className }) {
   const menuRef = useRef(null);
   const shown = items.filter(Boolean);
   const isOpen = place !== null;
-  const itemCount = shown.length;
+  const hintCount = shown.filter(({ hint }) => hint).length;
+  // A hint takes the room of about one more item.
+  const itemCount = shown.length + hintCount;
+  const width = hintCount > 0 ? WIDTH_WITH_HINTS : WIDTH;
   const close = () => setPlace(null);
 
   // Opening the menu moves focus into it, as screen reader and keyboard users expect.
@@ -84,7 +91,7 @@ export default function ActionMenu({ label, items, disabled, className }) {
       triggerRef.current?.focus();
     };
     // The page may still be moving when the menu opens, so the menu goes along with its button.
-    const handleMove = () => setPlace(triggerRef.current && getPlace(triggerRef.current, itemCount));
+    const handleMove = () => setPlace(triggerRef.current && getPlace(triggerRef.current, { itemCount, width }));
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
@@ -96,14 +103,14 @@ export default function ActionMenu({ label, items, disabled, className }) {
       window.removeEventListener("scroll", handleMove, true);
       window.removeEventListener("resize", handleMove);
     };
-  }, [isOpen, itemCount]);
+  }, [isOpen, itemCount, width]);
 
   return (
     <>
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setPlace(isOpen ? null : getPlace(triggerRef.current, itemCount))}
+        onClick={() => setPlace(isOpen ? null : getPlace(triggerRef.current, { itemCount, width }))}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={label}

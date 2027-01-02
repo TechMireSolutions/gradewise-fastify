@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/cn.js";
-import { card, nav, btn, shape, focusRing } from "@/lib/ui.js";
+import { nav, btn, shape, focusRing, focusRingInset } from "@/lib/ui.js";
 import { getRoleBadgeColor } from "@/utils/roleDisplay.js";
 import { ROLE_ICON_MAP } from "@/components/ui/roleIcons.js";
 import { getDashboardRoles } from "@/config/roles.js";
@@ -61,7 +61,7 @@ export function NavIcon({ iconKey, className = "w-4 h-4 shrink-0" }) {
   return <Icon className={className} aria-hidden="true" />;
 }
 
-const userChip = "flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border bg-card/70 shadow-none";
+const userChip = "flex items-center gap-2 px-2.5 py-1.5 rounded-lg";
 
 function UserSummary({ user, icon: Icon, detail }) {
   return (
@@ -88,8 +88,6 @@ function Navbar() {
   const { institutes } = useMyInstitutes();
   const navLinks = getNavItems(user, pathname, institutes);
   const headerLinks = navLinks.filter(({ id }) => id !== PROFILE_LINK.id);
-  // The menu of the admins has no room for icons beside the logo. Text is wider on Linux than on a Mac.
-  const isLongMenu = headerLinks.length > 5;
   const activeRole = user && getActiveDashboardRole(user.role, pathname);
   const canSwitch = getDashboardRoles(user?.role).length > 1;
   const roleLabel = user ? (ROLE_LABELS[user.role] ?? user.role) : "";
@@ -132,7 +130,7 @@ function Navbar() {
             aria-label="Primary"
             className="hidden lg:flex items-center gap-1 flex-1 justify-end min-w-0"
           >
-            <div className="flex items-center gap-0.5 xl:gap-1">
+            <div className="flex items-center">
               {headerLinks.map((link) => {
                 const isActive = isActiveNavPath(pathname, link.href);
                 return (
@@ -141,25 +139,23 @@ function Navbar() {
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg text-[13px] xl:text-sm font-medium transition duration-200 whitespace-nowrap min-h-11",
-                      focusRing,
-                      isActive
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
+                      "relative flex h-16 items-center px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 xl:px-3.5",
+                      focusRingInset,
+                      isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    {!isLongMenu && <NavIcon iconKey={link.iconKey} className="w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0" />}
-                    <span>{link.name}</span>
+                    {link.name}
+                    {isActive && <span aria-hidden="true" className="absolute inset-x-2.5 bottom-0 border-b-2 border-primary xl:inset-x-3.5" />}
                   </Link>
                 );
               })}
             </div>
 
-            <ThemeToggle className="ms-1.5 shrink-0" />
+            <ThemeToggle className="ms-1 shrink-0" />
 
             {user && (
-              <div className="flex items-center gap-2 ps-2.5 ms-1 border-s border-border shrink-0">
-                <AccountMenu role={user.role} activeRole={activeRole} className={userChip}>
+              <div className="shrink-0">
+                <AccountMenu role={user.role} activeRole={activeRole} onLogout={handleLogout} className={userChip}>
                   {canSwitch ? (
                     <UserSummary user={user} icon={ROLE_ICON_MAP[activeRole]} detail={`${ROLE_LABELS[activeRole]} dashboard`} />
                   ) : (
@@ -170,19 +166,6 @@ function Navbar() {
                     />
                   )}
                 </AccountMenu>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Logout"
-                  title="Logout"
-                  className={cn(
-                    btn.secondary,
-                    "whitespace-nowrap min-w-11"
-                  )}
-                >
-                  <FaSignOutAlt aria-hidden="true" />
-                  <span className="hidden xl:inline">Logout</span>
-                </button>
               </div>
             )}
           </nav>
@@ -209,7 +192,7 @@ function Navbar() {
                 <Dialog.Overlay className="lg:hidden fixed inset-0 z-50 bg-black/40" />
                 <Dialog.Content
                   aria-describedby={undefined}
-                  className="lg:hidden fixed inset-y-0 end-0 z-50 w-[min(20rem,85dvw)] bg-card border-s border-border shadow-2xl flex flex-col overscroll-contain focus-visible:outline-none"
+                  className="lg:hidden fixed inset-y-0 end-0 z-50 w-[min(20rem,85dvw)] bg-card border-s border-border shadow-2xl flex flex-col overscroll-contain focus-visible:outline-hidden"
                 >
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                     <Dialog.Title className="text-base font-semibold text-foreground">
@@ -272,28 +255,23 @@ function Navbar() {
 
                   {user && (
                     <div className="border-t border-border p-4 space-y-3 safe-area-bottom">
-                      <div className={cn(card, "p-3.5 shadow-none")}>
-                        <div className="flex items-center gap-3">
-                          <div className="p-2.5 rounded-lg border border-border bg-btn-secondary text-muted-foreground text-base shrink-0">
-                            <UserRoleIcon aria-hidden="true" />
+                      <div className="flex items-start justify-between gap-3 px-1">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-foreground text-sm leading-tight truncate">
+                            {user.name}
                           </div>
-                          <div className="min-w-0">
-                            <div className="font-semibold text-foreground text-sm leading-tight truncate">
-                              {user.name}
-                            </div>
-                            <div className="text-xs text-muted-foreground truncate mt-0.5">
-                              {getSignInName(user)}
-                            </div>
-                            <div
-                              className={cn(
-                                "inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 text-xs font-medium border",
-                                shape.badge,
-                                getRoleBadgeColor(user.role)
-                              )}
-                            >
-                              {roleLabel}
-                            </div>
+                          <div className="text-xs text-muted-foreground truncate mt-0.5">
+                            {getSignInName(user)}
                           </div>
+                        </div>
+                        <div
+                          className={cn(
+                            "inline-flex shrink-0 items-center px-2.5 py-0.5 text-xs font-medium border",
+                            shape.badge,
+                            getRoleBadgeColor(user.role)
+                          )}
+                        >
+                          {roleLabel}
                         </div>
                       </div>
 

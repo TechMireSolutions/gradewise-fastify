@@ -5,10 +5,16 @@ import { crossedTimeMark, EXAM_TIME_MARKS, VISIBLE_TIME_MARKS } from "@/utils/ex
 import { examToast } from "@/utils/examToast.js";
 import { getExamTranslation } from "@/utils/translations.js";
 
-/** Tells students when time runs low. The visible timer stays silent for screen readers. */
+/** Tells screen readers that the exam began, and every student when time runs low. The visible timer stays silent for screen readers. */
 export default function ExamTimerAnnouncer({ timeRemaining, language }) {
   const [message, setMessage] = useState("");
   const previous = useRef(timeRemaining);
+
+  // Everyone else sees the first question. A moment later, because a region that arrives with its text is not read out.
+  useEffect(() => {
+    const timer = setTimeout(() => setMessage(getExamTranslation(language, "examStarted")), 500);
+    return () => clearTimeout(timer);
+  }, [language]);
 
   useEffect(() => {
     const before = previous.current;

@@ -1,9 +1,9 @@
 "use client";
 
 import { detectUrdu } from "@/utils/translations.js";
-import { iconBadge } from "@/lib/ui.js";
 import { formatDateTime } from "@/utils/formatDate.js";
-import { FaInfoCircle, FaCalendarAlt, FaLink } from "react-icons/fa";
+import { cn } from "@/lib/cn.js";
+import { focusRing } from "@/lib/ui.js";
 
 const NO_LIMIT = "No limit";
 
@@ -19,93 +19,50 @@ function describeTimes(assessment) {
   ].filter(Boolean);
 }
 
+/** The AI instructions, the links and the times. The title is that of the page. */
 export default function AssessmentBasicInfo({ assessment }) {
   if (!assessment) return null;
 
   return (
     <>
-      {/* Basic Info */}
-      <section>
-        <div className="flex items-center gap-3 mb-5">
-          <div className={iconBadge}>
-            <FaInfoCircle className="text-sm" />
-          </div>
-          <h2 className="text-lg font-semibold text-foreground">Basic Information</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-input rounded-lg border border-border p-4 sm:p-5">
-            <span className="text-xs font-semibold text-muted-foreground">
-              Title
-            </span>
-            <p className="mt-2 font-semibold text-foreground text-base">
-              <bdi lang={detectUrdu(assessment.title)}>{assessment.title}</bdi>
-            </p>
-          </div>
-          {assessment.prompt && (
-            <div className="bg-input rounded-lg border border-border p-4 sm:p-5">
-              <span className="text-xs font-semibold text-muted-foreground">
-                AI instructions
-              </span>
-              <p dir="auto" lang={detectUrdu(assessment.prompt)} className="mt-2 text-secondary-foreground leading-relaxed">
-                {assessment.prompt}
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Dates */}
-      <div className="border-t border-border" />
-      <section>
-        <div className="flex items-center gap-3 mb-5">
-          <div className={iconBadge}>
-            <FaCalendarAlt className="text-sm" />
-          </div>
-          <h2 className="text-lg font-semibold text-foreground">Timeline</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {describeTimes(assessment).map(([label, value]) => (
-            <div key={label} className="bg-input rounded-lg border border-border p-4">
-              <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-              <p className="mt-1 text-foreground font-medium text-sm">{value}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* External Links */}
+      {assessment.prompt && (
+        <section>
+          <h2 className="text-lg font-semibold text-foreground">AI instructions</h2>
+          <p dir="auto" lang={detectUrdu(assessment.prompt)} className="mt-2 max-w-prose whitespace-pre-line break-words leading-relaxed text-secondary-foreground">
+            {assessment.prompt}
+          </p>
+        </section>
+      )}
       {assessment.external_links?.length > 0 && (
-        <>
-          <div className="border-t border-border" />
-          <section>
-            <div className="flex items-center gap-3 mb-5">
-              <div className={iconBadge}>
-                <FaLink className="text-sm" />
-              </div>
-              <h2 className="text-lg font-semibold text-foreground">Resource Links</h2>
-            </div>
-            <div className="space-y-3">
-              {assessment.external_links.map((link, i) => (
+        <section>
+          <h2 className="text-lg font-semibold text-foreground">Resource Links</h2>
+          <ul className="mt-1">
+            {assessment.external_links.map((link) => (
+              <li key={link}>
                 <a
-                  key={i}
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-4 bg-input border border-border hover:border-primary/30 rounded-lg transition duration-200 group"
+                  className={cn("inline-flex min-h-11 items-center rounded-lg text-sm font-medium break-all text-primary underline-offset-2 hover:underline", focusRing)}
                 >
-                  <div className="p-2 rounded-lg bg-primary/10 border border-primary/25 flex-shrink-0">
-                    <FaLink className="text-primary text-sm" />
-                  </div>
-                  <span className="text-primary hover:text-primary-hover font-medium text-sm break-all flex-1 transition-colors">
-                    {link}
-                  </span>
-                  <span className="text-muted-foreground text-sm">→</span>
+                  {link}
                 </a>
-              ))}
-            </div>
-          </section>
-        </>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
+      <section>
+        <h2 className="text-lg font-semibold text-foreground">Timeline</h2>
+        <dl className="mt-3 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {describeTimes(assessment).map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 text-sm font-medium text-foreground tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </>
   );
 }

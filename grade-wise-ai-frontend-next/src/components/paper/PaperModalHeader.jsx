@@ -27,7 +27,7 @@ export default function PaperModalHeader({ step, assessmentTitle, t }) {
         <button
           type="button"
           aria-label={t("close")}
-          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-btn-secondary rounded-lg p-2 transition duration-200 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-btn-secondary rounded-lg p-2 transition duration-200 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         >
           <FaTimes className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
         </button>

@@ -75,12 +75,12 @@ for (const [rank, role] of LOWEST_FIRST.entries()) {
     const accountMenu = page.getByRole("button", { name: /Account menu/ });
     if (role === "student") {
       await accountMenu.click();
-      await expect(page.getByRole("menuitem")).toHaveText(["Profile"]);
+      await expect(page.getByRole("menuitem")).toHaveText(["Profile", "Logout"]);
       return;
     }
     for (const dashboard of lower) {
       await accountMenu.click();
-      await expect(page.getByRole("menuitem")).toHaveText([...lower.map((name) => DASHBOARD_NAMES[name]), "Profile"]);
+      await expect(page.getByRole("menuitem")).toHaveText([...lower.map((name) => DASHBOARD_NAMES[name]), "Profile", "Logout"]);
       await page.getByRole("menuitem", { name: DASHBOARD_NAMES[dashboard], exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${HOME[dashboard]}$`));
       await expect(accountMenu).toHaveAccessibleName(`Account menu. Dashboard: ${DASHBOARD_NAMES[dashboard]}`);
@@ -100,7 +100,7 @@ test("the account menu works with the keyboard and fits every width", async ({ p
     await page.evaluate((space) => { document.documentElement.style.paddingInlineEnd = `${space}px`; }, scrollbar);
     const overflow = await page.evaluate(() => {
       const header = document.querySelector("header > div > div");
-      const last = document.querySelector('header button[aria-label="Logout"]').getBoundingClientRect();
+      const last = document.querySelector('header button[aria-haspopup="menu"]').getBoundingClientRect();
       const brand = document.querySelector("header a").getBoundingClientRect();
       const first = document.querySelector('nav[aria-label="Primary"] a').getBoundingClientRect();
       return {
@@ -121,12 +121,19 @@ test("the account menu works with the keyboard and fits every width", async ({ p
   await accountMenu.press("Enter");
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/student\/dashboard$/);
   await accountMenu.press("Enter");
   await page.keyboard.press("End");
+  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/profile$/);
+  await accountMenu.press("Enter");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("menuitem", { name: "Logout" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("a phone has the dashboards in its menu", async ({ page, context, baseURL }) => {
@@ -194,7 +201,8 @@ for (const role of ["instructor", "admin", "super_admin"]) {
       return emptyApi(url);
     }, USERS[role]);
     await page.goto("/instructor/assessments/5");
-    await page.getByRole("button", { name: "Take this exam myself" }).click();
+    await page.getByRole("button", { name: /^More actions for/ }).click();
+    await page.getByRole("menuitem", { name: /^Take this exam myself/ }).click();
     await expect(page).toHaveURL(/\/student\/assessments\/5\/take$/);
     await page.getByRole("button", { name: /start/i }).click();
     await expect(page.getByText("Is force a vector?")).toBeVisible();

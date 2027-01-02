@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { FaArrowRight, FaChartLine } from "react-icons/fa";
-import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
+import { FaArrowRight } from "react-icons/fa";
+import { sectionLink } from "@/lib/ui.js";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import { formatPercent } from "@/utils/analytics.js";
 import ProgressChart from "./ProgressChart.jsx";
@@ -20,9 +19,8 @@ export default function ResultsSnapshot({ title, figures, points, chart, href, l
   return (
     <DashboardSectionCard
       title={title}
-      icon={FaChartLine}
       actions={
-        <Link href={href} className={cn("inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-primary hover:underline", focusRing)}>
+        <Link href={href} className={sectionLink}>
           {linkText}
           <FaArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
         </Link>
