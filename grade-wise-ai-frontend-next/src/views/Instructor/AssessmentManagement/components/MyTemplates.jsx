@@ -66,6 +66,7 @@ export default function MyTemplates({ activeId, onApply, disabled }) {
                 label={name}
                 description={describeTypes(content.questionBlocks)}
                 blocks={content.questionBlocks}
+                maxAttempts={content.maxAttempts}
                 isActive={activeId === `own-${id}`}
                 onApply={() =>
                   onApply({

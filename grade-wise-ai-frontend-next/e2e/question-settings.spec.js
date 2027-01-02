@@ -38,7 +38,7 @@ test("a teacher sets the style, blanks, extra items and thinking level", async (
 
   await page.getByLabel("Thinking level").selectOption("application");
   await expect(page.getByText("so check the preview")).toBeVisible();
-  await expect(page.getByRole("region", { name: /blueprint summary/ })).toContainText("Application:");
+  await expect(page.getByRole("region", { name: "Question mix" })).toContainText("Application:");
 
   await save();
   expect(saved[0].questionBlocks[0]).toMatchObject({

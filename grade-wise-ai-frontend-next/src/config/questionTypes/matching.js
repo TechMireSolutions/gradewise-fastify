@@ -30,7 +30,7 @@ export const matching = {
   settingsName: "matching",
   label: "Matching",
   shortLabel: "Match",
-  description: "1-to-1 column pairing exercises",
+  description: "Items to pair across two columns",
   barClass: "bg-series-5",
   defaults: { count: 2, seconds: 90, marks: 2 },
   suggestions: [
@@ -42,7 +42,7 @@ export const matching = {
   size: {
     fields: { leftCount: "num_first_side", rightCount: "num_second_side" },
     inputId: "left-count",
-    label: "Matching Pairs (Left ↔ Right)",
+    label: "Pairs per question",
     hint: "Each left item matches one right item.",
     min: LIMITS.MIN_PAIRS,
     max: LIMITS.MAX_PAIRS,

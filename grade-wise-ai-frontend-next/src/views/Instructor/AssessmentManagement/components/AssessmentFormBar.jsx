@@ -19,6 +19,15 @@ function ShortenedLabel({ children }) {
   );
 }
 
+const READINESS_NAMES = { title: "title", source: "source", blocks: "questions" };
+
+/** The parts that are still empty, in words. */
+const listMissing = (readiness) =>
+  Object.keys(READINESS_NAMES)
+    .filter((part) => !readiness[part])
+    .map((part) => READINESS_NAMES[part])
+    .join(", ");
+
 /**
  * The totals, what stops the form from being saved, and the button that saves it. Stays in view at the bottom of
  * the screen, which on a phone has no other navigation there. `status` is shown under the totals.
@@ -27,6 +36,8 @@ export default function AssessmentFormBar({ summary, errors, hasSubmitted, statu
   const [isListOpen, setIsListOpen] = useState(false);
   const errorCount = hasSubmitted ? Object.keys(errors).length : 0;
   if (isListOpen && errorCount === 0) setIsListOpen(false);
+  // After a try to save, the issues say it better.
+  const missing = hasSubmitted ? "" : listMissing(summary.readiness);
   const Chevron = isListOpen ? FiChevronDown : FiChevronUp;
 
   return (
@@ -49,7 +60,10 @@ export default function AssessmentFormBar({ summary, errors, hasSubmitted, statu
               <span className="sm:hidden">{count(summary.totalQuestions, "Q", "Qs")}</span>
               <span className="hidden sm:inline">{count(summary.totalQuestions, "question", "questions")}</span> · {count(summary.totalMarks, "mark", "marks")} · {summary.formattedDuration}
             </p>
-            {status}
+            <div className="flex flex-wrap items-center gap-x-3">
+              {status}
+              {missing && <p className="text-xs font-medium text-muted-foreground max-sm:hidden">Still needed: {missing}</p>}
+            </div>
           </div>
           {/* Without issues this takes no room, but is there to announce them. */}
           <div role="alert" className={errorCount > 0 ? undefined : "absolute"}>

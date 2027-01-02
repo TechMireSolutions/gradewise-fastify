@@ -13,7 +13,7 @@ export const fillInTheBlank = {
   aliases: ["fill_in_blank"],
   label: "Fill in the Blank",
   shortLabel: "Blank",
-  description: "Key-term completion statements",
+  description: "Sentences with missing words",
   barClass: "bg-series-4",
   defaults: { count: 4, seconds: 45, marks: 1 },
   suggestions: [

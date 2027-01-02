@@ -177,14 +177,18 @@ test("nothing becomes private by mistake when the institutes do not load", async
   await page.locator("#title").fill("Forces");
   await page.locator("#prompt").fill("Write questions about forces and motion.");
   await page.getByRole("button", { name: "Create Assessment" }).click();
-  await expect(page.getByText("Choose who it is for")).toBeVisible();
+  await expect(audience).toBeFocused();
+  await expect(page.locator("#audience-error")).toContainText("Choose “Private” or one of your institutes.");
+  await page.getByRole("button", { name: "1 issue to fix" }).click();
+  await page.locator("#form-errors").getByRole("button", { name: /^Who it is for/ }).click();
+  await expect(audience).toBeFocused();
   expect(sent.filter(({ path }) => path === "/assessments")).toEqual([]);
 
   isDown = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await audience.selectOption({ label: "City School" });
   await page.getByRole("button", { name: "Create Assessment" }).click();
-  await expect(page.getByRole("dialog", { name: "Assessment Created" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Assessment created" })).toBeVisible();
   expect(sent.find(({ path }) => path === "/assessments").body.instituteId).toBe(7);
 });
 
@@ -201,7 +205,7 @@ test("a teacher sees neither staff nor settings, and creates an exam for the ins
   await page.locator("#title").fill("Forces");
   await page.locator("#prompt").fill("Write questions about forces and motion.");
   await page.getByRole("button", { name: "Create Assessment" }).click();
-  await expect(page.getByRole("dialog", { name: "Assessment Created" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Assessment created" })).toBeVisible();
   const created = sent.find(({ path, method }) => path === "/assessments" && method === "POST");
   expect(created.body.instituteId).toBe(7);
 });
@@ -216,7 +220,7 @@ test("private work sends no institute, and people without one are not asked", as
   await expect(page.getByLabel("Who is this assessment for?")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: /institute/i })).toHaveCount(0);
   await page.getByRole("button", { name: "Create Assessment" }).click();
-  await expect(page.getByRole("dialog", { name: "Assessment Created" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Assessment created" })).toBeVisible();
   expect(sent.find(({ path, method }) => path === "/assessments" && method === "POST").body).not.toHaveProperty("instituteId");
 });
 

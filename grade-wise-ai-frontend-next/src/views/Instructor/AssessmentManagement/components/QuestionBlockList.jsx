@@ -71,13 +71,13 @@ export default function QuestionBlockList({
       id="question-blocks-title"
       focusId="questionBlocks"
       icon={FiList}
-      title="Question Blocks"
+      title="Question blocks"
       description="Block times add up to the exam's total, which students can spend on any question."
       padding="p-3 sm:p-8"
       actions={
         <>
           <StatusBadge variant="neutral">
-            {questionBlocks.length} / {ASSESSMENT_LIMITS.MAX_BLOCKS} Blocks
+            {questionBlocks.length} / {ASSESSMENT_LIMITS.MAX_BLOCKS} blocks
           </StatusBadge>
           {questionBlocks.length > 1 && (
             <button

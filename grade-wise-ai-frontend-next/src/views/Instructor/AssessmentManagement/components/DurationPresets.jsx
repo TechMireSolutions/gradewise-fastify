@@ -4,7 +4,7 @@ import { focusRing } from "@/lib/ui.js";
 /** Common times per question, to pick with a click. `presets` is `[{ seconds, label }]`. */
 export default function DurationPresets({ presets, value, onChange, disabled }) {
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Duration presets">
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Common times">
       {presets.map((preset) => {
         const isActive = Number(value) === preset.seconds;
         return (
