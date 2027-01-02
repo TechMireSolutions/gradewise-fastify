@@ -15,7 +15,7 @@ export default function DurationPresets({ presets, value, onChange, disabled }) 
             onClick={() => onChange(preset.seconds)}
             disabled={disabled}
             className={cn(
-              "min-h-11 sm:min-h-7 rounded-md border px-2 text-xs font-medium transition cursor-pointer disabled:opacity-50",
+              "min-h-11 min-w-11 rounded-md border px-2 text-xs font-medium transition cursor-pointer disabled:opacity-50",
               isActive
                 ? "border-primary bg-primary/10 text-primary"
                 : "border-border bg-input text-muted-foreground hover:text-foreground hover:border-primary/40",

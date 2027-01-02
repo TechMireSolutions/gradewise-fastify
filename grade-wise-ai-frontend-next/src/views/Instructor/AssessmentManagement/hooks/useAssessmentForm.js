@@ -11,6 +11,7 @@ import { toggleSuggestion } from "../utils/aiSuggestions.js";
 import { getFieldKey, validateAssessmentBuilder } from "../utils/assessmentValidation.js";
 import { buildSuggestedBlocks } from "../utils/questionSuggestion.js";
 import { focusField } from "../utils/focusField.js";
+import useBlockViews from "./useBlockViews.js";
 import useLinkChecks from "./useLinkChecks.js";
 import useLinkEntries from "./useLinkEntries.js";
 import useQuestionBlocks from "./useQuestionBlocks.js";
@@ -27,6 +28,7 @@ export default function useAssessmentForm() {
   const undo = useUndo();
   const linkChecks = useLinkChecks();
   const links = useLinkEntries();
+  const { views: blockViews, changeViews } = useBlockViews();
 
   // Blocks that were edited are no longer the template's, but its instructions still are.
   const forgetTemplateBlocks = useCallback(() => setAppliedTemplate((prev) => prev && { ...prev, id: null }), []);
@@ -64,9 +66,14 @@ export default function useAssessmentForm() {
   const applyTemplate = (template) => {
     const next = fillFromTemplate(values, template);
     loadValues(next);
+    // A list of blocks to look through first. Each opens with a click.
+    changeViews(next.questionBlocks.map(({ id }) => id), { isCollapsed: true });
     const keptOwn = template.prompt && next.formState.prompt !== template.prompt;
+    const hasNewPrompt = next.formState.prompt !== formState.prompt;
+    // The instructions are further up the page, where the change is not seen.
+    const aboutPrompt = keptOwn ? " Your own instructions for the exam were kept." : hasNewPrompt ? " It filled in the AI instructions too." : "";
     undo.offer(
-      `“${template.label}” applied.${keptOwn ? " Your own instructions for the exam were kept." : ""}`,
+      `“${template.label}” applied.${aboutPrompt}`,
       () => {
         loadValues(values);
         focusField("templates");
@@ -132,6 +139,7 @@ export default function useAssessmentForm() {
       formData,
       linkEntries,
       questionBlocks,
+      blockViews,
       passages,
       linkChecks,
       undo,
@@ -146,6 +154,7 @@ export default function useAssessmentForm() {
       onLinkChange: links.changeLink,
       onAddLink: links.addLink,
       onRemoveLink: links.removeLink,
+      onBlockViewChange: changeViews,
       onBlockChange: blocks.changeBlock,
       onBlockBlur: blocks.settleBlock,
       onAddBlock: blocks.addBlock,

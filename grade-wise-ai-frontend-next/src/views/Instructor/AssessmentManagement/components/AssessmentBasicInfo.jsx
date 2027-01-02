@@ -44,7 +44,7 @@ export default function AssessmentBasicInfo({ assessment }) {
           {assessment.prompt && (
             <div className="bg-input rounded-lg border border-border p-4 sm:p-5">
               <span className="text-xs font-semibold text-muted-foreground">
-                Prompt / Directives
+                AI instructions
               </span>
               <p dir="auto" lang={detectUrdu(assessment.prompt)} className="mt-2 text-secondary-foreground leading-relaxed">
                 {assessment.prompt}

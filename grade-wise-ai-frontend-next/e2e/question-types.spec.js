@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openMore } from "./assessment-form.js";
 import { getExamTranslation } from "../src/utils/translations.js";
 import { getMarkingText } from "../src/utils/markingRules.js";
 import { instructor, mockApi, student } from "./mock-api.js";
@@ -17,6 +18,7 @@ test("a teacher sets up multiple select, ordering, categorizing and numerical qu
   const create = page.getByRole("button", { name: "Create Assessment" });
   const type = page.locator("#questionType-0");
 
+  await openMore(page);
   // Three options are enough for multiple choice, but not for several right answers.
   await page.locator("#options-0").fill("3");
   await type.selectOption("multiple_select");

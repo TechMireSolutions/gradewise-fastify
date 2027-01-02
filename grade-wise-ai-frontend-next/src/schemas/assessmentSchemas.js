@@ -22,7 +22,7 @@ const passageSchema = z.object({
 export const assessmentSchema = z
   .object({
     title: z.string().trim().min(LIMITS.MIN_TITLE, "Title is required").max(LIMITS.MAX_TITLE, `Title cannot exceed ${LIMITS.MAX_TITLE} characters`),
-    prompt: z.string().max(LIMITS.MAX_PROMPT, `Prompt cannot exceed ${LIMITS.MAX_PROMPT} characters`).optional(),
+    prompt: z.string().max(LIMITS.MAX_PROMPT, `AI instructions cannot exceed ${LIMITS.MAX_PROMPT} characters`).optional(),
     language: z.enum(EXAM_LANGUAGES.map((language) => language.value)).default("en"),
     maxAttempts: z.coerce
       .number()

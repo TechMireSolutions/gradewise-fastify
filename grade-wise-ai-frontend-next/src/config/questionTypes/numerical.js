@@ -34,7 +34,6 @@ export const numerical = {
   ],
   info: {
     text: "Students type one number. The app recalculates each answer before the exam is used, and marks without AI.",
-    className: "border-primary/25 bg-primary/5 text-primary",
   },
   marking: {
     setting: "margin",

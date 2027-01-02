@@ -1,27 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing } from "@/lib/ui.js";
 import { Label, Select } from "@/components/ui/index.js";
-import BlockTypeFields from "./BlockTypeFields.jsx";
-import BlockSettingsFields from "./BlockSettingsFields.jsx";
-import BlockAiOptions from "./BlockAiOptions.jsx";
-import BlockMarkingFields from "./BlockMarkingFields.jsx";
 import BlockInputField from "./BlockInputField.jsx";
+import BlockMarksField from "./BlockMarksField.jsx";
+import BlockMoreOptions from "./BlockMoreOptions.jsx";
 import DurationPresets from "./DurationPresets.jsx";
 import QuestionBlockHeader from "./QuestionBlockHeader.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { getMaxSeconds } from "@/config/questionTypes/index.js";
 import { getMarkingChoice } from "../utils/markingSets.js";
-import { describeBlock, formatDuration, getBlockTotals } from "../utils/assessmentSummary.js";
+import { describeBlock, formatDuration } from "../utils/assessmentSummary.js";
 import { QUESTION_TYPE_LIST, getDurationPresets, getTypeMeta } from "../utils/questionBlockTypes.js";
 
-/** The first part of the id of every field that can have an error. */
-const ERROR_FIELDS = ["questionCount", "duration", "options", "left-count", "positiveMarks", "negativeMarks", "criteria", "margin", "wordLimit", "pageFrom", "pageTo", "instructions"];
+/** The first part of the id of every field that can have an error: those always shown, and those under "More options". */
+const MAIN_FIELDS = ["questionCount", "duration", "positiveMarks"];
+const MORE_FIELDS = ["options", "left-count", "negativeMarks", "criteria", "margin", "wordLimit", "pageFrom", "pageTo", "instructions"];
 
+/** One question block. `view` and `onViewChange` come from `useBlockViews`. */
 export default function QuestionBlockCard({
   block,
+  view = {},
+  onViewChange,
   index,
   isFirst,
   isLast,
@@ -39,16 +41,22 @@ export default function QuestionBlockCard({
   onRemove,
   disabled = false,
 }) {
-  const [collapsed, setCollapsed] = useState(false);
-
   const typeMeta = getTypeMeta(block.questionType);
   const countId = `questionCount-${index}`;
   const durationId = `duration-${index}`;
-  const hasBlockError =
-    ERROR_FIELDS.some((field) => errors[`${field}-${index}`]) || !getMarkingChoice(block, markingChoices).isAllowed;
+  const choice = getMarkingChoice(block, markingChoices);
+  const hasError = (fields) => fields.some((field) => errors[`${field}-${index}`]);
+  const hasMoreError = hasError(MORE_FIELDS) || !choice.isAllowed;
+  const hasBlockError = hasMoreError || hasError(MAIN_FIELDS);
 
-  // A block with an error stays open, so links to the field have somewhere to go.
-  if (collapsed && hasBlockError) setCollapsed(false);
+  // What has an error is shown, so links to the field have somewhere to go.
+  const collapsed = Boolean(view.isCollapsed) && !hasBlockError;
+  const isMoreOpen = Boolean(view.isMoreOpen) || hasMoreError;
+  // And it stays open when the error is gone: nothing closes while someone types in it.
+  useEffect(() => {
+    if (view.isCollapsed && hasBlockError) onViewChange([block.id], { isCollapsed: false });
+    if (!view.isMoreOpen && hasMoreError) onViewChange([block.id], { isMoreOpen: true });
+  }, [view, hasBlockError, hasMoreError, block.id, onViewChange]);
 
   const inputProps = { index, onChange, onBlur, disabled };
 
@@ -58,11 +66,10 @@ export default function QuestionBlockCard({
       role="group"
       aria-label={`Question block ${index + 1}`}
       tabIndex={-1}
-      style={{ contentVisibility: "auto", containIntrinsicSize: "auto 260px" }}
       className={cn(
         card,
         "@container",
-        "p-5 sm:p-6 transition duration-200",
+        "p-3.5 sm:p-6 transition duration-200",
         focusRing,
         hasBlockError ? "border-red-500/50" : "border-border/80"
       )}
@@ -77,7 +84,7 @@ export default function QuestionBlockCard({
         hasError={hasBlockError}
         canCollapse={!hasBlockError}
         collapsed={collapsed}
-        onToggle={() => setCollapsed((prev) => !prev)}
+        onToggle={() => onViewChange([block.id], { isCollapsed: !collapsed })}
         canDuplicate={canDuplicate}
         onDuplicate={onDuplicate}
         onMove={onMove}
@@ -87,8 +94,8 @@ export default function QuestionBlockCard({
 
       {!collapsed && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4">
-            <div>
+          <div className="grid grid-cols-2 gap-4 @lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="col-span-2 @lg:col-span-1">
               <Label htmlFor={`questionType-${index}`}>Question Type</Label>
               <Select
                 id={`questionType-${index}`}
@@ -109,7 +116,7 @@ export default function QuestionBlockCard({
             <BlockInputField
               {...inputProps}
               id={countId}
-              label="Number of Questions"
+              label="Questions"
               field="questionCount"
               value={block.questionCount}
               error={errors[countId]}
@@ -119,9 +126,10 @@ export default function QuestionBlockCard({
               step="1"
               required
             />
+            <BlockMarksField {...inputProps} block={block} label="Marks each" isFixed={choice.mustUseSet} errors={errors} />
           </div>
 
-          <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4">
+          <div className="grid gap-x-4 @lg:grid-cols-2">
             <BlockInputField
               {...inputProps}
               id={durationId}
@@ -136,53 +144,30 @@ export default function QuestionBlockCard({
               step="5"
               required
             >
+              <p className="mt-1 text-xs text-muted-foreground tabular-nums">{formatDuration(block.durationPerQuestion)} for each question</p>
+            </BlockInputField>
+            {/* Level with the input, below where its label is. */}
+            <div className="@lg:pt-5">
               <DurationPresets
                 presets={getDurationPresets(block.questionType)}
                 value={block.durationPerQuestion}
                 onChange={(seconds) => onChange(index, "durationPerQuestion", String(seconds))}
                 disabled={disabled}
               />
-              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                {formatDuration(block.durationPerQuestion)} per question · {formatDuration(getBlockTotals(block).seconds)} for this block
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground text-pretty">
-                Used to work out the exam&apos;s total time. Students can spend it on any question.
-              </p>
-            </BlockInputField>
-
-            <div>
-              <BlockTypeFields
-                block={block}
-                index={index}
-                errors={errors}
-                onChange={onChange}
-                onBlur={onBlur}
-                disabled={disabled}
-              />
             </div>
           </div>
 
-          <BlockSettingsFields {...inputProps} block={block} errors={errors} />
-
-          <BlockMarkingFields
+          <BlockMoreOptions
+            {...inputProps}
             block={block}
-            index={index}
-            choices={markingChoices}
             errors={errors}
-            onChange={onChange}
-            onBlur={onBlur}
-            disabled={disabled}
-          />
-
-          <BlockAiOptions
-            block={block}
-            index={index}
-            errors={errors}
+            isOpen={isMoreOpen}
+            canClose={!hasMoreError}
+            onToggle={() => onViewChange([block.id], { isMoreOpen: !isMoreOpen })}
+            markingChoice={choice}
+            markingChoices={markingChoices}
             hasPdfLink={hasPdfLink}
             pdfs={pdfs}
-            onChange={onChange}
-            onBlur={onBlur}
-            disabled={disabled}
           />
         </div>
       )}

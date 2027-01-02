@@ -1,11 +1,11 @@
 import { FiCheck } from "react-icons/fi";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
-import { computeAssessmentSummary } from "../utils/assessmentSummary.js";
+import { summarizeTemplate } from "../utils/assessmentFormData.js";
 
 /** Fills the form with a template. `children` are buttons shown beside it. */
 export default function TemplateCard({ label, description, blocks, isActive, onApply, disabled, children }) {
-  const { totalQuestions, formattedDuration } = computeAssessmentSummary({}, blocks);
+  const { totalQuestions, formattedDuration } = summarizeTemplate(blocks);
   return (
     <div
       className={cn(
@@ -21,7 +21,7 @@ export default function TemplateCard({ label, description, blocks, isActive, onA
         onClick={onApply}
         disabled={disabled}
         className={cn(
-          "min-h-11 min-w-0 flex-1 cursor-pointer self-stretch rounded-lg p-4 text-start text-foreground disabled:cursor-not-allowed disabled:opacity-50",
+          "flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col self-stretch rounded-lg p-3 text-start @sm:p-4 text-foreground disabled:cursor-not-allowed disabled:opacity-50",
           focusRing
         )}
       >
@@ -36,7 +36,7 @@ export default function TemplateCard({ label, description, blocks, isActive, onA
           )}
         </span>
         <span className="mb-2.5 block text-xs text-muted-foreground text-pretty">{description}</span>
-        <span className="inline-flex items-center rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+        <span className="inline-flex items-center self-start rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
           {totalQuestions} Qs · {formattedDuration}
         </span>
       </button>

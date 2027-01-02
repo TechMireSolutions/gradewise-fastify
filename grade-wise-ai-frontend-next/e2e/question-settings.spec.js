@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openMore } from "./assessment-form.js";
 import { getExamTranslation } from "../src/utils/translations.js";
 import { getMarkingText } from "../src/utils/markingRules.js";
 import { instructor, mockApi, student } from "./mock-api.js";
@@ -19,6 +20,7 @@ test("a teacher sets the style, blanks, extra items and thinking level", async (
     await expect.poll(() => saved.length).toBe(1);
   };
 
+  await openMore(page);
   await expect(page.locator("#options-0")).toBeVisible();
   await page.getByLabel("Question style").selectOption({ label: "Assertion and reason" });
   await expect(page.locator("#options-0")).toHaveCount(0);

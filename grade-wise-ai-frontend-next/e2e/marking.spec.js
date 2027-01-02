@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openMore } from "./assessment-form.js";
 import { instructor, mockApi, student } from "./mock-api.js";
 
 const criteria = [{ key: "facts", weight: 60 }, { name: "Use of examples", weight: 40 }];
@@ -26,6 +27,7 @@ test("a teacher sets how a new block is marked", async ({ page, context, baseURL
   const saved = await openForm({ page, context, baseURL }, "/instructor/assessments/create");
   await page.locator("#title").fill("Biology");
   await page.locator("#prompt").fill("Cells");
+  await openMore(page, 1);
   const block = marking(page, 1);
   await expect(block.getByText("random guessing gains nothing")).toBeVisible();
 
@@ -51,6 +53,7 @@ test("a teacher sets how a new block is marked", async ({ page, context, baseURL
 
 test("saved rules are shown, and older blocks keep theirs until they are changed", async ({ page, context, baseURL }) => {
   const saved = await openForm({ page, context, baseURL }, "/instructor/assessments/5/edit");
+  for (const number of [1, 2, 3]) await openMore(page, number);
   await expect(marking(page, 1).getByLabel("Criterion 2", { exact: true })).toHaveValue("Use of examples");
   await expect(marking(page, 2).getByLabel("Marks for matching")).toHaveValue("no");
   await marking(page, 3).getByRole("button", { name: "Set criteria" }).click();

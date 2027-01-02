@@ -6,11 +6,14 @@ import {
   fromAssessment,
   fromDraftContent,
   isWorthKeeping,
+  summarizeTemplate,
   toAssignedSubmission,
   toDraftContent,
   toSubmission,
 } from "./assessmentFormData.js";
 import { assessmentSchema } from "../../../../schemas/assessmentSchemas.js";
+import { ASSESSMENT_PRESETS } from "./assessmentPresets.js";
+import { computeAssessmentSummary } from "./assessmentSummary.js";
 import { createBlockForType } from "./questionBlockTypes.js";
 
 const first = { id: "a", prompt: "Prompt A", maxAttempts: 2, blocks: [createBlockForType("matching")] };
@@ -22,6 +25,16 @@ test("switching templates replaces the instructions and attempts of the first on
   assert.equal(after.formState.audience, null);
   assert.deepEqual(after.questionBlocks.map((block) => block.questionType), ["true_false", "multiple_choice"]);
   assert.equal(after.appliedTemplate.id, "b");
+});
+
+test("a template's card shows the figures that the form has after applying it", () => {
+  for (const preset of ASSESSMENT_PRESETS) {
+    const applied = applyTemplate(createEmptyValues(), { ...preset, prompt: preset.starterPrompt });
+    const { totalQuestions, totalMarks, totalDurationSeconds } = computeAssessmentSummary({}, applied.questionBlocks);
+    const card = summarizeTemplate(preset.blocks);
+    assert.ok(card.totalDurationSeconds > 0, preset.label);
+    assert.deepEqual([card.totalQuestions, card.totalMarks, card.totalDurationSeconds], [totalQuestions, totalMarks, totalDurationSeconds], preset.label);
+  }
 });
 
 test("a template never replaces what the instructor wrote", () => {

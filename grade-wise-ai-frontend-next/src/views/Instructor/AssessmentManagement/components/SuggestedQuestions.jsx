@@ -5,7 +5,8 @@ import { FiAlertTriangle, FiCheck, FiLoader, FiZap } from "react-icons/fi";
 import { Button, Input, Label } from "@/components/ui/index.js";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { cn } from "@/lib/cn.js";
-import { card, iconBadge, statusTone } from "@/lib/ui.js";
+import { statusTone } from "@/lib/ui.js";
+import FormSectionCard from "./FormSectionCard.jsx";
 import { explainType, getMaxTotal, getRecommendedTotal, suggestCounts } from "../utils/questionSuggestion.js";
 import { getTypeMeta } from "../utils/questionBlockTypes.js";
 
@@ -117,49 +118,43 @@ export default function SuggestedQuestions({
   const isTooMany = analysis?.parts > 0 && uncheckedCount === 0 && !isChecking && questionCount > analysis.parts;
 
   return (
-    <section aria-labelledby="suggested-questions-title" className={cn(card, "@container", "overflow-hidden")}>
-      <div className="flex items-center gap-3 border-b border-border bg-input px-6 py-4">
-        <div className={iconBadge}>
-          <FiZap className="text-base" aria-hidden="true" />
-        </div>
-        <div>
-          <h2 id="suggested-questions-title" className="text-xl font-semibold text-foreground text-balance">
-            Suggested Questions
-          </h2>
-          <p role="status" className="text-xs text-muted-foreground text-pretty">
-            {analysis?.parts > 0
-              ? `Your links have ${analysis.parts} usable ${analysis.parts === 1 ? "part" : "parts"}, each enough for one question`
-              : isChecking
-                ? "Reading your links…"
-                : "See how many questions your links have enough content for"}
-          </p>
-        </div>
-      </div>
-
-      <div className="space-y-5 p-6 sm:p-8">
-        {uncheckedCount > 0 && (
-          <Button type="button" variant="secondary" onClick={onAnalyse} disabled={disabled || isChecking} className="w-full sm:w-auto">
-            {analysis?.parts > 0 ? `Analyse ${uncheckedCount} more ${uncheckedCount === 1 ? "link" : "links"}` : "Analyse links"}
-          </Button>
-        )}
-        {isChecking && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <FiLoader className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            Counting what your links offer…
-          </p>
-        )}
-        {analysis?.parts > 0 && (
-          // Other content starts a new suggestion.
-          <Suggestion key={JSON.stringify(analysis)} analysis={analysis} onUse={onUse} disabled={disabled} />
-        )}
-        {isTooMany && (
-          <p className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm text-pretty", statusTone.warning)}>
-            <FiAlertTriangle className="mt-0.5 shrink-0" aria-hidden="true" />
-            Your question blocks ask for {questionCount} questions, but your links have enough text for about {analysis.parts}.
-            Some questions will be written from the same text.
-          </p>
-        )}
-      </div>
-    </section>
+    <FormSectionCard
+      id="suggested-questions-title"
+      icon={FiZap}
+      title="Suggested Questions"
+      padding="p-4 sm:p-8"
+      description={
+        <span role="status">
+          {analysis?.parts > 0
+            ? `Your links have ${analysis.parts} usable ${analysis.parts === 1 ? "part" : "parts"}, each enough for one question`
+            : isChecking
+              ? "Reading your links…"
+              : "See how many questions your links have enough content for"}
+        </span>
+      }
+    >
+      {uncheckedCount > 0 && (
+        <Button type="button" variant="secondary" onClick={onAnalyse} disabled={disabled || isChecking} className="w-full sm:w-auto">
+          {analysis?.parts > 0 ? `Analyse ${uncheckedCount} more ${uncheckedCount === 1 ? "link" : "links"}` : "Analyse links"}
+        </Button>
+      )}
+      {isChecking && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <FiLoader className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          Counting what your links offer…
+        </p>
+      )}
+      {analysis?.parts > 0 && (
+        // Other content starts a new suggestion.
+        <Suggestion key={JSON.stringify(analysis)} analysis={analysis} onUse={onUse} disabled={disabled} />
+      )}
+      {isTooMany && (
+        <p className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm text-pretty", statusTone.warning)}>
+          <FiAlertTriangle className="mt-0.5 shrink-0" aria-hidden="true" />
+          Your question blocks ask for {questionCount} questions, but your links have enough text for about {analysis.parts}.
+          Some questions will be written from the same text.
+        </p>
+      )}
+    </FormSectionCard>
   );
 }

@@ -1,4 +1,3 @@
-import { FiAlertCircle } from "react-icons/fi";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { focusField } from "../utils/focusField.js";
@@ -10,7 +9,7 @@ const FIELD_LABELS = {
   "opensAt-time": "Opening time",
   closesAt: "Closing date",
   "closesAt-time": "Closing time",
-  prompt: "AI Directives & Prompt",
+  prompt: "AI Instructions",
   questionBlocks: "Question Blocks",
 };
 
@@ -38,7 +37,7 @@ function formatErrorLabel(fieldId) {
       duration: "Duration",
       options: "Choices",
       "left-count": "Matching Pairs",
-      positiveMarks: "Positive Marks",
+      positiveMarks: "Marks",
       negativeMarks: "Negative Marks",
       criteria: "Marking Criteria",
       margin: "Accepted Numbers",
@@ -52,34 +51,28 @@ function formatErrorLabel(fieldId) {
   return fieldId;
 }
 
-/** Everything that stops the form from being saved, each with a link to its field. */
-export default function FormErrorSummary({ errors }) {
+/** Everything that stops the form from being saved, each with a link to its field. `onSelect` runs after choosing one. */
+export default function FormErrorSummary({ errors, onSelect }) {
   const entries = Object.entries(errors);
-  if (entries.length === 0) return null;
   return (
-    <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 space-y-2">
-      <div className="flex items-center gap-2 text-sm font-semibold text-red-700 dark:text-red-400">
-        <FiAlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>
-          Please fix {entries.length} {entries.length === 1 ? "issue" : "issues"} before continuing
-        </span>
-      </div>
-      <ul className="space-y-1">
-        {entries.map(([fieldId, message]) => (
-          <li key={fieldId}>
-            <button
-              type="button"
-              onClick={() => focusField(fieldId)}
-              className={cn(
-                "min-h-11 sm:min-h-0 text-start text-xs font-medium text-red-700 dark:text-red-300 underline decoration-red-500/40 underline-offset-2 hover:decoration-red-500 cursor-pointer rounded px-1 py-0.5",
-                focusRing
-              )}
-            >
-              <span className="font-semibold">{formatErrorLabel(fieldId)}:</span> {message}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="space-y-1">
+      {entries.map(([fieldId, message]) => (
+        <li key={fieldId}>
+          <button
+            type="button"
+            onClick={() => {
+              onSelect?.();
+              focusField(fieldId);
+            }}
+            className={cn(
+              "min-h-11 text-start text-xs font-medium text-red-700 dark:text-red-300 underline decoration-red-500/40 underline-offset-2 hover:decoration-red-500 cursor-pointer rounded px-1 py-0.5",
+              focusRing
+            )}
+          >
+            <span className="font-semibold">{formatErrorLabel(fieldId)}:</span> {message}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

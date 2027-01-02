@@ -1,61 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { instructor, mockApi } from "./mock-api.js";
+import { CREATE, createServer, openMore, saved } from "./assessment-form.js";
 
-const CREATE = "/instructor/assessments/create";
 const PDF = "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view";
-const saved = {
-  id: 5, title: "Physics midterm", prompt: "Cover waves.", language: "en", max_attempts: 1, revision: 3, is_executed: true, external_links: [],
-  question_blocks: [{ id: 11, question_type: "short_answer", question_count: 2, duration_per_question: 60, positive_marks: 2, negative_marks: 0 }],
-};
-
-/** A small server that keeps drafts, templates and assessments, shared by every browser that is given it. */
-function createServer() {
-  const state = { draft: null, templates: [], created: [], updates: [], draftSaves: 0, answers: {} };
-  const now = () => new Date().toISOString();
-  const respond = (url, request) => {
-    const method = request.method();
-    const path = new URL(url).pathname.replace(/^.*\/api/, "");
-    const body = () => request.postDataJSON();
-    const custom = state.answers[`${method} ${path}`]?.(body);
-    if (custom) return custom;
-
-    if (path === "/assessment-drafts/mine") {
-      if (method === "GET") return state.draft ?? { body: { data: null } };
-      if (method === "DELETE") state.draft = null;
-      if (method === "PUT") {
-        const { content, revision } = body();
-        if (state.draft && state.draft.revision !== revision) return { refusal: "This draft was changed somewhere else.", status: 409 };
-        state.draftSaves += 1;
-        state.draft = { content, revision: (state.draft?.revision ?? 0) + 1, updatedAt: now() };
-        return { revision: state.draft.revision, updatedAt: state.draft.updatedAt };
-      }
-      return {};
-    }
-    const [, templateId] = /^\/assessment-templates(?:\/(\d+))?$/.exec(path) ?? [null, null];
-    if (path.startsWith("/assessment-templates")) {
-      if (method === "GET") return state.templates;
-      if (method === "DELETE") state.templates = state.templates.filter(({ id }) => id !== Number(templateId));
-      if (method === "PUT") state.templates = state.templates.map((item) => (item.id === Number(templateId) ? { ...item, ...body() } : item));
-      if (method === "POST") {
-        if (state.templates.some(({ name }) => name === body().name)) return { refusal: "You already have a template with this name.", status: 409 };
-        state.templates = [...state.templates, { id: state.templates.length + 1, ...body(), updatedAt: now() }];
-      }
-      return {};
-    }
-    if (path === "/assessments" && method === "POST") {
-      state.created.push(body());
-      return { ...saved, title: body().title };
-    }
-    if (path === "/assessments") return [saved];
-    if (path === "/assessments/5" && method === "PUT") {
-      state.updates.push(body());
-      return saved;
-    }
-    if (path === "/assessments/5") return saved;
-  };
-  return { state, open: (fixtures) => mockApi(fixtures, respond, instructor) };
-}
-
 const block = (page, number) => page.getByRole("group", { name: `Question block ${number}`, exact: true });
 
 test("a link is checked on leaving it, and one that cannot be read says why", async ({ page, context, baseURL }) => {
@@ -79,6 +25,7 @@ test("a link is checked on leaving it, and one that cannot be read says why", as
   await page.locator("#external-link-0").blur();
   await expect(page.getByText(/“Biology.pdf” · 212 pages, 208 readable/)).toBeVisible();
   await expect(page.getByText("The AI has nothing to write questions from.")).toHaveCount(0);
+  await openMore(page);
   await page.getByLabel("To PDF page").fill("300");
   await expect(page.getByText("“Biology.pdf” has only 212 pages.")).toBeVisible();
 
@@ -222,6 +169,129 @@ test("templates replace each other but never the instructor's own text, and Undo
   await expect(page.locator("#prompt")).toHaveValue("My own rules");
 });
 
+test("Enter in a field does not create the assessment, and the button does", async ({ page, context, baseURL }) => {
+  const server = createServer();
+  await server.open({ page, context, baseURL });
+  await page.goto(CREATE);
+  await page.locator("#prompt").fill("Cover waves.");
+  await page.locator("#title").fill("Physics");
+  for (const field of ["#title", "#maxAttempts", "#questionCount-0", "#external-link-0"]) await page.locator(field).press("Enter");
+  // A new line is still a new line in the instructions.
+  await page.locator("#prompt").press("End");
+  await page.locator("#prompt").press("Enter");
+  await expect(page.locator("#prompt")).toHaveValue("Cover waves.\n");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(server.state.created).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Create Assessment" }).press("Enter");
+  await expect(page.getByRole("dialog", { name: "Assessment Created" })).toBeVisible();
+  expect(server.state.created).toHaveLength(1);
+});
+
+test("a template gives a list of closed blocks, which open one by one or together", async ({ page, context, baseURL }) => {
+  await createServer().open({ page, context, baseURL });
+  await page.goto(CREATE);
+  // A new block shows the few things that matter, and the rest on request.
+  await expect(page.locator("#positiveMarks-0")).toBeVisible();
+  await expect(page.locator("#negativeMarks-0")).toHaveCount(0);
+  await openMore(page);
+  await expect(page.locator("#negativeMarks-0")).toBeVisible();
+
+  await page.getByRole("button", { name: /Balanced Midterm/ }).click();
+  await expect(block(page, 3)).toBeVisible();
+  await expect(page.locator("[id^=questionCount-]")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Totals and saving" })).toContainText("15 questions · 21 marks · 18m");
+  await block(page, 2).getByRole("heading").click();
+  await expect(page.locator("#questionCount-1")).toHaveValue("4");
+  await expect(page.locator("[id^=questionCount-]")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Collapse all" }).click();
+  await expect(page.locator("[id^=questionCount-]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Expand all" }).click();
+  await expect(page.locator("[id^=questionCount-]")).toHaveCount(3);
+
+  // Undo brings the first block back as it was, with its options open.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator("#negativeMarks-0")).toBeVisible();
+});
+
+for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["phone", { width: 375, height: 740 }]]) {
+  test(`the bar stays in view and leads to every error (${name})`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize(viewport);
+    const server = createServer();
+    await server.open({ page, context, baseURL });
+    await page.goto(CREATE);
+    const bar = page.getByRole("group", { name: "Totals and saving" });
+    await expect(bar).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: /Comprehensive Exam/ }).click();
+    await page.locator("#title").fill("Physics");
+    await page.getByRole("button", { name: "Expand all" }).click();
+    await page.locator("#questionCount-4").fill("0");
+    await page.locator("#duration-0").fill("5");
+    await bar.getByRole("button", { name: "Create Assessment" }).click();
+    await expect(page.locator("#duration-0")).toBeFocused();
+    await bar.getByRole("button", { name: "2 issues to fix" }).click();
+    await bar.getByRole("button", { name: /^Block 5 · Questions/ }).click();
+    await expect(page.locator("#questionCount-4")).toBeFocused();
+    await expect(page.locator("#questionCount-4")).toBeInViewport({ ratio: 1 });
+    await page.locator("#questionCount-4").fill("2");
+    await expect(bar.getByRole("button", { name: "1 issue to fix" })).toBeVisible();
+    expect(server.state.created).toHaveLength(0);
+
+    // Going on with Tab never leaves the focus behind the bar or the phone's navigation.
+    await page.locator("#title").focus();
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press("Tab");
+      const isHidden = await page.evaluate(() => {
+        const field = document.activeElement;
+        const bar = document.querySelector('[aria-label="Totals and saving"]');
+        if (!field || field === document.body || bar.contains(field) || !field.closest("form")) return false;
+        return field.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1;
+      });
+      expect(isHidden, `field ${i + 1}`).toBe(false);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+}
+
+test("the title and source come first, and the issues follow the order of the page", async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await createServer().open({ page, context, baseURL });
+  await page.goto(CREATE);
+  await expect(page.locator("#title")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("form").getByRole("heading", { level: 2 })).toHaveText([
+    "Assessment Details",
+    "Source",
+    "Quick-Start Templates",
+    "Question Blocks",
+    "Attempts and Times",
+    "Assessment summary",
+  ]);
+
+  // The instructions are above the templates, so the message tells about them.
+  await page.getByRole("button", { name: /Quick Quiz/ }).click();
+  await expect(page.getByText("applied. It filled in the AI instructions too.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Expand question block 1" }).click();
+  await page.locator("#maxAttempts").fill("0");
+  await page.locator("#questionCount-0").fill("0");
+  await page.locator("#external-link-0").fill("not a link");
+  await page.getByRole("button", { name: "Create Assessment" }).click();
+  await expect(page.locator("#title")).toBeFocused();
+  const issues = page.locator("#form-errors").getByRole("button");
+  const tops = [];
+  for (const id of ["title", "external-link-0", "questionCount-0", "maxAttempts"]) {
+    // The list closes when an issue is chosen.
+    await page.getByRole("button", { name: "4 issues to fix" }).click();
+    await expect(issues).toHaveCount(4);
+    await issues.nth(tops.length).click();
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 1 });
+    tops.push(await page.locator(`#${id}`).evaluate((field) => field.getBoundingClientRect().top + scrollY));
+  }
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+});
+
 test("blocks are added, moved and removed with the keyboard, and errors stay with their block", async ({ page, context, baseURL }) => {
   await createServer().open({ page, context, baseURL });
   await page.goto(CREATE);
@@ -270,6 +340,7 @@ test("an own template is saved, used, renamed and deleted", async ({ page, conte
   await page.getByRole("button", { name: "Reset form" }).click();
   await page.getByRole("button", { name: /^Weekly quiz/ }).click();
   await expect(page.locator("#prompt")).toHaveValue("Ask about enzymes.");
+  await page.getByRole("button", { name: "Expand question block 1" }).click();
   await expect(page.locator("#questionCount-0")).toHaveValue("7");
   await expect(page.locator("#title")).toHaveValue("");
 

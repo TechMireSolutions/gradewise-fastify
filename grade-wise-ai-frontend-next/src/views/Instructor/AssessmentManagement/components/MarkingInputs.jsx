@@ -3,7 +3,6 @@
 import { cn } from "@/lib/cn.js";
 import { btnSm, focusRing } from "@/lib/ui.js";
 import { Label, Select } from "@/components/ui/index.js";
-import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { findQuestionType } from "@/config/questionTypes/index.js";
 import { MARGIN_KINDS } from "@/config/questionTypes/numerical.js";
 import { getPenalty } from "@/utils/markingRules.js";
@@ -92,9 +91,8 @@ function getPenaltyHint(block) {
     : `Taken for a wrong answer. Use 0 for no penalty. At -${fair}, random guessing gains nothing on average.`;
 }
 
-/** The marks, the penalty and the rule of the question type, of a block or of a marking set. */
-export default function MarkingInputs({ block, index, errors, onChange, onBlur, disabled }) {
-  const posId = `positiveMarks-${index}`;
+/** The penalty and the rule of the question type, of a block or of a marking set. `children` go before the penalty. */
+export default function MarkingInputs({ children, block, index, errors, onChange, onBlur, disabled }) {
   const negId = `negativeMarks-${index}`;
   const inputProps = { index, onChange, onBlur, disabled };
   const { setting, choice, applies } = findQuestionType(block.questionType)?.marking ?? {};
@@ -103,19 +101,7 @@ export default function MarkingInputs({ block, index, errors, onChange, onBlur, 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
-        <BlockInputField
-          {...inputProps}
-          id={posId}
-          label="Positive Marks (Per Correct)"
-          field="positiveMarks"
-          value={block.positiveMarks}
-          error={errors[posId]}
-          inputMode="decimal"
-          min={ASSESSMENT_LIMITS.MIN_MARKS}
-          max={ASSESSMENT_LIMITS.MAX_MARKS}
-          step="any"
-          required
-        />
+        {children}
         <BlockInputField
           {...inputProps}
           id={negId}

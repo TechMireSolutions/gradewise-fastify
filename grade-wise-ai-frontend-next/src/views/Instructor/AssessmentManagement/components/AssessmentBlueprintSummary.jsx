@@ -5,26 +5,14 @@ import { card } from "@/lib/ui.js";
 import {
   FiCheckCircle,
   FiCircle,
-  FiClock,
-  FiLayers,
-  FiAward,
-  FiRepeat,
 } from "react-icons/fi";
-import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { computeAssessmentSummary } from "../utils/assessmentSummary.js";
-import FormErrorSummary from "./FormErrorSummary.jsx";
-
-const TILE = "rounded-lg border border-border bg-btn-secondary p-4";
 
 export default function AssessmentBlueprintSummary({
   formData,
   questionBlocks,
-  passages = [],
-  errors = {},
-  hasSubmitted = false,
 }) {
   const summary = computeAssessmentSummary(formData, questionBlocks);
-  const attempts = Number(formData?.maxAttempts) || 1;
 
   const readinessItems = [
     { key: "title", label: "Title", done: summary.readiness.title },
@@ -35,7 +23,7 @@ export default function AssessmentBlueprintSummary({
   return (
     <section
       aria-label="Live assessment blueprint summary"
-      className={cn(card, "@container", "p-5 sm:p-6 space-y-5")}
+      className={cn(card, "@container", "p-4 sm:p-6 space-y-5")}
     >
       {/* Header + Readiness pills */}
       <div className="flex flex-col @lg:flex-row @lg:items-center @lg:justify-between gap-3">
@@ -44,7 +32,7 @@ export default function AssessmentBlueprintSummary({
             Assessment summary
           </h2>
           <p className="text-xs text-muted-foreground text-pretty">
-            Updates automatically as you adjust attempts, sources, and question blocks
+            What is still needed, and how the questions are divided
           </p>
         </div>
 
@@ -67,60 +55,6 @@ export default function AssessmentBlueprintSummary({
               {item.label}
             </span>
           ))}
-        </div>
-      </div>
-
-      {/* Stat Tiles */}
-      <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
-        <div className={TILE}>
-          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
-            <FiLayers className="h-3.5 w-3.5" aria-hidden="true" />
-            Questions
-          </div>
-          <p className="text-2xl font-medium text-foreground tabular-nums">
-            {summary.totalQuestions}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {summary.blockCount} / {ASSESSMENT_LIMITS.MAX_BLOCKS} blocks
-            {passages.length > 0 && ` · ${passages.length} ${passages.length === 1 ? "passage" : "passages"}`}
-          </p>
-        </div>
-
-        <div className={TILE}>
-          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
-            <FiAward className="h-3.5 w-3.5" aria-hidden="true" />
-            Total Marks
-          </div>
-          <p className="text-2xl font-medium text-foreground tabular-nums">
-            {summary.totalMarks}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {summary.hasNegativeMarking ? "Negative marking on" : "No penalty"}
-          </p>
-        </div>
-
-        <div className={TILE}>
-          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
-            <FiClock className="h-3.5 w-3.5" aria-hidden="true" />
-            Est. Duration
-          </div>
-          <p className="text-2xl font-medium text-foreground tabular-nums">
-            {summary.formattedDuration}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Sum of block timers
-          </p>
-        </div>
-
-        <div className={TILE}>
-          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
-            <FiRepeat className="h-3.5 w-3.5" aria-hidden="true" />
-            Attempts
-          </div>
-          <p className="text-2xl font-medium text-foreground tabular-nums">{attempts}</p>
-          <p className="text-xs text-muted-foreground">
-            Allowed per student
-          </p>
         </div>
       </div>
 
@@ -180,7 +114,6 @@ export default function AssessmentBlueprintSummary({
         </div>
       )}
 
-      {hasSubmitted && <FormErrorSummary errors={errors} />}
     </section>
   );
 }

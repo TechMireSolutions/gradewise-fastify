@@ -3,11 +3,11 @@ import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { Button } from "@/components/ui/index.js";
 
-/** Says what was just done, with a button to take it back. `undo` comes from `useUndo`. */
+/** Says what was just done, with a button to take it back. Sits on top of the bar that it is in. `undo` comes from `useUndo`. */
 export default function UndoNotice({ undo }) {
   const pause = { onMouseEnter: () => undo.setIsPaused(true), onMouseLeave: () => undo.setIsPaused(false) };
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-40 flex justify-center lg:bottom-6">
+    <div role="status" className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex justify-center px-4 sm:px-0">
       {undo.message && (
         <div
           {...pause}

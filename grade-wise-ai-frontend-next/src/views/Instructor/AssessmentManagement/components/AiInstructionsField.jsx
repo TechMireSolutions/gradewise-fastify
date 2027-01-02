@@ -1,10 +1,11 @@
-import { FiCheck, FiPlus } from "react-icons/fi";
+import { useState } from "react";
+import { FiCheck, FiChevronDown, FiChevronUp, FiPlus } from "react-icons/fi";
 import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
+import { btnSm, focusRing } from "@/lib/ui.js";
 import { Label, Textarea } from "@/components/ui/index.js";
 import FormFieldError from "@/components/ui/FormFieldError.jsx";
 
-/** Instructions for the AI, with a counter and phrases to add or remove with a click. */
+/** Instructions for the AI, with a counter and phrases to add or remove with a click. A phone shows the phrases on request. */
 export default function AiInstructionsField({
   id,
   label,
@@ -19,7 +20,10 @@ export default function AiInstructionsField({
   disabled,
   ...textareaProps
 }) {
+  const [isListOpen, setIsListOpen] = useState(false);
   const text = String(value ?? "");
+  const listId = `${id}-suggestions`;
+  const Chevron = isListOpen ? FiChevronUp : FiChevronDown;
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
 
   return (
@@ -36,9 +40,20 @@ export default function AiInstructionsField({
         >
           {text.length} / {maxLength}
         </span>
+        <button
+          type="button"
+          aria-expanded={isListOpen}
+          aria-controls={listId}
+          onClick={() => setIsListOpen((prev) => !prev)}
+          disabled={disabled}
+          className={cn(btnSm.secondary, "@md:hidden", focusRing)}
+        >
+          Suggestions
+          <Chevron className="shrink-0" aria-hidden="true" />
+        </button>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label={suggestionsLabel}>
+      <div id={listId} className={cn("flex flex-wrap gap-2", !isListOpen && "@max-md:hidden")} role="group" aria-label={suggestionsLabel}>
         {suggestions.map((phrase) => {
           const isIncluded = text.includes(phrase);
           const Icon = isIncluded ? FiCheck : FiPlus;
@@ -50,9 +65,9 @@ export default function AiInstructionsField({
               disabled={disabled}
               onClick={() => onToggleSuggestion(phrase)}
               className={cn(
-                "min-h-11 sm:min-h-8 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition cursor-pointer disabled:opacity-50",
+                "min-h-11 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition cursor-pointer disabled:opacity-50",
                 isIncluded
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                  ? "border-primary bg-primary/10 text-primary"
                   : "border-border bg-input text-secondary-foreground hover:border-primary/40 hover:text-foreground",
                 focusRing
               )}

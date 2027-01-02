@@ -23,7 +23,7 @@ import { trueFalse } from "./trueFalse.js";
  * @property {string[]} [aliases] other names that stored questions may have
  * @property {{ count: number, seconds: number, marks: number }} defaults of a new block
  * @property {object} [size] the number that a block of this type also asks for. `fields` maps its names in the form to those in the API.
- * @property {{ text: string, className: string }} [info] what the form says instead of asking for a size
+ * @property {{ text: string }} [info] what the form says instead of asking for a size
  * @property {object} [marking] its one setting, as `{ [setting]: value }`. `choice` is a yes or no, and `summarize` takes the value.
  * @property {object[]} [settings] choices that only this type has, as `{ name, label, default, options }`. The first of
  *   the `options`, each `{ value, label, hint?, note?, fixedSize? }`, is what older blocks without settings have.

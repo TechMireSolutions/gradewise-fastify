@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openMore } from "./assessment-form.js";
 import { instructor, mockApi } from "./mock-api.js";
 
 const block = { id: 1, question_type: "short_answer", question_count: 2, duration_per_question: 60, positive_marks: 2, negative_marks: 0 };
@@ -24,6 +25,7 @@ const aiOptions = (page, number) => page.getByRole("group", { name: `AI options 
 test("each new block has its own instructions, difficulty and pages", async ({ page, context, baseURL }) => {
   const saved = await openForm({ page, context, baseURL }, "/instructor/assessments/create");
   await page.locator("#title").fill("Biology");
+  await openMore(page, 1);
   const first = aiOptions(page, 1);
   await expect(first.getByLabel("From PDF page")).toHaveCount(0);
 
@@ -45,6 +47,7 @@ test("each new block has its own instructions, difficulty and pages", async ({ p
   await first.getByLabel("To PDF page").fill("65");
 
   await page.getByRole("button", { name: "Duplicate question block 1" }).click();
+  await openMore(page, 2);
   await aiOptions(page, 2).getByLabel("AI instructions for this block").fill("Ask about cells.");
   await page.getByRole("button", { name: "Collapse question block 1" }).click();
   await expect(page.getByText(/Hard · PDF pages 40–65 · AI instructions/).first()).toBeVisible();
@@ -62,6 +65,7 @@ test("the exam needs no instructions when every block has its own, and a replace
   await page.locator("#title").fill("Biology");
   await page.getByRole("button", { name: "Create Assessment" }).click();
   await expect(page.locator("#prompt-error")).toBeVisible();
+  await openMore(page, 1);
   await aiOptions(page, 1).getByRole("button", { name: "Add AI instructions" }).click();
   await page.locator("#instructions-0").fill("Ask about enzymes.");
   await expect(page.locator("#prompt-error")).toHaveCount(0);
@@ -82,6 +86,7 @@ test("saved instructions are shown, and can be edited", async ({ page, context, 
   await expect(page.getByText("PDF pages 4–9").first()).toBeVisible();
 
   await page.goto("/instructor/assessments/5/edit");
+  await openMore(page, 2);
   const second = aiOptions(page, 2);
   await expect(second.getByLabel("AI instructions for this block")).toHaveValue("Use misconceptions");
   await expect(second.getByLabel("From PDF page")).toHaveValue("4");

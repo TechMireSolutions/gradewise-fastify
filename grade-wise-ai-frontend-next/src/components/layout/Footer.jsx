@@ -5,7 +5,9 @@ import usePublicSettings from "@/hooks/usePublicSettings.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing, nav } from "@/lib/ui.js";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import BrandMark from "./BrandMark.jsx";
+import { getBottomNavItems } from "./navLinks.js";
 import useAuthStore from "@/features/auth/store.js";
 import { FaEnvelope } from "react-icons/fa";
 
@@ -24,6 +26,8 @@ function LegalLinks() {
 function Footer() {
   const { user } = useAuthStore();
   const { supportEmail } = usePublicSettings().contact;
+  // The phone navigation covers the end of the page.
+  const hasBottomNav = getBottomNavItems(user, usePathname()).length > 0;
   const currentYear = new Date().getFullYear();
 
   if (user) {
@@ -31,7 +35,8 @@ function Footer() {
       <footer
         className={cn(
           nav,
-          "static border-b-0 border-t border-border text-foreground mt-auto pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0"
+          "static border-b-0 border-t border-border text-foreground mt-auto",
+          hasBottomNav && "pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0"
         )}
       >
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">

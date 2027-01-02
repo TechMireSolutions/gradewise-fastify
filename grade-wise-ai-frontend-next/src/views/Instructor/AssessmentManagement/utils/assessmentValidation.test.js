@@ -92,11 +92,19 @@ test("every preset in ASSESSMENT_PRESETS passes validation with title and prompt
   }
 });
 
+test("errors come in the order of the page", () => {
+  const form = { title: "", prompt: "", maxAttempts: 0, externalLinks: [DRIVE_FOLDER], opensAt: "T09:00" };
+  const blocks = [makeBlockEntry({ ...createBlockForType(), questionCount: 0 })];
+  const { errors, firstErrorId } = validateAssessmentBuilder(form, blocks);
+  assert.deepEqual(Object.keys(errors), ["title", "external-link-0", "prompt", "questionCount-0", "maxAttempts", "opensAt"]);
+  assert.equal(firstErrorId, "title");
+});
+
 test("a link that can never be read is an error, and not a source", () => {
   const blocks = ASSESSMENT_PRESETS[0].blocks.map(makeBlockEntry);
   const form = { title: "Physics", prompt: "", maxAttempts: 1, externalLinks: [DRIVE_FOLDER] };
   assert.equal(hasUsableSource(form, blocks), false);
-  assert.deepEqual(Object.keys(validateAssessmentBuilder(form, blocks).errors), ["prompt", "external-link-0"]);
+  assert.deepEqual(Object.keys(validateAssessmentBuilder(form, blocks).errors), ["external-link-0", "prompt"]);
   const withFile = { ...form, externalLinks: ["", DRIVE_FILE] };
   assert.equal(validateAssessmentBuilder(withFile, blocks).valid, true);
 });

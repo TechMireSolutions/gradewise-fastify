@@ -21,7 +21,7 @@ function describe({ status, message, isRetrying, restoredFrom }) {
     case "conflict":
       return { icon: FiAlertTriangle, text: "Draft not saved. It was changed on another computer or tab.", isProblem: true, action: "choose" };
     default:
-      return { icon: FiCloud, text: "Your draft is saved to your account as you type" };
+      return { icon: FiCloud, text: "Saved as you type" };
   }
 }
 

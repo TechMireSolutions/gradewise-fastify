@@ -70,8 +70,12 @@ export function getNavItems(user, pathname, institutes = []) {
   }
 }
 
+/** The form to create or edit an assessment has a bar of its own at the bottom of the screen. */
+const PAGES_WITH_OWN_BAR = /^\/instructor\/assessments\/(create|[^/]+\/edit)$/;
+
+/** The links at the bottom of a phone's screen. Without any, the navigation is not shown. */
 export function getBottomNavItems(user, pathname) {
-  if (!user) return [];
+  if (!user || PAGES_WITH_OWN_BAR.test(pathname)) return [];
 
   const allItems = getNavItems(user, pathname);
   switch (getActiveDashboardRole(user.role, pathname)) {

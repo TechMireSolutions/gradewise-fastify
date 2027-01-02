@@ -2,6 +2,8 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { FaTimes } from "react-icons/fa";
+import useAreaAboveKeyboard from "@/hooks/useAreaAboveKeyboard.js";
+import useReturnFocus from "@/hooks/useReturnFocus.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing, iconBadge } from "@/lib/ui.js";
 
@@ -25,6 +27,8 @@ export default function DialogShell({
   preventClose = false,
   children,
 }) {
+  const returnFocus = useReturnFocus(isOpen);
+  const areaAboveKeyboard = useAreaAboveKeyboard();
   return (
     <Dialog.Root
       open={isOpen}
@@ -37,6 +41,8 @@ export default function DialogShell({
           className={cn("fixed inset-0 bg-black/80", zIndex)}
         />
         <Dialog.Content
+          style={areaAboveKeyboard}
+          onCloseAutoFocus={returnFocus}
           onInteractOutside={(e) => {
             if (preventClose) e.preventDefault();
           }}

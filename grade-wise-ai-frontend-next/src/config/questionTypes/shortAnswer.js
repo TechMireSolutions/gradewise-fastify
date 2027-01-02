@@ -13,7 +13,6 @@ export const shortAnswer = {
   ],
   info: {
     text: "Questions answered in 1 to 3 sentences, which the AI marks.",
-    className: "border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300",
   },
   marking: {
     setting: "criteria",

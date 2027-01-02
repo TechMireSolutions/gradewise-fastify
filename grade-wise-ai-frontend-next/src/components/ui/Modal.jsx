@@ -1,5 +1,6 @@
 "use client";
 import * as Dialog from "@radix-ui/react-dialog";
+import useReturnFocus from "@/hooks/useReturnFocus.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { useEffect, useState, useCallback } from "react";
@@ -79,6 +80,7 @@ export default function Modal({
 }) {
   const [progress, setProgress] = useState(100);
   const [isClosing, setIsClosing] = useState(false);
+  const returnFocus = useReturnFocus(isOpen);
 
   const isConfirmModal = Boolean(onConfirm || actions);
   const content = children || message;
@@ -137,6 +139,7 @@ export default function Modal({
         <Dialog.Portal>
           <Dialog.Overlay className={cn("fixed inset-0 bg-black/50", zIndex)} />
           <Dialog.Content
+            onCloseAutoFocus={returnFocus}
             lang={lang}
             dir={dir}
             className={cn(

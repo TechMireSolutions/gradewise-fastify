@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openMore } from "./assessment-form.js";
 import { QUESTION_TYPE_SETTINGS } from "../src/config/questionTypes/index.js";
 import { mockApi } from "./mock-api.js";
 
@@ -329,6 +330,7 @@ test("the super admin changes the settings, and wrong keys are not saved", async
   await page.evaluate(() => window.next.router.push("/instructor/assessments/create"));
   await expect(page.getByLabel("Number of Attempts")).toHaveValue("3");
   await expect(page.locator("#duration-0")).toHaveValue("75");
+  await openMore(page);
   await expect(page.locator("#negativeMarks-0")).toHaveValue("-0.25");
   await page.goBack();
 

@@ -5,6 +5,8 @@ import { FaFolderOpen } from "react-icons/fa";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui";
 import Modal from "@/components/ui/Modal.jsx";
+import useAreaAboveKeyboard from "@/hooks/useAreaAboveKeyboard.js";
+import useReturnFocus from "@/hooks/useReturnFocus.js";
 import { cn } from "@/lib/cn.js";
 import { isQuranicLanguage, isRTLLanguage } from "@/utils/translations.js";
 import FormattingOptions from "./FormattingOptions.jsx";
@@ -29,6 +31,8 @@ export default function PhysicalPaperModal({ onClose, assessmentId, assessmentTi
   const hasIssue = Boolean(source.error);
   const [isAskingToClose, setIsAskingToClose] = useState(false);
   const contentRef = useRef(null);
+  const returnFocus = useReturnFocus(true);
+  const areaAboveKeyboard = useAreaAboveKeyboard();
 
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
@@ -147,6 +151,8 @@ export default function PhysicalPaperModal({ onClose, assessmentId, assessmentTi
           <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/80" />
           <Dialog.Content
             ref={contentRef}
+            style={areaAboveKeyboard}
+            onCloseAutoFocus={returnFocus}
             lang={language === "all" ? undefined : language}
             dir={isRTL ? "rtl" : "ltr"}
             onInteractOutside={keepOpenBehindIssue}

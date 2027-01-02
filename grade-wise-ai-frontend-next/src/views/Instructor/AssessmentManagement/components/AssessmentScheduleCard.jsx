@@ -1,9 +1,10 @@
 "use client";
 
-import { cn } from "@/lib/cn.js";
-import { card } from "@/lib/ui.js";
+import { FiClock } from "react-icons/fi";
 import { FormFieldError, Input, Label } from "@/components/ui/index.js";
 import SettingChoice from "../../Institutes/components/SettingChoice.jsx";
+import AttemptsField from "./AttemptsField.jsx";
+import FormSectionCard from "./FormSectionCard.jsx";
 import { getScheduleWarning, joinLocalTime, splitLocalTime } from "../utils/assessmentSchedule.js";
 
 const CLOSING_RULES = [
@@ -40,17 +41,16 @@ function TimeFields({ name, label, value, errors, onChange, onBlur, disabled }) 
   );
 }
 
-/** When students can take the assessment. `institute` is `{ name, endsAtClose }`, or null for a private one. */
+/** How often and when students can take the assessment. `institute` is `{ name, endsAtClose }`, or null for a private one. */
 export default function AssessmentScheduleCard({ formData, totalSeconds, institute, errors, onChange, onBlur, disabled }) {
   const endsAtClose = institute ? institute.endsAtClose : formData.endsAtClose;
   const warning = getScheduleWarning(formData, { totalSeconds, endsAtClose });
   const shared = { errors, onChange, onBlur, disabled };
   return (
-    <section aria-labelledby="schedule-title" className={cn(card, "space-y-5 p-4 sm:p-6")}>
-      <div>
-        <h2 id="schedule-title" className="text-lg font-semibold text-foreground text-balance">
-          Opening and closing times
-        </h2>
+    <FormSectionCard id="schedule-title" icon={FiClock} title="Attempts and Times" description="How often and when students can take it">
+      <AttemptsField value={formData.maxAttempts} error={errors.maxAttempts} onChange={onChange} onBlur={onBlur} disabled={disabled} />
+      <div className="border-t border-border pt-6">
+        <h3 className="text-sm font-medium text-secondary-foreground">Opening and closing times</h3>
         <p className="mt-1 max-w-prose text-sm text-muted-foreground text-pretty">
           Optional. Without an opening time, students can start at once. Without a closing time, it never closes. Times are in
           your time zone, {Intl.DateTimeFormat().resolvedOptions().timeZone}.
@@ -83,6 +83,6 @@ export default function AssessmentScheduleCard({ formData, totalSeconds, institu
             disabled={disabled}
           />
         ))}
-    </section>
+    </FormSectionCard>
   );
 }

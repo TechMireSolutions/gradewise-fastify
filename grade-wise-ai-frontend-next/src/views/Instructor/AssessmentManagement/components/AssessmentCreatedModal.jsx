@@ -26,7 +26,7 @@ export default function AssessmentCreatedModal({ assessment, onCreateAnother }) 
       title="Assessment Created"
       message={`“${assessment?.title}” is saved and ready. Choose what you would like to do next.`}
       actions={
-        <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+        <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
           {buttons.map(({ label, icon: Icon, onClick, variant = "secondary" }) => (
             <Button key={label} type="button" size="sm" variant={variant} onClick={onClick}>
               <Icon aria-hidden="true" />

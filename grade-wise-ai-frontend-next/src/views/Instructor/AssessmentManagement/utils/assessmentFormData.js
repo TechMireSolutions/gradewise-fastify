@@ -1,7 +1,8 @@
 import { ASSESSMENT_LIMITS as LIMITS, LONG_ANSWER_RELEASES } from "../../../../config/assessmentRules.js";
 import { getLoadedSettings } from "../../../../lib/publicSettings.js";
-import { makeLinkEntry, settleNumber } from "./assessmentFormValues.js";
+import { makeBlockEntry, makeLinkEntry, settleNumber } from "./assessmentFormValues.js";
 import { parseLocalTime, toApiTime, toLocalTime } from "./assessmentSchedule.js";
+import { computeAssessmentSummary } from "./assessmentSummary.js";
 import { makeContent, toContentPayload, withPassagePlaces } from "./passages.js";
 
 /**
@@ -113,6 +114,9 @@ export function fromDraftContent(content) {
 /** Whether the form differs from an empty one, so that it is worth keeping. */
 export const isWorthKeeping = (values) =>
   JSON.stringify(toDraftContent(values)) !== JSON.stringify(toDraftContent(createEmptyValues()));
+
+/** The figures of a template as they will be once it is applied: what its blocks leave out is filled in. */
+export const summarizeTemplate = (blocks) => computeAssessmentSummary({}, blocks.map((block) => makeBlockEntry(block)));
 
 /**
  * The form after choosing a template, which is `{ id, prompt, maxAttempts, blocks, passages }`.
