@@ -7,7 +7,8 @@ vi.mock("axios", () => ({
   },
 }));
 
-const { mockGetText, mockDestroy } = vi.hoisted(() => ({
+const { mockGetText, mockDestroy, mockDraw } = vi.hoisted(() => ({
+  mockDraw: vi.fn(),
   mockGetText: vi.fn(),
   mockDestroy: vi.fn(),
 }));
@@ -16,12 +17,13 @@ vi.mock("pdf-parse", () => ({
   PDFParse: vi.fn().mockImplementation(function MockPDFParse() {
     return {
       getText: mockGetText,
+      getScreenshot: mockDraw,
       destroy: mockDestroy,
     };
   }),
 }));
 
-import { fetchDrivePdf, fetchGoogleDocPdf, parseFilenameFromContentDisposition, readPdfPages } from "./public-pdf.js";
+import { fetchDrivePdf, fetchGoogleDocPdf, openPdfPictures, parseFilenameFromContentDisposition, readPdfPages } from "./public-pdf.js";
 
 const ID = "1AbCdEfGhIjKlMnOpQrSt";
 const mockedGet = vi.mocked(axios.get);
@@ -102,4 +104,20 @@ describe("readPdfPages", () => {
     await expect(readPdfPages(Buffer.from("x"))).rejects.toMatchObject({ code: "PDF_NO_TEXT" });
     await expect(readPdfPages(Buffer.from("x"))).rejects.toMatchObject({ code: "PDF_UNREADABLE" });
   });
+});
+
+it("draws pages for one request at a time, because the parser breaks otherwise", async () => {
+  let running = 0;
+  mockDraw.mockImplementation(async ({ partial }: { partial: number[] }) => {
+    running += 1;
+    expect(running).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    running -= 1;
+    if (partial[0] === 2) throw new Error("bad page");
+    return { pages: partial.map((page) => ({ data: new Uint8Array([page]) })) };
+  });
+  const pictures = openPdfPictures(Buffer.from("x"));
+  const results = await Promise.allSettled([pictures.draw([1]), pictures.draw([2]), pictures.draw([3, 4])]);
+  expect(results.map(({ status }) => status)).toEqual(["fulfilled", "rejected", "fulfilled"]);
+  expect(results[2]).toMatchObject({ value: [new Uint8Array([3]), new Uint8Array([4])] });
 });

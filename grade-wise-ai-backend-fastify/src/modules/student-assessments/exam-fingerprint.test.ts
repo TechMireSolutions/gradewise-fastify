@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import type { QuestionBlock } from "../../db/schema.js";
 import { getExamFingerprint } from "./exam-fingerprint.js";
@@ -25,4 +26,14 @@ it("changes with a passage", () => {
   const before = getExamFingerprint(exam, [about], [passage]);
   expect(getExamFingerprint(exam, [about], [{ ...passage, assessmentId: 2 }])).toBe(before);
   expect(getExamFingerprint(exam, [about], [{ ...passage, text: "A lake." }])).not.toBe(before);
+});
+
+it("throws away exams that were prepared from badly read links, and no others", () => {
+  const withoutVersion = (externalLinks: string[] | null) =>
+    createHash("sha256")
+      .update(JSON.stringify([exam.title, exam.prompt, externalLinks, []]))
+      .digest("hex");
+  expect(getExamFingerprint(exam, [], [])).toBe(withoutVersion(null));
+  const links = ["https://a.example/book.pdf"];
+  expect(getExamFingerprint({ ...exam, externalLinks: links }, [], [])).not.toBe(withoutVersion(links));
 });

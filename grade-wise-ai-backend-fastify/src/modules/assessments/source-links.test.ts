@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../../utils/errors.js";
 
-const mocks = vi.hoisted(() => ({ fetch: vi.fn(), pages: vi.fn() }));
+const mocks = vi.hoisted(() => ({ fetch: vi.fn(), pages: vi.fn(), pictures: vi.fn() }));
+vi.mock("./page-pictures.js", () => ({ readPagePictures: mocks.pictures }));
 vi.mock("../../utils/safe-url.js", () => ({ safeFetchFile: mocks.fetch }));
 vi.mock("pdf-parse", () => ({
   PDFParse: class {
@@ -96,6 +97,52 @@ describe("web page text", () => {
   it("reads pages that are not in UTF-8", async () => {
     const arabic = Buffer.from([0xe3, 0xd1, 0xcd, 0xc8, 0xc7, 0x20]);
     mocks.fetch.mockResolvedValue(file(Buffer.concat(Array(30).fill(arabic)), "text/html; charset=windows-1256"));
-    expect(await readSourceLink("https://site.example/")).toMatchObject({ text: expect.stringContaining("مرحبا") });
+    expect(await readSourceLink("https://site.example/", { askAi: false })).toMatchObject({ text: expect.stringContaining("مرحبا") });
+  });
+});
+
+describe("pages with damaged letters", () => {
+  /** As Canva writes "امام محمد باقر": most letters are U+0000. */
+  const DAMAGED = "ا\u0000\u0000م \u0000\u0000\u0000د \u0000ا\u0000ر \u0000\u0000\u0000";
+  const READ = "امام محمد باقر (ع) یکم رجب کو پیدا ہوئے۔";
+  const open = (...pages: string[]) => {
+    mocks.fetch.mockResolvedValue(file("%PDF-1.7", "application/pdf"));
+    mocks.pages.mockResolvedValue({ pages: pages.map((text) => ({ text })) });
+  };
+
+  it("are read from pictures for an exam, with the key that pays for it", async () => {
+    open("Good page", DAMAGED, DAMAGED);
+    mocks.pictures.mockResolvedValue({ texts: new Map([[2, READ]]), unreadReason: "failed" });
+    const key = { provider: "gemini", apiKey: "k", model: "m" } as const;
+    const content = await readSourceLinkForExam("https://site.example/mixed.pdf", key);
+    expect(content).toMatchObject({ pages: ["Good page", READ, ""], unreadPages: [3], unreadReason: "failed" });
+    expect(mocks.pictures).toHaveBeenCalledWith(expect.any(Buffer), [2, 3], { askAi: true, ephemeralProvider: key });
+  });
+
+  it("are only counted by the link check, which must stay free", async () => {
+    open("Good page", DAMAGED);
+    mocks.pictures.mockResolvedValue({ texts: new Map(), unreadReason: "not_asked" });
+    const check = await checkSourceLink("https://site.example/free.pdf");
+    expect(check).toMatchObject({ ok: true, pageCount: 2, readablePages: 1, picturePages: 1 });
+    expect(check).not.toHaveProperty("analysis");
+    expect(mocks.pictures).toHaveBeenLastCalledWith(expect.any(Buffer), [2], { askAi: false });
+    // The exam after it must not get the unread copy.
+    mocks.pictures.mockResolvedValue({ texts: new Map([[2, READ]]) });
+    expect(await readSourceLinkForExam("https://site.example/free.pdf")).toMatchObject({ pages: ["Good page", READ], unreadPages: [] });
+  });
+
+  it.each([
+    ["no_reader", "PDF_BROKEN_TEXT"],
+    ["failed", "PDF_READING_FAILED"],
+  ])("stop an exam when nothing could be read (%s)", async (unreadReason, code) => {
+    open(DAMAGED, DAMAGED);
+    mocks.pictures.mockResolvedValue({ texts: new Map(), unreadReason });
+    await expect(readSourceLinkForExam("https://site.example/none.pdf")).rejects.toMatchObject({ code });
+  });
+
+  it("do not cost anything for a file with good text", async () => {
+    open("Good page", "سورہ عصر میں اللہ نے زمانے کی قسم کھائی ہے۔");
+    expect(await readSourceLinkForExam("https://site.example/good.pdf")).toMatchObject({ unreadPages: [] });
+    expect(mocks.pictures).not.toHaveBeenCalled();
   });
 });

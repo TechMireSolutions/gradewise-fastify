@@ -7,11 +7,13 @@ import { type PageCoverage, type PageRange, type SourcePage, assignPagesToBlocks
 import { toParagraphs } from "./passage-excerpts.js";
 import type { Passage } from "../../db/schema.js";
 import { splitWebPage } from "./content-chunks.js";
+import { MAX_PAGES_AT_ONCE, type UnreadReason } from "./page-pictures.js";
 import { getExternalBookIdentity } from "./book-identity.service.js";
 import { runWithConcurrency } from "../../utils/concurrency.js";
 import { type FailedLink, type SourceContent, readSourceLinkForExam, toFailedLink } from "./source-links.js";
 import type { EphemeralProviderConfig } from "../../ai/generate.js";
 import { errorMessage } from "../../utils/errors.js";
+import { formatRuns } from "../../utils/number-runs.js";
 
 const LINKS_READ_AT_ONCE = 3;
 
@@ -44,6 +46,24 @@ function readForPassage(content: SourceContent, range: PageRange): string {
   if (content.type === "text") return hasPageRange(range) ? "" : content.text;
   const pages = content.cleanPages.slice((range.pageFrom || 1) - 1, range.pageTo || undefined);
   return toParagraphs(pages.join("\n"));
+}
+
+const UNREAD_HINTS: Record<UnreadReason, string> = {
+  no_reader: "The AI can read them from pictures, but that needs a Gemini, OpenAI, Claude or Mistral key.",
+  failed: "The AI could not read them from pictures just now. Try again in a few minutes.",
+  too_many: `The AI reads at most ${MAX_PAGES_AT_ONCE} of them from pictures at a time. Link to single chapters, or come back later to have more of them read.`,
+  not_asked: "",
+};
+
+/** Tells the instructor which pages no question can come from, because their letters are damaged in the file. */
+function describeUnreadPages(content: SourceContent): string[] {
+  if (content.type === "text" || content.unreadPages.length === 0) return [];
+  const { name, unreadPages, unreadReason = "failed" } = content;
+  const count = unreadPages.length;
+  return [
+    `“${name}”: the letters of ${count === 1 ? "page" : `${count} pages:`} ${formatRuns(unreadPages)} are damaged in the file, ` +
+      `so no question comes from ${count === 1 ? "it" : "them"}. ${UNREAD_HINTS[unreadReason]}`,
+  ];
 }
 
 /** A range without readable pages falls back to all content, as it does for question blocks. */
@@ -85,7 +105,7 @@ export async function gatherAssessmentContext(
   const failures: Array<FailedLink | null> = links.map(() => null);
   await runWithConcurrency(links, LINKS_READ_AT_ONCE, async (url, index) => {
     try {
-      contents[index] = await readSourceLinkForExam(url);
+      contents[index] = await readSourceLinkForExam(url, ephemeralProvider);
     } catch (error) {
       failures[index] = toFailedLink(url, error);
       console.error(`[SourceLinks] Assessment ${assessmentId}, link ${index + 1}:`, errorMessage(error));
@@ -97,7 +117,8 @@ export async function gatherAssessmentContext(
   // Learning about a book costs an AI call, and only questions of their own need it.
   const sources = blocks.length > 0 ? await Promise.all(readable.map((content) => toSourcePages(content, ephemeralProvider))) : [];
   const { assignments, coverage } = assignPagesToBlocks(sources.flat(), blocks);
-  const { passageTexts, warnings } = findPassageTexts(readable, passages);
+  const { passageTexts, warnings: passageWarnings } = findPassageTexts(readable, passages);
+  const warnings = [...passageWarnings, ...readable.flatMap(describeUnreadPages)];
   if (warnings.length > 0) coverage.warning = [coverage.warning, ...warnings].filter(Boolean).join(" ");
   if (coverage.warning) {
     console.warn(`[PageSelection] Assessment ${assessmentId}: ${coverage.warning}`);

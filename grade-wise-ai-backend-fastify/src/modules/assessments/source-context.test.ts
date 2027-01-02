@@ -20,7 +20,7 @@ it("writes from the clean text of every link, and knows the book from its origin
   mocks.read.mockImplementation(async (url: string) => {
     if (url.includes("a.example")) {
       const pages = ["Contents\nChapter 1 Heat ... 2", `Chapter 1 Heat\nMy header\n${lesson}`, ""];
-      return { type: "pages", name: "book.pdf", pages, cleanPages: ["", lesson, ""], skippedPages: 1 };
+      return { type: "pages", name: "book.pdf", pages, cleanPages: ["", lesson, ""], skippedPages: 1, unreadPages: [] };
     }
     if (url.includes("b.example")) return { type: "text", name: "Site", text: `# Ice\n${"Ice is frozen water. ".repeat(100)}` };
     throw new Error("offline");
@@ -33,4 +33,18 @@ it("writes from the clean text of every link, and knows the book from its origin
   expect(failedLinks).toHaveLength(1);
   expect(mocks.card.mock.calls[0]?.[1]).toHaveLength(2);
   expect(JSON.stringify(mocks.card.mock.calls[0]?.[1])).toContain("My header");
+});
+
+it("tells the instructor which damaged pages were left out, and why", async () => {
+  mocks.links = ["https://a.example/canva.pdf"];
+  mocks.card.mockResolvedValue(null);
+  const lesson = "Heat moves from warm to cold places. ".repeat(10).trim();
+  mocks.read.mockResolvedValue({ type: "pages", name: "canva.pdf", pages: [lesson, "", "", ""], cleanPages: [lesson, "", "", ""], skippedPages: 0, unreadPages: [2, 3, 4], unreadReason: "no_reader" });
+  const key = { provider: "gemini", apiKey: "k", model: "m" } as const;
+  const { assignments, coverage } = await gatherAssessmentContext(1, [{ questionCount: 1 }], key);
+  expect(assignments).toMatchObject([{ pageNumber: 1 }]);
+  expect(coverage.warning).toContain("“canva.pdf”: the letters of 3 pages: 2–4 are damaged");
+  expect(coverage.warning).toContain("needs a Gemini, OpenAI, Claude or Mistral key");
+  // Whoever pays for the exam also pays for reading its pages.
+  expect(mocks.read).toHaveBeenLastCalledWith("https://a.example/canva.pdf", key);
 });
