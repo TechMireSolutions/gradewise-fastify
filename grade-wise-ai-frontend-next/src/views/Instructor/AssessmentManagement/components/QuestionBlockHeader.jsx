@@ -1,3 +1,4 @@
+import { ActionMenu } from "@/components/ui/index.js";
 import { cn } from "@/lib/cn.js";
 import { iconBadge } from "@/lib/ui.js";
 import {
@@ -10,9 +11,9 @@ import {
   FiTrash2,
 } from "react-icons/fi";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-import BlockControl, { CONTROL_TONES } from "./BlockControl.jsx";
+import BlockControl, { CONTROL_LOOK, CONTROL_TONES } from "./BlockControl.jsx";
 
-/** A question block's title and totals, with its move, duplicate, collapse and remove buttons. */
+/** A question block's title and totals, with its move, duplicate, collapse and remove buttons. On a phone most are in a menu. */
 export default function QuestionBlockHeader({
   index,
   /** Its place among the blocks that it can change places with. */
@@ -36,12 +37,13 @@ export default function QuestionBlockHeader({
   return (
     <div
       className={cn(
-        "flex flex-col @md:flex-row @md:items-center @md:justify-between gap-3",
-        !collapsed && "pb-4 mb-5 border-b border-border/70"
+        "flex items-center justify-between gap-2 @md:gap-3",
+        !collapsed && "pb-2 mb-4 border-b border-border/70 @md:pb-4 @md:mb-5"
       )}
     >
-      <div className="flex items-center gap-3 min-w-0">
-        <div className={iconBadge}>
+      {/* A larger place to click. The button with the arrow does the same with the keyboard. */}
+      <div className={cn("flex min-w-0 flex-1 items-center gap-3", canCollapse && "cursor-pointer")} onClick={canCollapse ? onToggle : undefined}>
+        <div className={cn(iconBadge, "@max-md:hidden")}>
           <FiLayers className="text-sm" aria-hidden="true" />
         </div>
         <div className="min-w-0">
@@ -59,27 +61,36 @@ export default function QuestionBlockHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-1 self-end @md:self-auto shrink-0">
-        {onMove && (
-          <>
-            <BlockControl
-              icon={FiArrowUp}
-              label={`Move question block ${number} up`}
-              title="Move up"
-              onClick={() => onMove(index, -1)}
-              disabled={disabled || isFirst}
-            />
-            <BlockControl
-              icon={FiArrowDown}
-              label={`Move question block ${number} down`}
-              title="Move down"
-              onClick={() => onMove(index, 1)}
-              disabled={disabled || isLast}
-            />
-          </>
-        )}
+      <div className="-me-2 flex shrink-0 items-center @md:me-0 @md:gap-1">
+        <div className="@md:hidden">
+          <ActionMenu
+            label={`More actions for question block ${number}`}
+            className={cn(CONTROL_LOOK, CONTROL_TONES.neutral)}
+            disabled={disabled}
+            items={[
+              { key: "up", label: "Move up", icon: FiArrowUp, onSelect: () => onMove(index, -1), disabled: isFirst },
+              { key: "down", label: "Move down", icon: FiArrowDown, onSelect: () => onMove(index, 1), disabled: isLast },
+              { key: "duplicate", label: "Duplicate", icon: FiCopy, onSelect: () => onDuplicate(index), disabled: !canDuplicate },
+              { key: "remove", label: "Remove", icon: FiTrash2, onSelect: () => onRemove(index), disabled: !canRemove, tone: "danger" },
+            ]}
+          />
+        </div>
 
-        {onDuplicate && (
+        <div className="contents @max-md:hidden">
+          <BlockControl
+            icon={FiArrowUp}
+            label={`Move question block ${number} up`}
+            title="Move up"
+            onClick={() => onMove(index, -1)}
+            disabled={disabled || isFirst}
+          />
+          <BlockControl
+            icon={FiArrowDown}
+            label={`Move question block ${number} down`}
+            title="Move down"
+            onClick={() => onMove(index, 1)}
+            disabled={disabled || isLast}
+          />
           <BlockControl
             icon={FiCopy}
             label={`Duplicate question block ${number}`}
@@ -88,7 +99,7 @@ export default function QuestionBlockHeader({
             disabled={disabled || !canDuplicate}
             tone={CONTROL_TONES.primary}
           />
-        )}
+        </div>
 
         <BlockControl
           icon={collapsed ? FiChevronDown : FiChevronUp}
@@ -99,14 +110,16 @@ export default function QuestionBlockHeader({
           disabled={!canCollapse}
         />
 
-        <BlockControl
-          icon={FiTrash2}
-          label={`Remove question block ${number}`}
-          title={canRemove ? "Remove block" : "Must keep at least one block"}
-          tone={CONTROL_TONES.danger}
-          onClick={() => onRemove(index)}
-          disabled={disabled || !canRemove}
-        />
+        <div className="contents @max-md:hidden">
+          <BlockControl
+            icon={FiTrash2}
+            label={`Remove question block ${number}`}
+            title={canRemove ? "Remove block" : "Must keep at least one block"}
+            tone={CONTROL_TONES.danger}
+            onClick={() => onRemove(index)}
+            disabled={disabled || !canRemove}
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/cn.js";
 import { Input, Label } from "@/components/ui/index.js";
 import FormFieldError from "@/components/ui/FormFieldError.jsx";
 import { getFixedSize, getSize } from "@/config/questionTypes/index.js";
@@ -18,11 +17,9 @@ export default function BlockTypeFields({
   const { size, info } = getTypeMeta(block.questionType);
   const fixedSize = getFixedSize(block);
 
-  if (fixedSize) {
-    return <p className="rounded-lg border border-border bg-input p-3.5 text-xs text-secondary-foreground text-pretty">{fixedSize.text}</p>;
-  }
-  if (!size) {
-    return info ? <div className={cn("rounded-lg border p-3.5 text-xs text-pretty", info.className)}>{info.text}</div> : null;
+  if (fixedSize || !size) {
+    const note = fixedSize ?? info;
+    return note ? <p className="rounded-lg border border-border bg-input p-3.5 text-xs text-secondary-foreground text-pretty">{note.text}</p> : null;
   }
 
   const [field] = Object.keys(size.fields);

@@ -98,18 +98,12 @@ export function validateAssessmentBuilder(formData, questionBlocks = [], passage
   if (title.length < LIMITS.MIN_TITLE) errors.title = `Title must be at least ${LIMITS.MIN_TITLE} characters.`;
   else if (title.length > LIMITS.MAX_TITLE) errors.title = `Title cannot exceed ${LIMITS.MAX_TITLE} characters.`;
 
-  if (!isWholeNumber(formData?.maxAttempts, LIMITS.MIN_ATTEMPTS, LIMITS.MAX_ATTEMPTS)) {
-    errors.maxAttempts = `Enter a whole number from ${LIMITS.MIN_ATTEMPTS} to ${LIMITS.MAX_ATTEMPTS}.`;
-  }
-
+  Object.assign(errors, getLinkErrors(formData?.externalLinks ?? []));
   if (prompt.length > LIMITS.MAX_PROMPT) {
-    errors.prompt = `Prompt cannot exceed ${LIMITS.MAX_PROMPT} characters.`;
+    errors.prompt = `AI instructions cannot exceed ${LIMITS.MAX_PROMPT} characters.`;
   } else if (!hasUsableSource(formData, questionBlocks)) {
     errors.prompt = "Provide AI instructions here or in every question block, or add a valid resource link.";
   }
-
-  Object.assign(errors, getScheduleErrors(formData));
-  Object.assign(errors, getLinkErrors(formData?.externalLinks ?? []));
 
   if (questionBlocks.length < LIMITS.MIN_BLOCKS) errors.questionBlocks = "Add at least one question block.";
   else if (questionBlocks.length > LIMITS.MAX_BLOCKS) {
@@ -126,6 +120,11 @@ export function validateAssessmentBuilder(formData, questionBlocks = [], passage
     if (blocks.length === 0) errors[`passage-${index}`] = "Add at least one question block about this passage.";
     addBlockErrors(blocks);
   });
+
+  if (!isWholeNumber(formData?.maxAttempts, LIMITS.MIN_ATTEMPTS, LIMITS.MAX_ATTEMPTS)) {
+    errors.maxAttempts = `Enter a whole number from ${LIMITS.MIN_ATTEMPTS} to ${LIMITS.MAX_ATTEMPTS}.`;
+  }
+  Object.assign(errors, getScheduleErrors(formData));
 
   const [firstErrorId = null] = Object.keys(errors);
   return { valid: firstErrorId === null, errors, firstErrorId };

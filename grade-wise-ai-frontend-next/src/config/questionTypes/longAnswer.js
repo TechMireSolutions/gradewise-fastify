@@ -21,7 +21,6 @@ export const longAnswer = {
   ],
   info: {
     text: "The AI marks each answer twice and takes the average. Where the two marks are far apart, you are asked to check.",
-    className: "border-primary/25 bg-primary/5 text-primary",
   },
   settings: [
     {

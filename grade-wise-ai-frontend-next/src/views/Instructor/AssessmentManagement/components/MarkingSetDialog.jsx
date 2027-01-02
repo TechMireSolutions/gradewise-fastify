@@ -8,6 +8,7 @@ import { getMarkingErrors } from "../utils/assessmentValidation.js";
 import { focusField } from "../utils/focusField.js";
 import { applyMarkingSet, toMarkingSet } from "../utils/markingSets.js";
 import { createBlockForType, QUESTION_TYPE_LIST } from "../utils/questionBlockTypes.js";
+import BlockMarksField from "./BlockMarksField.jsx";
 import MarkingInputs from "./MarkingInputs.jsx";
 
 /** In place of a block's position in the ids of the fields. */
@@ -31,6 +32,7 @@ function SetForm({ set, onSubmit, onClose }) {
     ...Object.fromEntries(Object.entries(getMarkingErrors(block)).map(([field, message]) => [`${field}-${PLACE}`, message])),
   };
   const errors = hasSubmitted ? wrong : {};
+  const fieldProps = { block, index: PLACE, errors, onChange: change, onBlur: settle, disabled: isSaving };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -91,7 +93,9 @@ function SetForm({ set, onSubmit, onClose }) {
           )}
         </div>
       </div>
-      <MarkingInputs block={block} index={PLACE} errors={errors} onChange={change} onBlur={settle} disabled={isSaving} />
+      <MarkingInputs {...fieldProps}>
+        <BlockMarksField {...fieldProps} label="Positive Marks (Per Correct)" />
+      </MarkingInputs>
       {set && (
         <p className="text-sm text-muted-foreground text-pretty">
           Assessments that use this set keep their rules. Their question blocks will offer the change.

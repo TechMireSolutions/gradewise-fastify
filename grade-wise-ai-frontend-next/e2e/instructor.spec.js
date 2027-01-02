@@ -350,14 +350,8 @@ test("deleting succeeds even when the figures cannot be refreshed", async ({ pag
   }, instructor);
 
   await page.goto("/instructor/dashboard");
-  // Scrolling closes the menu, so the button must be in view before it is pressed.
-  const more = page.getByRole("button", { name: "More actions for Physics midterm" });
-  const remove = page.getByRole("menuitem", { name: /delete/i });
-  await expect(async () => {
-    if (!(await remove.isVisible())) await more.click();
-    await expect(remove).toBeVisible({ timeout: 500 });
-  }).toPass();
-  await remove.click();
+  await page.getByRole("button", { name: "More actions for Physics midterm" }).click();
+  await page.getByRole("menuitem", { name: /delete/i }).click();
   await page.getByRole("dialog").getByRole("button", { name: /delete/i }).click();
   await expect(page.getByText("Assessment removed successfully")).toBeVisible();
 });

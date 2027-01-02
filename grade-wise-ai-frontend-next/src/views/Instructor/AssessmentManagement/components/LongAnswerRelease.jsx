@@ -8,7 +8,7 @@ import SettingChoice from "../../Institutes/components/SettingChoice.jsx";
 export default function LongAnswerRelease({ questionBlocks, value, onChange, disabled }) {
   if (!questionBlocks.some(({ questionType }) => findQuestionType(questionType)?.isLongText)) return null;
   return (
-    <section className={cn(card, "p-5 sm:p-6")}>
+    <section className={cn(card, "p-4 sm:p-6")}>
       <SettingChoice
         name="longAnswerRelease"
         legend="When do students see their results?"

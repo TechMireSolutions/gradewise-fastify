@@ -1,3 +1,4 @@
+export { default as ActionMenu } from "./ActionMenu";
 export { default as Button } from "./Button";
 export { default as DialogActions } from "./DialogActions";
 export { default as DialogShell } from "./DialogShell";

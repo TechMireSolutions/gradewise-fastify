@@ -13,12 +13,16 @@ import TemplateNameDialog from "./TemplateNameDialog.jsx";
 const ICON_BUTTON =
   "flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
 
+/** A wider screen scrolls the list instead. On a phone that would catch the thumb. */
+const SHOWN_ON_PHONE = 4;
+
 const describeTypes = (blocks) => [...new Set(blocks.map((block) => getTypeMeta(block.questionType).shortLabel))].join(", ");
 
 /** The instructor's own templates, to apply, rename and delete. */
 export default function MyTemplates({ activeId, onApply, disabled }) {
   const { templates, hasFailed, reload, rename, remove } = useMyTemplates();
   const [dialog, setDialog] = useState({ type: null, template: null });
+  const [isAllShown, setIsAllShown] = useState(false);
   const close = () => setDialog((prev) => ({ ...prev, type: null }));
 
   const handleDelete = async () => {
@@ -53,11 +57,11 @@ export default function MyTemplates({ activeId, onApply, disabled }) {
       <h3 id="my-templates-title" className="text-sm font-semibold text-foreground">
         My templates
       </h3>
-      <ul className="-m-1 grid max-h-80 grid-cols-1 gap-3 overflow-y-auto overscroll-contain p-1 @sm:grid-cols-2 @lg:grid-cols-3">
-        {templates.map((template) => {
+      <ul className="-m-1 grid grid-cols-1 gap-3 p-1 @sm:max-h-80 @sm:grid-cols-2 @sm:overflow-y-auto @sm:overscroll-contain @lg:grid-cols-3">
+        {templates.map((template, index) => {
           const { id, name, content } = template;
           return (
-            <li key={id}>
+            <li key={id} className={cn(!isAllShown && index >= SHOWN_ON_PHONE && "@max-sm:hidden")}>
               <TemplateCard
                 label={name}
                 description={describeTypes(content.questionBlocks)}
@@ -88,6 +92,11 @@ export default function MyTemplates({ activeId, onApply, disabled }) {
           );
         })}
       </ul>
+      {!isAllShown && templates.length > SHOWN_ON_PHONE && (
+        <button type="button" onClick={() => setIsAllShown(true)} className={cn(btnSm.secondary, "w-full @sm:hidden", focusRing)}>
+          Show all {templates.length}
+        </button>
+      )}
 
       <TemplateNameDialog
         isOpen={dialog.type === "rename"}

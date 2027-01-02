@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openMore } from "./assessment-form.js";
 import { getExamTranslation } from "../src/utils/translations.js";
 import { getMarkingText } from "../src/utils/markingRules.js";
 import { instructor, mockApi, student } from "./mock-api.js";
@@ -21,6 +22,7 @@ test("a teacher sets up a long answer and reviews before students see it", async
   await expect(page.locator("#duration-0")).toHaveValue("1800");
   await page.getByRole("button", { name: "1h", exact: true }).click();
   await release.getByLabel("After I have reviewed each long answer").check();
+  await openMore(page);
   const words = page.getByLabel("Most words in an answer");
   await words.fill("20");
   await page.getByRole("button", { name: "Create Assessment" }).click();

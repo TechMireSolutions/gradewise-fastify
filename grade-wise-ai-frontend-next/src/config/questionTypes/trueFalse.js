@@ -14,7 +14,6 @@ export const trueFalse = {
   ],
   info: {
     text: "AI will generate factual statements requiring True or False evaluation.",
-    className: "border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300",
   },
   countGuesses: () => 2,
   paper: "true_false",

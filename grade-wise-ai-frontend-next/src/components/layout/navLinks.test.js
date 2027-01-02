@@ -57,6 +57,12 @@ test("getBottomNavItems returns empty for guests and at most 5 items for signed-
   );
 });
 
+test("the assessment form has no navigation at the bottom, because its own bar is there", () => {
+  const count = (pathname) => getBottomNavItems({ role: "instructor" }, pathname).length;
+  for (const path of ["/instructor/assessments/create", "/instructor/assessments/12/edit"]) assert.strictEqual(count(path), 0, path);
+  for (const path of ["/instructor/assessments", "/instructor/assessments/12", "/instructor/assessments/12/enroll"]) assert.strictEqual(count(path), 4, path);
+});
+
 test("isActiveNavPath matches exact and nested paths without matching create under assessments", () => {
   assert.strictEqual(isActiveNavPath("/", "/"), true);
   assert.strictEqual(isActiveNavPath("/login", "/"), false);

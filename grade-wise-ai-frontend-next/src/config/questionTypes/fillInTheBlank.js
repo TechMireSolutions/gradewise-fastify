@@ -23,7 +23,6 @@ export const fillInTheBlank = {
   ],
   info: {
     text: "Sentences with missing words or short phrases.",
-    className: "border-primary/25 bg-primary/5 text-primary",
   },
   settings: [
     {

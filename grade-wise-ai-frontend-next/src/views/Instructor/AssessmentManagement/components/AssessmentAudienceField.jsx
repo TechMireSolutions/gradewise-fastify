@@ -1,14 +1,12 @@
-import { cn } from "@/lib/cn.js";
-import { card } from "@/lib/ui.js";
 import { Button, Label, Select } from "@/components/ui/index.js";
 import InstituteKeyNotice from "../../Institutes/components/InstituteKeyNotice.jsx";
 
 /** Asks people who work in an institute whether a new assessment is private or for the institute. */
-export default function AssessmentAudienceCard({ audience, onChange, disabled }) {
+export default function AssessmentAudienceField({ audience, onChange, disabled }) {
   const { options, institute, value, isSettled, isLoading, isShown, hasFailed, isRetrying, retry } = audience;
   if (!isShown) return null;
   return (
-    <div className={cn(card, "space-y-4 p-4 sm:p-6")}>
+    <div className="space-y-4">
       <div className="max-w-xl">
         <Label htmlFor="audience">Who is this assessment for?</Label>
         <Select id="audience" name="audience" value={value} onChange={onChange} disabled={disabled || isLoading} aria-describedby="audience-hint">

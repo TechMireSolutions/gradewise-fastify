@@ -1,13 +1,11 @@
-"use client";
-
 import { Button } from "@/components/ui/index.js";
+import AssessmentFormBar from "./AssessmentFormBar.jsx";
 import AssessmentBlueprintSummary from "./AssessmentBlueprintSummary.jsx";
 import AssessmentMetadataCard from "./AssessmentMetadataCard.jsx";
 import AssessmentScheduleCard from "./AssessmentScheduleCard.jsx";
-import AssessmentExternalLinks from "./AssessmentExternalLinks.jsx";
+import AssessmentSourceCard from "./AssessmentSourceCard.jsx";
 import LongAnswerRelease from "./LongAnswerRelease.jsx";
 import QuestionBlockList from "./QuestionBlockList.jsx";
-import UndoNotice from "./UndoNotice.jsx";
 import SuggestedQuestions from "./SuggestedQuestions.jsx";
 import useOnlyMarkingSet from "../hooks/useOnlyMarkingSet.js";
 import { computeAssessmentSummary, hasInstructions } from "../utils/assessmentSummary.js";
@@ -30,10 +28,22 @@ function readLinkChecks(urls, linkChecks) {
   };
 }
 
+/**
+ * Enter in a field must not create an assessment that is still being filled in. Buttons keep their Enter, and so do
+ * the dialogs: React passes their events on to this form. On a touch screen it closes the keyboard, as people expect.
+ */
+function ignoreEnterInFields(event) {
+  if (event.key !== "Enter" || event.nativeEvent?.isComposing) return;
+  if (!event.target.matches("input") || event.target.form !== event.currentTarget) return;
+  event.preventDefault();
+  if (window.matchMedia("(pointer: coarse)").matches) event.target.blur();
+}
+
 export default function AssessmentFormSections({
   formData,
   linkEntries,
   questionBlocks,
+  blockViews,
   passages,
   linkChecks,
   undo,
@@ -46,6 +56,7 @@ export default function AssessmentFormSections({
   onLinkChange,
   onAddLink,
   onRemoveLink,
+  onBlockViewChange,
   onBlockChange,
   onBlockBlur,
   onAddBlock,
@@ -60,15 +71,20 @@ export default function AssessmentFormSections({
   onUseSuggestion,
   onCancel,
   onSubmit,
-  topSlot,
+  /** Asks who a new assessment is for, below the title. */
+  audienceField,
+  /** Templates to start the question blocks from. */
+  templates,
   /** From `useMarkingChoices`. */
   markingChoices,
   /** `{ name, endsAtClose }` of the institute it is for, or null when it is private. */
   institute = null,
   /** Whether a manager decides the title, attempts and times, and this teacher only the questions. */
   isAssigned = false,
-  /** A button beside Cancel and Submit. */
+  /** Buttons beside Cancel. */
   extraAction,
+  /** Shown in the bar, such as the state of the draft. */
+  status,
   titlePlaceholder,
   submitIcon,
   submitLabel,
@@ -78,112 +94,108 @@ export default function AssessmentFormSections({
   const summary = computeAssessmentSummary({}, questionBlocks);
   useOnlyMarkingSet({ questionBlocks, choices: markingChoices, onChange: onBlockChange });
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-6">
-      {topSlot}
+    <form onSubmit={onSubmit} onKeyDown={ignoreEnterInFields} noValidate className="space-y-6">
+      {/* A field that gets the focus with Tab stops above the bar, not behind it. */}
+      <div className="space-y-6 [&_:is(a,button,input,select,textarea)]:scroll-mb-28">
+        <AssessmentMetadataCard
+          title={formData.title}
+          error={errors.title}
+          onChange={onInputChange}
+          onBlur={onFieldBlur}
+          disabled={isProcessing || isAssigned}
+          titlePlaceholder={titlePlaceholder}
+        >
+          {audienceField}
+        </AssessmentMetadataCard>
 
-      <AssessmentBlueprintSummary
-        formData={formData}
-        questionBlocks={questionBlocks}
-        passages={passages}
+        <AssessmentSourceCard
+          prompt={formData.prompt}
+          errors={errors}
+          onChange={onInputChange}
+          onBlur={onFieldBlur}
+          onToggleDirective={onToggleDirective}
+          linkEntries={linkEntries}
+          linkChecks={linkChecks}
+          hasNothingToRead={allFailed && !hasInstructions(formData.prompt, questionBlocks)}
+          onLinkChange={onLinkChange}
+          onAddLink={onAddLink}
+          onRemoveLink={onRemoveLink}
+          disabled={isProcessing}
+        />
+
+        {templates}
+
+        <SuggestedQuestions
+          analysis={analysis}
+          uncheckedCount={unchecked.length}
+          isChecking={isChecking}
+          questionCount={summary.totalQuestions}
+          onAnalyse={() => linkChecks.checkAll(unchecked)}
+          onUse={onUseSuggestion}
+          disabled={isProcessing}
+        />
+
+        <QuestionBlockList
+          questionBlocks={questionBlocks}
+          blockViews={blockViews}
+          onBlockViewChange={onBlockViewChange}
+          passages={passages}
+          hasPdfLink={hasPdf}
+          pdfs={pdfs}
+          markingChoices={markingChoices}
+          errors={errors}
+          onChange={onBlockChange}
+          onBlur={onBlockBlur}
+          onAddBlock={onAddBlock}
+          onDuplicateBlock={onDuplicateBlock}
+          onMoveBlock={onMoveBlock}
+          onRemoveBlock={onRemoveBlock}
+          onAddPassage={onAddPassage}
+          onPassageChange={onPassageChange}
+          onPassageBlur={onPassageBlur}
+          onMovePassage={onMovePassage}
+          onRemovePassage={onRemovePassage}
+          disabled={isProcessing}
+        />
+
+        <AssessmentScheduleCard
+          formData={formData}
+          totalSeconds={summary.totalDurationSeconds}
+          institute={institute}
+          errors={errors}
+          onChange={onInputChange}
+          onBlur={onFieldBlur}
+          disabled={isProcessing || isAssigned}
+        />
+
+        <LongAnswerRelease
+          questionBlocks={questionBlocks}
+          value={formData.longAnswerRelease}
+          onChange={onInputChange}
+          disabled={isProcessing}
+        />
+
+        <AssessmentBlueprintSummary formData={formData} questionBlocks={questionBlocks} />
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          {extraAction}
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={isProcessing} className="w-full sm:w-auto">
+            Cancel
+          </Button>
+        </div>
+      </div>
+
+      <AssessmentFormBar
+        summary={summary}
         errors={errors}
         hasSubmitted={hasSubmitted}
+        status={status}
+        undo={undo}
+        isProcessing={isProcessing}
+        submitIcon={submitIcon}
+        submitLabel={submitLabel}
+        submittingLabel={submittingLabel}
       />
-
-      <AssessmentMetadataCard
-        title={formData.title}
-        maxAttempts={formData.maxAttempts}
-        prompt={formData.prompt}
-        errors={errors}
-        onChange={onInputChange}
-        onBlur={onFieldBlur}
-        onToggleDirective={onToggleDirective}
-        disabled={isProcessing}
-        isAssigned={isAssigned}
-        titlePlaceholder={titlePlaceholder}
-      />
-
-      <AssessmentScheduleCard
-        formData={formData}
-        totalSeconds={summary.totalDurationSeconds}
-        institute={institute}
-        errors={errors}
-        onChange={onInputChange}
-        onBlur={onFieldBlur}
-        disabled={isProcessing || isAssigned}
-      />
-
-      <AssessmentExternalLinks
-        linkEntries={linkEntries}
-        linkChecks={linkChecks}
-        hasNothingToRead={allFailed && !hasInstructions(formData.prompt, questionBlocks)}
-        errors={errors}
-        onLinkChange={onLinkChange}
-        onAddLink={onAddLink}
-        onRemoveLink={onRemoveLink}
-        onBlur={onFieldBlur}
-        disabled={isProcessing}
-      />
-
-      <SuggestedQuestions
-        analysis={analysis}
-        uncheckedCount={unchecked.length}
-        isChecking={isChecking}
-        questionCount={summary.totalQuestions}
-        onAnalyse={() => linkChecks.checkAll(unchecked)}
-        onUse={onUseSuggestion}
-        disabled={isProcessing}
-      />
-
-      <QuestionBlockList
-        questionBlocks={questionBlocks}
-        passages={passages}
-        hasPdfLink={hasPdf}
-        pdfs={pdfs}
-        markingChoices={markingChoices}
-        errors={errors}
-        onChange={onBlockChange}
-        onBlur={onBlockBlur}
-        onAddBlock={onAddBlock}
-        onDuplicateBlock={onDuplicateBlock}
-        onMoveBlock={onMoveBlock}
-        onRemoveBlock={onRemoveBlock}
-        onAddPassage={onAddPassage}
-        onPassageChange={onPassageChange}
-        onPassageBlur={onPassageBlur}
-        onMovePassage={onMovePassage}
-        onRemovePassage={onRemovePassage}
-        disabled={isProcessing}
-      />
-
-      <LongAnswerRelease
-        questionBlocks={questionBlocks}
-        value={formData.longAnswerRelease}
-        onChange={onInputChange}
-        disabled={isProcessing}
-      />
-
-      <div className="flex flex-col sm:flex-row items-center justify-end gap-4 pt-4">
-        {extraAction}
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={onCancel}
-          disabled={isProcessing}
-          className="w-full sm:w-auto"
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={isProcessing}
-          className="w-full sm:w-auto"
-        >
-          {submitIcon}
-          <span>{isProcessing ? submittingLabel : submitLabel}</span>
-        </Button>
-      </div>
-      <UndoNotice undo={undo} />
     </form>
   );
 }

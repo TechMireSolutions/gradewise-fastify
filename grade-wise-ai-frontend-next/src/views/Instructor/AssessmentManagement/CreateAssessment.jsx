@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import useAssessmentStore from "@/features/assessments/store.js";
 import { Button } from "@/components/ui/index.js";
 import { assessmentSchema } from "@/schemas/assessmentSchemas.js";
-import { FiArrowLeft, FiZap } from "react-icons/fi";
+import { FiArrowLeft, FiRotateCcw, FiZap } from "react-icons/fi";
 import MainLandmark from "@/components/layout/MainLandmark.jsx";
 import useModal from "@/hooks/useModal.js";
 import { getErrorMessage } from "@/utils/getErrorMessage.js";
@@ -16,9 +16,10 @@ import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import { useMarkingChoices } from "@/hooks/useMarkingSets.js";
 import { focusBlockWithoutSet } from "./utils/focusField.js";
 import { createEmptyValues, isWorthKeeping } from "./utils/assessmentFormData.js";
-import AssessmentAudienceCard from "./components/AssessmentAudienceCard.jsx";
+import AssessmentAudienceField from "./components/AssessmentAudienceField.jsx";
 import AssessmentCreatedModal from "./components/AssessmentCreatedModal.jsx";
 import SaveTemplateButton from "./components/SaveTemplateButton.jsx";
+import DraftStatus from "./components/DraftStatus.jsx";
 import AssessmentTemplatesBar from "./components/AssessmentTemplatesBar.jsx";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 import NoticeModal from "@/components/ui/NoticeModal.jsx";
@@ -82,7 +83,7 @@ export default function CreateAssessment() {
         <PageHeader
           eyebrow="Instructor Portal"
           title="Create New Assessment"
-          description="Start from a template or build your own"
+          description="Name it, say what to ask about, and choose the questions"
         >
           <Button
             type="button"
@@ -101,20 +102,20 @@ export default function CreateAssessment() {
           onSubmit={handleSubmit}
           institute={audience.institute}
           markingChoices={markingChoices}
-          extraAction={<SaveTemplateButton form={form} disabled={isProcessing} />}
-          topSlot={
+          audienceField={<AssessmentAudienceField audience={audience} onChange={form.sectionProps.onInputChange} disabled={isProcessing} />}
+          templates={<AssessmentTemplatesBar activeId={form.values.appliedTemplate?.id} onApply={form.applyTemplate} disabled={isProcessing} />}
+          extraAction={
             <>
-              <AssessmentTemplatesBar
-                activeId={form.values.appliedTemplate?.id}
-                draft={draft}
-                canReset={isWorthKeeping(form.values)}
-                onApply={form.applyTemplate}
-                onReset={form.resetForm}
-                disabled={isProcessing}
-              />
-              <AssessmentAudienceCard audience={audience} onChange={form.sectionProps.onInputChange} disabled={isProcessing} />
+              <SaveTemplateButton form={form} disabled={isProcessing} />
+              {isWorthKeeping(form.values) && (
+                <Button type="button" variant="secondary" onClick={form.resetForm} disabled={isProcessing} className="w-full sm:w-auto">
+                  <FiRotateCcw aria-hidden="true" />
+                  Reset form
+                </Button>
+              )}
             </>
           }
+          status={<DraftStatus draft={draft} />}
           titlePlaceholder="e.g., Data Structures Midterm Examination"
           submitIcon={<FiZap className="text-lg" aria-hidden="true" />}
           submitLabel="Create Assessment"

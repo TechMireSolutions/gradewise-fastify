@@ -1,11 +1,11 @@
 import { FiArrowDown, FiArrowUp, FiTrash2 } from "react-icons/fi";
-import FormFieldError from "@/components/ui/FormFieldError.jsx";
+import { ActionMenu, FormFieldError } from "@/components/ui/index.js";
 import { cn } from "@/lib/cn.js";
 import { focusRing } from "@/lib/ui.js";
 import { computeAssessmentSummary } from "../utils/assessmentSummary.js";
 import { namePassage } from "../utils/passages.js";
 import AddBlockBar from "./AddBlockBar.jsx";
-import BlockControl, { CONTROL_TONES } from "./BlockControl.jsx";
+import BlockControl, { CONTROL_LOOK, CONTROL_TONES } from "./BlockControl.jsx";
 import PassageFields from "./PassageFields.jsx";
 
 /** One passage with the question blocks about it, which are its `children`. */
@@ -18,7 +18,7 @@ export default function PassageCard({ passage, index, blocks, isLast, canAddBloc
       id={`passage-${index}`}
       tabIndex={-1}
       aria-labelledby={`passage-${index}-heading`}
-      className={cn("@container space-y-5 rounded-lg border border-border p-4 sm:p-6", focusRing)}
+      className={cn("@container space-y-5 rounded-lg border border-border p-3 sm:p-6", focusRing)}
     >
       <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
         <div className="min-w-0">
@@ -29,7 +29,19 @@ export default function PassageCard({ passage, index, blocks, isLast, canAddBloc
             {totalQuestions} {totalQuestions === 1 ? "question" : "questions"} · {totalMarks} marks
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="-me-2 -mt-2 @md:hidden">
+          <ActionMenu
+            label={`More actions for passage ${number}`}
+            className={cn(CONTROL_LOOK, CONTROL_TONES.neutral)}
+            disabled={disabled}
+            items={[
+              { key: "up", label: "Move up", icon: FiArrowUp, onSelect: () => onMove(index, -1), disabled: index === 0 },
+              { key: "down", label: "Move down", icon: FiArrowDown, onSelect: () => onMove(index, 1), disabled: isLast },
+              { key: "remove", label: "Remove", icon: FiTrash2, onSelect: () => onRemove(index), tone: "danger" },
+            ]}
+          />
+        </div>
+        <div className="flex shrink-0 items-center gap-1 @max-md:hidden">
           <BlockControl icon={FiArrowUp} label={`Move passage ${number} up`} title="Move up" onClick={() => onMove(index, -1)} disabled={disabled || index === 0} />
           <BlockControl icon={FiArrowDown} label={`Move passage ${number} down`} title="Move down" onClick={() => onMove(index, 1)} disabled={disabled || isLast} />
           <BlockControl
