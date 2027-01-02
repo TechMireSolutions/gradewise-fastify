@@ -10,6 +10,7 @@ import {
   callWithRotation,
   getGradingProviders,
   getTextProviders,
+  hasPictureProvider,
 } from "./providers.js";
 import { invalidateConfigCache } from "../modules/config/config-cache.js";
 
@@ -66,6 +67,37 @@ describe("grading provider tier", () => {
 
     expect(result).toBe("ok");
     expect(seen).toEqual(["grading-openai-0"]);
+  });
+});
+
+describe("providers that look at pictures", () => {
+  const used = () => callWithRotation("pdf", async ({ id }) => id);
+  beforeEach(() => {
+    select.mockReset();
+    invalidateConfigCache();
+  });
+
+  it("uses the keys for PDFs first", async () => {
+    mockConfigs([
+      { configKey: "TEXT_OPENAI_KEYS", configValue: "sk-text-key" },
+      { configKey: "PDF_OPENAI_KEYS", configValue: "sk-pdf-key" },
+    ]);
+    expect(await used()).toBe("pdf-openai-0");
+  });
+
+  it("falls back to text keys, but only of providers that can see", async () => {
+    mockConfigs([
+      { configKey: "PDF_DEEPSEEK_KEYS", configValue: "sk-blind-pdf" },
+      { configKey: "TEXT_GROQ_KEYS", configValue: "gsk_blind" },
+      { configKey: "TEXT_MISTRAL_KEYS", configValue: "0123456789abcdef0123456789abcdef" },
+    ]);
+    expect(await hasPictureProvider()).toBe(true);
+    expect(await used()).toBe("text-mistral-0");
+  });
+
+  it("says when there is none", async () => {
+    mockConfigs([{ configKey: "TEXT_GROQ_KEYS", configValue: "gsk_blind" }]);
+    expect(await hasPictureProvider()).toBe(false);
   });
 });
 

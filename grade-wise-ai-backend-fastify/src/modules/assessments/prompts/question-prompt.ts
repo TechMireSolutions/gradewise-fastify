@@ -5,6 +5,7 @@
  */
 import type { PassageText } from "../../../db/schema.js";
 import { QUESTION_BLOCK_DEFAULTS } from "../../../constants/question-blocks.js";
+import { formatRuns } from "../../../utils/number-runs.js";
 import { formatBookIdentityCard, uniqueBookIdentities } from "../book-identity-card.js";
 import { criterionName, getCriteria } from "../marking.js";
 import { type SourcePage, formatPageLabel } from "../source-pages.js";
@@ -68,15 +69,7 @@ function describeDifficulty({ difficulty, thinkingLevel, questionCount }: Questi
 export const questionId = (index: number): string => `Q${index + 1}`;
 
 /** "Q1–Q5, Q8" */
-export function formatQuestionIds(indexes: number[]): string {
-  const runs: Array<[number, number]> = [];
-  for (const index of indexes) {
-    const last = runs.at(-1);
-    if (last && index === last[1] + 1) last[1] = index;
-    else runs.push([index, index]);
-  }
-  return runs.map(([from, to]) => (from === to ? questionId(from) : `${questionId(from)}–${questionId(to)}`)).join(", ");
-}
+export const formatQuestionIds = (indexes: number[]): string => formatRuns(indexes, questionId);
 
 /** What students have in front of them decides how a question may refer to it. */
 const WITHOUT_PASSAGE = `- Students see only the question. It must make sense by itself, and never mention "the text", a page, a source or these instructions.

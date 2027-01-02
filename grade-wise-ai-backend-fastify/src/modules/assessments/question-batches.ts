@@ -1,5 +1,6 @@
 /** Plans an exam's questions: the page each is written from, and which are asked for together. */
 import { questionsPerReply } from "./generation-limits.js";
+import { findRelatedPage } from "./related-pages.js";
 import type { PassageText } from "../../db/schema.js";
 import type { QuestionRequest } from "./prompts/question-prompt.js";
 import type { QuestionBlockLike } from "./question-types/types.js";
@@ -17,12 +18,15 @@ const CONNECTION_REQUEST_RE =
 export const asksForConnections = (instructions?: string | null): boolean =>
   CONNECTION_REQUEST_RE.test(instructions ?? "");
 
-/** Another page of the same group, from a different chapter if there is one. */
-function findPartner(request: QuestionRequest, group: QuestionRequest[]): SourcePage | undefined {
-  const pages = group.flatMap(({ page }) =>
-    page && page !== request.page && isInPageRange(page, request.block) ? [page] : []
-  );
-  return pages.find((page) => page.chapterIndex !== request.page?.chapterIndex) ?? pages[0];
+/**
+ * Another page of the same group that is about the same things, from a different chapter if there
+ * is one. Without one there is no partner: two unrelated pages give no meaningful question.
+ */
+function findPartner({ page: own, block }: QuestionRequest, group: QuestionRequest[]): SourcePage | undefined {
+  if (!own) return undefined;
+  const pages = [...new Set(group.flatMap(({ page }) => (page && page !== own && isInPageRange(page, block) ? [page] : [])))];
+  const elsewhere = pages.filter((page) => page.chapterIndex !== own.chapterIndex);
+  return findRelatedPage(own, elsewhere) ?? findRelatedPage(own, pages);
 }
 
 export const inGroups = <T>(items: readonly T[], size: number): T[][] =>
@@ -65,9 +69,8 @@ function planFromPages(
   if (assignments.length === 0) return inGroups(requests, limit);
 
   const hasChapterMap = assignments.some((page) => (page.bookIdentity?.chapterMap.length ?? 0) > 0);
-  const connected = new Set(
-    asksForConnections(instructions) || hasChapterMap ? requests.slice(-CONNECTED_QUESTIONS) : []
-  );
+  const isAskedFor = asksForConnections(instructions);
+  const connected = new Set(isAskedFor || hasChapterMap ? requests.slice(-CONNECTED_QUESTIONS) : []);
   // A block that asks for it gets it in its own last questions.
   for (const block of [...blocks].filter((candidate) => asksForConnections(candidate.instructions))) {
     for (const request of requests.filter((candidate) => candidate.block === block).slice(-CONNECTED_QUESTIONS)) {
@@ -78,8 +81,9 @@ function planFromPages(
   const groups = inGroups(requests, Math.min(QUESTIONS_WITH_PAGES, limit));
   for (const group of groups) {
     for (const request of group.filter((candidate) => connected.has(candidate))) {
-      request.connectWith =
-        findPartner(request, group) ?? (hasChapterMap && !hasPageRange(request.block) ? "chapter_map" : undefined);
+      // The list of chapters says little about each, so it is used only for instructors who ask for connections.
+      const mayUseChapters = hasChapterMap && !hasPageRange(request.block) && (isAskedFor || asksForConnections(request.block.instructions));
+      request.connectWith = findPartner(request, group) ?? (mayUseChapters ? "chapter_map" : undefined);
     }
   }
   return groups;

@@ -37,9 +37,11 @@ interface GenerateOptions {
   ephemeralProvider?: EphemeralProviderConfig;
   /**
    * Provider pool to use for the normal rotation path. Defaults to "text".
-   * Grading can target its own cheaper tier with "grading".
+   * Grading can target its own cheaper tier with "grading"; "pdf" is for models that see pictures.
    */
-  purpose?: "text" | "grading";
+  purpose?: PurposeType;
+  /** PNG pictures that the prompt is about, in order. Only with the purpose "pdf". */
+  pictures?: Uint8Array[];
 }
 
 /** One log line per AI call so real token spend can be checked in the logs. */
@@ -70,14 +72,27 @@ async function runModel(
   target: ModelTarget,
   prompt: string,
   options: Required<Pick<GenerateOptions, "maxOutputTokens" | "temperature" | "reasoning">> &
-    Pick<GenerateOptions, "system">,
+    Pick<GenerateOptions, "system" | "pictures">,
   purpose: PurposeType,
   logLabel: string
 ): Promise<string> {
-  const { reasoning, ...settings } = options;
+  const { reasoning, pictures, ...settings } = options;
+  const input = pictures
+    ? {
+        messages: [
+          {
+            role: "user" as const,
+            content: [
+              { type: "text" as const, text: prompt },
+              ...pictures.map((data) => ({ type: "file" as const, data, mediaType: "image/png" })),
+            ],
+          },
+        ],
+      }
+    : { prompt };
   const { text, usage } = await generateText({
     model: target.model,
-    prompt,
+    ...input,
     ...settings,
     abortSignal: AbortSignal.timeout(AI_TIMEOUTS_MS[purpose].call),
     providerOptions:
@@ -97,17 +112,18 @@ export async function generateContent(
     system,
     reasoning = "low",
     purpose = "text",
+    pictures,
     ephemeralProvider,
   } = options;
-  const settings = { maxOutputTokens, temperature, system, reasoning };
+  const settings = { maxOutputTokens, temperature, system, reasoning, pictures };
 
   if (ephemeralProvider) {
     return generateWithEphemeralProvider(ephemeralProvider, (target) =>
-      runModel(target, prompt, settings, purpose, "grading")
+      runModel(target, prompt, settings, purpose, purpose === "pdf" ? "pdf" : "grading")
     );
   }
   return callWithRotation(purpose, (provider) =>
-    runModel(provider, prompt, settings, purpose, "text")
+    runModel(provider, prompt, settings, purpose, purpose === "pdf" ? "pdf" : "text")
   );
 }
 
