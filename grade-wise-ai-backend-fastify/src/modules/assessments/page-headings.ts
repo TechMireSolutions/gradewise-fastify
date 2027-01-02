@@ -1,4 +1,5 @@
 /** Finds chapter and section headings in PDF page text, without any AI call. */
+import { isContentsHeading } from "./front-matter.js";
 import type { SourcePage } from "./source-pages.js";
 
 // ─── Heading detection (Layer 2, pure code, zero LLM tokens) ─────────────────
@@ -85,8 +86,8 @@ export const isChapterHeading = (line: string): boolean => parseChapterHeading(l
 function looksLikeTocLine(rawLine: string): boolean {
   const line = rawLine.trim();
   return (
-    /(?:\.{2,}|…{2,})\s*\d+\s*$/.test(line) ||
-    /^\d+(?:\.\d+)*\s+.+\s+\d{1,4}$/.test(line)
+    /(?:\.{2,}|…{2,})\s*\p{Nd}+\s*$/u.test(line) ||
+    /^\p{Nd}+(?:\.\p{Nd}+)*\s+.+\s+\p{Nd}{1,4}$/u.test(line)
   );
 }
 
@@ -96,7 +97,7 @@ export function isTocPage(text: string): boolean {
     .map((line) => line.trim())
     .filter(Boolean)
     .slice(0, 15);
-  if (lines.some((line) => /^(table of contents|contents)$/i.test(line))) return true;
+  if (lines.some(isContentsHeading)) return true;
   return lines.filter(looksLikeTocLine).length >= 2;
 }
 

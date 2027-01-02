@@ -1,12 +1,13 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { btnSm, focusRing, statusTone } from "@/lib/ui.js";
+import { btnSm, focusRing } from "@/lib/ui.js";
 import { Input, Label, StatusBadge } from "@/components/ui/index.js";
-import { FiAlertTriangle, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiPlus, FiTrash2 } from "react-icons/fi";
 import FormFieldError from "@/components/ui/FormFieldError.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { getLinkError } from "@/utils/sourceLinks.js";
+import FormWarning from "./FormWarning.jsx";
 import LinkCheckResult from "./LinkCheckResult.jsx";
 
 /** The links that the AI reads, each with what its check found. */
@@ -40,7 +41,7 @@ export default function AssessmentExternalLinks({
           </StatusBadge>
           <button type="button" onClick={onAddLink} disabled={disabled || !canAddMore} className={cn(btnSm.secondary, focusRing)}>
             <FiPlus aria-hidden="true" />
-            Add Link
+            Add link
           </button>
         </div>
       </div>
@@ -58,7 +59,7 @@ export default function AssessmentExternalLinks({
             <div className="flex flex-wrap items-start gap-2.5 @md:flex-nowrap">
               <div className="min-w-0 basis-full @md:flex-1">
                 <Label htmlFor={inputId} className="sr-only">
-                  Resource Link {index + 1}
+                  Resource link {index + 1}
                 </Label>
                 <Input
                   type="url"
@@ -111,11 +112,10 @@ export default function AssessmentExternalLinks({
       })}
 
       {hasNothingToRead && (
-        <p role="alert" className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm text-pretty", statusTone.warning)}>
-          <FiAlertTriangle className="mt-0.5 shrink-0" aria-hidden="true" />
+        <FormWarning role="alert">
           The AI has nothing to write questions from. You can save this assessment, but students cannot start it until a
           link can be read or you add AI instructions.
-        </p>
+        </FormWarning>
       )}
 
       <p className="text-xs text-muted-foreground text-pretty">

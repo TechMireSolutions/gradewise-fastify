@@ -20,8 +20,8 @@ import {
 } from "./book-identity-card.js";
 import { TtlPromiseCache } from "./preview-cache.js";
 import type { SourcePage } from "./source-pages.js";
-import { getRedis } from "../../lib/redis.js";
 import { errorMessage } from "../../utils/errors.js";
+import { readStoredJson, storeJson } from "../../utils/stored-json.js";
 
 const CARD_TTL_MS = 30 * 24 * 60 * 60_000;
 const RETRY_AFTER_MS = 10 * 60_000;
@@ -32,23 +32,6 @@ const cards = new TtlPromiseCache<BookIdentityCard | null>({ ttlMs: CARD_TTL_MS,
 const failures = new TtlPromiseCache<null>({ ttlMs: RETRY_AFTER_MS, maxEntries: MAX_CARDS });
 
 const redisKey = (hash: string): string => `book-card:${hash}`;
-
-async function readStoredCard(hash: string): Promise<BookIdentityCard | null> {
-  try {
-    const stored = await getRedis()?.get(redisKey(hash));
-    return stored ? normalizeBookIdentityCard(JSON.parse(stored)) : null;
-  } catch {
-    return null; // Redis is only a saving, never a condition.
-  }
-}
-
-async function storeCard(hash: string, card: BookIdentityCard): Promise<void> {
-  try {
-    await getRedis()?.set(redisKey(hash), JSON.stringify(card), "PX", CARD_TTL_MS);
-  } catch (err) {
-    console.warn("[BookIdentity] The card could not be stored:", errorMessage(err));
-  }
-}
 
 /** Content hash used as the cache key for an external PDF's book identity. */
 export function hashSourcePages(pages: SourcePage[]): string {
@@ -107,10 +90,10 @@ export async function getExternalBookIdentity(
   return cards.getOrCreate(
     hash,
     async () => {
-      const stored = await readStoredCard(hash);
+      const stored = normalizeBookIdentityCard(await readStoredJson(redisKey(hash)));
       if (stored) return stored;
       const card = await generateBookIdentityCard(title, pages, ephemeralProvider);
-      if (card) await storeCard(hash, card);
+      if (card) await storeJson(redisKey(hash), card, CARD_TTL_MS);
       else void failures.getOrCreate(hash, async () => null);
       return card;
     },

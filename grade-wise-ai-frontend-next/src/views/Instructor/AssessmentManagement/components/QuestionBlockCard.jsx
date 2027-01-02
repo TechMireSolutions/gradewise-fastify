@@ -4,17 +4,15 @@ import { useEffect } from "react";
 import { cn } from "@/lib/cn.js";
 import { card, focusRing } from "@/lib/ui.js";
 import { Label, Select } from "@/components/ui/index.js";
+import BlockDurationField from "./BlockDurationField.jsx";
 import BlockInputField from "./BlockInputField.jsx";
 import BlockMarksField from "./BlockMarksField.jsx";
 import BlockMoreOptions from "./BlockMoreOptions.jsx";
-import DurationPresets from "./DurationPresets.jsx";
 import QuestionBlockHeader from "./QuestionBlockHeader.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
-import { getMaxSeconds } from "@/config/questionTypes/index.js";
 import { getMarkingChoice } from "../utils/markingSets.js";
 import { describeBlock } from "../utils/assessmentSummary.js";
-import { formatDuration } from "@/utils/formatDate.js";
-import { QUESTION_TYPE_LIST, getDurationPresets, getTypeMeta } from "../utils/questionBlockTypes.js";
+import { QUESTION_TYPE_LIST, getTypeMeta } from "../utils/questionBlockTypes.js";
 
 /** The first part of the id of every field that can have an error: those always shown, and those under "More options". */
 const MAIN_FIELDS = ["questionCount", "duration", "positiveMarks"];
@@ -44,7 +42,6 @@ export default function QuestionBlockCard({
 }) {
   const typeMeta = getTypeMeta(block.questionType);
   const countId = `questionCount-${index}`;
-  const durationId = `duration-${index}`;
   const choice = getMarkingChoice(block, markingChoices);
   const hasError = (fields) => fields.some((field) => errors[`${field}-${index}`]);
   const hasMoreError = hasError(MORE_FIELDS) || !choice.isAllowed;
@@ -97,7 +94,7 @@ export default function QuestionBlockCard({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4 @lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div className="col-span-2 @lg:col-span-1">
-              <Label htmlFor={`questionType-${index}`}>Question Type</Label>
+              <Label htmlFor={`questionType-${index}`}>Question type</Label>
               <Select
                 id={`questionType-${index}`}
                 name={`questionType-${index}`}
@@ -130,33 +127,7 @@ export default function QuestionBlockCard({
             <BlockMarksField {...inputProps} block={block} label="Marks each" isFixed={choice.mustUseSet} errors={errors} />
           </div>
 
-          <div className="grid gap-x-4 @lg:grid-cols-2">
-            <BlockInputField
-              {...inputProps}
-              id={durationId}
-              name={`durationPerQuestion-${index}`}
-              label="Time per Question (seconds)"
-              field="durationPerQuestion"
-              value={block.durationPerQuestion}
-              error={errors[durationId]}
-              inputMode="numeric"
-              min={ASSESSMENT_LIMITS.MIN_DURATION}
-              max={getMaxSeconds(block.questionType)}
-              step="5"
-              required
-            >
-              <p className="mt-1 text-xs text-muted-foreground tabular-nums">{formatDuration(block.durationPerQuestion)} for each question</p>
-            </BlockInputField>
-            {/* Level with the input, below where its label is. */}
-            <div className="@lg:pt-5">
-              <DurationPresets
-                presets={getDurationPresets(block.questionType)}
-                value={block.durationPerQuestion}
-                onChange={(seconds) => onChange(index, "durationPerQuestion", String(seconds))}
-                disabled={disabled}
-              />
-            </div>
-          </div>
+          <BlockDurationField {...inputProps} block={block} error={errors[`duration-${index}`]} />
 
           <BlockMoreOptions
             {...inputProps}

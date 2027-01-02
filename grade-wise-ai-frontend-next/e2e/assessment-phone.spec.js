@@ -74,9 +74,9 @@ test("a block is moved, copied and removed from its menu", async ({ page, contex
 
 test("questions are added from a list, to the exam and to a passage", async ({ page, context, baseURL }) => {
   await openCreate({ page, context, baseURL });
-  const add = page.getByRole("button", { name: "Add a question", exact: true });
+  const add = page.getByRole("button", { name: "Add a question block", exact: true });
   await add.tap();
-  const dialog = page.getByRole("dialog", { name: "Add a question" });
+  const dialog = page.getByRole("dialog", { name: "Add a question block" });
   await expect(dialog.getByRole("button", { name: /^True \/ False/ })).toBeVisible();
   // Closed without choosing, the button has the focus again.
   await page.keyboard.press("Escape");
@@ -91,7 +91,7 @@ test("questions are added from a list, to the exam and to a passage", async ({ p
   await page.getByRole("button", { name: "Add passage" }).tap();
   const passage = page.getByRole("region", { name: "Passage 1" });
   await expect(passage).toBeVisible();
-  await passage.getByRole("button", { name: "Add a question", exact: true }).tap();
+  await passage.getByRole("button", { name: "Add a question block", exact: true }).tap();
   await dialog.getByRole("button", { name: /^Short Answer/ }).tap();
   await expect(passage.getByRole("heading", { name: /Short Answer/ })).toBeVisible();
   await passage.getByRole("button", { name: "More actions for passage 1" }).tap();

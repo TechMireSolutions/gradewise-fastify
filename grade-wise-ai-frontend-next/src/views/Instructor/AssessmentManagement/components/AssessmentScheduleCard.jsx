@@ -47,7 +47,7 @@ export default function AssessmentScheduleCard({ formData, totalSeconds, institu
   const warning = getScheduleWarning(formData, { totalSeconds, endsAtClose });
   const shared = { errors, onChange, onBlur, disabled };
   return (
-    <FormSectionCard id="schedule-title" icon={FiClock} title="Attempts and Times" description="How often and when students can take it">
+    <FormSectionCard id="schedule-title" icon={FiClock} title="Attempts and times" description="How often and when students can take it">
       <AttemptsField value={formData.maxAttempts} error={errors.maxAttempts} onChange={onChange} onBlur={onBlur} disabled={disabled} />
       <div className="border-t border-border pt-6">
         <h3 className="text-sm font-medium text-secondary-foreground">Opening and closing times</h3>

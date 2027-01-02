@@ -37,7 +37,7 @@ test("a link is checked on leaving it, and one that cannot be read says why", as
   await expect.poll(() => checks).toBe(3);
 
   // A folder and a repeated link are errors, and stop saving.
-  await page.getByRole("button", { name: "Add Link" }).click();
+  await page.getByRole("button", { name: "Add link" }).click();
   await expect(page.locator("#external-link-1")).toBeFocused();
   await page.locator("#external-link-1").fill("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp");
   await page.getByRole("button", { name: "Create Assessment" }).click();
@@ -48,7 +48,7 @@ test("a link is checked on leaving it, and one that cannot be read says why", as
 });
 
 const analysis = { parts: 49, words: 7_800, terms: 17, facts: 42, reasons: 28 };
-const suggestion = (page) => page.getByRole("region", { name: "Suggested Questions" });
+const suggestion = (page) => page.getByRole("region", { name: "Suggested questions" });
 
 test("checked links suggest the questions, which replace the blocks only when used", async ({ page, context, baseURL }) => {
   const server = createServer();
@@ -162,7 +162,7 @@ test("templates replace each other but never the instructor's own text, and Undo
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(block(page, 3)).toBeVisible();
 
-  await page.getByRole("button", { name: "Reset form" }).click();
+  await page.getByRole("button", { name: "Clear form" }).click();
   await expect(page.locator("#prompt")).toHaveValue("");
   await expect(page.locator("#title")).toBeFocused();
   await page.getByRole("button", { name: "Undo" }).click();
@@ -184,7 +184,7 @@ test("Enter in a field does not create the assessment, and the button does", asy
   expect(server.state.created).toHaveLength(0);
 
   await page.getByRole("button", { name: "Create Assessment" }).press("Enter");
-  await expect(page.getByRole("dialog", { name: "Assessment Created" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Assessment created" })).toBeVisible();
   expect(server.state.created).toHaveLength(1);
 });
 
@@ -227,7 +227,7 @@ for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["pho
     await page.locator("#title").fill("Physics");
     await page.getByRole("button", { name: "Expand all" }).click();
     await page.locator("#questionCount-4").fill("0");
-    await page.locator("#duration-0").fill("5");
+    await page.locator("#duration-0").fill("15");
     await bar.getByRole("button", { name: "Create Assessment" }).click();
     await expect(page.locator("#duration-0")).toBeFocused();
     await bar.getByRole("button", { name: "2 issues to fix" }).click();
@@ -260,17 +260,17 @@ test("the title and source come first, and the issues follow the order of the pa
   await page.goto(CREATE);
   await expect(page.locator("#title")).toBeInViewport({ ratio: 1 });
   await expect(page.locator("form").getByRole("heading", { level: 2 })).toHaveText([
-    "Assessment Details",
+    "Assessment details",
     "Source",
-    "Quick-Start Templates",
-    "Question Blocks",
-    "Attempts and Times",
-    "Assessment summary",
+    "Quick-start templates",
+    "Question blocks",
+    "Attempts and times",
+    "Question mix",
   ]);
 
-  // The instructions are above the templates, so the message tells about them.
+  // The instructions are above the templates and the attempts far below, so the message tells about them.
   await page.getByRole("button", { name: /Quick Quiz/ }).click();
-  await expect(page.getByText("applied. It filled in the AI instructions too.")).toBeVisible();
+  await expect(page.getByText("applied. It also filled in the AI instructions and set the number of attempts to 2.")).toBeVisible();
 
   await page.getByRole("button", { name: "Expand question block 1" }).click();
   await page.locator("#maxAttempts").fill("0");
@@ -337,7 +337,7 @@ test("an own template is saved, used, renamed and deleted", async ({ page, conte
   await expect(page.getByText("You already have a template with this name.")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).last().click();
 
-  await page.getByRole("button", { name: "Reset form" }).click();
+  await page.getByRole("button", { name: "Clear form" }).click();
   await page.getByRole("button", { name: /^Weekly quiz/ }).click();
   await expect(page.locator("#prompt")).toHaveValue("Ask about enzymes.");
   await page.getByRole("button", { name: "Expand question block 1" }).click();
@@ -401,7 +401,7 @@ test("a draft that could not be saved is tried again, and is deleted once the as
   await expect(page.getByText("Draft saved")).toBeVisible();
 
   await page.getByRole("button", { name: "Create Assessment" }).click();
-  await expect(page.getByText("Assessment Created")).toBeVisible();
+  await expect(page.getByText("Assessment created")).toBeVisible();
   expect(server.state.draft).toBeNull();
   await page.getByRole("button", { name: "Create Another" }).click();
   await expect(page.locator("#title")).toHaveValue("");
@@ -447,4 +447,83 @@ test("editing tells about finished attempts and never silently replaces someone 
   await expect.poll(() => server.state.updates.length).toBe(1);
   expect(server.state.updates[0]).toMatchObject({ title: "My title", questionBlocks: [{ id: 11 }] });
   expect(server.state.updates[0]).not.toHaveProperty("revision");
+});
+
+test("a template alone leaves the AI without a subject, which is said but never stops saving", async ({ page, context, baseURL }) => {
+  const server = createServer();
+  await server.open({ page, context, baseURL });
+  await page.goto(CREATE);
+  const warning = page.getByText("The AI knows only the title and general instructions.");
+  const bar = page.getByRole("group", { name: "Totals and saving" });
+  await expect(bar).toContainText("Still needed: title, source");
+  await expect(warning).toHaveCount(0);
+
+  const template = page.getByRole("button", { name: /Balanced Midterm/ });
+  await expect(template).toContainText("1 attempt");
+  await expect(template).toContainText("-0.25 per wrong MCQ");
+  await template.click();
+  await expect(bar).toContainText("Still needed: title");
+  await expect(warning).toBeVisible();
+  await page.getByRole("button", { name: "Test common misconceptions and edge cases." }).click();
+  await expect(warning).toBeVisible();
+
+  const prompt = await page.locator("#prompt").inputValue();
+  await page.locator("#prompt").fill(`${prompt} Cover photosynthesis.`);
+  await expect(warning).toHaveCount(0);
+  await page.locator("#prompt").fill(prompt);
+  await expect(warning).toBeVisible();
+
+  await page.locator("#title").fill("Photosynthesis");
+  await expect(bar).not.toContainText("Still needed");
+  await page.getByRole("button", { name: "Create Assessment" }).click();
+  await expect(page.getByText("is saved. Look at sample questions first")).toBeVisible();
+  expect(server.state.created).toHaveLength(1);
+});
+
+test("an assessment that no student can start yet says so once it is created", async ({ page, context, baseURL }) => {
+  const server = createServer();
+  server.state.answers["POST /assessments/check-link"] = () => ({ ok: false, reason: "private", message: "This link is private.", isTemporary: false });
+  await server.open({ page, context, baseURL });
+  await page.goto(CREATE);
+  await page.locator("#title").fill("Biology");
+  await page.locator("#external-link-0").fill(PDF);
+  await page.locator("#external-link-0").blur();
+  await expect(page.getByText("This link is private.")).toBeVisible();
+  await page.getByRole("button", { name: "Create Assessment" }).click();
+  await expect(page.getByRole("dialog").getByText("Students cannot start it yet")).toBeVisible();
+});
+
+test("the time for a question is typed in minutes and seconds, and sent in seconds", async ({ page, context, baseURL }) => {
+  const server = createServer();
+  await server.open({ page, context, baseURL });
+  await page.goto(CREATE);
+  await page.locator("#title").fill("Biology");
+  await page.locator("#prompt").fill("Enzymes");
+  const time = page.getByRole("group", { name: "Time per question" });
+  const [minutes, seconds] = [time.getByLabel("Minutes"), time.getByLabel("Seconds")];
+  await expect(minutes).toHaveValue("1");
+  await expect(seconds).toHaveValue("0");
+
+  // An empty field stays empty while typing, and going on to the seconds does not fill it in.
+  await minutes.fill("");
+  await expect(minutes).toHaveValue("");
+  await minutes.press("Tab");
+  await expect(seconds).toBeFocused();
+  await seconds.fill("90");
+  await expect(seconds).toHaveValue("90");
+  await seconds.press("Tab");
+  await expect(minutes).toHaveValue("1");
+  await expect(seconds).toHaveValue("30");
+  await expect(time.getByRole("button", { name: "1.5m" })).toHaveAttribute("aria-pressed", "true");
+
+  await minutes.fill("11");
+  await seconds.press("Tab");
+  await expect(page.locator("#duration-0-error")).toHaveText("Enter 30s to 10m, in whole seconds.");
+  await time.getByRole("button", { name: "2m" }).click();
+  await expect(minutes).toHaveValue("2");
+  await expect(seconds).toHaveValue("0");
+  await seconds.fill("15");
+  await page.getByRole("button", { name: "Create Assessment" }).click();
+  await expect.poll(() => server.state.created.length).toBe(1);
+  expect(server.state.created[0].questionBlocks[0].durationPerQuestion).toBe(135);
 });

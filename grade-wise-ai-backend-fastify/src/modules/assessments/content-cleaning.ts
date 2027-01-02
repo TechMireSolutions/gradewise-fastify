@@ -1,14 +1,21 @@
 /** Removes what is not content from the pages of a PDF, with rules only. */
 import { MIN_ENTRY_SHARE, entryShare, isBackMatterHeading } from "./back-matter.js";
+import { findFrontMatter } from "./front-matter.js";
 import { isChapterHeading, isTocPage } from "./page-headings.js";
 import { tidyText } from "./text-excerpts.js";
 
 export interface CleanedPages {
   /** The same pages in the same order. A page without content is an empty string. */
   pages: string[];
-  /** Pages left out because they are a table of contents, a reference list or an index. */
+  /** Pages left out because they are the cover, contents, publisher's details, a reference list or an index. */
   skippedPages: number;
 }
+
+/**
+ * Raise this when sources are read better than before. Exams that were prepared from the
+ * old text are then written again.
+ */
+export const SOURCE_TEXT_VERSION = 2;
 
 /** Headers and footers are among this many lines at the top and bottom of a page. */
 const EDGE_LINES = 3;
@@ -81,7 +88,8 @@ const totalLength = (pages: readonly string[]): number => pages.reduce((sum, pag
 
 export function cleanPages(rawPages: readonly string[]): CleanedPages {
   const tidy = rawPages.map(tidyText);
-  const lines = tidy.map((page) => (isTocPage(page) ? [] : page.split("\n").filter((line) => !ONLY_ADDRESS.test(line))));
+  const frontMatter = findFrontMatter(tidy, isTocPage);
+  const lines = tidy.map((page, i) => (frontMatter.has(i) ? [] : page.split("\n").filter((line) => !ONLY_ADDRESS.test(line))));
   const pages = removeBackMatter(removeRunningLines(lines)).map(joinLines);
   if (totalLength(pages) < totalLength(tidy) * MIN_KEPT) return { pages: tidy, skippedPages: 0 };
   return { pages, skippedPages: pages.filter((page, i) => !page && tidy[i]).length };

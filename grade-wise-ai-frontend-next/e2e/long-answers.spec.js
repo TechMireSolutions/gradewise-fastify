@@ -19,7 +19,7 @@ test("a teacher sets up a long answer and reviews before students see it", async
   await expect(release).toHaveCount(0);
 
   await page.locator("#questionType-0").selectOption("long_answer");
-  await expect(page.locator("#duration-0")).toHaveValue("1800");
+  await expect(page.locator("#duration-0")).toHaveValue("30");
   await page.getByRole("button", { name: "1h", exact: true }).click();
   await release.getByLabel("After I have reviewed each long answer").check();
   await openMore(page);

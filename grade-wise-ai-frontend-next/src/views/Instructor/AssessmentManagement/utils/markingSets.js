@@ -61,3 +61,11 @@ export function getMarkingChoice(block, { instituteSets = [], mySets = [], isFix
     isAllowed: !mustUseSet || isOlder || ofInstitute.some(fits),
   };
 }
+
+/** By input id, an error for each block that still needs one of the institute's sets. */
+export const getMarkingSetErrors = (blocks, choices) =>
+  Object.fromEntries(
+    blocks.flatMap((block, index) =>
+      getMarkingChoice(block, choices).isAllowed ? [] : [[`markingSet-${index}`, "Choose one of your institute's sets."]]
+    )
+  );

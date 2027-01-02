@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Assessment, NewQuestionBlock, Passage, QuestionBlock } from "../../db/schema.js";
+import { SOURCE_TEXT_VERSION } from "../assessments/content-cleaning.js";
 import { toPassageRows } from "../assessments/passages.service.js";
 import { toBlockRows } from "../assessments/question-blocks.service.js";
 
@@ -21,6 +22,13 @@ export function getExamFingerprint(
   blocks: QuestionBlock[],
   passages: Passage[]
 ): string {
-  const content = [title, prompt, externalLinks, toBlockRows(blocks, 0, 0).map(withoutUnset), ...(passages.length > 0 ? [toPassageRows(passages, 0)] : [])];
+  const content = [
+    title,
+    prompt,
+    externalLinks,
+    toBlockRows(blocks, 0, 0).map(withoutUnset),
+    ...(passages.length > 0 ? [toPassageRows(passages, 0)] : []),
+    ...(externalLinks?.length ? [SOURCE_TEXT_VERSION] : []),
+  ];
   return createHash("sha256").update(JSON.stringify(content)).digest("hex");
 }

@@ -87,8 +87,8 @@ function getPenaltyHint(block) {
   if (ownHint) return ownHint;
   const fair = getFairPenalty(block);
   return fair === null
-    ? "Taken for a wrong answer. Use 0 for no penalty."
-    : `Taken for a wrong answer. Use 0 for no penalty. At -${fair}, random guessing gains nothing on average.`;
+    ? "Use 0 for no penalty."
+    : `Use 0 for no penalty. At -${fair}, random guessing gains nothing on average.`;
 }
 
 /** The penalty and the rule of the question type, of a block or of a marking set. `children` go before the penalty. */
@@ -105,7 +105,7 @@ export default function MarkingInputs({ children, block, index, errors, onChange
         <BlockInputField
           {...inputProps}
           id={negId}
-          label="Negative Marks (Deduction)"
+          label="Marks lost for a wrong answer"
           field="negativeMarks"
           value={block.negativeMarks ?? 0}
           error={errors[negId]}

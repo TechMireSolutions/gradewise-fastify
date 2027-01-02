@@ -14,7 +14,8 @@ import useAssessmentAudience from "./hooks/useAssessmentAudience.js";
 import useAssessmentDraft from "./hooks/useAssessmentDraft.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import { useMarkingChoices } from "@/hooks/useMarkingSets.js";
-import { focusBlockWithoutSet } from "./utils/focusField.js";
+import { hasNothingToRead } from "./utils/linkChecks.js";
+import { getMarkingSetErrors } from "./utils/markingSets.js";
 import { createEmptyValues, isWorthKeeping } from "./utils/assessmentFormData.js";
 import AssessmentAudienceField from "./components/AssessmentAudienceField.jsx";
 import AssessmentCreatedModal from "./components/AssessmentCreatedModal.jsx";
@@ -36,11 +37,12 @@ export default function CreateAssessment() {
   const audience = useAssessmentAudience(form.values.formState.audience);
   const markingChoices = useMarkingChoices(audience.institute?.id);
   const draft = useAssessmentDraft({ values: form.values, onRestore: form.loadValues });
+  const extraErrors = { ...audience.errors, ...getMarkingSetErrors(form.values.questionBlocks, markingChoices) };
+  const errors = form.getVisibleErrors(extraErrors);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.validateForSubmit()) return;
-    if (focusBlockWithoutSet(form.values.questionBlocks, markingChoices)) return;
+    if (!form.validateForSubmit(extraErrors)) return;
 
     const submission = form.getSubmission();
     const validation = assessmentSchema.safeParse(submission);
@@ -49,12 +51,8 @@ export default function CreateAssessment() {
       return;
     }
 
-    if (audience.isLoading && !audience.isSettled) {
-      showModal("error", "One moment", "Your institutes are still loading. Please try again in a few seconds.");
-      return;
-    }
     if (!audience.isSettled) {
-      showModal("error", "Choose who it is for", "Choose “Private” or one of your institutes at the top of the form.");
+      showModal("error", "One moment", "Your institutes are still loading. Please try again in a few seconds.");
       return;
     }
 
@@ -63,7 +61,11 @@ export default function CreateAssessment() {
       const created = await createAssessment({ ...submission, ...(audience.institute && { instituteId: audience.institute.id }) });
       form.undo.dismiss();
       await draft.finish();
-      setCreatedAssessment({ title: submission.title, ...created });
+      setCreatedAssessment({
+        title: submission.title,
+        ...created,
+        canStart: !hasNothingToRead(submission, form.values.questionBlocks, form.sectionProps.linkChecks),
+      });
     } catch (err) {
       showModal("error", "Error", getErrorMessage(err, "The assessment could not be created."));
     } finally {
@@ -96,12 +98,12 @@ export default function CreateAssessment() {
 
         <AssessmentFormSections
           {...form.sectionProps}
+          errors={errors}
           isProcessing={isProcessing}
-          onCancel={() => router.push("/instructor/assessments")}
           onSubmit={handleSubmit}
           institute={audience.institute}
           markingChoices={markingChoices}
-          audienceField={<AssessmentAudienceField audience={audience} onChange={form.sectionProps.onInputChange} disabled={isProcessing} />}
+          audienceField={<AssessmentAudienceField audience={audience} error={errors.audience} onChange={form.sectionProps.onInputChange} disabled={isProcessing} />}
           templates={<AssessmentTemplatesBar activeId={form.values.appliedTemplate?.id} onApply={form.applyTemplate} disabled={isProcessing} />}
           extraAction={
             <>
@@ -109,7 +111,7 @@ export default function CreateAssessment() {
               {isWorthKeeping(form.values) && (
                 <Button type="button" variant="secondary" onClick={form.resetForm} disabled={isProcessing} className="w-full sm:w-auto">
                   <FiRotateCcw aria-hidden="true" />
-                  Reset form
+                  Clear form
                 </Button>
               )}
             </>

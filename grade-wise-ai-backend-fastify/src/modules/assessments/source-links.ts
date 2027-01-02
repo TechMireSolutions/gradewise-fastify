@@ -9,22 +9,28 @@ import {
   parseFilenameFromContentDisposition,
   readPdfPages,
 } from "../../utils/public-pdf.js";
+import type { EphemeralProviderConfig } from "../../ai/generate.js";
+import { isBrokenText } from "../../utils/pdf/text-layer.js";
 import type { FetchedFile } from "../../utils/safe-url.js";
 import { type ContentAnalysis, analyseContent } from "./content-analysis.js";
 import { cleanPages } from "./content-cleaning.js";
 import { htmlTitle, htmlToText } from "./html-text.js";
+import { type UnreadReason, readPagePictures } from "./page-pictures.js";
 import { TtlPromiseCache } from "./preview-cache.js";
 
 export type SourceContent =
   | {
       type: "pages";
       name: string;
-      /** The text of each page as it is in the file. */
+      /** The text of each page, repaired or read from a picture of it where the file has it damaged. */
       pages: string[];
       /** The same pages without what is not content. */
       cleanPages: string[];
       /** Pages left out, such as contents and references. */
       skippedPages: number;
+      /** Numbers of the pages whose letters are damaged in the file and that were not read from a picture. */
+      unreadPages: number[];
+      unreadReason?: UnreadReason;
     }
   | { type: "text"; name: string; text: string };
 
@@ -64,6 +70,20 @@ const FAILURES: Record<string, { reason: string; message: string; isTemporary?: 
   PDF_NO_TEXT: {
     reason: "no_text",
     message: "This PDF contains only pictures of pages (a scan), so its text cannot be read. Link to one with selectable text.",
+  },
+  PDF_BROKEN_TEXT: {
+    reason: "broken_text",
+    message:
+      "The letters of this PDF are damaged, although it looks right: programs such as Canva save Urdu and Arabic like this. " +
+      "The AI can read pictures of its pages instead, but that needs a Gemini, OpenAI, Claude or Mistral key. " +
+      "Add one, or link to the same text in Google Docs or in a PDF saved from Word.",
+  },
+  PDF_READING_FAILED: {
+    reason: "reading_failed",
+    message:
+      "The letters of this PDF are damaged, and the AI could not read the pictures of its pages just now. " +
+      "Try again in a few minutes, or link to the same text in Google Docs.",
+    isTemporary: true,
   },
   PDF_UNREADABLE: { reason: "unreadable", message: "This PDF is damaged or protected with a password." },
   PAGE_NO_TEXT: {
@@ -115,15 +135,33 @@ const fileNameFromUrl = (url: string): string => {
   }
 };
 
-async function toPages(file: FetchedFile, fallbackName: string): Promise<SourceContent> {
+export interface ReadOptions {
+  /** Whether pages with damaged letters may be read by AI, which costs money. Otherwise they are only counted. */
+  askAi: boolean;
+  /** The key that pays for it. The platform's without one. */
+  ephemeralProvider?: EphemeralProviderConfig;
+}
+
+async function toPages(file: FetchedFile, fallbackName: string, options: ReadOptions): Promise<SourceContent> {
   const name = parseFilenameFromContentDisposition(file.contentDisposition) ?? fallbackName;
-  const pages = await readPdfPages(file.buffer);
+  const textLayer = await readPdfPages(file.buffer);
+  const broken = textLayer.flatMap((text, i) => (isBrokenText(text) ? [i + 1] : []));
+  const { texts, unreadReason } =
+    broken.length > 0 ? await readPagePictures(file.buffer, broken, options) : { texts: new Map<number, string>() };
+  const unreadPages = broken.filter((page) => !texts.has(page));
+  // Questions written from damaged text would be guesses, so a page without a better one is left empty.
+  const pages = textLayer.map((text, i) => (isBrokenText(text) ? (texts.get(i + 1) ?? "") : text));
+  if (options.askAi && unreadPages.length > 0 && !pages.some(Boolean)) {
+    throw unreadReason === "failed"
+      ? new AppError("PDF_READING_FAILED", "The pictures of the pages could not be read.", 503)
+      : new AppError("PDF_BROKEN_TEXT", "The text of the PDF is damaged.", 422);
+  }
   const { pages: clean, skippedPages } = cleanPages(pages);
-  return { type: "pages", name, pages, cleanPages: clean, skippedPages };
+  return { type: "pages", name, pages, cleanPages: clean, skippedPages, unreadPages, ...(unreadReason && { unreadReason }) };
 }
 
 /** Reads one link now. Throws an `AppError` whose code `toFailedLink` explains. */
-export async function readSourceLink(rawUrl: string): Promise<SourceContent> {
+export async function readSourceLink(rawUrl: string, options: ReadOptions): Promise<SourceContent> {
   const url = rawUrl.trim();
   const { kind, fileId = "" } = classifySourceLink(url);
   switch (kind) {
@@ -134,13 +172,13 @@ export async function readSourceLink(rawUrl: string): Promise<SourceContent> {
     case "unsupported_google":
       throw new AppError("UNSUPPORTED_GOOGLE", "This Google file type is not supported.", 422);
     case "drive_file":
-      return toPages(await fetchDrivePdf(fileId), "Google Drive PDF");
+      return toPages(await fetchDrivePdf(fileId), "Google Drive PDF", options);
     case "google_doc":
-      return toPages(await fetchGoogleDocPdf(fileId), "Google Docs document");
+      return toPages(await fetchGoogleDocPdf(fileId), "Google Docs document", options);
   }
 
   const file = await fetchWebFile(url);
-  if (hasPdfSignature(file.buffer)) return toPages(file, fileNameFromUrl(file.url));
+  if (hasPdfSignature(file.buffer)) return toPages(file, fileNameFromUrl(file.url), options);
   if (file.contentType && !/text\/|html|xml|json/i.test(file.contentType)) {
     throw new AppError("URL_NOT_SUPPORTED", "The URL must return a PDF or text.", 422);
   }
@@ -153,8 +191,11 @@ export async function readSourceLink(rawUrl: string): Promise<SourceContent> {
 /** A whole class starts an exam at once: they share one download instead of making Google refuse them. */
 const recentSources = new TtlPromiseCache<SourceContent>({ ttlMs: 10 * 60_000, maxEntries: 30 });
 
-export const readSourceLinkForExam = (url: string): Promise<SourceContent> =>
-  recentSources.getOrCreate(url.trim(), () => readSourceLink(url));
+/** Another key may be able to read what this one could not. */
+const isWorthKeeping = (content: SourceContent): boolean => content.type === "text" || content.unreadReason !== "no_reader";
+
+export const readSourceLinkForExam = (url: string, ephemeralProvider?: EphemeralProviderConfig): Promise<SourceContent> =>
+  recentSources.getOrCreate(url.trim(), () => readSourceLink(url, { askAi: true, ephemeralProvider }), isWorthKeeping);
 
 export type LinkCheck =
   | {
@@ -164,17 +205,24 @@ export type LinkCheck =
       pageCount?: number;
       readablePages?: number;
       skippedPages?: number;
-      /** What the content offers for questions. */
-      analysis: ContentAnalysis;
+      /** Pages with damaged letters, which the AI will read from pictures when it writes the questions. */
+      picturePages?: number;
+      /** What the content offers for questions. Missing while too little of it has been read to tell. */
+      analysis?: ContentAnalysis;
     }
   | ({ ok: false } & Omit<FailedLink, "url">);
 
-/** Tells an instructor whether a link can be read and what it offers. Never returns the text itself. */
+/**
+ * Tells an instructor whether a link can be read and what it offers. Never returns the text itself,
+ * and never asks an AI: it runs for every link that is typed.
+ */
 export async function checkSourceLink(url: string): Promise<LinkCheck> {
   try {
-    const content = await readSourceLink(url);
-    // The next exam uses what the instructor just saw, not an older copy.
-    recentSources.set(url.trim(), content);
+    const content = await readSourceLink(url, { askAi: false });
+    const picturePages = content.type === "pages" ? content.unreadPages.length : 0;
+    // The next exam uses what the instructor just saw, not an older copy. It reads damaged pages itself.
+    if (picturePages > 0) recentSources.delete(url.trim());
+    else recentSources.set(url.trim(), content);
     if (content.type === "text") {
       return { ok: true, type: "text", name: content.name, analysis: analyseContent([content.text]) };
     }
@@ -185,7 +233,7 @@ export async function checkSourceLink(url: string): Promise<LinkCheck> {
       pageCount: content.pages.length,
       readablePages: content.pages.filter(Boolean).length,
       skippedPages: content.skippedPages,
-      analysis: analyseContent(content.cleanPages),
+      ...(picturePages > 0 ? { picturePages } : { analysis: analyseContent(content.cleanPages) }),
     };
   } catch (error) {
     const { url: _url, ...failure } = toFailedLink(url, error);

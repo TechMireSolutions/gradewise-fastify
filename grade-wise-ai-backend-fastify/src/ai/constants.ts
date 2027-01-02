@@ -14,6 +14,11 @@ export const PURPOSE_TYPES = ["text", "pdf", "grading"] as const;
 
 export type PurposeType = (typeof PURPOSE_TYPES)[number];
 
+const SEES_PICTURES: ReadonlySet<ProviderType> = new Set(["gemini", "openai", "claude", "mistral"]);
+
+/** Whether the usual models of a provider can look at pictures. */
+export const canSeePictures = (type: ProviderType): boolean => SEES_PICTURES.has(type);
+
 export const ProviderEnum = z.enum(PROVIDER_TYPES);
 export const PurposeEnum = z.enum(PURPOSE_TYPES);
 

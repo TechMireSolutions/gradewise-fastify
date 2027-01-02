@@ -24,8 +24,17 @@ function describe(url, result) {
   if (result === "checking") return { icon: FiLoader, tone: "neutral", text: "Checking whether this link can be read…", isBusy: true };
   if (result?.ok) {
     if (result.type === "text") return { icon: FiCheckCircle, tone: "success", text: `“${result.name}” · web page, can be read${describeContent(result)}` };
-    const { name, pageCount, readablePages } = result;
+    const { name, pageCount, readablePages, picturePages = 0 } = result;
     const pages = `${pageCount} ${pageCount === 1 ? "page" : "pages"}`;
+    if (picturePages > 0) {
+      return {
+        icon: FiAlertTriangle,
+        tone: "warning",
+        text:
+          `“${name}” · ${pages}. The letters of ${picturePages === pageCount ? "all of them" : picturePages} are damaged in the file, ` +
+          "so the AI will read pictures of these pages instead. Look at the sample questions before students start.",
+      };
+    }
     const isPartial = readablePages < pageCount;
     return {
       icon: isPartial ? FiAlertTriangle : FiCheckCircle,

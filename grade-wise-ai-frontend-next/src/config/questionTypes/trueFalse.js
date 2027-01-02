@@ -4,7 +4,7 @@ export const trueFalse = {
   settingsName: "trueFalse",
   label: "True / False",
   shortLabel: "T/F",
-  description: "Factual binary statements",
+  description: "Statements that are true or false",
   barClass: "bg-series-3",
   defaults: { count: 5, seconds: 30, marks: 1 },
   suggestions: [

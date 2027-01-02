@@ -21,7 +21,7 @@ import { getErrorMessage } from "@/utils/getErrorMessage.js";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentForm from "./hooks/useAssessmentForm.js";
 import { useMarkingChoices } from "@/hooks/useMarkingSets.js";
-import { focusBlockWithoutSet } from "./utils/focusField.js";
+import { getMarkingSetErrors } from "./utils/markingSets.js";
 import { fromAssessment, toAssignedSubmission } from "./utils/assessmentFormData.js";
 import AssessmentFormSections from "./components/AssessmentFormSections.jsx";
 import EditConflictModal from "./components/EditConflictModal.jsx";
@@ -56,6 +56,7 @@ export default function EditAssessment() {
   const goToList = () => changes.guard(() => router.push("/instructor/assessments"));
   const isLoaded = Boolean(currentAssessment) && currentAssessment.id === Number(id);
   const markingChoices = useMarkingChoices(isLoaded ? currentAssessment.institute_id : null);
+  const extraErrors = getMarkingSetErrors(form.values.questionBlocks, markingChoices);
   /** A subject of an institute's exam: this teacher writes only the questions. */
   const isAssigned = isLoaded && currentAssessment.can_manage === false;
 
@@ -83,8 +84,7 @@ export default function EditAssessment() {
 
   /** Saves over whatever is there now when `replaceNewer` is set. */
   const save = async ({ replaceNewer = false } = {}) => {
-    if (!form.validateForSubmit()) return;
-    if (focusBlockWithoutSet(form.values.questionBlocks, markingChoices)) return;
+    if (!form.validateForSubmit(extraErrors)) return;
 
     // The form has no language field, so keep the one the assessment already has.
     const submission = {
@@ -196,6 +196,7 @@ export default function EditAssessment() {
 
         <AssessmentFormSections
           {...form.sectionProps}
+          errors={form.getVisibleErrors(extraErrors)}
           isProcessing={isProcessing}
           isAssigned={isAssigned}
           onCancel={goToList}

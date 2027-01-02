@@ -4,6 +4,7 @@ import { buildLanguageModel } from "./build-model.js";
 import {
   AI_DEFAULT_MODELS,
   buildConfigKey,
+  canSeePictures,
   normalizeProviderModel,
   PROVIDER_TYPES,
   type ProviderType,
@@ -107,6 +108,20 @@ export async function getGradingProviders(): Promise<ProviderInstance[]> {
   return grading.length > 0 ? grading : getTextProviders();
 }
 
+/** For looking at pictures of pages: the keys for PDFs, or else the text keys of providers that can see. */
+async function getPictureProviders(): Promise<ProviderInstance[]> {
+  const pdf = (await buildProviders("pdf")).filter(({ type }) => canSeePictures(type));
+  return pdf.length > 0 ? pdf : (await getTextProviders()).filter(({ type }) => canSeePictures(type));
+}
+
+export const hasPictureProvider = async (): Promise<boolean> => (await getPictureProviders()).length > 0;
+
+const POOLS: Record<PurposeType, () => Promise<ProviderInstance[]>> = {
+  text: getTextProviders,
+  grading: getGradingProviders,
+  pdf: getPictureProviders,
+};
+
 /** Reads the HTTP status, looking inside the AI SDK's retry wrapper. */
 function errorStatus(err: unknown): number | null {
   if (!err || typeof err !== "object") return null;
@@ -136,8 +151,7 @@ export async function callWithRotation<T>(
   fn: (provider: ProviderInstance) => Promise<T>,
   maxAttempts = 4
 ): Promise<T> {
-  const providers =
-    purpose === "grading" ? await getGradingProviders() : await buildProviders(purpose);
+  const providers = await POOLS[purpose]();
   if (providers.length === 0) {
     throw new Error("No AI providers configured. Add API keys in Admin → AI Keys.");
   }

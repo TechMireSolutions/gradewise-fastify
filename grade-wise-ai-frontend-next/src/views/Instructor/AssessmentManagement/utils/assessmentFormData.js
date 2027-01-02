@@ -2,7 +2,9 @@ import { ASSESSMENT_LIMITS as LIMITS, LONG_ANSWER_RELEASES } from "../../../../c
 import { getLoadedSettings } from "../../../../lib/publicSettings.js";
 import { makeBlockEntry, makeLinkEntry, settleNumber } from "./assessmentFormValues.js";
 import { parseLocalTime, toApiTime, toLocalTime } from "./assessmentSchedule.js";
+import { getPenalty } from "../../../../utils/markingRules.js";
 import { computeAssessmentSummary } from "./assessmentSummary.js";
+import { getTypeMeta } from "./questionBlockTypes.js";
 import { makeContent, toContentPayload, withPassagePlaces } from "./passages.js";
 
 /**
@@ -115,8 +117,32 @@ export function fromDraftContent(content) {
 export const isWorthKeeping = (values) =>
   JSON.stringify(toDraftContent(values)) !== JSON.stringify(toDraftContent(createEmptyValues()));
 
-/** The figures of a template as they will be once it is applied: what its blocks leave out is filled in. */
-export const summarizeTemplate = (blocks) => computeAssessmentSummary({}, blocks.map((block) => makeBlockEntry(block)));
+/**
+ * The figures of a template as they will be once it is applied: what its blocks leave out is filled in.
+ * `penalties` says what a wrong answer costs, once for each type and amount that has a cost.
+ */
+export function summarizeTemplate(blocks) {
+  const entries = blocks.map((block) => makeBlockEntry(block));
+  const penalties = entries
+    .filter((block) => getPenalty(block) > 0)
+    .map((block) => `-${getPenalty(block)} per wrong ${getTypeMeta(block.questionType).shortLabel}`);
+  return { ...computeAssessmentSummary({}, entries), penalties: [...new Set(penalties)] };
+}
+
+/** What a template changed away from the question blocks, where it is not seen, as sentences that start with a space. */
+export function describeTemplateChanges(before, after, { prompt }) {
+  const keptOwn = prompt && after.prompt !== prompt;
+  const changes = [
+    after.prompt !== before.prompt && (after.prompt ? "filled in the AI instructions" : "cleared the AI instructions"),
+    Number(after.maxAttempts) !== Number(before.maxAttempts) && `set the number of attempts to ${after.maxAttempts}`,
+  ].filter(Boolean);
+  return [
+    changes.length > 0 && ` It also ${changes.join(" and ")}.`,
+    keptOwn && " Your own instructions for the exam were kept.",
+  ]
+    .filter(Boolean)
+    .join("");
+}
 
 /**
  * The form after choosing a template, which is `{ id, prompt, maxAttempts, blocks, passages }`.

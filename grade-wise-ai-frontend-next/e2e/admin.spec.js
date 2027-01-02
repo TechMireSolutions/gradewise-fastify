@@ -328,8 +328,9 @@ test("the super admin changes the settings, and wrong keys are not saved", async
 
   // A new assessment starts from them without loading the page again.
   await page.evaluate(() => window.next.router.push("/instructor/assessments/create"));
-  await expect(page.getByLabel("Number of Attempts")).toHaveValue("3");
-  await expect(page.locator("#duration-0")).toHaveValue("75");
+  await expect(page.getByLabel("Number of attempts")).toHaveValue("3");
+  await expect(page.locator("#duration-0")).toHaveValue("1");
+  await expect(page.locator("#duration-seconds-0")).toHaveValue("15");
   await openMore(page);
   await expect(page.locator("#negativeMarks-0")).toHaveValue("-0.25");
   await page.goBack();

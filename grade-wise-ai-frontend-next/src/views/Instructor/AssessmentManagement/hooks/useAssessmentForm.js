@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import {
   applyTemplate as fillFromTemplate,
   createEmptyValues,
+  describeTemplateChanges,
   getDefaultAttempts,
   isWorthKeeping,
   toSubmission,
@@ -68,12 +69,8 @@ export default function useAssessmentForm() {
     loadValues(next);
     // A list of blocks to look through first. Each opens with a click.
     changeViews(next.questionBlocks.map(({ id }) => id), { isCollapsed: true });
-    const keptOwn = template.prompt && next.formState.prompt !== template.prompt;
-    const hasNewPrompt = next.formState.prompt !== formState.prompt;
-    // The instructions are further up the page, where the change is not seen.
-    const aboutPrompt = keptOwn ? " Your own instructions for the exam were kept." : hasNewPrompt ? " It filled in the AI instructions too." : "";
     undo.offer(
-      `“${template.label}” applied.${aboutPrompt}`,
+      `“${template.label}” applied.${describeTemplateChanges(formState, next.formState, template)}`,
       () => {
         loadValues(values);
         focusField("templates");
@@ -90,22 +87,25 @@ export default function useAssessmentForm() {
     focusField("title");
   };
 
-  const { errors } = validateAssessmentBuilder(formData, questionBlocks, passages);
-  const visibleErrors = Object.fromEntries(
-    Object.entries(errors).filter(([inputId]) => hasSubmitted || touched[getFieldKey(inputId, values)])
-  );
+  const validate = (extraErrors) => validateAssessmentBuilder(formData, questionBlocks, passages, extraErrors);
 
-  /** Shows every error and goes to the first. Resolves to whether there was none. */
-  const validateForSubmit = () => {
+  /** The errors to show. `extraErrors` are what the page finds itself: see `validateAssessmentBuilder`. */
+  const getVisibleErrors = (extraErrors) =>
+    Object.fromEntries(
+      Object.entries(validate(extraErrors).errors).filter(([inputId]) => hasSubmitted || touched[getFieldKey(inputId, values)])
+    );
+
+  /** Shows every error and goes to the first. Returns whether there was none. */
+  const validateForSubmit = (extraErrors) => {
     setHasSubmitted(true);
-    const { valid, firstErrorId } = validateAssessmentBuilder(formData, questionBlocks, passages);
+    const { valid, firstErrorId } = validate(extraErrors);
     if (!valid) focusField(firstErrorId);
     return valid;
   };
 
   /** Checks only what a template keeps: the attempts, the instructions, the blocks and the passages. */
   const validateForTemplate = () => {
-    const wrong = Object.keys(errors).filter(
+    const wrong = Object.keys(validate().errors).filter(
       (inputId) => /^(questionBlocks|maxAttempts)$/.test(inputId) || (/-\d+$/.test(inputId) && !/^(external-link|passageSource)/.test(inputId))
     );
     wrong.forEach(markTouched);
@@ -132,9 +132,10 @@ export default function useAssessmentForm() {
     /** Whether a loaded assessment has edits that are not saved yet. */
     isDirty: savedVersion !== null && JSON.stringify(toSubmission(values)) !== savedVersion,
     getSubmission: () => toSubmission(values),
+    getVisibleErrors,
     validateForSubmit,
     validateForTemplate,
-    /** Everything `AssessmentFormSections` needs to draw and edit the fields. */
+    /** What `AssessmentFormSections` needs to draw and edit the fields, besides the errors. */
     sectionProps: {
       formData,
       linkEntries,
@@ -143,7 +144,6 @@ export default function useAssessmentForm() {
       passages,
       linkChecks,
       undo,
-      errors: visibleErrors,
       hasSubmitted,
       onInputChange: ({ target: { name, value } }) => setFormState((prev) => ({ ...prev, [name]: value })),
       onFieldBlur: handleFieldBlur,

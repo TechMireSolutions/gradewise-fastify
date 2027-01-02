@@ -16,11 +16,11 @@ export default function AssessmentMetadataCard({
 }) {
   const titleLength = String(title || "").length;
   return (
-    <FormSectionCard id="details-title" icon={FiFileText} title="Assessment Details" description="Students see this title">
+    <FormSectionCard id="details-title" icon={FiFileText} title="Assessment details" description="Students see this title">
       <div>
         <div className="flex items-center justify-between gap-2 mb-1">
           <Label htmlFor="title" className="mb-0">
-            Assessment Title{" "}
+            Assessment title{" "}
             <span className="text-red-700 dark:text-red-400" aria-hidden="true">
               *
             </span>
