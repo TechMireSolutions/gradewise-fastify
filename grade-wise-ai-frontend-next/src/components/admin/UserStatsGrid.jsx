@@ -1,8 +1,8 @@
 import { cn } from "@/lib/cn.js";
-import { focusRing } from "@/lib/ui.js";
+import { focusRingInset } from "@/lib/ui.js";
 import { DashboardStatCard, DashboardStatGrid } from "@/components/dashboard/shared/index.js";
 
-/** User counts by role. With `onSelectRole`, each role's card also filters the list. */
+/** User counts by role. With `onSelectRole`, each role's figure also filters the list. */
 export default function UserStatsGrid({ stats, totalUsers, activeRole = "", onSelectRole }) {
   const cards = [
     { value: totalUsers, label: "Total Users", role: "" },
@@ -23,8 +23,8 @@ export default function UserStatsGrid({ stats, totalUsers, activeRole = "", onSe
             label={label}
             value={value}
             className={cn(
-              isClickable && "cursor-pointer hover:border-border-strong",
-              isActive && "border-primary bg-primary/8 hover:border-primary"
+              isClickable && "hover:bg-btn-secondary",
+              isActive && "border-b-2 border-primary bg-primary/8 hover:bg-primary/8"
             )}
           />
         );
@@ -38,7 +38,7 @@ export default function UserStatsGrid({ stats, totalUsers, activeRole = "", onSe
             key={label}
             type="button"
             onClick={() => onSelectRole(role)}
-            className={cn("text-start w-full rounded-lg cursor-pointer", focusRing)}
+            className={cn("text-start w-full cursor-pointer", focusRingInset)}
             aria-pressed={isActive}
             title={role === "" ? "Show all users" : `Filter by ${label}`}
           >

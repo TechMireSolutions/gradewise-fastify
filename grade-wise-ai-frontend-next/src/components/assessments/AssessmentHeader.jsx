@@ -8,7 +8,6 @@ import StatusBadge from "@/components/ui/StatusBadge.jsx";
 function AssessmentHeader({ assessmentId, isExecuted = false, onClone, isCloning = false }) {
   return (
     <PageHeader
-      eyebrow="Instructor Portal"
       title="Assessment Preview"
       description="See what the AI is asked for, and a sample of what students get."
       badge={<StatusBadge variant={isExecuted ? "success" : "warning"} label={isExecuted ? "In use" : "Draft"} />}

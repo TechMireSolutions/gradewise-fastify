@@ -21,7 +21,6 @@ export default function AssessmentList() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Instructor Portal"
           title="Assessments"
           description="Create assessments, enroll students and follow their progress."
         >

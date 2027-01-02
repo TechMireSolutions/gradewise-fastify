@@ -43,6 +43,7 @@ export function getNavItems(user, pathname, institutes = []) {
         { id: "assessments", name: "Assessments", shortName: "Exams", href: "/instructor/assessments", iconKey: "assessments" },
         { id: "create", name: "Create", shortName: "Create", href: "/instructor/assessments/create", iconKey: "plus" },
         { id: "students", name: "Students", shortName: "Students", href: "/instructor/students", iconKey: "students" },
+        { id: "analytics", name: "Analytics", shortName: "Analytics", href: "/instructor/analytics", iconKey: "chart" },
         ...(institutes.length > 0
           ? [{
               id: "institutes",

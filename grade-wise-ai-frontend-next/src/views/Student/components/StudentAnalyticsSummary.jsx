@@ -1,23 +1,19 @@
 import PdfDownloadButton from "@/components/analytics/PdfDownloadButton.jsx";
 import { getAttemptSummary } from "@/utils/attemptSummary.js";
 import { downloadStudentReport } from "@/utils/studentReport.js";
-import { FaChartBar } from "react-icons/fa";
-import {
-  DashboardSectionCard,
-  DashboardStatCard,
-  DashboardStatGrid,
-} from "@/components/dashboard/shared/index.js";
+import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
+import { cn } from "@/lib/cn.js";
+import { redPen } from "@/lib/ui.js";
 
 export default function StudentAnalyticsSummary({ liveDetails }) {
   const { report, results, passages, language } = liveDetails;
   const { title, scorePercentage, correctCount, questionCount, pendingCount, timeTaken } = getAttemptSummary(liveDetails);
 
   return (
-    <div className="mt-10 max-w-5xl mx-auto space-y-6">
+    <div>
       <DashboardSectionCard
         title={title}
         subtitle="Detailed Performance Summary"
-        icon={FaChartBar}
         actions={
           report && (
             <PdfDownloadButton size="sm" onDownload={() => downloadStudentReport({ report, questions: results, passages, language })}>
@@ -26,20 +22,21 @@ export default function StudentAnalyticsSummary({ liveDetails }) {
           )
         }
       >
-        <DashboardStatGrid columns={3} className="mb-0">
-          <DashboardStatCard
-            label="Score"
-            value={`${scorePercentage}%`}
-          />
-          <DashboardStatCard
-            label="Time Taken"
-            value={timeTaken}
-          />
-          <DashboardStatCard
-            label="Correct Answers"
-            value={questionCount > 0 ? `${correctCount} / ${questionCount}` : "—"}
-          />
-        </DashboardStatGrid>
+        <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+          <div>
+            <dt className="text-sm text-muted-foreground">Score</dt>
+            <dd className={cn(redPen, "text-5xl leading-tight")}>{scorePercentage}%</dd>
+          </div>
+          {[
+            ["Correct Answers", questionCount > 0 ? `${correctCount} / ${questionCount}` : "—"],
+            ["Time Taken", timeTaken],
+          ].map(([label, value]) => (
+            <div key={label} className="pb-1.5">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 text-xl font-medium text-foreground tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
         {pendingCount > 0 && (
           <p role="status" className="mt-4 text-sm text-muted-foreground">
             {pendingCount === 1 ? "1 answer is" : `${pendingCount} answers are`} still being graded, so this score may

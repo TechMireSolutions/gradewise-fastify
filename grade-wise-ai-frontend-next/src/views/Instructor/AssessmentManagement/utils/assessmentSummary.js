@@ -1,5 +1,6 @@
 import { ASSESSMENT_LIMITS, BLOCK_DIFFICULTIES, THINKING_LEVELS } from "../../../../config/assessmentRules.js";
 import { describeSettings } from "../../../../config/questionTypes/index.js";
+import { formatDuration } from "../../../../utils/formatDate.js";
 import { getLinkError } from "../../../../utils/sourceLinks.js";
 import { getTypeMeta } from "./questionBlockTypes.js";
 
@@ -7,21 +8,6 @@ import { getTypeMeta } from "./questionBlockTypes.js";
 
 const toNumber = (value) => Math.abs(Number(value) || 0);
 const roundTwo = (value) => Math.round(value * 100) / 100;
-
-/** Formats total seconds into a compact human-readable duration. */
-export function formatDuration(totalSeconds) {
-  const seconds = Math.max(0, Math.round(Number(totalSeconds) || 0));
-  if (seconds < 60) return `${seconds}s`;
-
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remSeconds = seconds % 60;
-
-  if (hours > 0) {
-    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-  }
-  return remSeconds > 0 ? `${minutes}m ${remSeconds}s` : `${minutes}m`;
-}
 
 /** What the questions of a block are like, how hard they are and from which PDF pages, in a few words each. */
 export function describeBlockFocus({ questionType, settings, difficulty, thinkingLevel, pageFrom, pageTo }) {

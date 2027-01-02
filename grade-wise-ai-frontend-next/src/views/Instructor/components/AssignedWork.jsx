@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { FaPen } from "react-icons/fa";
 import { btnSm } from "@/lib/ui.js";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import { getAssignedWork } from "@/utils/assessmentStatus.js";
@@ -13,11 +12,11 @@ export default function AssignedWork({ assessments }) {
     <DashboardSectionCard
       title="Assigned to you"
       subtitle="Students cannot start these exams until you save the questions."
-      icon={FaPen}
+      bodyClassName=""
     >
       <ul aria-label="Assigned to you" className="divide-y divide-border">
         {work.map((subject) => (
-          <li key={subject.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3 first:pt-0 last:pb-0">
+          <li key={subject.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
             <div className="min-w-0">
               <p className="font-medium text-foreground break-words">
                 <bdi>{subject.title}</bdi>

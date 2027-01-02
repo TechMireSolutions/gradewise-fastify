@@ -118,7 +118,6 @@ export default function useTakeAssessment() {
       const started = await startAssessment(assessmentId, selectedLanguage);
       if (!started) return;
       setSelectedLanguage(useStudentAssessmentStore.getState().language);
-      examToast("success", useStudentAssessmentStore.getState().language, "examStarted");
     } catch (err) {
       clearError();
       toast.error(err.message || getExamTranslation(selectedLanguage, "startFailed"));

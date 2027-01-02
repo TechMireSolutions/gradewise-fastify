@@ -2,10 +2,9 @@ import { FaPlus, FaUserPlus } from "react-icons/fa";
 import PageHeader from "@/components/layout/PageHeader.jsx";
 import { Button } from "@/components/ui/index.js";
 
-export default function AdminDashboardHeader({ user, onOpenCreateModal, onOpenSettingsModal }) {
+export default function AdminDashboardHeader({ onOpenCreateModal, onOpenSettingsModal }) {
   return (
     <PageHeader
-      eyebrow={user?.name}
       title="Platform overview"
       description="Users, institutes, AI keys and results of the whole platform."
     >

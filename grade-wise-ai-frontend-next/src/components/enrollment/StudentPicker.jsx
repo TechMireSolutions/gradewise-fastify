@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FaUserGraduate } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
-import { card, cardHeader, iconBadge } from "@/lib/ui.js";
+import { card, cardHeader } from "@/lib/ui.js";
 import SelectedStudentsDialog from "./SelectedStudentsDialog.jsx";
 import SelectionBar from "./SelectionBar.jsx";
 import StudentFilters from "./StudentFilters.jsx";
@@ -17,14 +17,12 @@ export default function StudentPicker({ picker }) {
   return (
     <section aria-labelledby="student-picker-title" className={cn(card, "@container")}>
       <div className={cn(cardHeader, "flex items-center gap-3")}>
-        <div className={iconBadge}>
-          <FaUserGraduate className="text-sm" aria-hidden="true" />
-        </div>
+        <FaUserGraduate className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div>
-          <h2 id="student-picker-title" className="text-xl font-semibold text-foreground text-balance">
+          <h2 id="student-picker-title" className="text-lg font-semibold text-foreground text-balance">
             Choose Students
           </h2>
-          <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+          <p className="text-sm tabular-nums text-muted-foreground" aria-live="polite">
             {isLoading || error ? "Students you can enroll" : `${total.toLocaleString("en-US")} ${total === 1 ? "match" : "matches"}`}
           </p>
         </div>

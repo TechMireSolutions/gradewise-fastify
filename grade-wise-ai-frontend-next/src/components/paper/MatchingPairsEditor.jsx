@@ -89,7 +89,7 @@ export default function MatchingPairsEditor({ question, language = "en", onChang
               onChange={(e) => handleMatchChange(i, e.target.value)}
               aria-label={`${t("matchedOption")} ${i + 1}`}
               className={cn(
-                "w-14 shrink-0 rounded-lg border border-border bg-card px-2 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm font-semibold text-foreground focus:outline-none focus:border-primary",
+                "w-14 shrink-0 rounded-lg border border-border bg-card px-2 py-2 min-h-11 sm:min-h-10 text-base sm:text-sm font-semibold text-foreground focus:outline-hidden focus:border-primary",
                 focusRing
               )}
             >

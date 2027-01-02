@@ -2,12 +2,11 @@
 
 import { Fragment } from "react";
 import { cn } from "@/lib/cn.js";
-import { tableHead, tableHeadCell, accentPanel, card, iconBadge, tableRowHover } from "@/lib/ui.js";
-import { FaQuestionCircle } from "react-icons/fa";
+import { tableHead, tableHeadCell } from "@/lib/ui.js";
 import BlockNotes from "./BlockNotes.jsx";
-import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { findQuestionType } from "@/config/questionTypes/index.js";
-import { describeBlockFocus, formatDuration } from "../utils/assessmentSummary.js";
+import { describeBlockFocus } from "../utils/assessmentSummary.js";
+import { formatDuration } from "@/utils/formatDate.js";
 import { summarizeMarking } from "@/utils/markingRules.js";
 import { formatQuestionType } from "@/utils/questionResult.js";
 
@@ -46,16 +45,7 @@ function toRow(block) {
 
 const hasNotes = ({ focus, instructions, marking }) => focus.length > 0 || Boolean(instructions || marking);
 
-function BlocksHeading({ className }) {
-  return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <div className={iconBadge}>
-        <FaQuestionCircle className="text-sm" aria-hidden="true" />
-      </div>
-      <h2 className="text-lg font-semibold text-foreground">Question Blocks</h2>
-    </div>
-  );
-}
+const NO_BLOCKS = <p className="text-sm text-muted-foreground">No question blocks configured</p>;
 
 export default function AssessmentBlocksDisplay({ blocks = [] }) {
   const rows = blocks.map(toRow);
@@ -64,10 +54,10 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
     <div>
       {/* Desktop View */}
       <section className="hidden lg:block">
-        <BlocksHeading className="mb-5" />
+        <h2 className="mb-3 text-lg font-semibold text-foreground">Question Blocks</h2>
 
         {rows.length > 0 ? (
-          <div className={cn(card, "overflow-hidden")}>
+          <div className="-mx-6">
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Question blocks table">
               <table className="min-w-full">
                 <thead>
@@ -95,29 +85,25 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
                 <tbody className="divide-y divide-border">
                   {rows.map((b, i) => (
                     <Fragment key={i}>
-                    <tr className={cn(tableRowHover, hasNotes(b) && "border-b-0!")}>
-                      <td className="px-6 py-4 text-sm text-secondary-foreground">
-                        <StatusBadge variant="info" className="capitalize">
-                          {formatQuestionType(b.type)}
-                        </StatusBadge>
+                    <tr className={cn(hasNotes(b) && "border-b-0!")}>
+                      <td className="px-6 py-3 text-sm text-secondary-foreground">
+                        <span className="font-medium capitalize text-foreground">{formatQuestionType(b.type)}</span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-secondary-foreground font-medium">
+                      <td className="px-6 py-3 text-sm text-secondary-foreground font-medium">
                         {b.count}
                       </td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground">
+                      <td className="px-6 py-3 text-sm text-muted-foreground">
                         {formatDuration(b.duration)}
                       </td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground">
+                      <td className="px-6 py-3 text-sm text-muted-foreground">
                         {b.options}
                       </td>
-                      <td className="px-6 py-4 text-sm">
-                        <StatusBadge variant="success">
-                          +{b.positiveMarks}
-                        </StatusBadge>
+                      <td className="px-6 py-3 text-sm">
+                        +{b.positiveMarks}
                       </td>
-                      <td className="px-6 py-4 text-sm">
+                      <td className="px-6 py-3 text-sm">
                         {b.negativeMarks > 0 ? (
-                          <StatusBadge variant="danger">-{b.negativeMarks}</StatusBadge>
+                          <span>−{b.negativeMarks}</span>
                         ) : (
                           <span className="text-muted-foreground">None</span>
                         )}
@@ -137,35 +123,25 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-16 text-center px-4">
-            <div className={cn(accentPanel, "w-16 h-16 rounded-lg flex items-center justify-center mb-4")}>
-              <FaQuestionCircle className="text-primary text-2xl" />
-            </div>
-            <p className="text-muted-foreground text-sm italic">No question blocks configured</p>
-          </div>
+          NO_BLOCKS
         )}
       </section>
 
       {/* Mobile Cards */}
       <section className="lg:hidden space-y-4">
-        <BlocksHeading />
+        <h2 className="text-lg font-semibold text-foreground">Question Blocks</h2>
 
         {rows.length > 0 ? (
           rows.map((b, i) => (
             <div
               key={i}
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 140px" }}
-              className="bg-input rounded-lg border border-border p-4 sm:p-5 hover:border-primary/30 transition duration-200"
+              className="border-t border-border pt-4"
             >
-              <div className="flex items-center justify-between mb-4">
-                <StatusBadge variant="info">
-                  Block {i + 1}
-                </StatusBadge>
-                <StatusBadge variant="neutral" className="capitalize">
-                  {formatQuestionType(b.type)}
-                </StatusBadge>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-sm">
+              <h3 className="mb-3 text-base font-medium text-foreground">
+                {i + 1}. <span className="capitalize">{formatQuestionType(b.type)}</span>
+              </h3>
+              <div className="grid grid-cols-3 gap-3 text-sm">
                 <div>
                   <span className="text-xs text-muted-foreground">Count:</span>
                   <p className="font-semibold text-foreground">{b.count} Qs</p>
@@ -185,7 +161,7 @@ export default function AssessmentBlocksDisplay({ blocks = [] }) {
             </div>
           ))
         ) : (
-          <p className="text-muted-foreground text-sm italic">No question blocks configured</p>
+          NO_BLOCKS
         )}
       </section>
     </div>

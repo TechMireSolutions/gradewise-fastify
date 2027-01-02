@@ -126,7 +126,7 @@ export default function EditAssessment() {
     return (
       <div className={page}>
         <MainLandmark className={pageInnerNarrow}>
-          <PageHeader eyebrow="Instructor Portal" title="Edit Assessment">
+          <PageHeader title="Edit Assessment">
             <Button type="button" variant="secondary" onClick={() => router.push("/instructor/assessments")}>
               <FaArrowLeft aria-hidden="true" />
               Back to Assessments
@@ -149,7 +149,6 @@ export default function EditAssessment() {
     <div className={page}>
       <MainLandmark className={pageInnerNarrow}>
         <PageHeader
-          eyebrow="Instructor Portal"
           title="Edit Assessment"
           description={isAssigned ? "Write the instructions, links and question blocks." : "Change the title, instructions, links and question blocks."}
         >

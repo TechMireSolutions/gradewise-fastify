@@ -38,7 +38,7 @@ export const statusTone = {
 
 // Inputs use 16px text on phones (prevents iOS zoom-on-focus) and 14px from `sm` up.
 const fieldBase =
-  "min-h-11 w-full rounded-lg border border-border-strong bg-input text-base text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-subtle-foreground hover:border-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 sm:text-sm disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-11 w-full rounded-lg border border-border-strong bg-input text-base text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-subtle-foreground hover:border-muted-foreground focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-primary/25 sm:text-sm disabled:cursor-not-allowed disabled:opacity-60";
 
 /**
  * Questions, choices and answers of an exam. Urdu ones are written in Nastaliq, which is tall and
@@ -72,7 +72,7 @@ export const cardHeader =
   "rounded-t-xl border-b border-border bg-card-header px-4 py-4 text-foreground sm:px-6";
 
 const btnBase =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg no-underline transition-[color,background-color,border-color,opacity,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg no-underline transition-[color,background-color,border-color,opacity,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2";
 
 const btnRing = "focus-visible:ring-primary";
 
@@ -116,10 +116,13 @@ export const eyebrow =
   "mb-1 text-sm text-muted-foreground";
 
 /**
- * The red margin line of an exam answer sheet. It marks page titles. The home
- * page draws a whole sheet with it. Do not use the color for errors or buttons.
+ * The red margin line of an exam answer sheet. It marks page titles and the question on screen in an
+ * exam. The home page draws a whole sheet with it. Do not use the color for errors or buttons.
  */
 export const marginLine = "border-s-2 border-margin ps-4 sm:ps-5";
+
+/** A mark that a student got, written as a teacher would: in red pen. Add a size. Never for other figures. */
+export const redPen = "font-display font-medium text-margin tabular-nums";
 
 export const pageTitle =
   "font-display text-[clamp(1.75rem,4vw,2.25rem)] font-medium leading-tight text-foreground text-balance";
@@ -149,13 +152,26 @@ export const tableRowHover =
   "transition-colors duration-150 hover:bg-btn-secondary";
 
 export const skipLink =
-  "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-[100] rounded-lg bg-foreground px-4 py-3 text-sm font-semibold text-background no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-[100] rounded-lg bg-foreground px-4 py-3 text-sm font-semibold text-background no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** A link inside running text. */
 export const link = "font-medium text-primary underline underline-offset-2";
 
 export const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+/** `focusRing` for what fills a clipped box to its edges, where a ring outside would be cut off. */
+export const focusRingInset =
+  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary";
+
+/** A choice of a question: a whole row to press. Add `choiceOn` or `choiceOff`, and `ChoiceMark` before its text. */
+export const choice =
+  "flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-start text-base transition-[color,background-color,border-color] duration-150 sm:px-4";
+export const choiceOn = "border-primary bg-primary/8 font-medium text-foreground ring-1 ring-primary";
+export const choiceOff = "border-border-strong bg-card text-foreground hover:border-primary hover:bg-btn-secondary";
+
+/** A link that leads from a section to the page with all of it. */
+export const sectionLink = `inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-primary hover:underline underline-offset-2 ${focusRing}`;
 
 export const panel =
   "rounded-lg border border-border bg-card p-4 sm:p-5";
@@ -168,7 +184,7 @@ export const examBar =
   "sticky top-0 z-50 border-b border-border bg-nav";
 
 export const chip =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-[color,background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-btn-secondary hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-[color,background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-btn-secondary hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 export const chipTone =
   {
@@ -177,7 +193,7 @@ export const chipTone =
 };
 
 export const fab =
-  "fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] end-4 lg:bottom-8 lg:end-8 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] end-4 lg:bottom-8 lg:end-8 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export const dividerLine = "border-t border-border";
 

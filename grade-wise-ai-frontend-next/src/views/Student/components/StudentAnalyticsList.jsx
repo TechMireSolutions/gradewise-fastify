@@ -1,78 +1,68 @@
-import { cn } from "@/lib/cn.js";
-import { btnSm } from "@/lib/ui.js";
 import { FaGraduationCap } from "react-icons/fa";
-import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { btnSm } from "@/lib/ui.js";
 import EmptyState from "@/components/ui/EmptyState.jsx";
 import { formatDate } from "@/utils/formatDate.js";
+import { formatPercent } from "@/utils/analytics.js";
 import { getSource } from "@/utils/studentAssessments.js";
 import {
   DashboardSectionCard,
   CardListSkeleton,
 } from "@/components/dashboard/shared/index.js";
+import MarkedRow from "./MarkedRow.jsx";
 
+/** Every exam with a result. `results` are those of the student's report, which hold the marks. */
 export default function StudentAnalyticsList({
   assessments = [],
+  results = [],
   selectedAttemptId,
   onSelect,
   loading = false,
 }) {
+  const marks = new Map(results.map((result) => [result.attemptId, result]));
+
   return (
     <DashboardSectionCard
       title="Completed Assessments"
       subtitle="Select an assessment to see your score and answers"
-      icon={FaGraduationCap}
-      className="max-w-5xl mx-auto"
+      bodyClassName=""
     >
       {loading ? (
-        <CardListSkeleton count={3} />
+        <CardListSkeleton count={3} className="p-4 sm:p-6" />
       ) : assessments.length > 0 ? (
-        <div className="space-y-4">
+        <ul className="divide-y divide-border">
           {assessments.map((a) => {
             const isSelected = selectedAttemptId === a.attemptId;
+            const result = marks.get(a.attemptId);
+            const isGrading = Boolean(result?.isGrading);
 
             return (
-              <div
+              <MarkedRow
                 key={a.id}
-                style={{ contentVisibility: "auto", containIntrinsicSize: "auto 90px" }}
-                className={cn(
-                  "bg-card/60 border p-4 sm:p-5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition duration-200",
-                  isSelected
-                    ? "border-primary ring-1 ring-primary/30"
-                    : "border-border hover:border-primary/30"
-                )}
+                mark={result?.percentage == null || isGrading ? null : formatPercent(result.percentage)}
+                title={a.title || "Assessment"}
+                source={getSource(a).label}
+                note={`Completed ${formatDate(a.completedAt)}${isGrading ? ". Still being graded" : ""}`}
+                isCurrent={isSelected}
               >
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base sm:text-lg font-semibold text-foreground break-words">
-                    {a.title || "Assessment"}
-                  </h3>
-                  <bdi className="block truncate text-sm text-muted-foreground">{getSource(a).label}</bdi>
-                  <div className="flex items-center gap-2 mt-1">
-                    <StatusBadge variant="success">Completed</StatusBadge>
-                    <span className="text-xs text-muted-foreground">{formatDate(a.completedAt)}</span>
-                  </div>
-                </div>
-
                 <button
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onSelect(a.attemptId)}
-                  className={cn(
-                    btnSm.primary,
-                    "w-full sm:w-auto"
-                  )}
+                  className={btnSm.secondary}
                   aria-label={`View results for ${a.title || "assessment"}`}
                 >
                   {isSelected ? "Viewing results" : "View results"}
                 </button>
-              </div>
+              </MarkedRow>
             );
           })}
-        </div>
+        </ul>
       ) : (
         <EmptyState
           icon={FaGraduationCap}
           title="No Completed Assessments"
           description="You have not completed any assessments yet. Start one from your dashboard."
+          className="border-0"
         />
       )}
     </DashboardSectionCard>

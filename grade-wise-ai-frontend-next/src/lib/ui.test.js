@@ -60,8 +60,13 @@ test("Design System Button Tokens", async (t) => {
   await t.test("enforces focus-visible ring styles on all buttons for keyboard accessibility", () => {
     for (const [name, classes] of Object.entries(btn)) {
       assert.ok(
-        classes.includes("focus-visible:ring-2") || classes.includes("focus-visible:outline-none"),
+        classes.includes("focus-visible:ring-2"),
         `btn.${name} does not have focus-visible styling`
+      );
+      // High contrast mode removes the ring. outline-none would leave no focus mark there.
+      assert.ok(
+        classes.includes("focus-visible:outline-hidden"),
+        `btn.${name} has no focus mark in high contrast mode`
       );
     }
   });

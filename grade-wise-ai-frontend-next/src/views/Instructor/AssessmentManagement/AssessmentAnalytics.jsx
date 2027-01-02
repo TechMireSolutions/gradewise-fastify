@@ -34,7 +34,6 @@ export default function AssessmentAnalytics() {
     <div className={page} ref={topRef}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Instructor Portal"
           title="Assessment Analytics"
           description="See who has finished, how they scored, and how each question was answered."
         />

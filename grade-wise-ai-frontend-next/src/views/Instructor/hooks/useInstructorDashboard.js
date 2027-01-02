@@ -1,12 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import useAuthStore from "@/features/auth/store.js";
 import useAssessmentStore from "@/features/assessments/store.js";
 import useInstructorAnalyticsStore from "@/features/instructor-analytics/store.js";
 import useModal from "@/hooks/useModal.js";
 import useAssessmentDialogs from "../AssessmentManagement/hooks/useAssessmentDialogs.js";
 
 export default function useInstructorDashboard() {
-  const { user } = useAuthStore();
   const { assessments, hasLoaded, loading, error, getInstructorAssessments } = useAssessmentStore();
   const { overview, hasLoaded: hasOverview, loading: overviewLoading, error: overviewError, getInstructorOverview } = useInstructorAnalyticsStore();
   const { modal, showModal, closeModal } = useModal();
@@ -29,7 +27,6 @@ export default function useInstructorDashboard() {
   }, [loadDashboard]);
 
   return {
-    user,
     assessments,
     overview: hasOverview ? overview : null,
     isInitialLoading,

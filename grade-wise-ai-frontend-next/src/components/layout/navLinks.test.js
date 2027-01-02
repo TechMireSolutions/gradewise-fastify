@@ -22,7 +22,7 @@ test("getNavItems returns concise role-appropriate links", () => {
   const instructor = getNavItems({ role: "instructor" });
   assert.deepStrictEqual(
     instructor.map((i) => i.name),
-    ["Dashboard", "Assessments", "Create", "Students", "Profile"]
+    ["Dashboard", "Assessments", "Create", "Students", "Analytics", "Profile"]
   );
 
   const staff = getNavItems({ role: "instructor" }, "/instructor/dashboard", [{ id: 7 }]);

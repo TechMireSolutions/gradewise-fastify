@@ -24,7 +24,6 @@ export default function TeacherAnalytics() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Instructor Portal"
           title="Analytics"
           description="How students do in the assessments you wrote. The latest attempt of each student counts."
         >

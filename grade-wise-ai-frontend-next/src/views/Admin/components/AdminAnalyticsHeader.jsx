@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/index.js";
 export default function AdminAnalyticsHeader({ refreshing, onRefresh }) {
   return (
     <PageHeader
-      eyebrow="Administration"
       title="Platform Analytics"
       description="Users, assessments, exam attempts and scores across the platform."
     >

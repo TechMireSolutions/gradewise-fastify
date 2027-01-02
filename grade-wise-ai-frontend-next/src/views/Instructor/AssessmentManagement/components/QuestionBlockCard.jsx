@@ -12,7 +12,8 @@ import QuestionBlockHeader from "./QuestionBlockHeader.jsx";
 import { ASSESSMENT_LIMITS } from "@/config/assessmentRules.js";
 import { getMaxSeconds } from "@/config/questionTypes/index.js";
 import { getMarkingChoice } from "../utils/markingSets.js";
-import { describeBlock, formatDuration } from "../utils/assessmentSummary.js";
+import { describeBlock } from "../utils/assessmentSummary.js";
+import { formatDuration } from "@/utils/formatDate.js";
 import { QUESTION_TYPE_LIST, getDurationPresets, getTypeMeta } from "../utils/questionBlockTypes.js";
 
 /** The first part of the id of every field that can have an error: those always shown, and those under "More options". */

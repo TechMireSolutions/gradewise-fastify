@@ -37,7 +37,7 @@ export default function AssessmentDetail() {
     return (
       <div className={page}>
         <MainLandmark className={pageInner}>
-          <PageHeader eyebrow="Instructor Portal" title="Assessment Details">
+          <PageHeader title="Assessment Details">
             <Link href="/instructor/assessments" className={btn.secondary}>
               <FaArrowLeft aria-hidden="true" /> Back to Assessments
             </Link>
@@ -51,27 +51,19 @@ export default function AssessmentDetail() {
   return (
     <div className={page}>
       <MainLandmark className={pageInner}>
-        {/* Header Section */}
-        <div className={cn(card, "overflow-hidden mb-8")}>
-          <AssessmentDetailHeader
-            assessment={currentAssessment}
-            isCloning={isCloning}
-            onClone={handleClone}
-            takeMyself={takeMyself}
-            onOpenPaper={dialogs.openPaper}
-            onDelete={dialogs.requestDelete}
-          />
-
-          <div className="p-6 sm:p-8 space-y-8">
-            {/* Basic Info & Timeline */}
-            <AssessmentBasicInfo assessment={currentAssessment} />
-
-            {/* Question Blocks */}
-            <div className="border-t border-border" />
-            <AssessmentBlocksDisplay blocks={currentAssessment.question_blocks} />
-            <AssessmentPassages passages={currentAssessment.passages} />
-
-          </div>
+        <AssessmentDetailHeader
+          assessment={currentAssessment}
+          isCloning={isCloning}
+          onClone={handleClone}
+          takeMyself={takeMyself}
+          onOpenPaper={dialogs.openPaper}
+          onDelete={dialogs.requestDelete}
+        />
+        {/* Parts that have nothing to show leave no line behind. */}
+        <div className={cn(card, "divide-y divide-border *:p-4 sm:*:p-6")}>
+          <AssessmentBlocksDisplay blocks={currentAssessment.question_blocks} />
+          <AssessmentPassages passages={currentAssessment.passages} />
+          <AssessmentBasicInfo assessment={currentAssessment} />
         </div>
       </MainLandmark>
 

@@ -62,9 +62,7 @@ export default function TakeAssessment() {
     return (
       <MainLandmark {...textDirection} className="flex min-h-dvh items-center justify-center p-4">
         <div className="flex flex-col items-center justify-center gap-4 py-32">
-          <div className="rounded-full border border-primary/25 bg-primary/10 p-4">
-            <LoadingSpinner size="lg" />
-          </div>
+          <LoadingSpinner size="lg" />
           <div role="status" className="text-center">
             <p className="text-xl font-semibold text-foreground">{t("loading")}</p>
             <p className="mt-1 text-sm text-muted-foreground">{t("prepare")}</p>
@@ -102,6 +100,7 @@ export default function TakeAssessment() {
       {/* Active Exam Running */}
       {hasStarted && !isSubmitted && currentQuestion && (
         <div className="min-h-dvh flex flex-col">
+          <h1 className="sr-only">{assessment?.title || t("assessmentSession")}</h1>
           <ExamTimerAnnouncer
             timeRemaining={timeRemaining}
             language={selectedLanguage}
@@ -115,6 +114,7 @@ export default function TakeAssessment() {
             questions={assessmentQuestions}
             onSelectQuestion={goToQuestion}
             isQuestionAnswered={isQuestionAnswered}
+            isWide={Boolean(currentPassage)}
           />
 
           <div
@@ -123,7 +123,7 @@ export default function TakeAssessment() {
               // A passage must not move when the next question is taller or shorter.
               currentPassage
                 ? "mx-auto w-full max-w-4xl gap-4 lg:grid lg:max-w-7xl lg:grid-cols-2 lg:items-start lg:gap-6"
-                : "justify-between sm:justify-center"
+                : "justify-between sm:justify-start sm:pt-8"
             )}
           >
             {currentPassage && (
@@ -132,6 +132,7 @@ export default function TakeAssessment() {
             <div className="w-full min-w-0 max-w-4xl mx-auto space-y-6 flex-1 sm:flex-none flex flex-col justify-between">
               <ExamQuestionCard
                 question={currentQuestion}
+                number={currentQuestionIndex + 1}
                 onAnswer={handleAnswer}
               />
 

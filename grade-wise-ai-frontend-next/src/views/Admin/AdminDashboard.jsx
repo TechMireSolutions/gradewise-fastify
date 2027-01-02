@@ -22,7 +22,6 @@ export default function AdminDashboard() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <AdminDashboardHeader
-          user={management.user}
           onOpenCreateModal={management.openCreateModal}
           onOpenSettingsModal={apiConfig.openSettingsModal}
         />

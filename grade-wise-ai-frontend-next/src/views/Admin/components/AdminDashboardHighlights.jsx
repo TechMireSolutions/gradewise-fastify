@@ -1,31 +1,16 @@
 import Link from "next/link";
-import { FaArrowRight, FaKey, FaServer, FaUniversity, FaUsers } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
-import { card, focusRing } from "@/lib/ui.js";
+import { focusRingInset } from "@/lib/ui.js";
+import { DashboardStatGrid } from "@/components/dashboard/shared/index.js";
 import HealthBadge from "./HealthBadge.jsx";
 
-function HighlightCard({ href, icon: Icon, label, value, note, action }) {
+/** One figure, which leads to the page about it. */
+function Highlight({ href, label, value, note }) {
   return (
-    <Link
-      href={href}
-      className={cn(
-        card,
-        "group flex flex-col justify-between p-5 transition duration-200 hover:border-primary/40 hover:bg-surface-elevated",
-        focusRing
-      )}
-    >
-      <div>
-        <div className="mb-2 flex items-center justify-between text-muted-foreground">
-          <h2 className="text-xs font-medium">{label}</h2>
-          <Icon className="w-4 h-4 text-primary" aria-hidden="true" />
-        </div>
-        <div className="flex min-h-9 items-center text-3xl font-semibold text-foreground tabular-nums">{value}</div>
-        <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-      </div>
-      <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-medium text-primary">
-        <span>{action}</span>
-        <FaArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
-      </div>
+    <Link href={href} className={cn("group p-3 transition-colors duration-150 hover:bg-btn-secondary sm:px-5 sm:py-4", focusRingInset)}>
+      <h2 className="text-xs text-muted-foreground group-hover:text-primary group-hover:underline underline-offset-2 sm:text-sm">{label}</h2>
+      <div className="mt-1 flex min-h-8 items-center text-xl font-medium text-foreground tabular-nums sm:text-2xl">{value}</div>
+      <p className="mt-0.5 text-xs text-muted-foreground text-pretty">{note}</p>
     </Link>
   );
 }
@@ -39,39 +24,33 @@ export default function AdminDashboardHighlights({
   healthStatus,
 }) {
   return (
-    <section aria-label="Platform summary" className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <HighlightCard
-        href="/admin/users"
-        icon={FaUsers}
-        label="Users"
-        value={totalUsers ?? "—"}
-        note={stoppedUsers > 0 ? `${stoppedUsers} stopped` : "Accounts in all roles"}
-        action="Manage users"
-      />
-      <HighlightCard
-        href="/admin/institutes"
-        icon={FaUniversity}
-        label="Institutes"
-        value={instituteCount ?? "—"}
-        note="Schools and centres"
-        action="Manage institutes"
-      />
-      <HighlightCard
-        href="/admin/api-config"
-        icon={FaKey}
-        label="AI providers"
-        value={configuredKeyCount ?? "—"}
-        note="Providers with at least one saved key"
-        action="Manage AI keys"
-      />
-      <HighlightCard
-        href="/admin/system"
-        icon={FaServer}
-        label="System health"
-        value={<HealthBadge status={healthStatus} />}
-        note="Database, Redis, background jobs and email"
-        action="View system health"
-      />
+    <section aria-label="Platform summary">
+      <DashboardStatGrid columns={4}>
+        <Highlight
+          href="/admin/users"
+          label="Users"
+          value={totalUsers ?? "—"}
+          note={stoppedUsers > 0 ? `${stoppedUsers} stopped` : "Accounts in all roles"}
+        />
+        <Highlight
+          href="/admin/institutes"
+          label="Institutes"
+          value={instituteCount ?? "—"}
+          note="Schools and centres"
+        />
+        <Highlight
+          href="/admin/api-config"
+          label="AI providers"
+          value={configuredKeyCount ?? "—"}
+          note="Providers with at least one saved key"
+        />
+        <Highlight
+          href="/admin/system"
+          label="System health"
+          value={<HealthBadge status={healthStatus} />}
+          note="Database, Redis, background jobs and email"
+        />
+      </DashboardStatGrid>
     </section>
   );
 }

@@ -24,7 +24,7 @@ export default function CriteriaEditor({ index, criteria, error, onChange, onBlu
   };
 
   return (
-    <fieldset id={groupId} tabIndex={-1} className="min-w-0 space-y-3 focus:outline-none" aria-describedby={`${groupId}-hint${error ? ` ${groupId}-error` : ""}`}>
+    <fieldset id={groupId} tabIndex={-1} className="min-w-0 space-y-3 focus:outline-hidden" aria-describedby={`${groupId}-hint${error ? ` ${groupId}-error` : ""}`}>
       <legend className="mb-1 text-sm font-medium text-secondary-foreground">Marking criteria</legend>
       <p id={`${groupId}-hint`} className="text-xs text-muted-foreground text-pretty">
         The AI gives marks for each one. Students see them before and during the exam. Write in the exam&apos;s

@@ -11,12 +11,6 @@ export const hasResults = (assessment) => Boolean(assessment?.completedAt && ass
 /** True once the student may see the result. Some exams release all results together, later. */
 export const canSeeResults = (assessment) => hasResults(assessment) && !assessment.isResultHidden;
 
-/** Dashboard totals for a list of enrolled assessments. */
-export function countAssessments(assessments = []) {
-  const completed = assessments.filter(hasResults).length;
-  return { total: assessments.length, completed, pending: assessments.length - completed };
-}
-
 /** Whose exam it is, for the student: an institute's, or a private teacher's. The server understands `key` as `source`. */
 export const getSource = ({ instituteId, instituteName, instructorId, instructorName }) =>
   instituteId

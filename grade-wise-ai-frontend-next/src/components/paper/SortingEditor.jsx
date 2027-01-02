@@ -63,7 +63,7 @@ export default function SortingEditor({ question, language = "en", onChange, t }
             onChange={(event) => commit({ places: replaceAt(places, index, Number(event.target.value)) })}
             aria-label={`${t("groupOfItem")} ${index + 1}`}
             className={cn(
-              "order-last w-full min-w-0 rounded-lg border border-border bg-card px-2 py-2 min-h-11 text-base text-foreground focus:border-primary focus:outline-none sm:order-none sm:min-h-10 sm:w-48 sm:text-sm",
+              "order-last w-full min-w-0 rounded-lg border border-border bg-card px-2 py-2 min-h-11 text-base text-foreground focus:border-primary focus:outline-hidden sm:order-none sm:min-h-10 sm:w-48 sm:text-sm",
               focusRing,
               examTextSmall
             )}

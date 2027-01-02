@@ -81,7 +81,6 @@ export default function CreateAssessment() {
     <div className={page}>
       <MainLandmark className={pageInnerNarrow}>
         <PageHeader
-          eyebrow="Instructor Portal"
           title="Create New Assessment"
           description="Name it, say what to ask about, and choose the questions"
         >

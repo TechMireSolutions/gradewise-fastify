@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn.js";
-import { card, focusRing } from "@/lib/ui.js";
+import { focusRing } from "@/lib/ui.js";
 import SearchField from "@/components/ui/SearchField.jsx";
 import { FaList, FaThLarge } from "react-icons/fa";
 
@@ -13,7 +13,7 @@ export default function AssessmentSearchControls({
   placeholder = "Search assessments by title...",
 }) {
   return (
-    <div className={cn(card, "mb-6 p-4 sm:p-5")}>
+    <div className="mb-4">
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <SearchField
           value={searchTerm}

@@ -53,7 +53,7 @@ export default function DialogShell({
           className={cn(
             "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2",
             "w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-h-[92dvh] overflow-y-auto overscroll-contain",
-            "rounded-xl border bg-card flex flex-col focus-visible:outline-none",
+            "rounded-xl border bg-card flex flex-col focus-visible:outline-hidden",
             maxWidth,
             borderClassName,
             zIndex

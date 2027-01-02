@@ -1,6 +1,7 @@
 import PageHeader from "@/components/layout/PageHeader.jsx";
+import { CreateAssessmentLink } from "../AssessmentManagement/components/AssessmentListing.jsx";
 
-export default function InstructorHeader({ userName }) {
+export default function InstructorHeader() {
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
@@ -9,9 +10,11 @@ export default function InstructorHeader({ userName }) {
 
   return (
     <PageHeader
-      eyebrow={userName ? `${userName}, ${today}` : today}
+      eyebrow={today}
       title="Dashboard"
       description="Create assessments, enroll students and review results."
-    />
+    >
+      <CreateAssessmentLink />
+    </PageHeader>
   );
 }

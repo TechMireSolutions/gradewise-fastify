@@ -3,8 +3,8 @@ import { focusRing } from "@/lib/ui.js";
 import { FormFieldError, Label } from "@/components/ui";
 import { getErrorProps } from "@/components/ui/fieldProps.js";
 
-const INPUT = "w-full bg-transparent outline-none text-base sm:text-sm font-medium text-foreground";
-const DATE_INPUT = "focus:outline-none [color-scheme:light] dark:[color-scheme:dark]";
+const INPUT = "w-full bg-transparent focus:outline-hidden text-base sm:text-sm font-medium text-foreground";
+const DATE_INPUT = "[color-scheme:light] dark:[color-scheme:dark]";
 
 /**
  * A labeled paper setting with an icon in front. `aside` sits opposite the label.

@@ -1,7 +1,6 @@
 export { default as DashboardStatCard } from "./DashboardStatCard.jsx";
 export { default as DashboardStatGrid } from "./DashboardStatGrid.jsx";
 export { default as DashboardSectionCard } from "./DashboardSectionCard.jsx";
-export { default as DashboardQuickActions } from "./DashboardQuickActions.jsx";
 export {
   TableSkeleton,
   CardListSkeleton,

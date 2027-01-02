@@ -19,7 +19,6 @@ export default function AdminUsers() {
     <div className={page}>
       <MainLandmark className={pageInner}>
         <PageHeader
-          eyebrow="Administration"
           title="Users"
           description="Find people, add accounts, change roles and stop accounts."
         >

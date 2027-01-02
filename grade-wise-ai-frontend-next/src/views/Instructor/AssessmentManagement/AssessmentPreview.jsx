@@ -90,7 +90,7 @@ function AssessmentPreview() {
     return (
       <div className={page}>
         <MainLandmark className={pageInner}>
-          <PageHeader eyebrow="Instructor Portal" title="Assessment Preview">
+          <PageHeader title="Assessment Preview">
             <Link href="/instructor/assessments" className={btn.secondary}>
               <FaArrowLeft aria-hidden="true" /> Back to Assessments
             </Link>

@@ -50,15 +50,12 @@ export default function MobileBottomNav() {
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-primary"
+                  className="absolute top-0 inset-x-3 border-t-2 border-primary"
                 />
               )}
               <NavIcon
                 iconKey={item.iconKey}
-                className={cn(
-                  "w-4 h-4 shrink-0 transition-transform duration-150",
-                  isActive && ""
-                )}
+                className="w-4 h-4 shrink-0"
               />
               <span className="max-w-full truncate leading-tight">
                 {item.shortName || item.name}

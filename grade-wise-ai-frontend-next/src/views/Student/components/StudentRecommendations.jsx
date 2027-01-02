@@ -1,4 +1,3 @@
-import { FaLightbulb } from "react-icons/fa";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 
@@ -10,14 +9,13 @@ export default function StudentRecommendations({ items = [] }) {
     <DashboardSectionCard
       title="What to study next"
       subtitle="Assessments where your latest score was below 60%, lowest first"
-      icon={FaLightbulb}
-      className="max-w-5xl mx-auto mt-8"
+      bodyClassName=""
     >
-      <ul className="space-y-3">
+      <ul className="divide-y divide-border">
         {items.map((item) => (
           <li
             key={item.assessmentId}
-            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-input p-4"
+            className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6"
           >
             <span className="min-w-0 break-words text-sm font-medium text-foreground" dir="auto">
               {item.title}

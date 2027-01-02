@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { cn } from "@/lib/cn.js";
-import { examTextSmall } from "@/lib/ui.js";
+import { choice, choiceOff, choiceOn, examText } from "@/lib/ui.js";
 import { parseTextList } from "@/config/questionTypes/answerLists.js";
 import { toDisplayText } from "@/utils/displayText.js";
 import { normalizeQuestionOptionEntries } from "@/utils/parseQuestionOptions.js";
@@ -20,35 +20,31 @@ export default function ChoiceChecklist({ question, value, onChange, language })
   };
 
   return (
-    <div role="group" aria-labelledby={hintId} className="space-y-3">
+    <div role="group" aria-labelledby={hintId} className="space-y-2.5">
       <p id={hintId} className="text-sm font-medium text-muted-foreground">
         {getExamTranslation(language, "chooseAll")}
       </p>
-      <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @sm:gap-4">
         {options.map(([key, text]) => (
           <label
             key={key}
             className={cn(
-              "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-4 text-start text-sm font-medium transition-colors",
+              choice,
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
-              isChosen(text)
-                ? "border-primary/50 bg-primary/10 text-primary"
-                : "border-border bg-input text-secondary-foreground hover:border-primary/40 hover:bg-surface-elevated"
+              isChosen(text) ? choiceOn : choiceOff
             )}
           >
             <input
               type="checkbox"
               checked={isChosen(text)}
               onChange={() => toggle(text)}
-              className="mt-0.5 size-5 shrink-0 cursor-pointer accent-primary"
+              className="size-5 shrink-0 cursor-pointer accent-primary"
             />
-            <span className={cn("min-w-0 break-words", examTextSmall)}>
-              <span className="me-1.5 font-semibold text-primary">{key}.</span>
+            <span className={cn("min-w-0 break-words", examText)}>
+              <span className="me-1.5 font-semibold">{key}.</span>
               <FormulaText text={toDisplayText(text)} />
             </span>
           </label>
         ))}
-      </div>
     </div>
   );
 }

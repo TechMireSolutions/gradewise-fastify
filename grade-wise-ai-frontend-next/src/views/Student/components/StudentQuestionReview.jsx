@@ -1,7 +1,6 @@
 import { Fragment } from "react";
-import { FaClipboardList } from "react-icons/fa";
 import { cn } from "@/lib/cn.js";
-import { examText, examTextSmall } from "@/lib/ui.js";
+import { examText, examTextSmall, redPen } from "@/lib/ui.js";
 import { DashboardSectionCard } from "@/components/dashboard/shared/index.js";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import FormulaText from "@/components/assessments/FormulaText.jsx";
@@ -22,23 +21,24 @@ export default function StudentQuestionReview({ results = [], passages, language
     <DashboardSectionCard
       title="Question Review"
       subtitle="Review your answers and rubric feedback"
-      icon={FaClipboardList}
-      className="max-w-5xl mx-auto"
+      bodyClassName=""
     >
-      <div className="space-y-4">
+      <div className="divide-y divide-border">
         {questions.map((question) => (
           <Fragment key={question.key}>
-            <PassageDetails passage={question.newPassage} lang={language} />
+            {question.newPassage && (
+              <div className="p-4 sm:p-6">
+                <PassageDetails passage={question.newPassage} lang={language} />
+              </div>
+            )}
             <article
               style={{ contentVisibility: "auto", containIntrinsicSize: "auto 180px" }}
-              className="@container rounded-xl border border-border bg-card p-4 sm:p-5"
+              className="@container p-4 sm:p-6"
               aria-label={`Question ${question.number}`}
             >
               <header className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <StatusBadge variant="info">
-                    Question {question.number}
-                  </StatusBadge>
+                  <h3 className="text-sm font-semibold text-foreground">Question {question.number}</h3>
                   <span className="text-xs text-muted-foreground capitalize">
                     {formatQuestionType(question.questionType)}
                   </span>
@@ -49,7 +49,7 @@ export default function StudentQuestionReview({ results = [], passages, language
                       {question.rightParts.text}
                     </span>
                   )}
-                  <span className="text-xs font-semibold text-foreground tabular-nums">
+                  <span className={cn(redPen, "text-lg")}>
                     {formatScore(question.score, question.maxScore)} pts
                   </span>
                   <StatusBadge variant={question.outcome.variant}>
@@ -70,14 +70,14 @@ export default function StudentQuestionReview({ results = [], passages, language
                 <QuestionOptionList
                   options={question.options}
                   lang={language}
-                  className="mb-3 rounded-lg border border-border bg-input p-3"
+                  className="mb-4"
                   bulletClassName="text-muted-foreground"
                 />
               )}
 
-              <div className={cn("grid grid-cols-1 gap-3 mb-3", !question.isLongText && "sm:grid-cols-2")}>
-                <div className="rounded-lg border border-border bg-input p-3">
-                  <p className="text-xs font-semibold text-muted-foreground mb-1">
+              <div className={cn("grid grid-cols-1 gap-4 mb-3", !question.isLongText && "sm:grid-cols-2")}>
+                <div className="border-s-2 border-border-strong ps-3">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">
                     Your answer{question.lengthNote && ` (${question.lengthNote})`}
                   </p>
                   <p
@@ -88,8 +88,8 @@ export default function StudentQuestionReview({ results = [], passages, language
                     <FormulaText text={question.studentAnswer || "—"} asTyped={question.isTypedAnswer} />
                   </p>
                 </div>
-                <div className="rounded-lg border border-border bg-input p-3">
-                  <p className="text-xs font-semibold text-muted-foreground mb-1">
+                <div className="border-s-2 border-border-strong ps-3">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">
                     Reference answer
                   </p>
                   <p
@@ -103,7 +103,7 @@ export default function StudentQuestionReview({ results = [], passages, language
               </div>
 
               {question.teacherMark && (
-                <div className="mb-3 rounded-lg border border-border bg-input p-3">
+                <div className="mb-3 border-s-2 border-border-strong ps-3">
                   <p className="text-sm font-semibold text-foreground">Marked by your teacher</p>
                   {question.teacherMark.reason && (
                     <p className="mt-1 whitespace-pre-wrap break-words text-sm text-secondary-foreground" dir="auto">

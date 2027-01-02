@@ -12,17 +12,21 @@ const exam = (id, title, opensIn, closesIn, extra = {}) => ({
   ...extra,
 });
 
-test("a student sees the timetable, and only open exams can be started", async ({ page, context, baseURL }) => {
+test("a student sees what to do first, what comes after it, and only open exams can be started", async ({ page, context, baseURL }) => {
   const exams = [
     exam(1, "Later", 7200, 9000), exam(2, "Running", -60, 1800), exam(3, "Missed", -7200, -3600),
     exam(4, "Any time", null, null), exam(5, "Begun", -7200, -60, { hasPendingAttempt: true, status: "pending", endsAtClose: false }),
   ];
   await mockApi({ page, context, baseURL }, (url) => (url.endsWith("/student-analytics/assessments") ? exams : undefined), student);
   await page.goto("/student/dashboard");
-  const timetable = page.getByRole("list", { name: "Timetable" }).getByRole("listitem");
-  await expect(timetable).toHaveCount(2);
-  await expect(timetable.nth(0)).toContainText("Running");
-  await expect(timetable.nth(1)).toContainText(/Later.*Opens .*closes /s);
+  await expect(page.getByText("You have an exam running.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Begun" }).getByRole("link")).toHaveAccessibleName("Resume Assessment: Begun");
+  const others = page.getByRole("list", { name: "Also to take" }).getByRole("listitem");
+  await expect(others).toHaveCount(3);
+  await expect(others.nth(0)).toContainText("Running");
+  await expect(others.nth(1)).toContainText("Any time");
+  await expect(others.nth(2)).toContainText(/Later.*Opens .*closes /s);
+  await expect(page.getByRole("list", { name: "Your marks" }).getByRole("listitem")).toContainText("Missed");
   await expect(page.getByRole("link", { name: /^Start Assessment: / })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Resume Assessment: Begun" })).toBeVisible();
   await expect(page.getByText("Not open yet")).toBeVisible();
